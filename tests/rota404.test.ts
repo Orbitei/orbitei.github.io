@@ -18,6 +18,15 @@ describe('404.html: link curto da loja', () => {
     expect(ir('/JottaV/loja', '?o=instagram', '#/p/x')).toBe('/loja/?loja=jottav&o=instagram#/p/x');
     expect(ir('/jottav', '?c=VIZ7&loja=outra')).toBe('/cardapio/?loja=jottav&c=VIZ7');
   });
+  it('porta do painel da loja: /loja/painel abre o sistema com a loja indicada', () => {
+    expect(ir('/jottav/painel')).toBe('/?loja=jottav');
+    expect(ir('/JottaV/painel/', '?x=1&loja=outra', '#/pedidos')).toBe('/?loja=jottav&x=1#/pedidos');
+    expect(ir('/orbitei/temperei/painel', '', '', 'dono.github.io')).toBe('/orbitei/?loja=temperei');
+    expect(ir('/painel')).toBe('');
+    expect(ir('/ominis/painel')).toBe('');
+    expect(ir('/jottav/painel/x')).toBe('');
+    expect(ir('/a--b/painel')).toBe('');
+  });
   it('2 partes (que não sejam /loja) ou mais: página não encontrada, sem laço', () => {
     expect(ir('/jottav/qualquer')).toBe('');
     expect(ir('/assets/x')).toBe('');

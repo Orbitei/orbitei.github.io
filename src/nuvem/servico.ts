@@ -289,3 +289,9 @@ export async function descartarFila(): Promise<void> {
   await terminate(db);
   await clearIndexedDbPersistence(db);
 }
+
+/** Catálogo publicado de uma loja (leitura pública): a porta {loja}/painel tira dele o nome, a logo e as cores. '' = sem publicação. */
+export async function lerCardapioPublico(loja: string): Promise<string> {
+  const s = await getDoc(doc(db, 'lojas', loja, 'publico', 'cardapio'));
+  return s.exists() ? String((s.data() as { json?: string }).json ?? '') : '';
+}

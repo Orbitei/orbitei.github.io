@@ -8,6 +8,7 @@
     <script>
       // orbitei.com.br/jottav        → catálogo da loja jottav
       // orbitei.com.br/jottav/loja   → página de entrada (link da bio) da loja jottav
+      // orbitei.com.br/jottav/painel → sistema (painel) já com a cara da loja jottav: ./?loja=jottav
       // Os parâmetros (?o=instagram, ?c=CUPOM) e o #/... seguem junto.
       // Qualquer outro caminho (mais partes, link reservado, link inválido) mostra "Página não encontrada".
       // A regra é pura (rota404) e é testada em tests/rota404.test.ts.
@@ -38,13 +39,14 @@
           var resto = String(pathname || '').slice(raiz.length - 1).split('/').filter(Boolean);
           var pagina = 'cardapio';
           if (resto.length === 2 && resto[1] === 'loja') { pagina = 'loja'; resto.pop(); }
+          else if (resto.length === 2 && resto[1] === 'painel') { pagina = ''; resto.pop(); }
           if (resto.length !== 1) return '';
           var loja;
           try { loja = decodeURIComponent(resto[0]).toLowerCase(); } catch (e) { return ''; }
           if (!LINK.test(loja) || loja.indexOf('--') >= 0 || RESERVADOS.indexOf(loja) >= 0) return '';
           // tira um ?loja= que já viesse no link (nunca repete)
           var params = String(search || '').replace(/^\?/, '').split('&').filter(function (x) { return x && !/^loja=/.test(x); });
-          return raiz + pagina + '/?loja=' + loja + (params.length ? '&' + params.join('&') : '') + (hash || '');
+          return raiz + (pagina ? pagina + '/' : '') + '?loja=' + loja + (params.length ? '&' + params.join('&') : '') + (hash || '');
         }
 
         var api = { rota404: rota404, raizDo: raizDo, RESERVADOS: RESERVADOS };

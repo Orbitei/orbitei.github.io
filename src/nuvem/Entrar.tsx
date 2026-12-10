@@ -1,4 +1,6 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { corDeTexto, parLegivel } from '../core/marcaLoja';
+import { useMarcaDaPorta } from './marcaPorta';
 import { problemaEmail, problemaSenha } from '../core/errosLogin';
 import type { Fase } from './NuvemProvider';
 import './entrar.css';
@@ -80,6 +82,11 @@ export function Entrar(p: {
   const [erro, setErro] = useState('');
   const [ok, setOk] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // porta da loja ({loja}/painel): a tela já vem com o nome, a logo e as cores dela
+  const { marca: daLoja } = useMarcaDaPorta();
+  useEffect(() => {
+    if (daLoja) document.title = `Entrar · ${daLoja.nome}`;
+  }, [daLoja]);
 
   const abrindo = p.fase === 'carregando' || p.fase === 'lojas' || p.fase === 'cadastro';
   const ocupado = enviando || abrindo;
@@ -125,7 +132,30 @@ export function Entrar(p: {
   const avisoGeral =
     p.fase === 'erro' ? p.erro || 'Não foi possível falar com a nuvem. Confira a internet e tente de novo.' : p.fase === 'desligado' ? p.erro : '';
 
-  const marca = (
+  const lado = daLoja ? parLegivel(daLoja.cores.primaria) : null;
+  const botaoLoja = daLoja ? parLegivel(daLoja.cores.destaque) : null;
+  const estilo = daLoja
+    ? ({
+        '--em-fundo': lado!.fundo,
+        '--em-texto': lado!.texto,
+        '--em-botao': botaoLoja!.fundo,
+        '--em-botao-texto': botaoLoja!.texto,
+        '--em-tinta': corDeTexto(daLoja.cores.primaria, '#efebe1'),
+      } as CSSProperties)
+    : undefined;
+  const raiz = daLoja ? 'entrar entrar-da-loja' : 'entrar';
+  const assina = daLoja ? 'Um sistema Orbitei' : 'Um sistema Ominis';
+
+  const marca = daLoja ? (
+    <section className="entrar-marca" aria-label={daLoja.nome}>
+      {daLoja.logo ? <img src={daLoja.logo} alt={`Logo ${daLoja.nome}`} className="entrar-logo-loja" /> : <span className="entrar-logo-loja entrar-logo-vazio" aria-hidden="true">{daLoja.nome.slice(0, 1)}</span>}
+      <div className="entrar-chamada">
+        <h1>{daLoja.nome}</h1>
+        <p>Painel da loja. Entre com a conta que o dono cadastrou na equipe.</p>
+      </div>
+      <span className="entrar-assina">{assina}</span>
+    </section>
+  ) : (
     <section className="entrar-marca" aria-label="Orbitei">
       <img src={LOGO} alt="Orbitei" className="entrar-logo" />
       <div className="entrar-chamada">
@@ -139,7 +169,7 @@ export function Entrar(p: {
   // conta criada com e-mail e senha: falta clicar no link do e-mail
   if (p.fase === 'confirmar') {
     return (
-      <div className="entrar">
+      <div className={raiz} style={estilo}>
         {marca}
         <main className="entrar-lado">
           <div className="entrar-caixa">
@@ -170,7 +200,7 @@ export function Entrar(p: {
               </button>
             </p>
           </div>
-          <p className="entrar-rodape">Um sistema Ominis</p>
+          <p className="entrar-rodape">{assina}</p>
         </main>
       </div>
     );
@@ -186,7 +216,7 @@ export function Entrar(p: {
   const botao = modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Criar conta' : 'Mandar link';
 
   return (
-    <div className="entrar">
+    <div className={raiz} style={estilo}>
       {marca}
       <main className="entrar-lado">
         <div className="entrar-caixa">
@@ -272,7 +302,7 @@ export function Entrar(p: {
             )}
           </p>
         </div>
-        <p className="entrar-rodape">Um sistema Ominis</p>
+        <p className="entrar-rodape">{assina}</p>
       </main>
     </div>
   );

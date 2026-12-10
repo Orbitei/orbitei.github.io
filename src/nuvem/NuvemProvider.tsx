@@ -17,6 +17,7 @@ import { mensagemLogin } from '../core/errosLogin';
 import { Entrar } from './Entrar';
 import { COLECOES, aplicarOps, definirLoja, dividir, igual, inicioJanela, juntar, nuvemVazia, type Nuvem, type Op } from './modelo';
 import type { Parte } from './servico';
+import { lojaDaPorta, semLojaNoEndereco } from '../core/marcaLoja';
 
 type Servico = typeof import('./servico');
 
@@ -119,6 +120,9 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const [perder, setPerder] = useState(0);
   const [loja, setLoja] = useState<Acesso | null>(null);
   const [lojas, setLojas] = useState<Acesso[]>([]);
+  /** loja da porta {site}/{loja}/painel (?loja=): abre sozinha depois de entrar, se a conta tiver acesso */
+  const porta = useRef(typeof location === 'undefined' ? '' : lojaDaPorta(location.search));
+  const [avisoPorta, setAvisoPorta] = useState('');
   /** a loja aberta é outra que não a guardada neste aparelho: o que está na tela não é dela */
   const trocou = useRef(false);
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
@@ -299,6 +303,16 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       trocou.current = aqui ? aqui !== a.id : stateRef.current.intacto;
       definirLoja(a.id);
       guardarLojaAqui(a.id);
+      setAvisoPorta('');
+      // abriu outra loja que não a da porta: o endereço deixa de apontar para ela
+      if (porta.current && porta.current !== a.id) {
+        porta.current = '';
+        try {
+          history.replaceState(history.state, '', location.pathname + semLojaNoEndereco(location.search) + location.hash);
+        } catch {
+          /* sem history: só não limpa o endereço */
+        }
+      }
       lojaRef.current = a;
       setLoja(a);
       ouvir();
@@ -311,7 +325,13 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       ir('carregando');
       const lista = await s.minhasLojas(mail, ehOminis(mail));
       setLojas(lista);
+      // veio pela porta de uma loja: entra direto nela, ou diz por que não dá
+      const daPorta = porta.current && !mostrar ? lista.find((l) => l.id === porta.current) : undefined;
+      if (daPorta) return abrir(daPorta);
+      if (porta.current && !mostrar)
+        setAvisoPorta(`A conta ${mail} não está na equipe da loja ${porta.current}. Peça ao dono da loja para incluir você em Equipe${lista.length ? ', ou abra uma das suas lojas abaixo.' : ', ou cadastre a sua loja.'}`);
       if (!lista.length) return ir('cadastro');
+      if (porta.current && !mostrar) return ir('lojas');
       // trocar de loja: mostra sempre a lista (também para cadastrar outra)
       if (mostrar) return ir('lojas');
       const aqui = lerLojaAqui();
@@ -667,6 +687,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         cadastrar={cadastrar}
         sugerirLink={linkDe}
         sair={() => void sair()}
+        aviso={avisoPorta}
       />
       <Modal
         open={avisoSair}

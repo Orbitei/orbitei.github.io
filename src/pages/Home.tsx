@@ -1,18 +1,43 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useFeedback, useDocumentTitle } from '../ui/feedback';
-import { logoSrc } from '../ui/logo';
+import { Icon } from '../ui/icons';
 import Entrada from './Entrada';
 import { Avisos } from '../components/Avisos';
-import { useNuvem } from '../nuvem/NuvemProvider';
+import { MarcaDaLoja, nomeDaLoja } from '../components/MarcaDaLoja';
+import { nomeDe, useNuvem } from '../nuvem/NuvemProvider';
+import { usePedidos } from '../nuvem/PedidosProvider';
+import { pode, type Acao } from '../core/permissoes';
+import { resumoDoDia, saudacao } from '../core/marcaLoja';
+import { diaLocal, resumoVendas } from '../core/vendas';
+import { formatBRL } from '../core/money';
 
+const ATALHOS: { to: string; titulo: string; texto: string; icon: string; acao?: Acao }[] = [
+  { to: '/vendas', titulo: 'Vender no PDV', texto: 'Registrar uma venda no balcão', icon: 'cart' },
+  { to: '/pedidos', titulo: 'Pedidos', texto: 'Pedidos que chegaram pelo catálogo', icon: 'sacola' },
+  { to: '/produtos', titulo: 'Produtos', texto: 'Preços, estoque e fotos', icon: 'box' },
+  { to: '/pagina', titulo: 'Página da loja', texto: 'O catálogo que seus clientes abrem', icon: 'pagina', acao: 'loja' },
+];
+
+/** Início da loja: quem está usando, a loja, o resumo do dia e os atalhos do dia a dia. */
 export default function Home() {
   useDocumentTitle('Início');
   const { state, act } = useApp();
   const { confirm } = useFeedback();
   const nav = useNavigate();
+  const nuvem = useNuvem();
+  const { novos } = usePedidos();
+  const naNuvem = nuvem.fase === 'conectado';
+  const papel = nuvem.papel;
   const total = state.lista.produtos.length;
-  const naNuvem = useNuvem().fase === 'conectado';
+  const nomeLoja = nomeDaLoja(state.loja, naNuvem ? nuvem.loja?.nome : undefined);
+  const pessoa = naNuvem ? nomeDe(nuvem.email, nuvem.nome) : '';
+  const hoje = diaLocal(new Date());
+  const r = resumoDoDia(state.config.vendas, state.lista.produtos, novos, hoje);
+  // lucro só para quem vê custos (o caixa nunca vê)
+  const lucro = pode(papel, 'custos') && r.vendas ? resumoVendas((state.config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)).lucroBruto : null;
+  const atalhos = ATALHOS.filter((a) => !a.acao || pode(papel, a.acao));
+  const cadastra = pode(papel, 'produtos');
 
   async function novaLista() {
     if (naNuvem && total > 0) {
@@ -51,61 +76,100 @@ export default function Home() {
   }
 
   return (
-    <div className="page home">
-      <section className="hero">
-        <div className="hero-text">
-          <span className="eyebrow">Sistema da loja</span>
-          <h1>Do custo ao balcão, tudo num lugar.</h1>
-          <p>
-            Preços com margem certa, estoque, vendas no PDV, pedidos do catálogo, orçamentos e relatórios. Funciona no computador e no celular, com os dados na nuvem para toda a equipe da loja. <a href="https://github.com/Victor30011991/sistem_marketing_place#manual-de-uso" target="_blank" rel="noopener noreferrer">Ver o manual de uso</a>.
-          </p>
-        </div>
-        <div className="hero-logo">
-          <img src={logoSrc(state.loja)} alt={`Logomarca ${state.loja.nomeFantasia}`} />
-        </div>
-      </section>
+    <div className="page home inicio-loja">
+      <header className="inicio-topo">
+        <MarcaDaLoja loja={state.loja} nome={nomeLoja} tamanho="grande" />
+        <h1>
+          {saudacao(new Date().getHours())}
+          {pessoa ? `, ${pessoa}` : ''}
+        </h1>
+      </header>
 
-      <Avisos />
-      <Entrada onNovaLista={novaLista} />
-
-      {total > 0 && (
-        <p className="resume">
-          Lista aberta: <strong>{state.lista.nome}</strong> · {total} produto{total === 1 ? '' : 's'} ·{' '}
-          <Link to="/produtos">continuar editando</Link>
-        </p>
+      {total === 0 ? (
+        <section className="card inicio-vazio" aria-labelledby="inicio-vazio-t">
+          <div className="empty-icon">
+            <Icon name="box" size={28} />
+          </div>
+          <div>
+            <h2 id="inicio-vazio-t">{cadastra ? 'Cadastre seus primeiros produtos' : 'A loja ainda não tem produtos'}</h2>
+            <p className="muted">
+              {cadastra
+                ? 'Com os produtos cadastrados você já vende no PDV e publica o catálogo da loja. Cadastre na mão ou traga de uma planilha.'
+                : 'Quando o dono da loja cadastrar os produtos, eles aparecem aqui e no PDV.'}
+            </p>
+            {cadastra && (
+              <div className="inicio-vazio-acoes">
+                <Link to="/produtos" className="btn btn-primary">
+                  <Icon name="plus" /> Cadastrar produtos
+                </Link>
+                {pode(papel, 'importar') && (
+                  <Link to="/importar" className="btn btn-secondary">
+                    <Icon name="upload" /> Importar planilha
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      ) : (
+        <section aria-labelledby="inicio-hoje">
+          <h2 id="inicio-hoje" className="inicio-sub">
+            Hoje
+          </h2>
+          <dl className="kpis inicio-kpis">
+            <div className="kpi">
+              <dt>Vendas de hoje</dt>
+              <dd>{formatBRL(r.total)}</dd>
+              <small>
+                {r.vendas === 0 ? 'Nenhuma venda ainda' : `${r.vendas} venda${r.vendas === 1 ? '' : 's'}`}
+                {lucro != null && ` · lucro estimado ${formatBRL(lucro)}`}
+              </small>
+            </div>
+            <div className={`kpi ${r.pedidosNovos ? 'warn' : ''}`}>
+              <dt>Pedidos novos</dt>
+              <dd>{r.pedidosNovos}</dd>
+              <small>{r.pedidosNovos ? <Link to="/pedidos">Ver pedidos</Link> : 'Nada esperando'}</small>
+            </div>
+            <div className={`kpi ${r.estoqueBaixo.length ? 'warn' : ''}`}>
+              <dt>Estoque baixo</dt>
+              <dd>{r.estoqueBaixo.length}</dd>
+              <small>
+                {r.estoqueBaixo.length
+                  ? r.estoqueBaixo
+                      .slice(0, 3)
+                      .map((p) => p.nome)
+                      .join(', ') + (r.estoqueBaixo.length > 3 ? '…' : '')
+                  : 'Tudo acima do mínimo'}
+              </small>
+            </div>
+          </dl>
+        </section>
       )}
 
-      <section className="howto">
-        <div>
-          <h2>Como seus dados são guardados</h2>
-          <p className="muted">
-            Tudo fica salvo na nuvem, em todos os aparelhos da equipe. Se quiser uma cópia guardada com você, baixe o <strong>Backup (.txt)</strong> ou o Excel.
-          </p>
-        </div>
-        <ol className="steps">
-          <li>
-            <span>1</span>
-            <div>
-              <strong>Chame a equipe</strong>
-              <small>Em Equipe, convide quem trabalha com você. Cada pessoa entra com a própria conta Google.</small>
-            </div>
-          </li>
-          <li>
-            <span>2</span>
-            <div>
-              <strong>Use no dia a dia</strong>
-              <small>Venda no PDV, separe os pedidos, mande orçamentos.</small>
-            </div>
-          </li>
-          <li>
-            <span>3</span>
-            <div>
-              <strong>Guarde uma cópia</strong>
-              <small>De vez em quando, baixe o Backup (.txt) ou o Excel.</small>
-            </div>
-          </li>
-        </ol>
-      </section>
+      <nav className="inicio-atalhos" aria-label="Atalhos">
+        {atalhos.map((a) => (
+          <Link key={a.to} to={a.to} className="inicio-atalho">
+            <span className="inicio-atalho-icone">
+              <Icon name={a.icon} size={26} />
+            </span>
+            <span className="inicio-atalho-texto">
+              <strong>{a.titulo}</strong>
+              <small>{a.texto}</small>
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      <Avisos />
+
+      {pode(papel, 'importar') && (
+        <section className="inicio-arquivo" aria-labelledby="inicio-arquivo-t">
+          <h2 id="inicio-arquivo-t" className="inicio-sub">
+            Trazer de um arquivo
+          </h2>
+          <Entrada onNovaLista={novaLista} />
+        </section>
+      )}
     </div>
   );
 }

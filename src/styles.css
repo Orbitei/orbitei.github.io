@@ -1329,3 +1329,61 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 .eq-papeis dd { margin: 0; }
 .loja-renomear { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .loja-renomear .field { flex: 1 1 260px; }
+
+/* ------------------------------------------------------------ painel com a cara da loja (white-label) */
+/* cor de destaque como texto: versão escurecida só o necessário para AA (src/core/marcaLoja.ts) */
+:root { --accent-ink: #b0561c; }
+.chip-accent, .choice-icon-accent, .group-title, .pa-tag, .kit-tipo, .kit-uso { color: var(--accent-ink); }
+/* textos do menu seguem o contraste calculado para o fundo do menu, não o creme fixo */
+.sidebar-loja strong, .sidebar-trocar, .savebox .btn-ghost-light.savebox-backup { color: var(--on-dark); }
+.sidebar-trocar:focus-visible, .brand-loja:focus-visible { outline: 2px solid var(--on-dark); outline-offset: 2px; }
+.marca-loja { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.marca-loja-logo { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 12px; background: #fffdf8; object-fit: contain; }
+.marca-loja-inicial { display: grid; place-items: center; font: 700 24px/1 var(--font-head); color: var(--primary); background: var(--primary-soft); }
+.marca-loja-nome { font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; line-height: 1.15; overflow-wrap: anywhere; min-width: 0; }
+.brand-loja { display: flex; align-items: center; min-height: 44px; padding: 4px 6px; border-radius: 12px; color: inherit; text-decoration: none; }
+.sidebar-loja .marca-loja { padding: 4px 8px; }
+.sidebar-loja .marca-loja-logo { width: 36px; height: 36px; border-radius: 10px; }
+.sidebar-loja .marca-loja-nome { font-family: var(--font-body); font-weight: 600; font-size: 15px; }
+.assina-orbitei { margin: 0; padding: 0 12px; font-size: 13px; color: var(--on-dark); opacity: 0.85; }
+@media (max-width: 860px) {
+  .sidebar > .assina-orbitei-menu { display: none; }
+  .brand-loja { flex: 1 1 auto; min-width: 0; }
+  .brand-loja .marca-loja-logo { width: 36px; height: 36px; border-radius: 10px; }
+  .brand-loja .marca-loja-inicial { font-size: 18px; }
+  .brand-loja .marca-loja-nome { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav.aberto .assina-orbitei { padding: 14px 12px 4px; opacity: 1; }
+}
+
+/* Início da loja */
+.inicio-topo { display: flex; flex-direction: column; gap: 14px; }
+.inicio-topo h1 { font-size: clamp(1.7rem, 3.6vw, 2.4rem); color: var(--ink); }
+.marca-loja-grande .marca-loja-logo { width: 72px; height: 72px; border-radius: 16px; border: 1px solid var(--line); }
+.marca-loja-grande .marca-loja-inicial { font-size: 34px; border: 0; }
+.marca-loja-grande .marca-loja-nome { font-size: 1.25rem; color: var(--primary); }
+.inicio-sub { font-size: 1.2rem; margin: 0 0 10px; }
+.inicio-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.inicio-kpis .kpi small { overflow-wrap: anywhere; }
+.inicio-kpis .kpi.warn small, .inicio-kpis .kpi.warn dt { color: #5c3b00; }
+.inicio-kpis .kpi a { color: inherit; font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; }
+.inicio-atalhos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.inicio-atalho { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-height: 120px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--card); color: var(--ink); text-decoration: none; }
+.inicio-atalho:hover { border-color: var(--primary); background: var(--primary-soft); }
+.inicio-atalho:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.inicio-atalho-icone { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); }
+.inicio-atalho-texto { display: flex; flex-direction: column; gap: 2px; }
+.inicio-atalho strong { font-size: 1.05rem; }
+.inicio-atalho small { color: var(--muted); font-size: 0.88rem; line-height: 1.35; }
+.inicio-atalho .nav-count { position: absolute; top: 14px; right: 14px; margin: 0; }
+.inicio-vazio { display: flex; gap: 18px; align-items: flex-start; }
+.inicio-vazio h2 { font-size: 1.35rem; margin-bottom: 6px; }
+.inicio-vazio .muted { margin: 0 0 14px; max-width: 620px; }
+.inicio-vazio-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.inicio-vazio-acoes .btn { min-height: 44px; }
+@media (max-width: 1000px) { .inicio-atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .inicio-kpis { grid-template-columns: minmax(0, 1fr); }
+  .inicio-atalho { min-height: 0; flex-direction: row; align-items: center; padding: 14px; }
+  .inicio-atalhos { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .inicio-vazio { flex-direction: column; }
+}
