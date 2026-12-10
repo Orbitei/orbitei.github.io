@@ -37,6 +37,8 @@ export function EscolherLoja(p: {
   cadastrar: (nome: string, link: string) => Promise<string>;
   sugerirLink: (nome: string) => string;
   sair: () => void;
+  /** veio pela porta de uma loja ({loja}/painel) em que esta conta não está na equipe */
+  aviso?: string;
 }) {
   const [nome, setNome] = useState('');
   const [link, setLink] = useState('');
@@ -106,6 +108,11 @@ export function EscolherLoja(p: {
           </>
         }
       >
+      {p.aviso && (
+        <p role="alert" className="notice notice-warn">
+          {p.aviso}
+        </p>
+      )}
         <p className="muted">Entrando como {quem}. Você será o dono da loja e poderá chamar sua equipe depois.</p>
         <Field label="Nome da loja" erro={tentou && !nome.trim() ? 'Escreva o nome da loja.' : null}>
           {(id) => <input id={id} value={nome} maxLength={60} autoFocus onChange={(e) => mudarNome(e.target.value)} placeholder="Ex.: JottaV Burguer" />}
@@ -134,6 +141,11 @@ export function EscolherLoja(p: {
         </>
       }
     >
+      {p.aviso && (
+        <p role="alert" className="notice notice-warn">
+          {p.aviso}
+        </p>
+      )}
       <p className="muted">{p.ominis ? 'Você está na equipe Ominis: vê todas as lojas e entra em qualquer uma.' : `Entrando como ${quem}.`}</p>
       <ul className="lista-lojas">
         {p.lojas.map((l, i) => (

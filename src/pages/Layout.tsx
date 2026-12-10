@@ -12,6 +12,7 @@ import { usePedidos } from '../nuvem/PedidosProvider';
 import { saldo } from '../core/contas';
 import { ehOminis } from '../core/lojas';
 import { diaLocal } from '../core/vendas';
+import { MarcaDaLoja, nomeDaLoja } from '../components/MarcaDaLoja';
 
 interface ItemNav {
   to: string;
@@ -115,6 +116,7 @@ export default function Layout() {
     </span>
   );
   const ominis = ehOminis(nuvem.email);
+  const nomeLoja = nomeDaLoja(state.loja, naNuvem ? nuvem.loja?.nome : undefined);
   const grupos = GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((n) => !n.acao || pode(papel, n.acao)) })).filter((g) => g.itens.length);
   const proibida = telaProibida(papel, pathname);
   const { novos } = usePedidos();
@@ -135,12 +137,19 @@ export default function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <NavLink to="/" className="brand brand-orbitei" aria-label="Orbitei: início">
-          <OrbiteiLogo />
-        </NavLink>
+        {/* painel com a cara da loja: logo e nome dela no topo; o Orbitei só aparece para a equipe Ominis */}
+        {ominis ? (
+          <NavLink to="/" className="brand brand-orbitei" aria-label="Orbitei: início">
+            <OrbiteiLogo />
+          </NavLink>
+        ) : (
+          <NavLink to="/" className="brand brand-loja" aria-label={`${nomeLoja}: início`}>
+            <MarcaDaLoja loja={state.loja} nome={nomeLoja} />
+          </NavLink>
+        )}
         {nuvem.loja && naNuvem && (
           <div className="sidebar-loja">
-            <strong>{nuvem.loja.nome}</strong>
+            {ominis && <MarcaDaLoja loja={state.loja} nome={nuvem.loja.nome} />}
             <button type="button" className="sidebar-trocar" onClick={nuvem.trocarLoja} title="Abrir outra loja ou cadastrar uma nova">
               <Icon name="store" size={16} /> <span>Trocar loja</span>
             </button>
@@ -175,6 +184,7 @@ export default function Layout() {
               {arquivos}
             </div>
           )}
+          {menu && !ominis && <p className="assina-orbitei">Um sistema Orbitei</p>}
         </nav>
         <div className="savebox">
           {!naNuvem && (
@@ -185,6 +195,7 @@ export default function Layout() {
           <NuvemBox />
           {arquivos}
         </div>
+        {!ominis && <p className="assina-orbitei assina-orbitei-menu">Um sistema Orbitei</p>}
       </aside>
       <main className="main" id="conteudo">
         <Suspense fallback={<div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>}>

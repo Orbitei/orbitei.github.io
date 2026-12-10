@@ -71,3 +71,20 @@
   .nav.aberto .nav-conta { display: grid; }
   .nav-conta .nav-item { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 }
+
+/* ------------------------------------------------------------ Entrar pela porta da loja ({loja}/painel): cara da loja */
+.entrar-da-loja .entrar-marca { background: var(--em-fundo); color: var(--em-texto); }
+.entrar-da-loja .entrar-chamada h1, .entrar-da-loja .entrar-chamada p, .entrar-da-loja .entrar-assina { color: var(--em-texto); }
+.entrar-da-loja .entrar-chamada h1 { overflow-wrap: anywhere; }
+.entrar-logo-loja { width: 96px; height: 96px; border-radius: 20px; object-fit: contain; background: #fffdf8; align-self: flex-start; }
+.entrar-logo-vazio { display: grid; place-items: center; font: 700 48px Kanit, sans-serif; color: var(--em-tinta); }
+.entrar-da-loja .entrar-principal { background: var(--em-botao); color: var(--em-botao-texto); }
+.entrar-da-loja .entrar-principal:hover:not(:disabled) { background: var(--em-botao); box-shadow: inset 0 0 0 2px var(--em-botao-texto); }
+.entrar-da-loja .entrar-caixa h2, .entrar-da-loja .entrar-campo label, .entrar-da-loja .entrar-link, .entrar-da-loja .entrar-ver { color: var(--em-tinta); }
+.entrar-da-loja .entrar-link:hover:not(:disabled) { color: var(--em-tinta); }
+.entrar-da-loja .entrar-campo input:focus { border-color: var(--em-tinta); box-shadow: 0 0 0 3px color-mix(in srgb, var(--em-tinta) 22%, transparent); }
+.entrar-da-loja .entrar-principal:focus-visible, .entrar-da-loja .entrar-google:focus-visible, .entrar-da-loja .entrar-link:focus-visible, .entrar-da-loja .entrar-ver:focus-visible { outline-color: var(--em-tinta); }
+@media (max-width: 860px) {
+  .entrar-logo-loja { width: 64px; height: 64px; border-radius: 14px; }
+  .entrar-logo-vazio { font-size: 32px; }
+}

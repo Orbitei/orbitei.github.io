@@ -1,3 +1,4 @@
+import { temaDoPainel } from '../core/marcaLoja';
 import type { Colors } from '../types';
 
 function rgb(hex: string): [number, number, number] {
@@ -34,22 +35,8 @@ export function isHex(v: string): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(v);
 }
 
-/** Aplica as cores da loja como variáveis CSS em todo o sistema. */
+/** Aplica as cores da loja como variáveis CSS em todo o sistema (com contraste AA: src/core/marcaLoja.ts). */
 export function applyTheme(c: Colors): void {
   const root = document.documentElement.style;
-  const primary = isHex(c.primaria) ? c.primaria : '#24392C';
-  const accent = isHex(c.destaque) ? c.destaque : '#D2702F';
-  const paper = isHex(c.fundo) ? c.fundo : '#EFEBE1';
-  const primaryDark = mix(primary, '#000000', 0.38);
-  root.setProperty('--primary', primary);
-  root.setProperty('--on-primary', readableOn(primary));
-  root.setProperty('--primary-dark', primaryDark);
-  root.setProperty('--on-dark', readableOn(primaryDark));
-  root.setProperty('--primary-soft', mix(primary, '#FFFFFF', 0.88));
-  root.setProperty('--accent', accent);
-  root.setProperty('--on-accent', readableOn(accent));
-  root.setProperty('--accent-soft', mix(accent, '#FFFFFF', 0.86));
-  root.setProperty('--paper', paper);
-  root.setProperty('--bg', mix(paper, '#FFFFFF', 0.55));
-  root.setProperty('--bg-2', mix(paper, '#FFFFFF', 0.25));
+  for (const [k, v] of Object.entries(temaDoPainel(c))) root.setProperty(k, v);
 }

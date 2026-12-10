@@ -289,3 +289,8 @@ export const esperarEnvios = (): Promise<void> => (presoSemInternet ? new Promis
 export async function descartarFila(): Promise<void> {
   presoSemInternet = false;
 }
+
+/** Catálogo publicado de uma loja (leitura pública, sem entrar). '' = sem publicação. */
+export async function lerCardapioPublico(loja: string): Promise<string> {
+  return localStorage.getItem(`falso.publico.cardapio.${loja}`) ?? '';
+}
