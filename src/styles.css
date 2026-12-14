@@ -1431,3 +1431,4 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .vm-opcoes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .vm-opcoes li { display: flex; gap: 6px; align-items: baseline; padding: 6px 10px; border-radius: 999px; background: var(--paper, #f6f3ea); }
 .vm-adicionais { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; }
+.pdv-extra { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }

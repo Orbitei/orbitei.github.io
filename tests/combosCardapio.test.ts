@@ -21,3 +21,13 @@ describe('combos com escolha', () => {
     expect(sugerirChamada({ nome: 'Coca-Cola Lata', categoria: 'Bebidas' })).toMatch(/Gelad|sede/);
   });
 });
+
+import { pedidoParaPdv } from '../src/core/clientes';
+describe('pedido com adicionais no PDV', () => {
+  it('o que veio depois do nome vai escrito na linha', () => {
+    const prod = { id: 'x', nome: 'Duplo Cheddar', categoria: 'Burgers', unidade: 'un', custo: null, custosAdicionais: 0, venda: 3290, propQtd: null, propUnidade: null, observacoes: '' } as Product;
+    const ped = { id: 'p', criado: '', nome: 'Ana', telefone: '', endereco: '', obs: '', itens: [{ i: 'x', n: 'Duplo Cheddar + Bacon, 2x Cheddar', g: 1, t: 4590, u: 'unidade' }], total: 4590, origem: 'catalogo', situacao: 'novo' } as never;
+    const { venda } = pedidoParaPdv(ped, [prod], null);
+    expect(venda.linhas[0]).toMatchObject({ produtoId: 'x', total: 4590, extra: 'Bacon, 2x Cheddar' });
+  });
+});
