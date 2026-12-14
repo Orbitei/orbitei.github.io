@@ -25,7 +25,7 @@ const argb = (hex: string) => 'FF' + hex.replace('#', '').toUpperCase();
 /** Planilha profissional: cabeçalho colorido, moeda, filtros, larguras. O ID interno permite reimportar sem duplicar. */
 export async function buildWorkbook(list: ListState, store: StoreInfo, settings: Settings): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = store.nomeFantasia || 'Precificação';
+  wb.creator = store.nomeFantasia || 'Orbitei';
   wb.created = new Date();
 
   const ws = wb.addWorksheet(PRODUCTS_SHEET, { views: [{ state: 'frozen', ySplit: 1 }] });

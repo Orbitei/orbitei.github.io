@@ -80,6 +80,6 @@ export function useFeedback() {
 
 export function useDocumentTitle(title: string) {
   useEffect(() => {
-    document.title = `${title} · Precificação`;
+    document.title = `${title} · Orbitei`;
   }, [title]);
 }
