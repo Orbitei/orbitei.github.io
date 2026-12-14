@@ -799,6 +799,8 @@ export interface ConfigPostaAi {
 export interface Settings {
   /** dados de restaurante que o Orbitei ainda não usa (vindos da importação do JottaV): adicionais, combos, bairros… */
   restaurante?: ExtrasRestaurante;
+  /** ficha técnica: ingredientes, receitas e lucro de cada produto */
+  fichas?: import('./core/ficha').FichasTecnicas;
   balanca?: ConfigBalanca;
   /** Posta Aí: estilos salvos, ideias já postadas */
   postaAi?: ConfigPostaAi;

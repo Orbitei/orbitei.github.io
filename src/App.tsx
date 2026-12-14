@@ -23,6 +23,7 @@ const Contas = lazy(() => import('./pages/Contas'));
 const PostaAi = lazy(() => import('./pages/PostaAi'));
 const Equipe = lazy(() => import('./pages/Equipe'));
 const Ominis = lazy(() => import('./pages/Ominis'));
+const FichaTecnica = lazy(() => import('./pages/FichaTecnica'));
 
 export default function App() {
   return (
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="posta-ai" element={<PostaAi />} />
         <Route path="categorias" element={<Categorias />} />
         <Route path="precificacao" element={<Precificacao />} />
+        <Route path="ficha" element={<FichaTecnica />} />
         <Route path="orcamento" element={<Orcamento />} />
         <Route path="importar" element={<Importar />} />
         <Route path="pdf" element={<Exportar aba="pdf" />} />

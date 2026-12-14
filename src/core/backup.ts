@@ -1,3 +1,4 @@
+import { lerFichas } from './ficha';
 import type { FixedCost, InstallmentFee, ListaCompras, ListState, Lote, LoteItem, Product, Settings, StoreInfo, VariableCost, Venda, VendaItem, VendaPausada } from '../types';
 import { defaultSettings, defaultStore } from './defaults';
 import { etiquetasDe, nutricaoDe } from './etiquetas';
@@ -273,6 +274,8 @@ function lerConfig(raw: unknown): Settings {
   if (imagens?.length) cfg.imagens = imagens;
   const compras = lerCompras(raw.compras);
   if (compras) cfg.compras = compras;
+  const fichas = lerFichas(raw.fichas);
+  if (fichas && (fichas.insumos.length || fichas.fichas.length)) cfg.fichas = fichas;
   // extras de restaurante da importação do JottaV (gravados por este sistema)
   if (isObj(raw.restaurante) && raw.restaurante.origem === 'jottav') cfg.restaurante = raw.restaurante as unknown as Settings['restaurante'];
   // forma de pagamento que não existe mais (ex.: parcela removida) volta para o crédito à vista
