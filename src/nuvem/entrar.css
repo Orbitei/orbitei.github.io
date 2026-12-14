@@ -93,3 +93,22 @@
 .entrar-aceite a, .entrar-legal a { color: #24392c; font-weight: 600; text-underline-offset: 3px; }
 .entrar-legal { margin: 0; font-size: 13px; color: #5e665a; text-align: center; }
 .termos-aceite { margin-top: 12px; align-items: flex-start; }
+
+/* Suas lojas: cartões com a logo de cada loja */
+.lojas-quem { margin: 0 0 4px; }
+.lojas-cartoes { display: grid; gap: 10px; }
+.loja-cartao { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 12px 14px; border: 1px solid var(--line, #ddd8ca); border-radius: 16px; background: #fff; color: var(--ink, #17231a); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+.loja-cartao:hover { border-color: #24392c; box-shadow: 0 6px 18px rgba(23, 35, 26, .08); transform: translateY(-1px); }
+.loja-cartao:focus-visible { outline: 3px solid #24392c; outline-offset: 2px; }
+.loja-cartao.atual { border: 2px solid #24392c; background: #f4f7f2; }
+.loja-cartao-logo { flex: none; width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: #fff; border: 1px solid var(--line, #ddd8ca); }
+.loja-cartao-ini { display: grid; place-items: center; background: #e8efe9; color: #24392c; font-weight: 700; font-size: 22px; border: 0; }
+.loja-cartao-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.loja-cartao-nome { font-weight: 700; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.loja-cartao-link { font-size: 13px; color: var(--muted, #5d6a60); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loja-cartao-selo { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #24392c; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.loja-cartao-ir { flex: none; color: #5d6a60; display: grid; place-items: center; }
+.loja-cartao-nova { border-style: dashed; background: transparent; }
+.loja-cartao-mais { display: grid; place-items: center; background: transparent; border: 1.5px dashed #9aa69c; color: #24392c; }
+@media (max-width: 480px) { .loja-cartao-selo { padding: 4px 8px; font-size: 11px; } .loja-cartao-logo { width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .loja-cartao { transition: none; } .loja-cartao:hover { transform: none; } }

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Acesso } from '../core/lojas';
 import { Button, Field, Modal } from '../ui/ui';
+import { Icon } from '../ui/icons';
+import { siteDoOrbitei, useLogosLojas } from './logosLojas';
 import './entrar.css';
 
-const SITE = 'orbitei.com.br/';
+const SITE = siteDoOrbitei();
 const PLANO: Record<Acesso['plano'], string> = { teste: 'Em teste', ativo: 'Ativa', atrasado: 'Pagamento atrasado', pausado: 'Pausada' };
 
 /** Enquanto digita: só letras minúsculas, números e hífen (o hífen fica, mesmo no fim). O acabamento vem no blur/envio. */
@@ -29,6 +31,8 @@ export function EscolherLoja(p: {
   ominis: boolean;
   /** loja aberta agora ('' se nenhuma) */
   aberta?: string;
+  /** logo da loja aberta (a de Minha loja) */
+  logoAberta?: string | null;
   abrir: (a: Acesso) => void;
   novaLoja: () => void;
   voltar?: () => void;
@@ -40,6 +44,7 @@ export function EscolherLoja(p: {
   /** veio pela porta de uma loja ({loja}/painel) em que esta conta não está na equipe */
   aviso?: string;
 }) {
+  const logos = useLogosLojas(p.lojas.filter((l) => l.id !== p.aberta).map((l) => l.id), p.aberto && !p.cadastro && !p.ominis);
   const [nome, setNome] = useState('');
   const [link, setLink] = useState('');
   const [mexeuLink, setMexeuLink] = useState(false);
@@ -148,18 +153,13 @@ export function EscolherLoja(p: {
   return (
     <Modal
       open={p.aberto}
-      title={p.ominis ? 'Lojas do Orbitei' : 'Escolha a loja'}
+      title={p.ominis ? 'Lojas do Orbitei' : 'Suas lojas'}
       onClose={fechar}
       wide={p.ominis}
       footer={
-        <>
-          <Button variant="secondary" onClick={fechar}>
-            {p.cancelar ? 'Cancelar' : 'Sair'}
-          </Button>
-          <Button variant="secondary" onClick={p.novaLoja}>
-            Cadastrar outra loja
-          </Button>
-        </>
+        <Button variant="secondary" onClick={fechar}>
+          {p.cancelar ? 'Continuar na loja aberta' : 'Sair'}
+        </Button>
       }
     >
       {p.aviso && (
@@ -167,18 +167,50 @@ export function EscolherLoja(p: {
           {p.aviso}
         </p>
       )}
-      <p className="muted">{p.ominis ? 'Você está na equipe Ominis: vê todas as lojas e entra em qualquer uma.' : `Entrando como ${quem}.`}</p>
-      <ul className="lista-lojas">
-        {p.lojas.map((l, i) => (
-          <li key={l.id}>
-            <button ref={i === 0 ? primeira : undefined} type="button" className="btn btn-light lista-lojas-item" onClick={() => p.abrir(l)} aria-current={l.id === p.aberta ? 'true' : undefined}>
-              <span className="lista-lojas-nome">{l.nome}</span>
-              <span className="lista-lojas-info">{SITE + l.id}</span>
-              {p.ominis && <span className="lista-lojas-info">{PLANO[l.plano] ?? l.plano} · dono: {l.dono}</span>}
-              {l.id === p.aberta && <span className="lista-lojas-info">Você está nesta loja</span>}
-            </button>
-          </li>
-        ))}
+      <p className="muted lojas-quem">{p.ominis ? 'Você está na equipe Ominis: vê todas as lojas e entra em qualquer uma.' : <>Conta: <strong>{quem}</strong></>}</p>
+      <ul className="lista-lojas lojas-cartoes">
+        {[...p.lojas].sort((a, b) => Number(b.id === p.aberta) - Number(a.id === p.aberta)).map((l, i) => {
+          const atual = l.id === p.aberta;
+          const logo = atual ? p.logoAberta : logos.get(l.id);
+          return (
+            <li key={l.id}>
+              <button ref={i === 0 ? primeira : undefined} type="button" className={`loja-cartao ${atual ? 'atual' : ''}`} onClick={() => p.abrir(l)} aria-current={atual ? 'true' : undefined}>
+                {logo ? (
+                  <img className="loja-cartao-logo" src={logo} alt="" />
+                ) : (
+                  <span className="loja-cartao-logo loja-cartao-ini" aria-hidden="true">
+                    {(l.nome.trim()[0] ?? 'L').toUpperCase()}
+                  </span>
+                )}
+                <span className="loja-cartao-tx">
+                  <span className="loja-cartao-nome">{l.nome}</span>
+                  <span className="loja-cartao-link">{SITE + l.id}</span>
+                  {p.ominis && <span className="loja-cartao-link">{PLANO[l.plano] ?? l.plano} · dono: {l.dono}</span>}
+                </span>
+                {atual ? (
+                  <span className="loja-cartao-selo">
+                    <Icon name="check" size={14} /> Aberta agora
+                  </span>
+                ) : (
+                  <span className="loja-cartao-ir" aria-hidden="true">
+                    <Icon name="chevron" size={18} />
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+        <li>
+          <button type="button" className="loja-cartao loja-cartao-nova" onClick={p.novaLoja}>
+            <span className="loja-cartao-logo loja-cartao-mais" aria-hidden="true">
+              <Icon name="plus" size={20} />
+            </span>
+            <span className="loja-cartao-tx">
+              <span className="loja-cartao-nome">Cadastrar outra loja</span>
+              <span className="loja-cartao-link">Cada loja tem catálogo, estoque e equipe próprios</span>
+            </span>
+          </button>
+        </li>
       </ul>
     </Modal>
   );

@@ -2,22 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/icons';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useApp } from '../state/store';
-import { marcaDoCardapio } from '../core/marcaLoja';
-
-/** Logos das outras lojas, lidas do catálogo público de cada uma (uma vez por sessão). */
-const logos = new Map<string, string | null>();
-async function logoDe(loja: string): Promise<string | null> {
-  if (logos.has(loja)) return logos.get(loja)!;
-  const s = import.meta.env.VITE_NUVEM_FALSA ? await import('../nuvem/servicoFalso') : await import('../nuvem/servico');
-  let logo: string | null = null;
-  try {
-    logo = marcaDoCardapio(await s.lerCardapioPublico(loja))?.logo ?? null;
-  } catch {
-    logo = null;
-  }
-  logos.set(loja, logo);
-  return logo;
-}
+import { useLogosLojas } from '../nuvem/logosLojas';
 
 function Marca({ nome, logo }: { nome: string; logo?: string | null }) {
   return logo ? (
@@ -31,7 +16,6 @@ function Marca({ nome, logo }: { nome: string; logo?: string | null }) {
 export function TrocarLojaMenu() {
   const n = useNuvem();
   const { state } = useApp();
-  const [, setVersao] = useState(0);
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -43,11 +27,10 @@ export function TrocarLojaMenu() {
     document.addEventListener('pointerdown', fora);
     document.addEventListener('keydown', tecla);
     caixa.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    let vivo = true;
-    for (const l of n.lojas) if (l.id !== n.loja?.id && !logos.has(l.id)) void logoDe(l.id).then(() => vivo && setVersao((v) => v + 1));
-    return () => { vivo = false; document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', tecla); };
-  }, [aberto, n.lojas, n.loja?.id]);
+    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', tecla); };
+  }, [aberto]);
 
+  const logos = useLogosLojas(n.lojas.filter((l) => l.id !== n.loja?.id).map((l) => l.id), aberto);
   if (!n.loja || n.fase !== 'conectado') return null;
   const atual = n.loja.id;
   const outras = n.lojas.filter((l) => l.id !== atual);
