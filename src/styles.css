@@ -1407,3 +1407,4 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .troca-loja-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .troca-loja-nova { border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; margin-top: 4px; padding-top: 10px; color: var(--primary); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .troca-loja-bt svg { transition: none; } }
+.troca-loja-logo { object-fit: cover; background: #fff; border: 1px solid var(--line); }
