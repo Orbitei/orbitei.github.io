@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useApp } from '../state/store';
+import { useApp, type AppState } from '../state/store';
 import { montarCardapio } from '../core/vitrine';
 import { montarEntrada } from '../core/entrada';
 import { cfgOrcamento, dadosPix } from '../core/orcamentos';
@@ -51,6 +51,8 @@ interface NuvemCtx {
   trocarLoja: () => void;
   /** abre outra loja direto (painel da Ominis) */
   abrirLoja: (a: Acesso) => void;
+  /** troca o link da loja aberta, levando tudo para o link novo; devolve o problema ('' = deu certo) */
+  mudarLink: (link: string) => Promise<string>;
   entrar: () => void;
   sair: () => void;
   tentarDeNovo: () => void;
@@ -126,6 +128,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const [avisoPorta, setAvisoPorta] = useState('');
   /** a loja aberta é outra que não a guardada neste aparelho: o que está na tela não é dela */
   const trocou = useRef(false);
+  /** dados que vão para o link novo da loja (trocar o link) */
+  const levar = useRef<{ lista: AppState['lista']; loja: AppState['loja']; config: AppState['config'] } | null>(null);
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
 
   const svc = useRef<Servico | null>(null);
@@ -257,7 +261,10 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       } else if (!base.current.raiz && raizDoServidor.current && trocou.current) {
         // loja nova: começa vazia, com o nome cadastrado
         trocou.current = false;
-        const novo = { lista: { nome: 'Minha lista de preços', produtos: [], categorias: [] }, loja: { ...defaultStore(), nomeFantasia: lojaRef.current?.nome || defaultStore().nomeFantasia }, config: defaultSettings() };
+        // link novo da mesma loja: leva tudo o que estava aberto; senão, começa vazia com o nome cadastrado
+        const levado = levar.current;
+        levar.current = null;
+        const novo = levado ?? { lista: { nome: 'Minha lista de preços', produtos: [], categorias: [] }, loja: { ...defaultStore(), nomeFantasia: lojaRef.current?.nome || defaultStore().nomeFantasia }, config: defaultSettings() };
         stateRef.current = { ...stateRef.current, ...novo, sujo: false, intacto: false };
         act.nuvem(novo);
         ir('conectado');
@@ -545,6 +552,41 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   );
 
   /** Cadastra a loja e já entra nela. Devolve o motivo quando não deu. */
+  /** Troca o link da loja: cadastra o link novo e leva para ele tudo o que está aberto (produtos, vendas, clientes, página). */
+  const mudarLink = useCallback(
+    async (link: string): Promise<string> => {
+      const s = svc.current;
+      const atual = lojaRef.current;
+      if (!s || !atual) return 'Entre de novo para trocar o link.';
+      if (link === atual.id) return 'Esse já é o link da loja.';
+      const p = problemaNoLink(link);
+      if (p) return p;
+      const ok = await s.criarLoja(link, atual.nome, emailRef.current);
+      if (!ok) return `O link ${link} já está em uso. Tente: ${sugestoes(link, atual.nome).join(', ')}.`;
+      // o link antigo passa a levar para o novo (catálogo e cartão da loja)
+      try {
+        await s.publicarCardapio(JSON.stringify({ v: 1, mudou: link }));
+      } catch {
+        /* o link novo já existe; o antigo só fica sem o aviso */
+      }
+      try {
+        // na lista de lojas, o link antigo fica marcado (a Ominis apaga depois)
+        await s.renomearLoja(atual.id, `${atual.nome.slice(0, 44)} (link antigo)`);
+      } catch {
+        /* só o nome na lista */
+      }
+      const st = stateRef.current;
+      levar.current = { lista: st.lista, loja: st.loja, config: st.config };
+      const lista = await s.minhasLojas(emailRef.current, ehOminis(emailRef.current));
+      setLojas(lista);
+      const nova = lista.find((l) => l.id === link);
+      if (nova) abrir(nova);
+      else levar.current = null;
+      return '';
+    },
+    [abrir],
+  );
+
   const cadastrar = useCallback(
     async (nome: string, link: string): Promise<string> => {
       const s = svc.current;
@@ -663,8 +705,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<NuvemCtx>(
-    () => ({ fase, email, nome, online, enviando: pendentes > 0, erro, servico, loja, lojas, trocarLoja, abrirLoja, entrar, sair: () => void sair(), tentarDeNovo, recarregarLojas, saindo, papel: (loja ? papelDe(loja, email) : 'dono') || 'caixa' }),
-    [fase, email, nome, online, pendentes, erro, servico, loja, lojas, trocarLoja, abrirLoja, entrar, sair, tentarDeNovo, recarregarLojas, saindo],
+    () => ({ fase, email, nome, online, enviando: pendentes > 0, erro, servico, loja, lojas, trocarLoja, abrirLoja, mudarLink, entrar, sair: () => void sair(), tentarDeNovo, recarregarLojas, saindo, papel: (loja ? papelDe(loja, email) : 'dono') || 'caixa' }),
+    [fase, email, nome, online, pendentes, erro, servico, loja, lojas, trocarLoja, abrirLoja, mudarLink, entrar, sair, tentarDeNovo, recarregarLojas, saindo],
   );
 
   const nuvemTem = base.current.produtos.size;

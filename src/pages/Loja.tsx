@@ -1,3 +1,4 @@
+import { siteDoOrbitei } from '../nuvem/logosLojas';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -212,6 +213,58 @@ function NomeNoOrbitei() {
           <strong>{atual}</strong> <span className="muted">· só o dono da loja muda este nome.</span>
         </p>
       )}
+      {(n.loja.dono === n.email || ehOminis(n.email)) && <TrocarLink />}
     </section>
+  );
+}
+
+/** Link da loja: o dono troca por um mais curto; tudo vai junto para o link novo. */
+function TrocarLink() {
+  const n = useNuvem();
+  const { confirm, toast } = useFeedback();
+  const [aberto, setAberto] = useState(false);
+  const [link, setLink] = useState('');
+  const [erro, setErro] = useState('');
+  const [indo, setIndo] = useState(false);
+  const site = siteDoOrbitei();
+  const limpo = link.trim().toLowerCase();
+  async function trocar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!limpo) return setErro('Escreva o link novo.');
+    const ok = await confirm({
+      titulo: `Trocar o link para ${site}${limpo}?`,
+      mensagem: 'Produtos, vendas, clientes, página e equipe vão para o link novo. O link antigo passa a levar para o novo. Avise quem tem o link antigo salvo e troque na bio do Instagram.',
+      confirmar: 'Trocar o link',
+    });
+    if (!ok) return;
+    setIndo(true);
+    const problema = await n.mudarLink(limpo);
+    setIndo(false);
+    if (problema) return setErro(problema);
+    toast(`Pronto: a loja agora está em ${site}${limpo}.`);
+  }
+  return (
+    <div className="loja-link">
+      <p className="muted">
+        Link da loja: <strong>{site + n.loja!.id}</strong>{' '}
+        {!aberto && (
+          <button type="button" className="link-btn" onClick={() => setAberto(true)}>
+            Trocar o link
+          </button>
+        )}
+      </p>
+      {aberto && (
+        <form className="loja-renomear" onSubmit={trocar} noValidate>
+          <Field label="Link novo" erro={erro} hint="Só letras minúsculas, números e traço. Ex.: temperei">
+            {(id) => (
+              <input id={id} value={link} maxLength={30} autoCapitalize="none" spellCheck={false} placeholder="nomedaloja" onChange={(e) => { setLink(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); if (erro) setErro(''); }} aria-invalid={!!erro} />
+            )}
+          </Field>
+          <Button type="submit" disabled={indo || !limpo}>
+            {indo ? 'Levando tudo…' : 'Trocar o link'}
+          </Button>
+        </form>
+      )}
+    </div>
   );
 }
