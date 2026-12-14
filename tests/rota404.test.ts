@@ -15,7 +15,8 @@ describe('404.html: link curto da loja', () => {
   it('leva ao catálogo e à página da loja, com parâmetros e #', () => {
     expect(ir('/jottav')).toBe('/cardapio/?loja=jottav');
     expect(ir('/jottav/')).toBe('/cardapio/?loja=jottav');
-    expect(ir('/JottaV/loja', '?o=instagram', '#/p/x')).toBe('/loja/?loja=jottav&o=instagram#/p/x');
+    expect(ir('/JottaV/loja', '?o=instagram', '#/p/x')).toBe('/cardapio/?loja=jottav&o=instagram#/loja');
+    expect(ir('/JottaV/entrada', '?o=instagram')).toBe('/loja/?loja=jottav&o=instagram');
     expect(ir('/jottav', '?c=VIZ7&loja=outra')).toBe('/cardapio/?loja=jottav&c=VIZ7');
   });
   it('porta do painel da loja: /loja/painel abre o sistema com a loja indicada', () => {
@@ -52,7 +53,7 @@ describe('404.html: link curto da loja', () => {
   it('no GitHub Pages de projeto, a raiz é o nome do repositório', () => {
     expect(R.raizDo('/orbitei/jottav', 'dono.github.io')).toBe('/orbitei/');
     expect(ir('/orbitei/jottav', '', '', 'dono.github.io')).toBe('/orbitei/cardapio/?loja=jottav');
-    expect(ir('/orbitei/jottav/loja', '', '', 'dono.github.io')).toBe('/orbitei/loja/?loja=jottav');
+    expect(ir('/orbitei/jottav/loja', '', '', 'dono.github.io')).toBe('/orbitei/cardapio/?loja=jottav#/loja');
     expect(ir('/orbitei/jottav/x', '', '', 'dono.github.io')).toBe('');
     expect(R.raizDo('/jottav', 'orbitei.com.br')).toBe('/');
   });

@@ -42,7 +42,10 @@
           var raiz = raizDo(pathname, host);
           var resto = String(pathname || '').slice(raiz.length - 1).split('/').filter(Boolean);
           var pagina = 'cardapio';
-          if (resto.length === 2 && resto[1] === 'loja') { pagina = 'loja'; resto.pop(); }
+          var cartao = false;
+          // /nomedaloja/loja = cartão da loja (link da bio); /nomedaloja/entrada = página de entrada
+          if (resto.length === 2 && resto[1] === 'loja') { cartao = true; resto.pop(); }
+          else if (resto.length === 2 && resto[1] === 'entrada') { pagina = 'loja'; resto.pop(); }
           else if (resto.length === 2 && resto[1] === 'painel') { pagina = ''; resto.pop(); }
           if (resto.length !== 1) return '';
           var loja;
@@ -50,7 +53,7 @@
           if (!LINK.test(loja) || loja.indexOf('--') >= 0 || RESERVADOS.indexOf(loja) >= 0) return '';
           // tira um ?loja= que já viesse no link (nunca repete)
           var params = String(search || '').replace(/^\?/, '').split('&').filter(function (x) { return x && !/^loja=/.test(x); });
-          return raiz + (pagina ? pagina + '/' : '') + '?loja=' + loja + (params.length ? '&' + params.join('&') : '') + (hash || '');
+          return raiz + (pagina ? pagina + '/' : '') + '?loja=' + loja + (params.length ? '&' + params.join('&') : '') + (cartao ? '#/loja' : hash || '');
         }
 
         var api = { rota404: rota404, raizDo: raizDo, RESERVADOS: RESERVADOS };
