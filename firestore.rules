@@ -135,7 +135,10 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/lojas/$(loja))
         && !exists(/databases/$(database)/documents/lojas/$(loja)/meta/loja)
         && !exists(/databases/$(database)/documents/lojas/$(loja)/publico/cardapio)
-        && request.resource.data.keys().hasOnly(['nome', 'dono', 'equipe', 'papeis', 'plano', 'criado'])
+        && request.resource.data.keys().hasOnly(['nome', 'dono', 'equipe', 'papeis', 'plano', 'criado', 'termos', 'termosVersao'])
+        // aceite dos Termos de uso e da Política de privacidade (obrigatório no cadastro)
+        && request.resource.data.termos is string && request.resource.data.termos.size() <= 40
+        && request.resource.data.termosVersao is string && request.resource.data.termosVersao.size() <= 20
         && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 60
         && request.resource.data.dono == email()
         && request.resource.data.equipe == [email()]

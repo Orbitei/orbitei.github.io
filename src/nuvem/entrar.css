@@ -88,3 +88,8 @@
   .entrar-logo-loja { width: 64px; height: 64px; border-radius: 14px; }
   .entrar-logo-vazio { font-size: 32px; }
 }
+.entrar-aceite { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 20px; color: #2f3a31; }
+.entrar-aceite input { width: 20px; height: 20px; margin-top: 1px; accent-color: #24392c; flex: none; }
+.entrar-aceite a, .entrar-legal a { color: #24392c; font-weight: 600; text-underline-offset: 3px; }
+.entrar-legal { margin: 0; font-size: 13px; color: #5e665a; text-align: center; }
+.termos-aceite { margin-top: 12px; align-items: flex-start; }

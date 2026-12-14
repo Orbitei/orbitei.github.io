@@ -17,6 +17,9 @@ export interface Acesso {
   papeis: Record<string, Papel>;
   plano: 'teste' | 'ativo' | 'atrasado' | 'pausado';
   criado: string;
+  /** quando o dono aceitou os Termos de uso e a Política de privacidade, e qual versão */
+  termos?: string;
+  termosVersao?: string;
 }
 
 /** Equipe da Ominis: vê e entra em todas as lojas. A mesma lista está nas regras do Firestore. */
@@ -63,10 +66,14 @@ export function sugestoes(link: string, extra = ''): string[] {
   return [...new Set(lista.filter((l): l is string => !!l && !problemaNoLink(l) && l !== link))].slice(0, 3);
 }
 
-/** Acesso de uma loja nova: quem cadastra vira o dono, em teste. */
+/** Versão dos Termos de uso e da Política de privacidade (public/termos e public/privacidade). Mudou o texto, mude a data. */
+export const TERMOS_VERSAO = '2026-12-14';
+
+/** Acesso de uma loja nova: quem cadastra vira o dono, em teste, e fica registrado que aceitou os termos (versão e quando). */
 export function novoAcesso(_link: string, nome: string, email: string, agora = new Date()): Omit<Acesso, 'id'> {
   const e = email.toLowerCase();
-  return { nome: nome.trim().slice(0, 60), dono: e, equipe: [e], papeis: { [e]: 'dono' }, plano: 'teste', criado: agora.toISOString() };
+  const quando = agora.toISOString();
+  return { nome: nome.trim().slice(0, 60), dono: e, equipe: [e], papeis: { [e]: 'dono' }, plano: 'teste', criado: quando, termos: quando, termosVersao: TERMOS_VERSAO };
 }
 
 /** Papel de alguém numa loja ('' se não tem acesso). A Ominis entra como gerente nas lojas dos clientes. */

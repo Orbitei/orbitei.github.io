@@ -1930,7 +1930,7 @@
     var m = folha.modo, u = CONTA.user;
     var titulo = { entrar: 'Entrar na sua conta', criar: 'Criar conta', esqueci: 'Criar senha nova', confirmar: 'Confirme seu e-mail' }[m];
     var corpo = h('div', { class: 'ct-folha-corpo' });
-    var lgpd = h('p', { class: 'ct-lgpd', text: 'Seus dados (nome, WhatsApp e endereço) ficam só com ' + dados.loja.nome + ', para preencher seus pedidos. Você pode apagar quando quiser em Minha conta.' });
+    var lgpd = h('p', { class: 'ct-lgpd' }, 'Seus dados (nome, WhatsApp e endereço) ficam só com ' + dados.loja.nome + ', para preencher seus pedidos. Você pode apagar quando quiser em Minha conta. Ao criar a conta, você concorda com a ', h('a', { href: '../privacidade/', target: '_blank', rel: 'noreferrer', text: 'Política de privacidade' }), '.');
     if (m === 'confirmar') {
       corpo.appendChild(h('p', { class: 'ct-dica' }, 'Mandamos um link para ', h('b', { text: (u && u.email) || folha.email }), '. Abra o e-mail, toque no link e volte aqui. Enquanto isso, você pode pedir normalmente, sem conta.'));
       if (folha.erro) corpo.appendChild(h('p', { class: 'erro', role: 'alert', text: folha.erro }));
