@@ -896,16 +896,17 @@
       main.appendChild(h('section', { class: 'secao', 'aria-live': 'polite' },
         h('div', { class: 'secao-topo' }, h('h2', { class: 'secao-cab', text: atual.c.nome }), h('span', { text: atual.kits ? 'preço do kit' : atual.c.itens.some(function (x) { return x.pu > 0 && !(x.pk > 0); }) ? '' : 'preço por 100 g' })),
         lista));
-      // destaque com poucos produtos (Mais vendidos, Ofertas…): a primeira categoria vem logo depois, sem tela vazia
+      // destaque (Mais vendidos, Ofertas, kits): depois dele vêm todas as categorias, para o cliente rolar o catálogo inteiro
       var reais = categoriasReais();
-      if ((atual.kits || DESTAQUES[atual.c.nome]) && reais.length) {
-        var prim = reais[0], ul2 = h('ul', { class: 'lista' });
-        prim.c.itens.forEach(function (it) { ul2.appendChild(linha(mapa[item(prim.c.nome, it).chave] || item(prim.c.nome, it))); });
-        var porPeso = prim.c.itens.every(function (i) { return i.pk > 0; });
-        main.appendChild(h('section', { class: 'secao secao-seguinte', 'aria-label': prim.c.nome },
-          h('div', { class: 'secao-topo' }, h('h2', { class: 'secao-cab', text: prim.c.nome }), h('span', { text: porPeso ? 'preço por 100 g' : '' })),
-          ul2,
-          reais.length > 1 ? h('button', { class: 'b sec ver-todos', type: 'button', onclick: function () { ui.cat = abasInicio().some(function (a) { return a.chave === 'todos'; }) ? 'todos' : 'c' + reais[1].idx; desenharConteudo(); desenharBarra(); var c = document.getElementById('categorias'); if (c && c.offsetParent) c.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); } }, 'Ver todos os produtos') : null));
+      if (atual.kits || DESTAQUES[atual.c.nome]) {
+        reais.forEach(function (x) {
+          var ul2 = h('ul', { class: 'lista' });
+          x.c.itens.forEach(function (it) { ul2.appendChild(linha(mapa[item(x.c.nome, it).chave] || item(x.c.nome, it))); });
+          var porPeso = x.c.itens.every(function (i) { return i.pk > 0; });
+          main.appendChild(h('section', { class: 'secao secao-seguinte', 'aria-label': x.c.nome },
+            h('div', { class: 'secao-topo' }, h('h2', { class: 'secao-cab', text: x.c.nome }), h('span', { text: porPeso ? 'preço por 100 g' : '' })),
+            ul2));
+        });
       }
     }
     if (manter) window.scrollTo(0, y);

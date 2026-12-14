@@ -443,9 +443,27 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [fase, act]);
 
+  // loja que trocou de link (fica "… (link antigo)" na lista): o catálogo dela só leva para o link novo,
+  // e quem abrir a antiga é levado para a nova (nada é publicado nem vendido no link velho)
+  const MARCA_ANTIGO = ' (link antigo)';
+  const lojaNova = loja?.nome.endsWith(MARCA_ANTIGO) ? lojas.find((l) => l.id !== loja.id && l.nome === loja.nome.slice(0, -MARCA_ANTIGO.length)) ?? null : null;
+  const linkAntigo = !!loja?.nome.endsWith(MARCA_ANTIGO);
+  useEffect(() => {
+    if (fase !== 'conectado' || !lojaNova) return;
+    const s = svc.current;
+    void (async () => {
+      try {
+        await s?.publicarCardapio(JSON.stringify({ v: 1, mudou: lojaNova.id }));
+      } catch {
+        /* segue para a loja nova mesmo assim */
+      }
+      abrir(lojaNova);
+    })();
+  }, [fase, lojaNova, abrir]);
+
   // o catálogo do cliente se atualiza sozinho (só nome, categoria e preço)
   useEffect(() => {
-    if (fase !== 'conectado' || !podePublicar(lojaRef.current, emailRef.current)) return;
+    if (fase !== 'conectado' || linkAntigo || !podePublicar(lojaRef.current, emailRef.current)) return;
     const t = setTimeout(() => {
       const { arquivo } = montarCardapio(state.lista, state.loja, state.loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante });
       const chave = JSON.stringify({ ...arquivo, gerado: '' });
@@ -459,11 +477,11 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       });
     }, 2500);
     return () => clearTimeout(t);
-  }, [state.lista, state.loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante, fase, falhar]);
+  }, [state.lista, state.loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante, fase, falhar, linkAntigo]);
 
   // a página de entrada (link da bio) também se atualiza sozinha
   useEffect(() => {
-    if (fase !== 'conectado' || !podePublicar(lojaRef.current, emailRef.current)) return;
+    if (fase !== 'conectado' || linkAntigo || !podePublicar(lojaRef.current, emailRef.current)) return;
     const t = setTimeout(() => {
       const json = JSON.stringify(montarEntrada(state.loja, state.config.imagens).arquivo);
       if (json === ultimaEntrada.current) return;
@@ -475,7 +493,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       });
     }, 3000);
     return () => clearTimeout(t);
-  }, [state.loja, state.config.imagens, fase, falhar]);
+  }, [state.loja, state.config.imagens, fase, falhar, linkAntigo]);
 
   const entrar = useCallback(() => {
     setErro('');
