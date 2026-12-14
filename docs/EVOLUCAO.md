@@ -228,3 +228,8 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Firebase separado: o Orbitei não usa o projeto da Temperei.
 - Sistema de design e desenhos (página inicial, entrar, cardápio do JottaV no escuro e no claro) feitos no Claude.
 - JottaV (no GitHub da Samara): correção de segurança do painel mesclada (PR #7). O painel só salva com senha e só nas pastas do cardápio.
+
+### 14/12 — Cartão da loja (link da bio)
+- Cartão no padrão da entrada do JottaV: capa na cor da loja, logo grande, cartão centralizado no computador.
+- Logo "boiando" (sobe e desce devagar, com sombra que acompanha); desliga para quem pede menos movimento.
+- Cores na regra 60-30-10: corpo neutro, cor da loja só na capa e no botão principal; WhatsApp/Instagram neutros com a cor da rede só no ícone; halo da logo na cor da própria capa.

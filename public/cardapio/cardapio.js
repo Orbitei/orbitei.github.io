@@ -939,7 +939,7 @@
     // cartão: capa na cor da loja (logo grande, nome e frase) e, embaixo, os botões; no computador fica centralizado
     return h('div', { class: 'wrap cv' },
       h('article', { class: 'cv-cartao' },
-        h('header', { class: 'cv-topo cv-capa' }, logoEl('cv-logo'),
+        h('header', { class: 'cv-topo cv-capa' }, h('span', { class: 'cv-boia' }, logoEl('cv-logo')),
           h('h1', { text: lj.nome }), lj.slogan ? h('p', { class: 'cv-frase', text: lj.slogan }) : null,
           st ? h('span', { class: 'cv-st' + (st.aberto ? ' aberto' : '') }, h('i'), st.aberto ? 'Aberto agora' : 'Fechado agora') : null,
           resumo ? h('p', { class: 'cv-hora', text: resumo }) : null),
