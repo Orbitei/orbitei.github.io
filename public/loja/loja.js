@@ -193,7 +193,7 @@
   function passos(lj, receber) {
     var porPeso = !REST && (cardapioAtual && Array.isArray(cardapioAtual.categorias) ? cardapioAtual.categorias : []).some(function (c) { return (c.itens || []).some(function (it) { return it && !(it.pu > 0) && it.pk > 0; }); });
     return [
-      { t: 'Você escolhe', p: porPeso ? 'No catálogo, a quantidade que precisa: a partir de ' + L.fmtGramas(Math.max(lj.min || 50, pesos[0])) + '.' : 'No catálogo, pelo celular, e envia o pedido pelo WhatsApp.' },
+      { t: 'Você escolhe', p: porPeso ? 'No catálogo, a quantidade que precisa: a partir de ' + L.fmtGramas(Math.max(lj.min || 50, (Array.isArray(lj.pesos) && lj.pesos.length ? lj.pesos : [50])[0])) + '.' : 'No catálogo, pelo celular, e envia o pedido pelo WhatsApp.' },
       REST ? { t: 'A gente prepara', p: 'A loja confirma o pedido e prepara na hora.' } : { t: 'A gente separa', p: porPeso ? 'Pesamos e embalamos o seu pedido na quantidade certa.' : 'A loja confirma e separa o seu pedido.' },
       receber,
     ];
