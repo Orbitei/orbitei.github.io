@@ -909,6 +909,18 @@
     if (manter) window.scrollTo(0, y);
   }
 
+  /** Restaurante: os ingredientes viram uma lista fácil de ler ("O que vem"); null quando não dá para separar. */
+  function blocoVem(it) {
+    var partes = REST && it.ig ? partesIngredientes(it.ig) : [];
+    if (partes.length < 2) return null;
+    return h('section', { class: 'det-vem', 'aria-label': 'O que vem' }, h('h3', { text: 'O que vem' }),
+      h.apply(null, ['ul', { class: 'det-vem-lista' }].concat(partes.map(function (x) { return h('li', { text: x }); }))));
+  }
+  /** "Pão, 2 carnes de 120g, requeijão e bacon." -> ["Pão", "2 carnes de 120g", "Requeijão", "Bacon"] */
+  function partesIngredientes(t) {
+    return String(t || '').replace(/[.;]\s*$/, '').split(/\s*[,;]\s*|\s+e\s+(?=[^,]+$)|\s*\+\s*/).map(function (x) { x = x.trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }).filter(Boolean).slice(0, 20);
+  }
+
   // ---------- cartão de visitas da loja (#/loja): o link da bio ----------
   function telaLoja() {
     var lj = dados.loja;
@@ -1092,15 +1104,18 @@
     var info = [];
     if (it.u) info.push(h('h3', { text: 'Combina com' }), h('p', { text: it.u }));
     var rot = [];
-    if (it.ig) rot.push(h('span', null, h('b', { text: 'Ingredientes: ' }), it.ig));
+    var oQueVem = blocoVem(it);
+    if (it.ig && !oQueVem) rot.push(h('span', null, h('b', { text: 'Ingredientes: ' }), it.ig));
     if (it.gl) rot.push(h('b', { text: it.gl === 'c' ? 'CONTÉM GLÚTEN.' : 'NÃO CONTÉM GLÚTEN.' }));
     if (it.al) rot.push(h('span', { text: 'Alérgicos: ' + it.al }));
     var tem = carrinho[chave];
+
     return h('div', { class: 'wrap' }, hero,
       h('div', { class: 'det' },
         h('h1', { text: it.n }),
         h('p', { class: 'det-preco' + (it.pa ? ' promo' : '') }, h('b', { text: por100(it.pk) }), it.pa ? h('s', { text: por100(it.pa) }) : null, h('small', { text: ' / 100 g · ' + L.brl(it.pk) + ' / kg' })),
         tags,
+        oQueVem,
         info.length ? h('div', { class: 'det-info' }, info[0], info[1]) : null,
         rot.length ? h('div', { class: 'rotulo' }, rot.reduce(function (f, el, i) { if (i) f.appendChild(h('br')); f.appendChild(el); return f; }, document.createDocumentFragment())) : null,
         h('h3', { text: 'Quanto você quer?' }), modoSeg,
@@ -1135,7 +1150,8 @@
     var hero = h('div', { class: 'hero-prod' + (it.f ? '' : ' sem'), style: it.f ? null : 'background:radial-gradient(70% 70% at 50% 45%, ' + misturaHex(corDe(it), '#ffffff', .55) + ', ' + misturaHex(corDe(it), '#000000', .15) + ')' }, it.f ? h('img', { class: 'hero-fundo', src: it.f, alt: '' }) : null, foto(it, 'hero-img', true),
       h('button', { class: 'voltar-flut', type: 'button', 'aria-label': 'Voltar', onclick: function () { history.length > 1 ? history.back() : ir(''); } }, icone('voltar')));
     var rot = [];
-    if (it.ig) rot.push(h('span', null, h('b', { text: 'Ingredientes: ' }), it.ig));
+    var oQueVem = blocoVem(it);
+    if (it.ig && !oQueVem) rot.push(h('span', null, h('b', { text: 'Ingredientes: ' }), it.ig));
     if (it.gl) rot.push(h('b', { text: it.gl === 'c' ? 'CONTÉM GLÚTEN.' : 'NÃO CONTÉM GLÚTEN.' }));
     if (it.al) rot.push(h('span', { text: 'Alérgicos: ' + it.al }));
     var tem = carrinho[chave];
@@ -1144,6 +1160,7 @@
         h('h1', { text: it.n }),
         h.apply(null, ['p', { class: 'det-preco' + (it.pa ? ' promo' : '') }].concat(precoPartes(it, ' '))),
         tags.childNodes.length ? tags : null,
+        oQueVem,
         it.u ? h('div', { class: 'det-info' }, h('h3', { text: 'Combina com' }), h('p', { text: it.u })) : null,
         rot.length ? h('div', { class: 'rotulo' }, rot.reduce(function (f, el, i) { if (i) f.appendChild(h('br')); f.appendChild(el); return f; }, document.createDocumentFragment())) : null,
         h('h3', { text: 'Quantos você quer?' }),
@@ -1569,8 +1586,9 @@
         h('a', { class: 'r-card-link', href: href },
           it.f ? fotoR(it.f, it.n, 'r-card-foto') : h('span', { class: 'r-card-foto r-sem-ft', 'aria-hidden': 'true' }),
           it.s ? h('em', { class: 'r-selo', text: it.s }) : null,
-          h('strong', { class: 'r-card-nome', text: it.n })),
-        d ? h('p', { class: 'r-card-desc', text: d }) : null,
+          h('strong', { class: 'r-card-nome', text: it.n }),
+          d ? h('span', { class: 'r-card-desc', text: d }) : null,
+          d && d.length > 52 ? h('span', { class: 'r-card-mais', text: 'Ver o que vem' }) : null),
         h('div', { class: 'r-card-pe' },
           h('span', { class: 'r-preco' }, it.pa ? h('s', { text: porUn(it) ? L.brl(it.pa) : por100(it.pa) }) : null, precoR(it)),
           botaoR(it, refazer)));

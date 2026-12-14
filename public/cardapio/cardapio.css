@@ -821,3 +821,11 @@ html[data-tema="claro"] .r-logo .logo-ini, html[data-tema="claro"] .cv-logo.logo
 .logo-mini { animation: cv-boiar-p 4s ease-in-out infinite; }
 @keyframes cv-boiar-p { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .r-logo, .logo-mini { animation: none; } }
+
+/* restaurante: ingredientes legíveis — descrição maior e mais clara no cartão, lista "O que vem" no produto */
+.rest .r-card-desc { display: -webkit-box; margin: 0 0 4px; font-size: .84rem; line-height: 1.4; color: color-mix(in srgb, var(--r-texto) 82%, var(--r-sup)); -webkit-line-clamp: 3; }
+.r-card-mais { display: inline-block; margin: 0 0 10px; font-size: .8rem; font-weight: 700; color: var(--r-acao-tx); text-decoration: underline; text-underline-offset: 3px; }
+.det-vem { margin: 16px 0 6px; }
+.det-vem h3 { margin: 0 0 10px; }
+.det-vem-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.det-vem-lista li { padding: 8px 14px; border-radius: 999px; background: var(--r-sup2); color: var(--r-texto); font-size: .95rem; font-weight: 500; line-height: 1.3; }
