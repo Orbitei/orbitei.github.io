@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de preço de venda grátis · Orbitei</title>
+<meta name="description" content="Descubra quanto cobrar e quanto sobra em cada venda. Calculadora de preço grátis, sem cadastro, e planilha de custos para baixar.">
+<meta property="og:title" content="Calculadora de preço de venda grátis">
+<meta property="og:description" content="Quanto cobrar e quanto sobra em cada venda. Sem cadastro.">
+<style>
+@font-face{font-family:Kanit;src:url(../inicio/fontes/kanit-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Poppins;src:url(../inicio/fontes/poppins-300.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:Poppins;src:url(../inicio/fontes/poppins-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Poppins;src:url(../inicio/fontes/poppins-600.woff2) format("woff2");font-weight:600;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#EFEBE1;color:#17231A;font-family:Poppins,system-ui,sans-serif}
+a{color:#24392C}a:hover{color:#C4601F}
+a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #D2702F;outline-offset:3px}
+.k{font-family:Kanit,sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1}
+.topo{background:#24392C;color:#EFEBE1}
+.topo header{max-width:1120px;margin:0 auto;padding:22px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px}
+.topo nav{display:flex;flex-wrap:wrap;gap:22px;flex:1;font-size:15px}
+.topo nav a{color:#EFEBE1;text-decoration:none}
+.entrar{text-decoration:none;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px;border:1.5px solid #EFEBE1;color:#EFEBE1!important}
+.abre{max-width:1120px;margin:0 auto;padding:28px 24px 64px}
+.abre h1{margin:0 0 14px;font-size:64px;max-width:760px}
+.abre p{margin:0;font-weight:300;font-size:20px;line-height:30px;max-width:620px;color:#E4E0D4}
+main{max-width:1120px;margin:-36px auto 0;padding:0 24px 80px;display:grid;gap:28px}
+.calc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0;background:#FFFCF5;border-radius:28px;overflow:hidden;box-shadow:0 18px 50px rgba(23,35,26,.12)}
+.campos{padding:32px;display:grid;gap:18px}
+.campos h2,.res h2{margin:0;font-size:28px}
+.grupo{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 16px}
+label{display:grid;gap:6px;font-size:14px;font-weight:600}
+label small{font-weight:400;color:#5D6A60;font-size:12.5px;line-height:17px}
+.inp{display:flex;align-items:center;border:2px solid #D9D3C4;border-radius:14px;background:#fff;overflow:hidden}
+.inp:focus-within{border-color:#D2702F}
+.inp span{padding:0 0 0 14px;color:#5D6A60;font-weight:600}
+.inp span.d{padding:0 14px 0 0}
+.inp input{flex:1;min-width:0;height:48px;border:0;padding:0 14px;font:400 17px Poppins,sans-serif;color:#17231A;background:transparent;text-align:right}
+.inp input:focus{outline:none}
+details{border-top:1px solid #E4DED0;padding-top:14px}
+summary{cursor:pointer;font-weight:600;font-size:15px}
+details .grupo{margin-top:14px}
+.res{background:#24392C;color:#EFEBE1;padding:32px;display:grid;gap:18px;align-content:start}
+.preco{display:grid;gap:4px}
+.preco small{color:#C9C3B4;font-size:14px}
+.preco strong{font-size:58px}
+.erro{color:#FFB48A;font-weight:600;margin:0}
+.barra{display:flex;height:16px;border-radius:999px;overflow:hidden;background:#3A5243}
+.barra i{display:block;height:100%}
+.leg{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px}
+.leg li{display:flex;justify-content:space-between;gap:10px}
+.leg li span:first-child::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;background:var(--c)}
+.atual{border-top:1px solid #3A5243;padding-top:16px;display:grid;gap:10px}
+.atual label{color:#EFEBE1}
+.atual .inp{border-color:#3A5243;background:#2D4535}
+.atual .inp input{color:#EFEBE1}
+.sobra{font-size:15px;line-height:23px;margin:0}
+.sobra b{font-size:20px}
+.neg{color:#FFB48A}
+.dica{background:#FFFCF5;border-radius:22px;padding:22px 26px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+.dica p{margin:0;flex:1 1 380px;font-size:16px;line-height:25px;color:#4B5448}
+.dica b{color:#17231A}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:600;font-size:16px;padding:15px 26px;border-radius:999px;background:#D2702F;color:#17231A!important;border:0;cursor:pointer;font-family:inherit}
+.bt.sec{background:transparent;border:1.5px solid #24392C;color:#24392C!important}
+.planilha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;background:#FFFCF5;border-radius:28px;padding:36px}
+.planilha h2{margin:0 0 10px;font-size:40px}
+.planilha p{margin:0 0 18px;font-size:17px;line-height:27px;color:#4B5448}
+.planilha ul{margin:0 0 22px;padding:0 0 0 20px;color:#4B5448;line-height:26px}
+.folha{border-radius:16px;overflow:hidden;border:1px solid #E4DED0;background:#fff;font-size:12.5px}
+.folha .cab{background:#24392C;color:#EFEBE1;padding:10px 14px;font-family:Kanit,sans-serif;font-size:18px}
+.folha table{width:100%;border-collapse:collapse}
+.folha th{background:#EFEBE1;text-align:left;padding:7px 10px;font-weight:600}
+.folha td{padding:7px 10px;border-top:1px solid #F0EBE0}
+.folha td.in{background:#FFF6CC;color:#0000CC}
+.folha td.n{text-align:right;font-variant-numeric:tabular-nums}
+.duvidas{display:grid;gap:10px}
+.duvidas h2{margin:0 0 6px;font-size:36px}
+.duvidas details{background:#FFFCF5;border:0;border-radius:18px;padding:18px 22px}
+.duvidas details p{margin:10px 0 0;color:#4B5448;line-height:25px}
+.orbitei{background:#24392C;color:#EFEBE1;border-radius:28px;padding:40px;display:flex;flex-wrap:wrap;gap:20px 32px;align-items:center}
+.orbitei h2{margin:0 0 8px;font-size:40px}
+.orbitei p{margin:0;font-weight:300;font-size:18px;line-height:28px;color:#E4E0D4;max-width:620px}
+.orbitei div{flex:1 1 420px}
+footer{max-width:1120px;margin:0 auto;padding:0 24px 40px;font-size:14px;color:#5D6A60;display:flex;flex-wrap:wrap;gap:8px 20px}
+footer a{color:#5D6A60}
+@media (max-width:860px){.calc,.planilha{grid-template-columns:1fr}.abre h1{font-size:42px}.preco strong{font-size:46px}.planilha h2,.orbitei h2,.duvidas h2{font-size:30px}.campos,.res,.planilha,.orbitei{padding:24px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="topo">
+<header>
+<a href="../inicio/" aria-label="Orbitei: início"><img src="../inicio/img/logo-escuro.svg" alt="Orbitei" style="height:34px;width:auto;display:block"></a>
+<nav aria-label="Site">
+<a href="../inicio/">O sistema</a>
+<a href="#calculadora" aria-current="page">Calculadora de preço</a>
+<a href="#planilha">Planilha grátis</a>
+</nav>
+<a class="entrar" href="../">Entrar</a>
+</header>
+<div class="abre">
+<h1 class="k">Quanto cobrar para sobrar dinheiro?</h1>
+<p>Calculadora de preço de venda grátis, sem cadastro. Ponha o custo, as taxas e o lucro que você quer: o preço sai na hora.</p>
+</div>
+</div>
+
+<main>
+<section class="calc" id="calculadora" aria-labelledby="t-calc">
+<form class="campos" id="form" novalidate onsubmit="return false">
+<h2 class="k" id="t-calc">Seu produto</h2>
+<div class="grupo">
+<label>Custo do produto<small>Ingredientes ou o que você pagou na mercadoria</small><span class="inp"><span>R$</span><input id="custo" inputmode="decimal" value="7,50" autocomplete="off"></span></label>
+<label>Embalagem e outros<small>Caixa, sacola, sachê, etiqueta</small><span class="inp"><span>R$</span><input id="emb" inputmode="decimal" value="1,20" autocomplete="off"></span></label>
+<label>Taxa da maquininha ou app<small>Use a média das suas vendas</small><span class="inp"><input id="taxa" inputmode="decimal" value="4" autocomplete="off"><span class="d">%</span></span></label>
+<label>Impostos<small>MEI paga valor fixo: pode deixar 0</small><span class="inp"><input id="imp" inputmode="decimal" value="0" autocomplete="off"><span class="d">%</span></span></label>
+<label>Lucro que você quer<small>Quanto do preço sobra para você</small><span class="inp"><input id="lucro" inputmode="decimal" value="25" autocomplete="off"><span class="d">%</span></span></label>
+</div>
+<details id="fixos">
+<summary>Incluir custos fixos (aluguel, luz, gás, salários)</summary>
+<div class="grupo">
+<label>Custos fixos do mês<span class="inp"><span>R$</span><input id="fixo" inputmode="decimal" value="" placeholder="3.500,00" autocomplete="off"></span></label>
+<label>Produtos vendidos no mês<small>Todos somados</small><span class="inp"><input id="qtd" inputmode="numeric" value="" placeholder="1.200" autocomplete="off"></span></label>
+</div>
+</details>
+</form>
+
+<div class="res" aria-live="polite">
+<div class="preco">
+<small>Preço de venda sugerido</small>
+<strong class="k" id="preco">R$ 0,00</strong>
+<small id="markup"></small>
+</div>
+<p class="erro" id="erro" hidden></p>
+<div class="barra" id="barra" aria-hidden="true"></div>
+<ul class="leg" id="leg"></ul>
+<div class="atual">
+<label for="atual">Já vende? Ponha o preço de hoje</label>
+<span class="inp"><span>R$</span><input id="atual" inputmode="decimal" value="" placeholder="0,00" autocomplete="off"></span>
+<p class="sobra" id="sobra">Veja quanto sobra em cada venda com o preço que você cobra hoje.</p>
+</div>
+</div>
+</section>
+
+<aside class="dica" aria-label="Orbitei">
+<p><b>Calcular produto por produto cansa.</b> No Orbitei, a ficha técnica faz essa conta para todo o cardápio, atualiza quando o fornecedor sobe o preço e mostra o lucro de cada venda no caixa.</p>
+<a class="bt sec" href="../inicio/">Conhecer o Orbitei</a>
+</aside>
+
+<section class="planilha" id="planilha" aria-labelledby="t-plan">
+<div>
+<h2 class="k" id="t-plan">Planilha de custos grátis</h2>
+<p>Para fazer a conta de todos os produtos de uma vez, no Excel ou no Google Planilhas.</p>
+<ul>
+<li><b>Ingredientes:</b> escreva como compra (12 pães por R$ 18) e o custo por grama ou unidade sai sozinho.</li>
+<li><b>Ficha técnica:</b> o que vai em cada produto e quanto custa.</li>
+<li><b>Preço de venda:</b> preço sugerido, sobra por venda, margem e CMV.</li>
+</ul>
+<a class="bt" href="planilha-de-custos-orbitei.xlsx" download>Baixar planilha (.xlsx)</a>
+</div>
+<div class="folha" aria-hidden="true">
+<div class="cab">Preço de venda e quanto sobra</div>
+<table>
+<tr><th>Produto</th><th>Custo</th><th>Lucro</th><th>Preço sugerido</th></tr>
+<tr><td class="in">Smash duplo</td><td class="n">R$ 15,65</td><td class="in n">20%</td><td class="n"><b>R$ 22,35</b></td></tr>
+<tr><td class="in">Bacon burger</td><td class="n">R$ 14,74</td><td class="in n">20%</td><td class="n"><b>R$ 21,06</b></td></tr>
+<tr><td class="in">Batata frita</td><td class="n">R$ 4,10</td><td class="in n">30%</td><td class="n"><b>R$ 6,83</b></td></tr>
+</table>
+</div>
+</section>
+
+<section class="duvidas" aria-labelledby="t-duv">
+<h2 class="k" id="t-duv">Dúvidas comuns</h2>
+<details><summary>Como a calculadora chega no preço?</summary><p>Preço = (custo + embalagem + custo fixo por unidade) ÷ (1 − taxa − impostos − lucro). Assim o lucro que você escolheu é uma parte do preço final, depois de pagar as taxas.</p></details>
+<details><summary>O que é markup?</summary><p>É por quanto você multiplica o custo para chegar no preço. Um markup de 2,0 quer dizer que o preço é o dobro do custo. A calculadora mostra o seu logo abaixo do preço.</p></details>
+<details><summary>O que é CMV e qual o ideal?</summary><p>CMV é quanto do preço vai em ingredientes ou mercadoria. Em lanchonetes e restaurantes, o comum é ficar entre 30% e 35%. Acima disso, o lucro costuma apertar.</p></details>
+<details><summary>Preciso pôr os custos fixos?</summary><p>É o mais certo: aluguel, luz e salários também precisam sair das vendas. Divida o total do mês pela quantidade de produtos que você vende e cada um paga a sua parte.</p></details>
+</section>
+
+<section class="orbitei" aria-labelledby="t-orb">
+<div>
+<h2 class="k" id="t-orb">A Orbitei te ajuda a vender mais</h2>
+<p>Catálogo com as cores da sua logo, pedido no WhatsApp, PDV, estoque e ficha técnica com o lucro de cada produto. Tudo num lugar só, sem taxa por pedido.</p>
+</div>
+<a class="bt" href="../inicio/">Ver o que o Orbitei faz</a>
+</section>
+</main>
+
+<footer>
+<span>Orbitei · Omnis Soluções Criativas</span>
+<a href="../termos/">Termos de uso</a>
+<a href="../privacidade/">Privacidade</a>
+</footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function num(id) { var t = String($(id).value || '').replace(/\s|R\$/g, ''); if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.'); var n = parseFloat(t); return isFinite(n) && n > 0 ? n : 0; }
+  function brl(n) { return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function pct(n) { return (n * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'; }
+  var CORES = { custo: '#E58A4E', emb: '#F3C98B', fixo: '#9FB8A6', taxas: '#C9C3B4', lucro: '#7BD389' };
+  function calcular() {
+    var custo = num('custo'), emb = num('emb'), taxa = num('taxa') / 100, imp = num('imp') / 100, lucro = num('lucro') / 100;
+    var fixoMes = $('fixos').open ? num('fixo') : 0, qtd = $('fixos').open ? num('qtd') : 0;
+    var fixo = fixoMes > 0 && qtd > 0 ? fixoMes / qtd : 0;
+    var base = custo + emb + fixo, soma = taxa + imp + lucro;
+    var erro = $('erro'), leg = $('leg'), barra = $('barra');
+    leg.textContent = ''; barra.textContent = '';
+    if (soma >= 1) { erro.hidden = false; erro.textContent = 'Taxas, impostos e lucro somam ' + pct(soma) + '. Precisam ficar abaixo de 100%: diminua o lucro.'; $('preco').textContent = '—'; $('markup').textContent = ''; return atual(0, custo, emb, fixo, taxa, imp); }
+    erro.hidden = true;
+    var preco = base > 0 ? base / (1 - soma) : 0;
+    $('preco').textContent = brl(preco);
+    $('markup').textContent = preco > 0 && custo > 0 ? 'Markup ' + (preco / custo).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' sobre o custo · ingredientes = ' + pct(custo / preco) + ' do preço' : '';
+    var partes = [['Custo do produto', custo, CORES.custo], ['Embalagem', emb, CORES.emb], ['Custo fixo', fixo, CORES.fixo], ['Taxas e impostos', preco * (taxa + imp), CORES.taxas], ['Seu lucro', preco * lucro, CORES.lucro]];
+    partes.forEach(function (p) {
+      if (!(p[1] > 0) || !(preco > 0)) return;
+      var i = document.createElement('i'); i.style.width = (p[1] / preco * 100) + '%'; i.style.background = p[2]; barra.appendChild(i);
+      var li = document.createElement('li'); li.style.setProperty('--c', p[2]);
+      var a = document.createElement('span'); a.textContent = p[0]; var b = document.createElement('span'); b.textContent = brl(p[1]);
+      li.appendChild(a); li.appendChild(b); leg.appendChild(li);
+    });
+    atual(preco, custo, emb, fixo, taxa, imp);
+  }
+  function atual(sugerido, custo, emb, fixo, taxa, imp) {
+    var p = num('atual'), el = $('sobra');
+    if (!p) { el.textContent = 'Veja quanto sobra em cada venda com o preço que você cobra hoje.'; return; }
+    var sobra = p - custo - emb - fixo - p * (taxa + imp);
+    el.textContent = '';
+    var b = document.createElement('b'); b.textContent = brl(sobra); if (sobra <= 0) b.className = 'neg';
+    el.appendChild(document.createTextNode(sobra > 0 ? 'Com ' + brl(p) + ', sobram ' : 'Com ' + brl(p) + ', você perde ')); el.appendChild(b);
+    el.appendChild(document.createTextNode(' por venda (' + pct(Math.abs(sobra) / p) + ' do preço).' + (sugerido > 0 && p < sugerido - 0.005 ? ' Para o lucro que você quer, o preço seria ' + brl(sugerido) + '.' : '')));
+  }
+  ['custo', 'emb', 'taxa', 'imp', 'lucro', 'fixo', 'qtd', 'atual'].forEach(function (id) { $(id).addEventListener('input', calcular); });
+  $('fixos').addEventListener('toggle', calcular);
+  calcular();
+})();
+</script>
+</body>
+</html>
