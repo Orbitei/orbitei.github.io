@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ehOminis, linkDe, linkPublico, novoAcesso, papelDe, problemaNoLink, sugestoes } from '../src/core/lojas';
+import { TERMOS_VERSAO, ehOminis, linkDe, linkPublico, novoAcesso, papelDe, problemaNoLink, sugestoes } from '../src/core/lojas';
 import { definirLoja, dividir, LOJA_ID, nuvemVazia, planejarEscritas } from '../src/nuvem/modelo';
 import { defaultSettings, defaultStore } from '../src/core/defaults';
 
@@ -32,7 +32,7 @@ describe('link da loja', () => {
 describe('acesso', () => {
   it('quem cadastra vira dono, em teste', () => {
     const a = novoAcesso('jottav', 'JottaV', 'Samara778@gmail.com', new Date('2026-12-09T12:00:00Z'));
-    expect(a).toEqual({ nome: 'JottaV', dono: 'samara778@gmail.com', equipe: ['samara778@gmail.com'], papeis: { 'samara778@gmail.com': 'dono' }, plano: 'teste', criado: '2026-12-09T12:00:00.000Z' });
+    expect(a).toEqual({ nome: 'JottaV', dono: 'samara778@gmail.com', equipe: ['samara778@gmail.com'], papeis: { 'samara778@gmail.com': 'dono' }, plano: 'teste', criado: '2026-12-09T12:00:00.000Z', termos: '2026-12-09T12:00:00.000Z', termosVersao: TERMOS_VERSAO });
     expect(papelDe(a, 'samara778@gmail.com')).toBe('dono');
     expect(papelDe(a, 'outro@gmail.com')).toBe('');
   });

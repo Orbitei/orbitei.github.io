@@ -44,6 +44,7 @@ export function EscolherLoja(p: {
   const [link, setLink] = useState('');
   const [mexeuLink, setMexeuLink] = useState(false);
   const [erro, setErro] = useState('');
+  const [aceitou, setAceitou] = useState(false);
   const [tentou, setTentou] = useState(false);
   const [enviando, setEnviando] = useState(false);
   // a lista de lojas abre com o foco na primeira loja (e não no X de fechar)
@@ -60,6 +61,7 @@ export function EscolherLoja(p: {
     setMexeuLink(false);
     setErro('');
     setTentou(false);
+    setAceitou(false);
   }, [p.cadastro]);
 
   const mudarNome = (v: string) => {
@@ -75,7 +77,7 @@ export function EscolherLoja(p: {
 
   const criar = async () => {
     setTentou(true);
-    if (!nome.trim()) return;
+    if (!nome.trim() || !aceitou) return;
     const final = p.sugerirLink(link || nome);
     setLink(final);
     setEnviando(true);
@@ -120,6 +122,25 @@ export function EscolherLoja(p: {
         <Field className="campo-link" label="Link da loja" erro={erro || null} hint={<>Seus clientes vão abrir: <strong>{SITE + (link || 'sualoja')}</strong></>}>
           {(id) => <input id={id} value={link} maxLength={30} onChange={(e) => mudarLink(e.target.value)} onBlur={() => link && setLink(p.sugerirLink(link))} placeholder="sualoja" inputMode="url" autoCapitalize="none" spellCheck={false} />}
         </Field>
+        <label className="check termos-aceite">
+          <input type="checkbox" checked={aceitou} onChange={(e) => setAceitou(e.target.checked)} aria-invalid={tentou && !aceitou} />
+          <span>
+            Li e aceito os{' '}
+            <a href={`${import.meta.env.BASE_URL}termos/`} target="_blank" rel="noreferrer">
+              Termos de uso
+            </a>{' '}
+            e a{' '}
+            <a href={`${import.meta.env.BASE_URL}privacidade/`} target="_blank" rel="noreferrer">
+              Política de privacidade
+            </a>{' '}
+            do Orbitei.
+          </span>
+        </label>
+        {tentou && !aceitou && (
+          <p role="alert" className="field-error">
+            Para cadastrar a loja, marque que leu e aceita os termos.
+          </p>
+        )}
       </Modal>
     );
   }
