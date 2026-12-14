@@ -233,3 +233,4 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Cartão no padrão da entrada do JottaV: capa na cor da loja, logo grande, cartão centralizado no computador.
 - Logo "boiando" (sobe e desce devagar, com sombra que acompanha); desliga para quem pede menos movimento.
 - Cores na regra 60-30-10: corpo neutro, cor da loja só na capa e no botão principal; WhatsApp/Instagram neutros com a cor da rede só no ícone; halo da logo na cor da própria capa.
+- Catálogo no mesmo padrão: logo boiando, faixa com profundidade, banner sempre na cor principal (claro e escuro), segunda cor só em selo/botão do banner; WhatsApp do topo do empório neutro com ícone verde.
