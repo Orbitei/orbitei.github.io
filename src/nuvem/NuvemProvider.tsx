@@ -440,7 +440,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (fase !== 'conectado' || !podePublicar(lojaRef.current, emailRef.current)) return;
     const t = setTimeout(() => {
-      const { arquivo } = montarCardapio(state.lista, state.loja, state.loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade });
+      const { arquivo } = montarCardapio(state.lista, state.loja, state.loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante });
       const chave = JSON.stringify({ ...arquivo, gerado: '' });
       if (chave === ultimoCardapio.current) return;
       ultimoCardapio.current = chave;
@@ -452,7 +452,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       });
     }, 2500);
     return () => clearTimeout(t);
-  }, [state.lista, state.loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, fase, falhar]);
+  }, [state.lista, state.loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante, fase, falhar]);
 
   // a página de entrada (link da bio) também se atualiza sozinha
   useEffect(() => {

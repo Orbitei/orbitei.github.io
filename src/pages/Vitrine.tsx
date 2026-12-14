@@ -1,3 +1,4 @@
+import { CardapioVendaMais } from '../components/CardapioVendaMais';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -84,7 +85,7 @@ export default function Vitrine() {
   const [tipoNovo, setTipoNovo] = useState<TipoBotao>('maps');
 
   const naNuvem = useNuvem().fase === 'conectado';
-  const resultado = useMemo(() => montarCardapio(lista, loja, loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade }), [lista, loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade]);
+  const resultado = useMemo(() => montarCardapio(lista, loja, loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante }), [lista, loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante]);
   // loja sem produtos: a prévia mostra produtos de exemplo (só aqui, nunca no catálogo publicado)
   const semProdutos = lista.produtos.length === 0;
   const estiloRestaurante = v.visual?.estilo === 'restaurante';
@@ -288,6 +289,8 @@ export default function Vitrine() {
               </div>
             )}
           </section>
+
+          {restaurante && <CardapioVendaMais v={v} set={set} />}
 
           <section className="card">
             <h2>Cartão de visita e links</h2>
