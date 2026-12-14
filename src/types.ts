@@ -647,6 +647,8 @@ export interface Pedido {
   /** cupom usado e o desconto em centavos (vêm escritos nas observações do pedido) */
   cupom?: string;
   desconto?: number;
+  /** feito por cliente com conta no catálogo (o pedido traz o uid; o painel só mostra o selo) */
+  comConta?: boolean;
 }
 
 export interface MovimentoCaixa {

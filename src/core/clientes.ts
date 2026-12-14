@@ -134,6 +134,7 @@ export function pedidoDe(id: string, raw: unknown): Pedido | null {
     situacao: sit,
     ...(cup && desconto ? { cupom: cup.cupom, desconto } : {}),
     ...(s(o.vendaPausada, 64) ? { vendaPausada: s(o.vendaPausada, 64) } : {}),
+    ...(s(o.uid, 128) ? { comConta: true } : {}),
   };
 }
 
