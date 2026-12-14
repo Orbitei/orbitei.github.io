@@ -200,6 +200,9 @@
   }
   var cardapioAtual = null;
   function desenhar(cardapio, entrada) {
+    if (cardapio && typeof cardapio.mudou === 'string' && /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(cardapio.mudou)) {
+      var u = new URL(location.href); u.searchParams.set('loja', cardapio.mudou); location.replace(u.toString()); return;
+    }
     cardapioAtual = cardapio;
     document.documentElement.classList.remove('site-aviso-pg');
     var lj = (cardapio && cardapio.loja) || {};

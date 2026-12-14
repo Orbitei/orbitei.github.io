@@ -2391,7 +2391,13 @@
     if (desc) desc.setAttribute('content', (lj.slogan ? lj.slogan + '. ' : '') + 'Catálogo de ' + lj.nome + (lj.endereco ? ', ' + lj.endereco : '') + '. Peça pelo WhatsApp.');
   }
 
+  /** A loja trocou de link: leva o cliente para o endereço novo, na mesma tela. */
+  function seguirLinkNovo(j) {
+    if (!j || typeof j.mudou !== 'string' || !/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(j.mudou)) return false;
+    var u = new URL(location.href); u.searchParams.set('loja', j.mudou); location.replace(u.toString()); return true;
+  }
   function iniciar(j) {
+    if (seguirLinkNovo(j)) return;
     if (!validar(j)) return indisponivel('O catálogo não está disponível agora. Tente de novo em instantes.');
     dados = j;
     document.documentElement.classList.remove('site-aviso-pg');
