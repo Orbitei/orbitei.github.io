@@ -1694,6 +1694,12 @@
         if (!vistos[x.gi]) { vistos[x.gi] = 1; a.push({ grupo: gruposR[x.gi], chave: 'g:' + x.gi, n: gruposR[x.gi].n, f: gruposR[x.gi].f }); }
         return a;
       }, []);
+      // cartões de grupo na ordem em que a loja montou (Individual, Casal, Família)
+      var posG = [], gs = [];
+      its.forEach(function (x, i) { if (x.grupo) { posG.push(i); gs.push(x); } });
+      var ordemG = (dados.gr || []).map(function (g) { return g.id; });
+      gs.sort(function (a, b) { return ordemG.indexOf(a.grupo.id) - ordemG.indexOf(b.grupo.id); });
+      posG.forEach(function (pi, k) { its[pi] = gs[k]; });
       if (its.length) out.push({ id: 's' + idx, nome: c.nome === 'Mais vendidos' ? 'Mais pedidos' : c.nome, its: its,
         // poucas fotos ou nome de combo: cartão deitado; com fotos: grade
         lista: /combo|adiciona|extra|opç|opc/i.test(c.nome) || its.filter(function (x) { return x.f; }).length * 2 < its.length,
