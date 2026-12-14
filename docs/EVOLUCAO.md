@@ -244,3 +244,4 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Site: calculadora de preço grátis (/calculadora/) e planilha de custos com a marca Orbitei para baixar; clientes tirados da página de apresentação.
 - Site: galeria 'Veja como fica' com lojas de exemplo inventadas (Brasa & Pão e Raiz), telas do catálogo e do painel; lista do que vem junto ampliada.
 - Trocar o link da loja (Minha loja, só o dono): leva produtos, vendas, clientes e página para o link novo; o link antigo redireciona e fica marcado '(link antigo)'. PDV mostra os adicionais do pedido do catálogo.
+- /nomedaloja/loja agora abre o cartão da loja (link da bio); a página de entrada fica em /nomedaloja/entrada.
