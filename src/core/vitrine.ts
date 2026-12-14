@@ -1,5 +1,6 @@
+import { lerGrupos } from './combosCardapio';
 import { LOJA_ID } from './lojaAtual';
-import type { AjusteMix, BotaoCartao, ConfigFidelidade, VisualCardapio, EntregaCardapio, HorarioDia, ListState, Product, StoreInfo, TipoBotao, Vitrine, Venda, Lote } from '../types';
+import type { AjusteMix, BotaoCartao, ConfigFidelidade, VisualCardapio, EntregaCardapio, HorarioDia, ListState, Product, StoreInfo, TipoBotao, Vitrine, Venda, Lote, ExtrasRestaurante } from '../types';
 import { norm } from './normalize';
 import { MODELOS_IDEIA } from './postaai';
 import { entradaDe } from './entrada';
@@ -98,6 +99,8 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     ocultos: Array.isArray(v.ocultos) ? v.ocultos.filter((x): x is string => typeof x === 'string') : [],
     ocultarSemEstoque: v.ocultarSemEstoque === true,
     ...(Array.isArray(v.mostrarSemEstoque) ? { mostrarSemEstoque: v.mostrarSemEstoque.filter((x): x is string => typeof x === 'string') } : {}),
+    ...(lerGrupos(v.grupos).length ? { grupos: lerGrupos(v.grupos) } : {}),
+    ...(v.sugestoes === false ? { sugestoes: false } : {}),
     ...(v.destaques === false ? { destaques: false } : {}),
     ...(Array.isArray(v.botoes) ? { botoes: lerBotoes(v.botoes) } : {}),
     ...(entregaDe(v.entrega) ? { entrega: entregaDe(v.entrega) } : {}),
@@ -200,6 +203,30 @@ export interface ItemCardapio {
   j?: string[];
   /** cor da bolinha escolhida pela loja (hex) */
   c?: string;
+  /** frase curta que chama o cliente */
+  ch?: string;
+  /** restaurante: aceita os adicionais da loja */
+  ua?: 1;
+  /** faz parte do grupo (aparece só dentro do cartão do grupo) */
+  gi?: string;
+}
+
+/** Cartão com escolha: o cliente escolhe um dos produtos (ids em o). */
+export interface GrupoPublicado {
+  id: string;
+  n: string;
+  d: string;
+  q: string;
+  s?: string;
+  o: { i: string; r: string }[];
+}
+
+/** Adicional do lanche (restaurante): i = id, n = nome, p = preço em centavos, m = máximo por lanche. */
+export interface AdicionalPublicado {
+  i: string;
+  n: string;
+  p: number;
+  m: number;
 }
 
 export interface MixCardapio {
@@ -221,6 +248,8 @@ export interface ExtrasCardapio {
   pix?: { chave: string; nome: string; cidade: string } | null;
   /** cartão fidelidade da loja (só a regra vai para o site) */
   fidelidade?: ConfigFidelidade | null;
+  /** restaurante: adicionais e quais produtos aceitam */
+  restaurante?: ExtrasRestaurante | null;
 }
 
 /** Fotos no catálogo público até este tamanho somado (o documento da nuvem aceita 1 MB). */
@@ -261,10 +290,16 @@ export interface CardapioArquivo {
     endereco?: string;
     /** cupons valendo hoje */
     cup?: CupomPublicado[];
+    /** 0 = não sugerir acompanhamentos ao adicionar (restaurante) */
+    sg?: 0;
   };
   categorias: { nome: string; itens: ItemCardapio[] }[];
   mixes?: MixCardapio[];
   kits?: KitPublicado[];
+  /** restaurante: cartões com escolha (combos por tamanho…) */
+  gr?: GrupoPublicado[];
+  /** restaurante: adicionais do lanche */
+  ad?: AdicionalPublicado[];
 }
 
 export type MotivoFora = 'oculto' | 'sem-estoque' | 'sem-preco' | 'nao-peso';
@@ -298,6 +333,9 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   let fotos = 0;
   let semFoto = 0;
   const porId = new Map<string, ItemCardapio>();
+  const rest = extras.restaurante;
+  const adPub: AdicionalPublicado[] = (rest?.adicionais ?? []).filter((a) => a.ativo && a.disponivel && a.preco >= 0 && a.nome.trim()).map((a) => ({ i: a.id, n: a.nome.trim().slice(0, 40), p: a.preco, m: Math.max(1, Math.min(10, a.max || 1)) }));
+  const usaAdicionais = new Set(adPub.length ? (rest?.opcoes ?? []).filter((o) => o.usaAdicionais).map((o) => o.produtoId) : []);
   for (const produto of lista.produtos) {
     const p = comPromo(produto, hoje);
     if (ocultos.has(p.id)) {
@@ -331,6 +369,8 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
     if (p.gluten) item.gl = p.gluten === 'contem' ? 'c' : 'n';
     if (p.alergenicos?.trim()) item.al = p.alergenicos.trim().slice(0, 200);
     if (corHex(p.cor)) item.c = corHex(p.cor);
+    if (p.chamada?.trim()) item.ch = p.chamada.trim().slice(0, 80);
+    if (usaAdicionais.has(p.id)) item.ua = 1;
     if (produto.foto) {
       if (fotos + produto.foto.length <= LIMITE_FOTOS) {
         item.f = produto.foto;
@@ -343,6 +383,14 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   const ordem = [...lista.categorias.filter((c) => porCat.has(c)), ...[...porCat.keys()].filter((c) => !lista.categorias.includes(c) && c !== 'Outros'), ...(porCat.has('Outros') ? ['Outros'] : [])];
   const unicas = [...new Set(ordem)];
   const categorias = unicas.map((nome) => ({ nome, itens: porCat.get(nome)!.sort((a, b) => a.n.localeCompare(b.n, 'pt-BR')) }));
+  // cartões com escolha: só os produtos que estão no catálogo; com menos de 2, o grupo não aparece
+  const grPub: GrupoPublicado[] = [];
+  for (const g of v.grupos ?? []) {
+    const o = g.itens.filter((x) => porId.has(x.produtoId) && !porId.get(x.produtoId)!.gi).map((x) => ({ i: x.produtoId, r: (x.rotulo.trim() || porId.get(x.produtoId)!.n).slice(0, 60) }));
+    if (o.length < 2) continue;
+    for (const x of o) porId.get(x.i)!.gi = g.id;
+    grPub.push({ id: g.id, n: g.nome, d: g.desc, q: g.pergunta, ...(g.selo ? { s: g.selo } : {}), o });
+  }
   // destaques no topo: ofertas, mais vendidos (30 dias) e o que chegou nos últimos 15 dias
   if (v.destaques !== false) {
     const dia = (iso: string, d: number) => {
@@ -426,10 +474,13 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
         ...(extras.pix ? { pix: { k: extras.pix.chave, n: extras.pix.nome, c: extras.pix.cidade } } : {}),
         ...(loja.endereco?.trim() ? { endereco: loja.endereco.trim().slice(0, 200) } : {}),
         ...(cupPub.length ? { cup: cupPub } : {}),
+        ...(restaurante && v.sugestoes === false ? { sg: 0 as const } : {}),
       },
       categorias,
       ...(mixes.length ? { mixes } : {}),
       ...(kitsPub.length ? { kits: kitsPub } : {}),
+      ...(restaurante && grPub.length ? { gr: grPub } : {}),
+      ...(restaurante && adPub.length && usaAdicionais.size ? { ad: adPub } : {}),
     },
     fora,
     total: porId.size,

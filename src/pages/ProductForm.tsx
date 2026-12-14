@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { sugerirChamada } from '../core/combosCardapio';
+import { useMemo, useRef, useState } from 'react';
 import { fotoProduto } from '../ui/foto';
 import type { Product } from '../types';
 import { useApp } from '../state/store';
@@ -64,6 +65,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
   });
 
   const set = (patch: Partial<Product>) => setD((prev) => ({ ...prev, ...patch }));
+  const variarChamada = useRef(0);
 
   const unidade = unSel === OUTRA ? unOutra.trim() : unSel;
   const categoria = catSel === NOVA ? novaCat.trim() : catSel;
@@ -453,6 +455,19 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
             </div>
             {erroFoto && <span className="field-error">{erroFoto}</span>}
           </div>
+          <Field label="O que vem (descrição no catálogo)" hint="Ex.: Pão, 2 carnes de 120 g, requeijão e bacon. No catálogo vira a lista “O que vem”.">
+            {(id) => <textarea id={id} rows={2} maxLength={300} value={d.ingredientes ?? ''} onChange={(e) => set({ ingredientes: e.target.value })} />}
+          </Field>
+          <Field label="Frase que chama o cliente" hint="Curta e simples, aparece no catálogo acima da descrição. Ex.: “Pra quem chega com fome de verdade.”">
+            {(id) => (
+              <div className="pf-chamada">
+                <input id={id} maxLength={80} value={d.chamada ?? ''} placeholder="Deixe vazio para não mostrar" onChange={(e) => set({ chamada: e.target.value })} />
+                <Button variant="ghost" icon="sparkle" onClick={() => { variarChamada.current += 1; set({ chamada: sugerirChamada({ nome: d.nome, categoria: d.categoria }, variarChamada.current) }); }}>
+                  Sugerir
+                </Button>
+              </div>
+            )}
+          </Field>
           {!d.foto && (
             <div className="pf-cor">
               <label className="vit-cor-amostra" style={{ background: d.cor ?? '#d9cbb8' }}>

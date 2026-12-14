@@ -1417,3 +1417,17 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 @media (prefers-reduced-motion: reduce) { .abrindo-giro { animation-duration: 2.4s; } }
 .pdv-editando { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .abrindo svg { width: min(180px, 50vw); height: auto; color: #17231a; }
+.pf-chamada { display: flex; gap: 8px; align-items: center; } .pf-chamada input { flex: 1; min-width: 0; }
+/* Vender mais (página da loja, restaurante) */
+.vm-bloco { padding: 14px 0; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.vm-bloco h3 { margin: 0; font-size: 1rem; }
+.vm-sugestao { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--paper, #f6f3ea); }
+.vm-sugestao p { margin: 0; }
+.vm-grupo { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.vm-grupo-cab { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vm-grupo-cab input:first-child { flex: 1 1 180px; font-weight: 700; }
+.vm-grupo-cab input:nth-child(2) { flex: 0 1 160px; }
+.vm-grupo input { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; font: inherit; background: var(--card); }
+.vm-opcoes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.vm-opcoes li { display: flex; gap: 6px; align-items: baseline; padding: 6px 10px; border-radius: 999px; background: var(--paper, #f6f3ea); }
+.vm-adicionais { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; }

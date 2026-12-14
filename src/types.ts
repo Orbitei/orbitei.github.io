@@ -29,6 +29,8 @@ export interface Product {
   nomeBalanca?: string;
   /** texto de ingredientes para o rótulo */
   ingredientes?: string;
+  /** frase curta que chama o cliente no catálogo, ex.: "Pra quem chega com fome de verdade." */
+  chamada?: string;
   /** informação nutricional por 100 g (opcional; só para o rótulo) */
   nutricao?: InfoNutricional | null;
   /** foto pequena para o catálogo (data URL, ~120 px) */
@@ -190,6 +192,10 @@ export interface Vitrine {
   ocultarSemEstoque: boolean;
   /** produtos que aparecem no catálogo mesmo com o estoque zerado no sistema (a loja marcou "mostrar mesmo assim") */
   mostrarSemEstoque?: string[];
+  /** produtos que aparecem juntos num cartão, com o cliente escolhendo um (ex.: combos por tamanho) */
+  grupos?: import('./core/combosCardapio').GrupoVitrine[];
+  /** restaurante: sugerir batata, bebida… quando o cliente põe algo no pedido (padrão: sim) */
+  sugestoes?: boolean;
   /** mostra "Mais vendidos" e "Chegou agora" no topo do catálogo (padrão: sim) */
   destaques?: boolean;
   /** botões do cartão, na ordem em que aparecem (sem isto: Catálogo, Instagram, Facebook e WhatsApp) */
