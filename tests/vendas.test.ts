@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { diaLocal, fecharVenda, itemVenda, lerPedidoWhatsapp, qtdPorValor, moverEstoque, resumoVendas, unidadeDeVenda } from '../src/core/vendas';
 import { defaultSettings, defaultStore } from '../src/core/defaults';
-import { montarCardapio, VITRINE_PADRAO } from '../src/core/vitrine';
+import { montarCardapio, foraPorEstoque, VITRINE_PADRAO } from '../src/core/vitrine';
 import { criarBackup, lerBackup } from '../src/core/backup';
 import type { Product, Venda } from '../src/types';
 
@@ -45,13 +45,17 @@ describe('PDV: estoque', () => {
     expect(depois.map((p) => p.estoque)).toEqual([2.75, null, 9.5]);
     expect(moverEstoque(depois, its, 1).map((p) => p.estoque)).toEqual([3, null, 10]);
   });
-  it('o catálogo esconde sozinho o que zerou (e só quando a opção está ligada)', () => {
+  it('esconder por estoque vem desligado; ligado, esconde o que zerou, menos o que a loja mandou mostrar mesmo assim', () => {
     const zerado = { ...acafrao, estoque: 0 };
-    const loja = { ...defaultStore(), vitrine: { ...VITRINE_PADRAO } };
-    const r = montarCardapio({ nome: 'L', categorias: ['Temperos'], produtos: [zerado, chia] }, loja, null);
-    expect(r.fora.map((f) => f.motivo)).toEqual(['sem-estoque']);
-    const r2 = montarCardapio({ nome: 'L', categorias: ['Temperos'], produtos: [zerado, chia] }, { ...loja, vitrine: { ...VITRINE_PADRAO, ocultarSemEstoque: false } }, null);
-    expect(r2.total).toBe(2);
+    const lista = { nome: 'L', categorias: ['Temperos'], produtos: [zerado, chia] };
+    const padrao = { ...defaultStore(), vitrine: { ...VITRINE_PADRAO } };
+    expect(montarCardapio(lista, padrao, null).total).toBe(2);
+    const ligado = { ...padrao, vitrine: { ...VITRINE_PADRAO, ocultarSemEstoque: true } };
+    expect(montarCardapio(lista, ligado, null).fora.map((f) => f.motivo)).toEqual(['sem-estoque']);
+    expect(foraPorEstoque(lista, ligado).map((p) => p.id)).toEqual([zerado.id]);
+    const mesmoAssim = { ...padrao, vitrine: { ...VITRINE_PADRAO, ocultarSemEstoque: true, mostrarSemEstoque: [zerado.id] } };
+    expect(montarCardapio(lista, mesmoAssim, null).total).toBe(2);
+    expect(foraPorEstoque(lista, mesmoAssim)).toEqual([]);
   });
 });
 

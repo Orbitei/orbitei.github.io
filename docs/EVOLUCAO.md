@@ -46,6 +46,29 @@ Papéis, no modelo da Shopify e da Nuvemshop:
 
 **Para ligar de verdade**: no Firebase, Authentication → Sign-in method: Google e E-mail/senha ligados (já estão, pelo painel) e o domínio do site em "Domínios autorizados". Publicar o `firestore.rules`.
 
+## 14/12/2026 · Temperei no Orbitei, termos de uso e estoque que não esconde à toa
+
+**O que mudou**
+- **Temperei dentro do Orbitei:** backup restaurado com os 84 produtos, custos, vendas, lotes, clientes e configurações. A logo da loja agora fica nos dados dela (no sistema antigo era um arquivo fixo do site). O link é `temperei-produtos-naturais-e-e`.
+- **Painel com a cara da loja:** logo, nome e cores no menu e no início. O início mostra as vendas do dia, os pedidos novos e o estoque baixo. Porta própria em `{loja}/painel`.
+- **Tela de entrar sempre com a marca Orbitei.** A porta da loja só avisa em qual painel a pessoa vai entrar.
+- **Conta opcional do comprador** no catálogo: endereço salvo, "Meus pedidos", "Pedir de novo" e fidelidade. Pedir sem conta continua igual.
+- **Termos de uso e Política de privacidade** (`/termos/` e `/privacidade/`), com os dados da empresa (CNPJ 66.501.060/0001-04, foro de Floriano – PI). O aceite é obrigatório ao criar conta e ao cadastrar loja, e a data e a versão ficam gravadas. As regras do banco exigem o aceite.
+- **Estoque:** na Temperei antiga, 41 de 84 produtos sumiram do site porque o estoque estava zerado no sistema, e a caixinha de ocultar travava. No Orbitei:
+  - esconder por estoque vem desligado;
+  - a caixinha nunca trava ("mostrar mesmo assim");
+  - o início da loja avisa quantos produtos estão fora e por quê.
+- **Recibo do PDV:** texto neutro, sem emoji da Temperei, com a frase "Recibo de controle: não é documento fiscal". O PDV avisa que não emite NFC-e.
+
+**Testado:** 558 testes. As regras novas foram publicadas no Firebase, que as aceitou.
+
+**Falta**
+- E-mail de contato nos termos.
+- Varredura de riscos (hospedagem comercial, limite grátis do Firebase, domínio, marca, cobrança): fica para depois de deixar o sistema redondo.
+- As legendas e artes do Posta Aí ainda falam de tempero (servem só para empório). Precisam de versões por tipo de loja.
+
+---
+
 ## 10/12/2026 · No ar: repositório próprio, Firebase e login completo
 
 **O que mudou**

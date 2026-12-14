@@ -19,7 +19,8 @@ export const VITRINE_PADRAO: Vitrine = {
   fechamento: 'Aguardo a confirmação do pedido e do valor da entrega. Obrigado!',
   minGramas: 50,
   ocultos: [],
-  ocultarSemEstoque: true,
+  // desligado de fábrica: estoque zerado no sistema nem sempre é prateleira vazia (compra não lançada)
+  ocultarSemEstoque: false,
 };
 
 export const ENTREGA_PADRAO: EntregaCardapio = { ativa: true, taxa: 'combinar', valor: 0, retirada: true };
@@ -95,7 +96,8 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     fechamento: fechamentoDe(v.fechamento),
     minGramas: min,
     ocultos: Array.isArray(v.ocultos) ? v.ocultos.filter((x): x is string => typeof x === 'string') : [],
-    ocultarSemEstoque: v.ocultarSemEstoque !== false,
+    ocultarSemEstoque: v.ocultarSemEstoque === true,
+    ...(Array.isArray(v.mostrarSemEstoque) ? { mostrarSemEstoque: v.mostrarSemEstoque.filter((x): x is string => typeof x === 'string') } : {}),
     ...(v.destaques === false ? { destaques: false } : {}),
     ...(Array.isArray(v.botoes) ? { botoes: lerBotoes(v.botoes) } : {}),
     ...(entregaDe(v.entrega) ? { entrega: entregaDe(v.entrega) } : {}),
@@ -289,6 +291,7 @@ export function precoPorQuilo(p: Product): number | null {
 export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string | null, quando: Date = new Date(), extras: ExtrasCardapio = {}): ResultadoCardapio {
   const v = vitrineDe(loja);
   const ocultos = new Set(v.ocultos);
+  const mostrarMesmoAssim = new Set(v.mostrarSemEstoque ?? []);
   const fora: ResultadoCardapio['fora'] = [];
   const porCat = new Map<string, ItemCardapio[]>();
   const hoje = `${quando.getFullYear()}-${String(quando.getMonth() + 1).padStart(2, '0')}-${String(quando.getDate()).padStart(2, '0')}`;
@@ -301,7 +304,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
       fora.push({ produto: p, motivo: 'oculto' });
       continue;
     }
-    if (v.ocultarSemEstoque && p.estoque != null && p.estoque <= 0) {
+    if (v.ocultarSemEstoque && p.estoque != null && p.estoque <= 0 && !mostrarMesmoAssim.has(p.id)) {
       fora.push({ produto: p, motivo: 'sem-estoque' });
       continue;
     }
@@ -575,4 +578,13 @@ export function mixesCfgDe(raw: unknown): Record<string, AjusteMix> | undefined 
     if (Object.keys(a).length) out[id] = a;
   }
   return Object.keys(out).length ? out : undefined;
+}
+
+/** Produtos que ficam fora do catálogo só porque o estoque está zerado no sistema (para o aviso no início da loja). */
+export function foraPorEstoque(lista: { produtos: Product[] }, loja: StoreInfo): Product[] {
+  const v = vitrineDe(loja);
+  if (!v.ocultarSemEstoque) return [];
+  const ocultos = new Set(v.ocultos);
+  const mostrar = new Set(v.mostrarSemEstoque ?? []);
+  return lista.produtos.filter((p) => !ocultos.has(p.id) && !mostrar.has(p.id) && p.estoque != null && p.estoque <= 0 && (p.venda ?? 0) > 0);
 }

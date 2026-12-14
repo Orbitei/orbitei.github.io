@@ -20,7 +20,7 @@ export function reciboTexto(v: Venda, loja: StoreInfo, extra?: string): string {
   const nomeLoja = loja.nomeFantasia || 'nossa loja';
   const primeiro = v.cliente.trim().split(/\s+/)[0];
   const linhas = [
-    `Oi${primeiro ? `, ${primeiro}` : ''}! Aqui está o seu recibo da *${nomeLoja}* 🌿`,
+    `Oi${primeiro ? `, ${primeiro}` : ''}! Aqui está o seu recibo da *${nomeLoja}*`,
     `🗓️ ${dataBR(v.quando)}`,
     '',
     ...v.itens.map((i) => `• ${i.nome} (${qtdTxt(i.qtd, i.unidade)}) — ${formatBRL(i.total)}`),
@@ -29,7 +29,7 @@ export function reciboTexto(v: Venda, loja: StoreInfo, extra?: string): string {
   linhas.push('', `*Total: ${formatBRL(v.total)}*`, `Pagamento: ${v.pagamentoLabel}`);
   if (v.troco) linhas.push(`Troco: ${formatBRL(v.troco)}`);
   if (extra) linhas.push('', extra);
-  linhas.push('', 'Obrigado pela preferência! 💚');
+  linhas.push('', 'Obrigado pela preferência!', '_Recibo de controle: não é documento fiscal._');
   return linhas.join('\n');
 }
 
