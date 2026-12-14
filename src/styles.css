@@ -1416,3 +1416,4 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 @keyframes abrindo-giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .abrindo-giro { animation-duration: 2.4s; } }
 .pdv-editando { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.abrindo svg { width: min(180px, 50vw); height: auto; color: #17231a; }
