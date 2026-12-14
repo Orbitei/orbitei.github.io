@@ -257,6 +257,8 @@
       origem: normalizarOrigem(d.origem),
       situacao: 'novo',
     };
+    // cliente com conta (opcional): o pedido leva o uid de quem está logado; as regras conferem que é o mesmo do login
+    if (typeof d.uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(d.uid)) dados.uid = d.uid;
     return { fields: campoFs(dados).mapValue.fields };
   }
 
@@ -271,7 +273,11 @@
     if (!cfg || !cfg.projeto || !cfg.chave || !loja) return null;
     var base = 'https://firestore.googleapis.com/v1/projects/' + cfg.projeto + '/databases/(default)/documents/lojas/' + loja + '/';
     var chave = '?key=' + cfg.chave;
-    return { doc: function (caminho) { return base + caminho + chave; } };
+    return {
+      doc: function (caminho) { return base + caminho + chave; },
+      // consulta (runQuery) nas coleções da loja
+      consulta: base.slice(0, -1) + ':runQuery' + chave,
+    };
   }
 
   // ---------- Pix copia e cola (mesmo cálculo do sistema) ----------
@@ -408,6 +414,121 @@
     };
   }
 
+
+  // ---------- conta do comprador (opcional) ----------
+  /** Valor da API REST do Firestore -> JS (o contrário de campoFs). */
+  function lerFs(v) {
+    if (!v || typeof v !== 'object') return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return Number(v.doubleValue);
+    if ('booleanValue' in v) return !!v.booleanValue;
+    if ('nullValue' in v) return null;
+    if ('timestampValue' in v) return v.timestampValue;
+    if ('arrayValue' in v) return ((v.arrayValue && v.arrayValue.values) || []).map(lerFs);
+    if ('mapValue' in v) return docFs(v.mapValue);
+    return null;
+  }
+  /** { fields } -> objeto comum. */
+  function docFs(d) {
+    var o = {};
+    var f = (d && d.fields) || {};
+    Object.keys(f).forEach(function (k) { o[k] = lerFs(f[k]); });
+    return o;
+  }
+  var txt = function (v, max) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; };
+  /** Perfil do comprador nesta loja (lojas/{loja}/compradores/{uid}): só nome, telefone, endereço e quando criou. */
+  function perfilComprador(p) {
+    p = p || {};
+    return { nome: txt(p.nome, 80), telefone: txt(p.telefone, 30), endereco: txt(p.endereco, 300), criado: txt(p.criado, 40) || new Date().toISOString() };
+  }
+  function perfilNuvem(p) { return { fields: campoFs(perfilComprador(p)).mapValue.fields }; }
+  /** Consulta dos pedidos de um comprador (as regras só deixam ler com where uid == o próprio uid). */
+  function consultaPedidos(uid) {
+    return { structuredQuery: { from: [{ collectionId: 'pedidos' }], where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: String(uid) } } }, limit: 300 } };
+  }
+  /** Resposta do runQuery -> pedidos { id, criado, itens, total, situacao }, do mais novo para o mais velho. */
+  function pedidosDaConsulta(resp) {
+    var out = [];
+    (Array.isArray(resp) ? resp : []).forEach(function (r) {
+      if (!r || !r.document) return;
+      var o = docFs(r.document);
+      var itens = (Array.isArray(o.itens) ? o.itens : []).filter(function (x) { return x && typeof x.n === 'string' && x.g > 0; })
+        .map(function (x) { var y = { n: x.n, g: x.g, t: Math.round(Number(x.t) || 0) }; if (x.i) y.i = String(x.i); if (x.u) y.u = String(x.u); return y; });
+      if (!itens.length) return;
+      out.push({ id: String(r.document.name || '').split('/').pop(), criado: txt(o.criado, 40), itens: itens, total: Math.round(Number(o.total) || 0), situacao: SITUACOES[o.situacao] ? o.situacao : 'novo' });
+    });
+    return out.sort(function (a, b) { return a.criado < b.criado ? 1 : a.criado > b.criado ? -1 : 0; });
+  }
+  var SITUACOES = { novo: 'Recebido', separando: 'Em preparo', pronto: 'Pronto', entregue: 'Entregue', cancelado: 'Cancelado' };
+  /** "2026-12-10T17:05:00Z" -> "10/12/2026 às 14h05" (hora do aparelho). */
+  function fmtDataHora(iso) {
+    var d = new Date(iso); if (isNaN(d.getTime())) return '';
+    var p2 = function (n) { return String(n).padStart(2, '0'); };
+    return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' às ' + d.getHours() + 'h' + p2(d.getMinutes());
+  }
+  /** Resumo dos itens numa linha: "X-Burguer, 2 × Coca lata e mais 3". */
+  function resumoItens(itens, max) {
+    max = max || 3;
+    var nomes = itens.slice(0, max).map(function (x) { return x.u ? (x.g > 1 ? x.g + ' × ' : '') + x.n : x.n + ' ' + fmtGramas(x.g); });
+    var resto = itens.length - max;
+    return nomes.join(', ') + (resto > 0 ? ' e mais ' + resto : '');
+  }
+  /**
+   * Cartão fidelidade do comprador (só leitura): conta os pedidos ENTREGUES dele nesta loja
+   * (com total a partir do mínimo, quando a loja pede). fid = { n: compras, m: mínimo em centavos, p: prêmio }.
+   * Devolve null sem cartão; senão { conta, marcados (no cartão atual), n, ganhos (cartões completos), faltam }.
+   */
+  function carimbos(pedidos, fid) {
+    if (!fid || !(fid.n > 0)) return null;
+    var n = Math.round(fid.n), m = fid.m > 0 ? fid.m : 0;
+    var conta = (pedidos || []).filter(function (p) { return p && p.situacao === 'entregue' && (p.total || 0) >= m; }).length;
+    var marcados = conta % n;
+    return { conta: conta, n: n, marcados: marcados, ganhos: Math.floor(conta / n), faltam: n - marcados };
+  }
+  /**
+   * "Pedir de novo": itens de um pedido antigo -> carrinho do catálogo de hoje.
+   * achar(id) devolve o produto de hoje ({ chave, porUn, min }) ou null se saiu do catálogo.
+   * Itens repetidos (partes de kit) somam; quem saiu do catálogo ou mudou de jeito de vender fica em faltaram.
+   */
+  function pedirDeNovo(itens, achar) {
+    var carrinho = {}, faltaram = [];
+    (itens || []).forEach(function (x) {
+      var it = x && x.i ? achar(x.i) : null;
+      // vendido por unidade hoje e por peso no pedido (ou o contrário): não dá para adivinhar a quantidade
+      if (!it || !!it.porUn !== !!x.u) { if (x && faltaram.indexOf(x.n) < 0) faltaram.push(x.n); return; }
+      if (!carrinho[it.chave] && Object.keys(carrinho).length >= LIMITE_ITENS) { faltaram.push(x.n); return; }
+      var q = (carrinho[it.chave] || 0) + Math.round(x.g);
+      carrinho[it.chave] = it.porUn ? Math.min(99, q) : Math.max(it.min || 0, q);
+    });
+    return { carrinho: carrinho, faltaram: faltaram };
+  }
+  /** Erro do login (código do Firebase Auth) em português simples, para o cliente da loja. '' = não mostrar nada. */
+  function erroLogin(code) {
+    switch (String(code || '')) {
+      case 'auth/invalid-credential': case 'auth/wrong-password': case 'auth/user-not-found': case 'auth/invalid-login-credentials':
+        return 'E-mail ou senha não conferem. Confira e tente de novo, ou crie uma senha nova em "Esqueci a senha".';
+      case 'auth/invalid-email': return 'Esse e-mail não parece certo. Confira se tem @ e o final (ex.: .com).';
+      case 'auth/email-already-in-use': return 'Esse e-mail já tem conta. Toque em "Entrar" ou crie uma senha nova em "Esqueci a senha".';
+      case 'auth/weak-password': return 'A senha precisa de pelo menos 8 caracteres.';
+      case 'auth/too-many-requests': return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
+      case 'auth/network-request-failed': case 'carregar': return 'Sem conexão com a internet. Confira e tente de novo.';
+      case 'auth/user-disabled': return 'Esta conta foi desativada.';
+      case 'auth/account-exists-with-different-credential': return 'Esse e-mail já entra de outro jeito. Tente com o Google ou com e-mail e senha.';
+      case 'auth/popup-closed-by-user': case 'auth/cancelled-popup-request': case 'auth/user-cancelled': return '';
+      default: return 'Não foi possível entrar agora. Tente de novo em instantes.';
+    }
+  }
+  /** Conferência antes de enviar o formulário de entrar/criar/esqueci. Devolve { email, senha } com '' no que está certo. */
+  function conferirLogin(email, senha, modo) {
+    var e = String(email || '').trim();
+    var eErro = !e ? 'Escreva o seu e-mail.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? '' : erroLogin('auth/invalid-email');
+    var sErro = modo === 'esqueci' ? '' : !senha ? 'Escreva a sua senha.' : modo === 'criar' && String(senha).length < 8 ? erroLogin('auth/weak-password') : '';
+    return { email: eErro, senha: sErro };
+  }
+  /** Lembra neste aparelho que há conta logada nesta loja (para carregar o login só de quem usa). */
+  function chaveConta(loja) { return 'cardapio-conta-' + String(loja || ''); }
+
   function urlWhatsapp(numero, texto) {
     return 'https://wa.me/' + String(numero).replace(/\D/g, '') + '?text=' + encodeURIComponent(texto);
   }
@@ -446,6 +567,20 @@
     ajustarContraste: ajustarContraste,
     PAGAMENTOS: PAGAMENTOS,
     ROTULO_ORIGEM: ROTULO_ORIGEM,
+    lerFs: lerFs,
+    docFs: docFs,
+    perfilComprador: perfilComprador,
+    perfilNuvem: perfilNuvem,
+    consultaPedidos: consultaPedidos,
+    pedidosDaConsulta: pedidosDaConsulta,
+    SITUACOES: SITUACOES,
+    fmtDataHora: fmtDataHora,
+    resumoItens: resumoItens,
+    carimbos: carimbos,
+    pedirDeNovo: pedirDeNovo,
+    chaveConta: chaveConta,
+    erroLogin: erroLogin,
+    conferirLogin: conferirLogin,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;

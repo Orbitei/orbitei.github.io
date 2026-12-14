@@ -74,6 +74,7 @@
     casa: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
     grade: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     cartao: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+    pessoa: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/>',
   };
   function icone(nome, tam) {
     var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -211,6 +212,7 @@
     if (r === 'pedido') return { tela: 'pedido' };
     if (r === 'loja') return { tela: 'loja' };
     if (r === 'fidelidade') return { tela: 'fidelidade' };
+    if (r === 'conta') return { tela: 'conta' };
     if (r.indexOf('p/') === 0) return { tela: 'produto', chave: decodeURIComponent(r.slice(2)) };
     if (r.indexOf('c/') === 0) return { tela: 'categoria', idx: Number(r.slice(2)) || 0 };
     return { tela: 'inicio' };
@@ -573,6 +575,7 @@
     var topoLoja = h('header', { class: 'topo-loja' },
       h('a', { class: 'topo-logo', href: '#/loja', 'aria-label': 'Sobre a ' + lj.nome }, logoEl('logo-mini')),
       h('div', { class: 'topo-tx' }, h('h1', { text: lj.nome }), st ? h('p', { class: 'topo-st' + (st.aberto ? ' aberto' : '') }, h('i'), st.texto) : lj.slogan ? h('p', { class: 'topo-st', text: lj.slogan }) : null),
+      botaoConta('ct-topo'),
       lj.whatsapp ? h('a', { class: 'topo-wa', href: L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}! Vim pelo catálogo.', lj.nome)), target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Falar no WhatsApp' }, icone('whatsapp', 22)) : null);
     var busca = h('input', { class: 'busca', type: 'search', placeholder: 'Buscar no catálogo', value: ui.busca, id: 'busca', autocomplete: 'off', enterkeyhint: 'search' });
     busca.addEventListener('input', function () { ui.busca = busca.value; desenharConteudo(); });
@@ -1326,11 +1329,31 @@
     var texto = L.montarMensagem(Object.assign({ loja: dados.loja.nome, abertura: dados.loja.abertura, fechamento: dados.loja.fechamento }, base));
     // o pedido também cai na tela "Pedidos" da loja; não segura o WhatsApp se falhar
     if (!PREVIEW && NUVEM_LOJA) try {
-      fetch(NUVEM_LOJA.doc('pedidos'), { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(L.pedidoNuvem(Object.assign({}, base, { itens: itensParaLoja(its) }))) }).catch(function () {});
+      enviarPedido(Object.assign({}, base, { itens: itensParaLoja(its) }));
     } catch (e) { /* navegador antigo: segue só pelo WhatsApp */ }
+    guardarNoPerfil();
     var a = h('a', { href: L.urlWhatsapp(dados.loja.whatsapp, texto), target: '_blank', rel: 'noopener noreferrer' });
     document.body.appendChild(a); a.click(); a.remove();
     form.enviadoEm = Date.now(); guardar(); desenhar(true);
+  }
+  /**
+   * Grava o pedido na nuvem. Sem conta: como sempre. Com conta confirmada: leva o uid e o token do login;
+   * se a nuvem recusar o pedido com conta, manda de novo sem conta (o pedido nunca se perde por causa do login).
+   */
+  function enviarPedido(dados) {
+    function semConta() {
+      return fetch(NUVEM_LOJA.doc('pedidos'), { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(L.pedidoNuvem(dados)) }).catch(function () {});
+    }
+    var u = CONTA.user;
+    if (!u || !u.verificado || !window.CardapioConta) return semConta();
+    function comConta(tk) {
+      if (!tk) return semConta();
+      return fetch(NUVEM_LOJA.doc('pedidos'), { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify(L.pedidoNuvem(Object.assign({}, dados, { uid: u.uid }))) })
+        .then(function (r) { if (!r.ok) return semConta(); CONTA.pedidos = null; }, semConta);
+    }
+    var ja = window.CardapioConta.tokenJa();
+    if (ja) return comConta(ja);
+    return window.CardapioConta.token().then(comConta, semConta);
   }
   /** Para a tela Pedidos e o PDV: o kit vira os produtos dele, com o preço do kit dividido entre eles. */
   function itensParaLoja(its) {
@@ -1480,6 +1503,7 @@
     return h('div', { class: 'r-wrap' },
       h('header', { class: 'r-topo' },
         h('div', { class: 'r-faixa', 'aria-hidden': 'true' }),
+        botaoConta('ct-topo ct-r'),
         h('a', { class: 'r-logo', href: '#/loja', 'aria-label': 'Sobre a ' + lj.nome }, logoEl('r-logo-img')),
         h('h1', { class: 'r-nome', text: lj.nome }),
         lj.slogan ? h('p', { class: 'r-slogan', text: lj.slogan }) : null,
@@ -1715,6 +1739,7 @@
         !REST && lj.whatsapp ? h('a', { class: 'r-tb-ic', href: L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}! Vim pelo catálogo.', lj.nome)), target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Falar no WhatsApp', title: 'Falar no WhatsApp' }, icone('whatsapp', 22)) : null,
         lj.fid ? bt('Cartão fidelidade', 'cartao', tl === 'fidelidade', function () { ir('fidelidade'); }) : null,
         bt('Horários, contatos e como chegar', 'maps', tl === 'loja', function () { ir('loja'); }),
+        botaoConta('r-tb-conta' + (tl === 'conta' ? ' on' : '')),
         pedido)));
   }
 
@@ -1769,6 +1794,339 @@
     q();
   }
 
+
+  // ================= conta OPCIONAL do comprador =================
+  // Pedir sem conta continua igual. Com conta (Google ou e-mail e senha), os dados salvos preenchem o pedido,
+  // aparecem "Meus pedidos" desta loja e o cartão fidelidade com os carimbos dos pedidos entregues.
+  // O login (conta.js + Firebase Auth do CDN) só é baixado quando a pessoa toca em "Entrar".
+  var CONTA = { user: null, perfil: null, pedidos: null, carregando: false, erro: '' };
+  var folha = { aberta: false, modo: 'entrar', erro: '', ok: '', tentou: false, enviando: false, nome: '', email: '', senha: '', volta: null };
+  function contaLigada() { return !PREVIEW && !!NUVEM_LOJA && !!(window.ORBITEI && window.ORBITEI.chave); }
+  function lembraConta() { try { return localStorage.getItem(L.chaveConta(LOJA)) === '1'; } catch (e) { return false; } }
+  function lembrar(sim) { try { if (sim) localStorage.setItem(L.chaveConta(LOJA), '1'); else localStorage.removeItem(L.chaveConta(LOJA)); } catch (e) { /* ignora */ } }
+  var promessaConta = null;
+  function carregarConta() {
+    if (window.CardapioConta) return Promise.resolve(window.CardapioConta);
+    if (promessaConta) return promessaConta;
+    promessaConta = new Promise(function (ok, falha) {
+      var fim = setTimeout(function () { falha(new Error('carregar')); }, 20000);
+      window.addEventListener('cardapio-conta-pronta', function () { clearTimeout(fim); ok(window.CardapioConta); }, { once: true });
+      var cs = document.querySelector('script[src*="cardapio.js"]');
+      var v = cs && /\?v=([a-z0-9]+)/.exec(cs.getAttribute('src') || '');
+      var sc = document.createElement('script');
+      sc.type = 'module'; sc.src = './conta.js' + (v ? '?v=' + v[1] : '');
+      sc.onerror = function () { clearTimeout(fim); falha(new Error('carregar')); };
+      document.head.appendChild(sc);
+    }).then(function (c) { c.aoMudar(mudouConta); mudouConta(c.atual()); return c; }, function (e) { promessaConta = null; throw e; });
+    return promessaConta;
+  }
+  function mudouConta(u) {
+    var antes = CONTA.user && CONTA.user.uid;
+    CONTA.user = u;
+    lembrar(!!u);
+    if (!u) { CONTA.perfil = null; CONTA.pedidos = null; }
+    if (folha.aberta && u) {
+      if (u.verificado) { fecharFolha(); avisar('Você entrou como ' + (u.nome || u.email)); }
+      else { folha.modo = 'confirmar'; desenharFolha(); }
+    }
+    if (u && u.verificado && antes !== u.uid) carregarPerfil();
+    if (dados) desenhar(true);
+  }
+  /** Firestore REST com o token do login. Resolve o JSON (null no 404). */
+  function api(metodo, url, corpo) {
+    return window.CardapioConta.token().then(function (tk) {
+      return fetch(url, { method: metodo, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: corpo ? JSON.stringify(corpo) : undefined });
+    }).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('nuvem ' + r.status);
+      return r.json();
+    });
+  }
+  function urlPerfil() { return NUVEM_LOJA.doc('compradores/' + encodeURIComponent(CONTA.user.uid)); }
+  function carregarPerfil() {
+    var u = CONTA.user;
+    return api('GET', urlPerfil()).then(function (d) {
+      if (!CONTA.user || CONTA.user.uid !== u.uid) return;
+      if (d) { CONTA.perfil = L.perfilComprador(L.docFs(d)); preencherPedido(); if (dados) desenhar(true); return; }
+      // primeira vez nesta loja: cria o perfil com o nome do login e o que já estava no pedido
+      var p = L.perfilComprador({ nome: form.nome || u.nome, telefone: form.telefone, endereco: form.endereco });
+      return api('PATCH', urlPerfil(), L.perfilNuvem(p)).then(function () { CONTA.perfil = p; preencherPedido(); if (dados) desenhar(true); });
+    }).catch(function () { /* sem perfil: o pedido segue normal */ });
+  }
+  /** Dados salvos preenchem o pedido (só o que está em branco: nada do que a pessoa digitou é trocado). */
+  function preencherPedido() {
+    var p = CONTA.perfil; if (!p) return;
+    var mudou = false;
+    ['nome', 'telefone', 'endereco'].forEach(function (k) { if (!String(form[k] || '').trim() && p[k]) { form[k] = p[k]; mudou = true; } });
+    if (mudou) guardar();
+  }
+  /** Depois de pedir: o que ainda faltava no perfil entra com o que a pessoa digitou no pedido. */
+  function guardarNoPerfil() {
+    var p = CONTA.perfil; if (!p || !CONTA.user || !CONTA.user.verificado) return;
+    var novo = Object.assign({}, p), mudou = false;
+    ['nome', 'telefone', 'endereco'].forEach(function (k) { if (!p[k] && String(form[k] || '').trim()) { novo[k] = form[k]; mudou = true; } });
+    if (!mudou) return;
+    novo = L.perfilComprador(novo);
+    api('PATCH', urlPerfil(), L.perfilNuvem(novo)).then(function () { CONTA.perfil = novo; }, function () {});
+  }
+  function carregarPedidos() {
+    if (CONTA.carregando || !CONTA.user || !CONTA.user.verificado) return;
+    CONTA.carregando = true; CONTA.erro = '';
+    var u = CONTA.user;
+    api('POST', NUVEM_LOJA.consulta, L.consultaPedidos(u.uid)).then(function (r) {
+      if (CONTA.user && CONTA.user.uid === u.uid) CONTA.pedidos = L.pedidosDaConsulta(r || []);
+    }, function () { CONTA.erro = 'Não deu para abrir seus pedidos agora. Confira a internet e tente de novo.'; })
+      .then(function () { CONTA.carregando = false; if (rota().tela === 'conta') desenhar(true); });
+  }
+
+  /** Botão do topo: "Entrar" para quem está sem conta, "Minha conta" para quem entrou. */
+  function botaoConta(cls) {
+    if (!contaLigada()) return null;
+    var dentro = !!CONTA.user || lembraConta();
+    return h('button', { class: 'ct-bt ' + (cls || ''), type: 'button', title: dentro ? 'Minha conta' : 'Entrar', onclick: function () { if (dentro) ir('conta'); else abrirEntrar('entrar'); } },
+      icone('pessoa', 18), h('span', { text: dentro ? 'Minha conta' : 'Entrar' }));
+  }
+
+  // ---------- folha de entrar (Google, e-mail e senha, criar conta, esqueci a senha) ----------
+  function logoGoogle() {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('width', '20'); s.setAttribute('height', '20'); s.setAttribute('viewBox', '0 0 48 48'); s.setAttribute('aria-hidden', 'true');
+    // "G" oficial do Google nas quatro cores (texto fixo deste arquivo)
+    s.innerHTML = '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>';
+    return s;
+  }
+  function abrirEntrar(modo) {
+    folha.volta = document.activeElement;
+    folha.aberta = true; folha.modo = modo || 'entrar'; folha.erro = ''; folha.ok = ''; folha.tentou = false; folha.enviando = false;
+    desenharFolha();
+    // já começa a baixar o login enquanto a pessoa lê
+    carregarConta().catch(function () { if (folha.aberta) { folha.erro = L.erroLogin('carregar'); desenharFolha(); } });
+  }
+  function fecharFolha() {
+    folha.aberta = false; folha.senha = '';
+    var f = document.getElementById('ct-folha'); if (f) f.remove();
+    document.documentElement.classList.remove('ct-sem-rolar');
+    if (folha.volta && folha.volta.isConnected && folha.volta.focus) folha.volta.focus();
+  }
+  function trocarModo(m) { folha.modo = m; folha.erro = ''; folha.ok = ''; folha.tentou = false; desenharFolha(); }
+  function acaoConta(fazer) {
+    folha.enviando = true; folha.erro = ''; folha.ok = ''; desenharFolha();
+    return carregarConta().then(fazer).then(function (r) { folha.enviando = false; if (folha.aberta) desenharFolha(); return r; }, function (e) {
+      folha.enviando = false; folha.erro = L.erroLogin((e && e.code) || (e && e.message)); if (folha.aberta) desenharFolha();
+    });
+  }
+  function campoFolha(id, rotulo, chave, tipo, ac, erro, extra) {
+    var el = h('input', { id: id, type: tipo, autocomplete: ac, spellcheck: 'false', autocapitalize: chave === 'nome' ? 'words' : 'none', 'aria-invalid': erro ? 'true' : null, 'aria-describedby': erro ? id + '-e' : null, class: erro ? 'invalido' : null });
+    el.value = folha[chave] || '';
+    el.addEventListener('input', function () { folha[chave] = el.value; });
+    return h('div', { class: 'campo ct-campo' },
+      h('div', { class: 'ct-campo-topo' }, h('label', { for: id, text: rotulo }), extra || null),
+      el,
+      erro ? h('small', { id: id + '-e', class: 'ct-erro-campo', text: erro }) : null);
+  }
+  function desenharFolha() {
+    var velha = document.getElementById('ct-folha'); if (velha) velha.remove();
+    if (!folha.aberta) return;
+    var m = folha.modo, u = CONTA.user;
+    var titulo = { entrar: 'Entrar na sua conta', criar: 'Criar conta', esqueci: 'Criar senha nova', confirmar: 'Confirme seu e-mail' }[m];
+    var corpo = h('div', { class: 'ct-folha-corpo' });
+    var lgpd = h('p', { class: 'ct-lgpd', text: 'Seus dados (nome, WhatsApp e endereço) ficam só com ' + dados.loja.nome + ', para preencher seus pedidos. Você pode apagar quando quiser em Minha conta.' });
+    if (m === 'confirmar') {
+      corpo.appendChild(h('p', { class: 'ct-dica' }, 'Mandamos um link para ', h('b', { text: (u && u.email) || folha.email }), '. Abra o e-mail, toque no link e volte aqui. Enquanto isso, você pode pedir normalmente, sem conta.'));
+      if (folha.erro) corpo.appendChild(h('p', { class: 'erro', role: 'alert', text: folha.erro }));
+      if (folha.ok) corpo.appendChild(h('p', { class: 'ct-ok', role: 'status', text: folha.ok }));
+      corpo.appendChild(h('button', { class: 'b', type: 'button', disabled: folha.enviando, onclick: function () {
+        acaoConta(function (c) { return c.conferir(); }).then(function (ok) { if (ok === false) { folha.erro = 'Ainda não aparece confirmado. Abra o e-mail, toque no link e tente de novo.'; desenharFolha(); } });
+      } }, folha.enviando ? 'Conferindo…' : 'Já confirmei'));
+      corpo.appendChild(h('button', { class: 'b sec', type: 'button', disabled: folha.enviando, onclick: function () {
+        acaoConta(function (c) { return c.reenviar(); }).then(function () { if (!folha.erro) { folha.ok = 'Mandamos de novo. Olhe a caixa de entrada e o spam.'; desenharFolha(); } });
+      } }, 'Mandar o e-mail de novo'));
+      corpo.appendChild(h('button', { class: 'ct-link', type: 'button', onclick: function () { carregarConta().then(function (c) { return c.sair(); }).then(fecharFolha, fecharFolha); } }, 'Sair e pedir sem conta'));
+    } else {
+      corpo.appendChild(h('p', { class: 'ct-dica', text: m === 'esqueci' ? 'Escreva o e-mail da sua conta. Mandamos um link para você criar uma senha nova.' : 'Com conta, seus dados preenchem o pedido sozinhos e você acompanha seus pedidos. Pedir sem conta continua valendo.' }));
+      if (m !== 'esqueci') {
+        corpo.appendChild(h('button', { class: 'ct-google', type: 'button', disabled: folha.enviando, onclick: function () { acaoConta(function (c) { return c.google(); }); } }, logoGoogle(), 'Continuar com o Google'));
+        corpo.appendChild(h('p', { class: 'ct-ou' }, h('span', { text: 'ou com e-mail' })));
+      }
+      var ce = folha.tentou ? L.conferirLogin(folha.email, folha.senha, m) : { email: '', senha: '' };
+      var form0 = h('form', { class: 'ct-form', novalidate: true });
+      if (m === 'criar') form0.appendChild(campoFolha('ct-nome', 'Seu nome', 'nome', 'text', 'name', ''));
+      form0.appendChild(campoFolha('ct-email', 'E-mail', 'email', 'email', 'email', ce.email));
+      if (m !== 'esqueci') form0.appendChild(campoFolha('ct-senha', 'Senha', 'senha', 'password', m === 'criar' ? 'new-password' : 'current-password', ce.senha,
+        m === 'entrar' ? h('button', { class: 'ct-link', type: 'button', onclick: function () { trocarModo('esqueci'); } }, 'Esqueci a senha') : null));
+      if (m === 'criar' && !ce.senha) form0.appendChild(h('small', { class: 'ct-dica-campo', text: 'Pelo menos 8 caracteres.' }));
+      if (folha.erro) form0.appendChild(h('p', { class: 'erro', role: 'alert', text: folha.erro }));
+      if (folha.ok) form0.appendChild(h('p', { class: 'ct-ok', role: 'status', text: folha.ok }));
+      form0.appendChild(h('button', { class: 'b', type: 'submit', disabled: folha.enviando }, folha.enviando ? 'Aguarde…' : m === 'entrar' ? 'Entrar' : m === 'criar' ? 'Criar conta' : 'Mandar o link'));
+      form0.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        folha.tentou = true;
+        var c0 = L.conferirLogin(folha.email, folha.senha, m);
+        if (c0.email || c0.senha) { folha.erro = ''; desenharFolha(); var inv = document.querySelector('#ct-folha .invalido'); if (inv) inv.focus(); return; }
+        if (m === 'entrar') acaoConta(function (c) { return c.entrar(folha.email, folha.senha); });
+        else if (m === 'criar') acaoConta(function (c) { return c.criar(folha.email, folha.senha, folha.nome); });
+        else acaoConta(function (c) { return c.esqueci(folha.email); }).then(function () {
+          if (!folha.erro) { folha.ok = 'Se ' + folha.email.trim() + ' tiver conta, chega em instantes um e-mail com o link. Olhe também o spam.'; desenharFolha(); }
+        });
+      });
+      corpo.appendChild(form0);
+      corpo.appendChild(h('p', { class: 'ct-troca' },
+        m === 'entrar' ? 'Ainda não tem conta? ' : m === 'criar' ? 'Já tem conta? ' : '',
+        h('button', { class: 'ct-link', type: 'button', onclick: function () { trocarModo(m === 'entrar' ? 'criar' : 'entrar'); } }, m === 'entrar' ? 'Criar conta' : m === 'criar' ? 'Entrar' : 'Voltar para entrar')));
+      if (m !== 'esqueci') corpo.appendChild(lgpd);
+    }
+    var caixa = h('div', { class: 'ct-folha', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ct-titulo' },
+      h('div', { class: 'ct-folha-topo' }, h('h2', { id: 'ct-titulo', text: titulo }),
+        h('button', { class: 'ct-fechar', type: 'button', 'aria-label': 'Fechar', onclick: fecharFolha }, icone('x', 20))),
+      corpo);
+    var fundo = h('div', { id: 'ct-folha', class: 'ct-fundo', onclick: function (e) { if (e.target === fundo) fecharFolha(); } }, caixa);
+    fundo.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { fecharFolha(); return; }
+      if (e.key !== 'Tab') return;
+      var foc = caixa.querySelectorAll('button:not([disabled]), input');
+      if (!foc.length) return;
+      var a = foc[0], z = foc[foc.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    });
+    document.body.appendChild(fundo);
+    document.documentElement.classList.add('ct-sem-rolar');
+    var foco = caixa.querySelector('.invalido') || (m === 'confirmar' ? caixa.querySelector('.b') : caixa.querySelector(m === 'esqueci' ? '#ct-email' : '.ct-google'));
+    if (foco) foco.focus();
+  }
+
+  // ---------- Minha conta (#/conta) ----------
+  function telaConta() {
+    var raiz = h('div', { class: 'wrap' }, topo('Minha conta', ''));
+    var pg = h('div', { class: 'pg' });
+    raiz.appendChild(pg);
+    var u = CONTA.user;
+    if (!contaLigada()) { pg.appendChild(h('p', { class: 'vazio', text: 'A conta não está disponível nesta página.' })); return raiz; }
+    if (!u) {
+      if (lembraConta() && !window.CardapioConta) {
+        pg.appendChild(h('p', { class: 'vazio', role: 'status', text: 'Abrindo sua conta…' }));
+        carregarConta().catch(function () { lembrar(false); desenhar(true); });
+        return raiz;
+      }
+      pg.appendChild(h('section', { class: 'bloco ct-bloco' },
+        h('h2', { text: 'Sua conta nesta loja' }),
+        h('p', { class: 'dica-bloco', text: 'Com conta, seus dados preenchem o pedido sozinhos e você vê seus pedidos. É opcional: dá para pedir sem conta.' }),
+        h('button', { class: 'b', type: 'button', onclick: function () { abrirEntrar('entrar'); } }, icone('pessoa', 20), 'Entrar ou criar conta')));
+      return raiz;
+    }
+    if (!u.verificado) {
+      pg.appendChild(h('section', { class: 'bloco ct-bloco' },
+        h('h2', { text: 'Confirme seu e-mail' }),
+        h('p', { class: 'dica-bloco' }, 'Falta tocar no link que mandamos para ', h('b', { text: u.email }), '. Depois disso, seus dados e pedidos aparecem aqui.'),
+        h('button', { class: 'b', type: 'button', onclick: function () { abrirEntrar('confirmar'); } }, 'Já confirmei'),
+        h('button', { class: 'b sec', type: 'button', onclick: sairDaConta }, 'Sair')));
+      return raiz;
+    }
+    var p = CONTA.perfil || L.perfilComprador({ nome: u.nome });
+    // dados
+    var vals = { nome: p.nome, telefone: p.telefone, endereco: p.endereco };
+    function campo(id, rotulo, k, attrs) {
+      var el = attrs.tag === 'textarea' ? h('textarea', { id: id, rows: 2, autocomplete: attrs.ac, placeholder: attrs.ph || null }) : h('input', { id: id, type: attrs.type || 'text', inputmode: attrs.im || null, autocomplete: attrs.ac, placeholder: attrs.ph || null });
+      el.value = vals[k] || '';
+      el.addEventListener('input', function () { vals[k] = el.value; });
+      return h('label', { class: 'campo', for: id }, h('span', { text: rotulo }), el);
+    }
+    var msg = h('p', { class: 'ct-ok', role: 'status' });
+    var salvar = h('button', { class: 'b', type: 'button', onclick: function () {
+      var novo = L.perfilComprador(Object.assign({}, p, vals));
+      salvar.disabled = true; msg.className = 'ct-ok'; msg.textContent = '';
+      api('PATCH', urlPerfil(), L.perfilNuvem(novo)).then(function () {
+        CONTA.perfil = novo;
+        ['nome', 'telefone', 'endereco'].forEach(function (k) { form[k] = novo[k]; }); guardar();
+        msg.textContent = 'Dados salvos. Eles já preenchem o seu próximo pedido.';
+      }, function () { msg.className = 'erro'; msg.textContent = 'Não deu para salvar agora. Confira a internet e tente de novo.'; })
+        .then(function () { salvar.disabled = false; });
+    } }, 'Salvar meus dados');
+    pg.appendChild(h('section', { class: 'bloco ct-bloco' },
+      h('div', { class: 'ct-quem' }, h('span', { class: 'ct-avatar', 'aria-hidden': 'true', text: (p.nome || u.email || '?').trim().charAt(0).toUpperCase() }),
+        h('div', null, h('b', { text: p.nome || 'Sua conta' }), h('small', { text: u.email }))),
+      h('div', { class: 'bloco-in' },
+        campo('ct-f-nome', 'Nome', 'nome', { ac: 'name' }),
+        campo('ct-f-tel', 'WhatsApp', 'telefone', { type: 'tel', im: 'tel', ac: 'tel', ph: '(86) 9 9999-9999' }),
+        campo('ct-f-end', 'Endereço de entrega', 'endereco', { tag: 'textarea', ac: 'street-address', ph: 'Rua, número, bairro e ponto de referência' }),
+        msg, salvar,
+        h('p', { class: 'ct-lgpd', text: 'Seus dados ficam só com ' + dados.loja.nome + ', para preencher seus pedidos. Outras lojas do Orbitei não veem.' }))));
+    // pedidos e fidelidade
+    if (!CONTA.pedidos && !CONTA.erro) carregarPedidos();
+    var f = dados.loja.fid;
+    var cb = CONTA.pedidos ? L.carimbos(CONTA.pedidos, f) : null;
+    if (cb) {
+      var selos = h('div', { class: 'ct-selos', role: 'img', 'aria-label': cb.marcados + ' de ' + cb.n + ' carimbos' });
+      for (var i = 0; i < Math.min(cb.n, 20); i++) selos.appendChild(h('i', { class: i < cb.marcados ? 'on' : '' }, i < cb.marcados ? icone('check', 14) : null));
+      pg.appendChild(h('section', { class: 'bloco ct-bloco' },
+        h('h2', { text: 'Cartão fidelidade' }),
+        selos,
+        h('p', { class: 'dica-bloco' }, h('b', { text: cb.marcados + ' de ' + cb.n }), ' · falta' + (cb.faltam === 1 ? '' : 'm') + ' ' + cb.faltam + ' para ganhar ' + f.p + '.'),
+        cb.ganhos ? h('p', { class: 'dica-bloco', text: 'Você já completou ' + (cb.ganhos === 1 ? '1 cartão' : cb.ganhos + ' cartões') + '. Combine o prêmio com a loja.' }) : null,
+        h('p', { class: 'ct-lgpd', text: 'Contamos os pedidos entregues feitos com esta conta' + (f.m > 0 ? ', a partir de ' + L.brl(f.m) : '') + '. Compras no balcão a loja marca à parte.' })));
+    }
+    var lista = h('section', { class: 'bloco ct-bloco' }, h('h2', { text: 'Meus pedidos' }));
+    if (CONTA.erro) lista.appendChild(h('div', null, h('p', { class: 'erro', text: CONTA.erro }), h('button', { class: 'b sec', type: 'button', onclick: function () { CONTA.erro = ''; carregarPedidos(); desenhar(true); } }, 'Tentar de novo')));
+    else if (!CONTA.pedidos) lista.appendChild(h('p', { class: 'dica-bloco', role: 'status', text: 'Abrindo seus pedidos…' }));
+    else if (!CONTA.pedidos.length) lista.appendChild(h('p', { class: 'dica-bloco', text: 'Os pedidos que você fizer com a conta aparecem aqui.' }));
+    else {
+      var ul = h('ul', { class: 'ct-pedidos' });
+      CONTA.pedidos.slice(0, 30).forEach(function (pd) {
+        ul.appendChild(h('li', { class: 'ct-pedido' },
+          h('div', { class: 'ct-pedido-topo' }, h('b', { text: L.fmtDataHora(pd.criado) }), h('span', { class: 'ct-sit ' + pd.situacao, text: L.SITUACOES[pd.situacao] })),
+          h('p', { text: L.resumoItens(pd.itens) }),
+          h('div', { class: 'ct-pedido-pe' }, h('b', { text: L.brl(pd.total) }),
+            // só oferece quando algum produto do pedido ainda está no catálogo
+            pd.itens.some(function (x) { return x.i && mapa['i:' + x.i]; }) ? h('button', { class: 'b sec', type: 'button', onclick: function () { pedirDeNovoTela(pd); } }, 'Pedir de novo') : h('small', { class: 'ct-saiu', text: 'Fora do catálogo' }))));
+      });
+      lista.appendChild(ul);
+    }
+    pg.appendChild(lista);
+    // sair e apagar
+    var apagar = h('section', { class: 'bloco ct-bloco ct-fim' });
+    if (ui.apagarConta) {
+      apagar.appendChild(h('h2', { text: 'Apagar minha conta nesta loja?' }));
+      apagar.appendChild(h('p', { class: 'dica-bloco', text: 'Apagamos seu nome, WhatsApp e endereço salvos aqui e tiramos a ligação dos seus pedidos com a conta. Os pedidos continuam com a loja (sem a conta), porque fazem parte das vendas dela. Seu login continua valendo em outras lojas do Orbitei.' }));
+      var errA = h('p', { class: 'erro', role: 'alert' });
+      apagar.appendChild(errA);
+      apagar.appendChild(h('div', { class: 'ct-linha' },
+        h('button', { class: 'b ct-perigo', type: 'button', onclick: function (e) { e.currentTarget.disabled = true; apagarConta().catch(function () { errA.textContent = 'Não deu para apagar agora. Confira a internet e tente de novo.'; e.currentTarget.disabled = false; }); } }, 'Apagar meus dados'),
+        h('button', { class: 'b sec', type: 'button', onclick: function () { ui.apagarConta = false; desenhar(true); } }, 'Cancelar')));
+    } else {
+      apagar.appendChild(h('div', { class: 'ct-linha' },
+        h('button', { class: 'b sec', type: 'button', onclick: sairDaConta }, 'Sair'),
+        h('button', { class: 'ct-link ct-apagar', type: 'button', onclick: function () { ui.apagarConta = true; desenhar(true); } }, 'Apagar minha conta')));
+    }
+    pg.appendChild(apagar);
+    return raiz;
+  }
+  function sairDaConta() {
+    ui.apagarConta = false;
+    carregarConta().then(function (c) { return c.sair(); }).then(function () { lembrar(false); avisar('Você saiu da conta'); ir(''); }, function () { avisar('Não deu para sair agora. Tente de novo.'); });
+  }
+  /** LGPD: apaga o perfil desta loja e tira o uid dos pedidos (os pedidos ficam com a loja, sem ligação com a pessoa). */
+  function apagarConta() {
+    var u = CONTA.user;
+    return api('POST', NUVEM_LOJA.consulta, L.consultaPedidos(u.uid)).then(function (r) {
+      var ids = L.pedidosDaConsulta(r || []).map(function (x) { return x.id; });
+      return Promise.all(ids.map(function (id) { return api('PATCH', NUVEM_LOJA.doc('pedidos/' + encodeURIComponent(id)) + '&updateMask.fieldPaths=uid', { fields: {} }); }));
+    }).then(function () { return api('DELETE', urlPerfil()); }).then(function () {
+      CONTA.perfil = null; CONTA.pedidos = null; ui.apagarConta = false;
+      ['nome', 'telefone', 'endereco'].forEach(function (k) { form[k] = ''; }); guardar();
+      return window.CardapioConta.sair();
+    }).then(function () { lembrar(false); avisar('Seus dados foram apagados desta loja'); ir(''); });
+  }
+  function pedirDeNovoTela(pd) {
+    var r = L.pedirDeNovo(pd.itens, function (id) { var it = mapa['i:' + id]; return it ? { chave: it.chave, porUn: porUn(it), min: min() } : null; });
+    var chaves = Object.keys(r.carrinho);
+    if (!chaves.length) { avisar('Os produtos desse pedido não estão mais no catálogo.', 4000); return; }
+    var antes = carrinho; carrinho = Object.assign({}, carrinho);
+    chaves.forEach(function (k) { carrinho[k] = r.carrinho[k]; });
+    if (L.linhasNoPedido(carrinho, linhasDe) > L.LIMITE_ITENS) { carrinho = antes; avisar(MSG_LIMITE, 6000); return; }
+    form.enviadoEm = 0; guardar(); preencherPedido();
+    ir('pedido');
+    avisar(r.faltaram.length ? 'Pedido montado. Saíram do catálogo: ' + r.faltaram.slice(0, 3).join(', ') + (r.faltaram.length > 3 ? '…' : '') : 'Pedido montado de novo. Confira e envie.', r.faltaram.length ? 5000 : 2600);
+  }
+
   // ---------- desenho ----------
   function desenhar(manterRolagem) {
     if (!dados) return;
@@ -1777,7 +2135,7 @@
     var foco = document.activeElement && document.activeElement.id;
     app.textContent = '';
     var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(REST ? '--r-faixa' : '--k').trim() || '#2b1d17');
-    app.appendChild(r.tela === 'pedido' ? telaPedido() : r.tela === 'produto' ? telaProduto(r.chave) : r.tela === 'categoria' ? telaCategoria(r.idx) : r.tela === 'loja' ? telaLoja() : r.tela === 'fidelidade' ? telaFidelidade() : REST ? telaInicioR() : telaInicio());
+    app.appendChild(r.tela === 'pedido' ? telaPedido() : r.tela === 'produto' ? telaProduto(r.chave) : r.tela === 'categoria' ? telaCategoria(r.idx) : r.tela === 'loja' ? telaLoja() : r.tela === 'fidelidade' ? telaFidelidade() : r.tela === 'conta' ? telaConta() : REST ? telaInicioR() : telaInicio());
     if (r.tela === 'inicio') desenharConteudo();
     desenharBarra();
     if (foco) { var el = document.getElementById(foco); if (el && el.focus) { el.focus(); if (el.setSelectionRange && el.value != null) try { var l = el.value.length; el.setSelectionRange(l, l); } catch (e) { /* ignora */ } } }
@@ -1861,6 +2219,8 @@
     if (CUPOM_URL && form.cupom !== CUPOM_URL) { form.cupom = CUPOM_URL; ui.cupomTxt = ''; guardar(); }
     dadosEstruturados();
     desenhar();
+    // quem já entrou neste aparelho: carrega o login depois que o catálogo apareceu (quem nunca entrou não baixa nada)
+    if (contaLigada() && lembraConta()) setTimeout(function () { carregarConta().catch(function () {}); }, 300);
   }
 
   if (PREVIEW) {

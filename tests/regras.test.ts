@@ -130,6 +130,9 @@ describe('F9: pedidos', () => {
     const L = mod.exports;
     const p = L.pedidoNuvem({ itens: [{ i: 'abc', n: 'X-Burguer', g: 2, total: 3000, ud: 'un' }], nome: 'Ana', telefone: '1', endereco: 'Rua', obs: '', modo: 'entrega' });
     expect(Object.keys(p.fields).sort()).toEqual(['criado', 'endereco', 'itens', 'nome', 'obs', 'origem', 'situacao', 'telefone', 'total']);
+    // com conta: só o campo uid a mais (as regras aceitam 'uid' na lista de campos)
+    const pc = L.pedidoNuvem({ itens: [{ n: 'X', g: 1, total: 1 }], nome: 'Ana', uid: 'u1' } as unknown);
+    expect(Object.keys(pc.fields).sort()).toEqual(['criado', 'endereco', 'itens', 'nome', 'obs', 'origem', 'situacao', 'telefone', 'total', 'uid']);
     const criado = (p.fields.criado as { stringValue: string }).stringValue;
     expect(criado).toMatch(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,9})?Z$/);
     const item = (p.fields.itens as { arrayValue: { values: { mapValue: { fields: Record<string, Record<string, string>> } }[] } }).arrayValue.values[0].mapValue.fields;
@@ -155,5 +158,45 @@ describe('F10 e F11: acessos', () => {
     expect(b()).toContain('request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 60');
     expect(b()).toContain('allow update: if ominis() || (logado() && resource.data.dono == email()');
     expect(b()).toContain('allow delete: if ominis();');
+  });
+});
+
+describe('comprador: conta opcional no catálogo', () => {
+  const ped = () => bloco('/pedidos/{id}');
+  const comp = () => bloco('/compradores/{uid}');
+  it('comprador = login com e-mail confirmado (Google já vem confirmado; senha só depois do link)', () => {
+    expect(funcao('comprador')).toBe(' return request.auth != null && request.auth.token.email_verified == true; ');
+  });
+  it('pedido: toda a validação de antes continua, e uid só se for o do login', () => {
+    const b = ped();
+    for (const s of ["allow create: if existe(loja) && acesso(loja).plano != 'pausado'", 'criadoAgora(request.resource.data.criado)', 'itensOk(request.resource.data.itens)', "request.resource.data.situacao == 'novo'", 'request.resource.data.total <= 100000000'])
+      expect(b).toContain(s);
+    expect(b).toContain("keys().hasOnly(['criado', 'nome', 'telefone', 'endereco', 'obs', 'itens', 'total', 'origem', 'situacao', 'uid']) && uidDoPedido()");
+    expect(funcao('uidDoPedido')).toContain("!request.resource.data.keys().hasAny(['uid']) || (comprador() && request.resource.data.uid == request.auth.uid)");
+  });
+  it('pedido: comprador lê só os dele e, ao apagar a conta, só pode tirar o uid', () => {
+    const b = ped();
+    expect(b).toContain('allow read: if comprador() && resource.data.uid == request.auth.uid;');
+    expect(b).toContain("allow update: if comprador() && resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid']) && !request.resource.data.keys().hasAny(['uid']);");
+    expect(b).toContain('allow update: if membro(loja) && situacaoDoPedido();');
+  });
+  it('perfil: só o dono do uid lê, grava e apaga; criado não muda; loja precisa existir', () => {
+    const b = comp();
+    expect(b).toContain('allow read, delete: if comprador() && request.auth.uid == uid;');
+    expect(b).toContain('allow create: if comprador() && request.auth.uid == uid && existe(loja) && perfilOk();');
+    expect(b).toContain('allow update: if comprador() && request.auth.uid == uid && perfilOk() && request.resource.data.criado == resource.data.criado;');
+    expect(funcao('perfilOk')).toContain("keys().hasOnly(['nome', 'telefone', 'endereco', 'criado'])");
+    for (const s of ['nome.size() <= 80', 'telefone.size() <= 30', 'endereco.size() <= 300', 'criado.size() <= 40']) expect(funcao('perfilOk')).toContain(s);
+  });
+  it('compradores ficam dentro de lojas/{loja}: a equipe da loja lê pela regra geral; nenhuma outra loja vê', () => {
+    const loja = bloco('/lojas/{loja}');
+    expect(loja).toContain('match /compradores/{uid} {');
+    expect(plano.match(/match \/compradores\//g)).toHaveLength(1);
+    expect(bloco('/{col}/{resto=**}')).toContain("allow read: if ominis() || (membro(loja) && (col != 'copias' || gestor(loja)));");
+    expect(bloco('/{col}/{id}')).not.toContain("'compradores'");
+  });
+  it('as regras do comprador nunca usam membro() nem abrem para todos', () => {
+    expect(comp()).not.toMatch(/membro|if true/);
+    expect(funcao('comprador')).not.toContain('email()');
   });
 });
