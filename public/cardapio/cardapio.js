@@ -2433,6 +2433,7 @@
     var carregar = function () {
       indisponivel('Abrindo o catálogo…');
       L.lerPublico(window.ORBITEI, LOJA, 'cardapio').then(function (r) {
+        if (r.status === 200 && seguirLinkNovo(r.dados)) return;
         var sit = L.situacaoCatalogo(LOJA, r.status, r.dados);
         if (sit === 'sem-loja') return naoAchou();
         if (sit === 'erro') return semConexao(carregar);
