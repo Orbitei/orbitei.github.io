@@ -235,3 +235,5 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Cores na regra 60-30-10: corpo neutro, cor da loja só na capa e no botão principal; WhatsApp/Instagram neutros com a cor da rede só no ícone; halo da logo na cor da própria capa.
 - Catálogo no mesmo padrão: logo boiando, faixa com profundidade, banner sempre na cor principal (claro e escuro), segunda cor só em selo/botão do banner; WhatsApp do topo do empório neutro com ícone verde.
 - Setinha ao lado da logo no painel: abre 'Suas lojas' (troca direto) e 'Cadastrar outra loja'.
+- Erro corrigido: ao recarregar a página com a sessão guardada, aparece "Abrindo a sua loja…" em vez de piscar a tela de entrar.
+- Editar venda já lançada (PDV, lápis na lista do dia): a venda volta para o carrinho, corrige itens, quantidades, descontos, pagamento e cliente; mantém data e hora, acerta o estoque pela diferença e marca "corrigida". Fiado com pagamento já recebido não edita (cancelar e lançar de novo).

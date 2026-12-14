@@ -507,6 +507,8 @@ export interface Venda {
   cancelada?: string;
   /** ISO de quando foi digitada, se foi lançada depois (venda retroativa) */
   lancadaEm?: string;
+  /** ISO da última vez que a venda foi editada depois de lançada */
+  editada?: string;
 }
 
 /** Lista de compras para pedir cotação ao fornecedor. */

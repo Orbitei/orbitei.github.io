@@ -15,6 +15,7 @@ import { desfazerOps, ehRecusa, enviarSeparando, filtrarPorPapel, oQueE } from '
 import { EscolherLoja } from './EscolherLoja';
 import { mensagemLogin } from '../core/errosLogin';
 import { Entrar } from './Entrar';
+import { OrbiteiLogo } from '../components/OrbiteiLogo';
 import { COLECOES, aplicarOps, definirLoja, dividir, igual, inicioJanela, juntar, nuvemVazia, type Nuvem, type Op } from './modelo';
 import type { Parte } from './servico';
 import { lojaDaPorta, semLojaNoEndereco } from '../core/marcaLoja';
@@ -671,7 +672,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const naPorta = NUVEM_LIGADA && !loja && (fase === 'desligado' || fase === 'negado' || fase === 'confirmar' || fase === 'carregando' || fase === 'lojas' || fase === 'cadastro' || fase === 'erro');
   return (
     <Ctx.Provider value={value}>
-      {naPorta ? <Entrar fase={fase} email={email} erro={erro} entrar={entrar} tentarDeNovo={tentarDeNovo} sair={() => void sair()} {...acoesLogin} /> : children}
+      {naPorta && fase === 'carregando' && lerMarca() ? <Abrindo /> : naPorta ? <Entrar fase={fase} email={email} erro={erro} entrar={entrar} tentarDeNovo={tentarDeNovo} sair={() => void sair()} {...acoesLogin} /> : children}
       <EscolherLoja
         aberto={fase === 'lojas' || fase === 'cadastro'}
         cadastro={fase === 'cadastro'}
@@ -815,4 +816,15 @@ export function usePapel(): Papel {
 /** Pode fazer isto na loja aberta? (src/core/permissoes.ts) */
 export function usePode(acao: Acao): boolean {
   return pode(usePapel(), acao);
+}
+
+/** Ao recarregar a página com a sessão guardada: tela de abertura, sem mostrar o formulário de entrar. */
+function Abrindo() {
+  return (
+    <div className="abrindo" role="status" aria-live="polite">
+      <OrbiteiLogo />
+      <span className="abrindo-giro" aria-hidden="true" />
+      <p>Abrindo a sua loja…</p>
+    </div>
+  );
 }
