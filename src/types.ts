@@ -188,6 +188,8 @@ export interface Vitrine {
   ocultos: string[];
   /** esconde sozinho o produto com estoque controlado que chegou a zero */
   ocultarSemEstoque: boolean;
+  /** produtos que aparecem no catálogo mesmo com o estoque zerado no sistema (a loja marcou "mostrar mesmo assim") */
+  mostrarSemEstoque?: string[];
   /** mostra "Mais vendidos" e "Chegou agora" no topo do catálogo (padrão: sim) */
   destaques?: boolean;
   /** botões do cartão, na ordem em que aparecem (sem isto: Catálogo, Instagram, Facebook e WhatsApp) */

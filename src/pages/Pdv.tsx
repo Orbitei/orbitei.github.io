@@ -390,7 +390,7 @@ export default function Pdv() {
 
   return (
     <div className="page">
-      <PageHeader titulo="Vendas (PDV)" subtitulo="Busque ou passe o código de barras, ajuste quantidades e descontos e receba em uma ou mais formas de pagamento. O estoque baixa sozinho." />
+      <PageHeader titulo="Vendas (PDV)" subtitulo="Busque ou passe o código de barras, ajuste quantidades e descontos e receba em uma ou mais formas de pagamento. O estoque baixa sozinho. As vendas ficam para o seu controle: o PDV não emite nota fiscal (NFC-e)." />
 
       <CaixaBarra />
 

@@ -11,6 +11,7 @@ import { pode, type Acao } from '../core/permissoes';
 import { resumoDoDia, saudacao } from '../core/marcaLoja';
 import { diaLocal, resumoVendas } from '../core/vendas';
 import { formatBRL } from '../core/money';
+import { foraPorEstoque } from '../core/vitrine';
 
 const ATALHOS: { to: string; titulo: string; texto: string; icon: string; acao?: Acao }[] = [
   { to: '/vendas', titulo: 'Vender no PDV', texto: 'Registrar uma venda no balcão', icon: 'cart' },
@@ -38,6 +39,7 @@ export default function Home() {
   const lucro = pode(papel, 'custos') && r.vendas ? resumoVendas((state.config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)).lucroBruto : null;
   const atalhos = ATALHOS.filter((a) => !a.acao || pode(papel, a.acao));
   const cadastra = pode(papel, 'produtos');
+  const escondidos = pode(papel, 'loja') ? foraPorEstoque(state.lista, state.loja) : [];
 
   async function novaLista() {
     if (naNuvem && total > 0) {
@@ -84,6 +86,16 @@ export default function Home() {
           {pessoa ? `, ${pessoa}` : ''}
         </h1>
       </header>
+
+      {escondidos.length > 0 && (
+        <p className="notice notice-warn inicio-aviso-estoque" role="status">
+          <strong>
+            {escondidos.length} produto{escondidos.length === 1 ? ' está' : 's estão'} fora do catálogo
+          </strong>{' '}
+          porque o estoque está zerado no sistema (ex.: {escondidos.slice(0, 3).map((p) => p.nome).join(', ')}). Se tem na prateleira, lance a compra ou mostre mesmo assim.{' '}
+          <Link to="/pagina">Ver quais</Link>
+        </p>
+      )}
 
       {total === 0 ? (
         <section className="card inicio-vazio" aria-labelledby="inicio-vazio-t">

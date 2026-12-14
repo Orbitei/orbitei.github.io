@@ -147,11 +147,23 @@ export default function Vitrine() {
   const foraPorMotivo = (m: MotivoFora) => resultado.fora.filter((f) => f.motivo === m).map((f) => f.produto.id);
   const problema = new Map(resultado.fora.filter((f) => f.motivo !== 'oculto').map((f) => [f.produto.id, f.motivo]));
   const semEstoque = foraPorMotivo('sem-estoque').length;
+  const estoqueZerado = new Set(lista.produtos.filter((p) => p.estoque != null && p.estoque <= 0).map((p) => p.id));
+  const mostrandoMesmoAssim = new Set(v.mostrarSemEstoque ?? []);
 
+  /** Mostrar ou ocultar. Mostrar um produto com estoque zerado vale "mostrar mesmo assim" (não depende do estoque). */
   function alternar(ids: string[], ocultar: boolean) {
     const s = new Set(v.ocultos);
-    for (const id of ids) ocultar ? s.add(id) : s.delete(id);
-    set({ ocultos: [...s] });
+    const m = new Set(v.mostrarSemEstoque ?? []);
+    for (const id of ids) {
+      if (ocultar) {
+        s.add(id);
+        m.delete(id);
+      } else {
+        s.delete(id);
+        if (problema.get(id) === 'sem-estoque' || m.has(id) || estoqueZerado.has(id)) m.add(id);
+      }
+    }
+    set({ ocultos: [...s], mostrarSemEstoque: [...m] });
   }
 
   // ---------- links e arquivo ----------
@@ -565,7 +577,7 @@ export default function Vitrine() {
             )}
             <label className="check vit-auto">
               <input type="checkbox" checked={v.ocultarSemEstoque} onChange={(e) => set({ ocultarSemEstoque: e.target.checked })} />
-              Esconder sozinho o produto que acabou no estoque{semEstoque > 0 && ` (${semEstoque} agora)`}
+              Esconder sozinho o produto com estoque zerado no sistema{semEstoque > 0 && ` (${semEstoque} escondidos agora)`}
             </label>
             <div className="row-gap wrap">
               <Button variant="secondary" onClick={() => alternar(lista.produtos.map((p) => p.id), false)}>
@@ -589,11 +601,15 @@ export default function Vitrine() {
                     </legend>
                     {g.itens.map((p) => {
                       const prob = problema.get(p.id);
+                      // estoque zerado nunca trava: a loja pode mostrar mesmo assim (compra não lançada, por exemplo)
+                      const travado = !!prob && prob !== 'sem-estoque';
+                      const zerado = estoqueZerado.has(p.id);
+                      const nota = prob === 'sem-estoque' ? 'estoque zerado no sistema · marque para mostrar' : prob ? MOTIVO[prob] : zerado && mostrandoMesmoAssim.has(p.id) && v.ocultarSemEstoque ? 'estoque zerado, mostrando mesmo assim' : '';
                       return (
                         <label key={p.id} className={`vit-item ${prob ? 'off' : ''}`}>
-                          <input type="checkbox" checked={!ocultos.has(p.id)} disabled={!!prob} onChange={(e) => alternar([p.id], !e.target.checked)} />
+                          <input type="checkbox" checked={!ocultos.has(p.id) && !prob} disabled={travado} onChange={(e) => alternar([p.id], !e.target.checked)} />
                           <span>{p.nome}</span>
-                          {prob && <em>{MOTIVO[prob]}</em>}
+                          {nota && <em>{nota}</em>}
                         </label>
                       );
                     })}
