@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { Button, Empty, Notice, PageHeader } from '../ui/ui';
+import { Button, Chip, Empty, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import { SITUACOES_PEDIDO } from '../core/clientes';
@@ -76,7 +76,9 @@ export default function Pedidos() {
                 <article key={p.id} className={`card ped ${p.situacao}`}>
                   <header className="ped-topo">
                     <div>
-                      <h2>{p.nome || 'Sem nome'}</h2>
+                      <h2>
+                        {p.nome || 'Sem nome'} {p.comConta && <Chip tone="info">Cliente com conta</Chip>}
+                      </h2>
                       <small className="muted">
                         {quando(p.criado)}
                         {p.origem ? ` · veio do ${({ instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', panfleto: 'panfleto', placa: 'QR da loja' } as Record<string, string>)[p.origem] ?? p.origem}` : ''}

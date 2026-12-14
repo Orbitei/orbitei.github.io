@@ -30,7 +30,8 @@ function nuvemPublica(env: Record<string, string>) {
       saida = resolve(c.root, c.build.outDir);
     },
     closeBundle() {
-      const cfg = { projeto: env.VITE_FB_PROJECT_ID ?? '', chave: env.VITE_FB_API_KEY ?? '' };
+      // dominio e app: o login opcional do comprador no catálogo (Firebase Auth carregado só ao tocar em "Entrar")
+      const cfg = { projeto: env.VITE_FB_PROJECT_ID ?? '', chave: env.VITE_FB_API_KEY ?? '', dominio: env.VITE_FB_AUTH_DOMAIN ?? '', app: env.VITE_FB_APP_ID ?? '' };
       writeFileSync(resolve(saida, 'nuvem.js'), `window.ORBITEI = ${JSON.stringify(cfg)};\n`);
     },
   };

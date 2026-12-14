@@ -23,6 +23,29 @@ Papéis, no modelo da Shopify e da Nuvemshop:
 
 ---
 
+## 10/12/2026 · Conta opcional do comprador no catálogo
+
+- **Pedir sem conta continua igual** (mesmo pedido, sem login, sem baixar nada a mais).
+- Botão "Entrar" discreto no topo (restaurante e empório) abre a folha: Google (G colorido oficial), e-mail e senha, criar conta, esqueci a senha.
+- O Firebase Auth (CDN gstatic, mesma versão do package.json) só é baixado ao tocar em "Entrar", ou na volta de quem já entrou neste aparelho (`public/cardapio/conta.js`). Login do comprador fica num app Firebase próprio ("comprador"), separado do login da equipe no painel.
+- Minha conta (`#/conta`): nome, WhatsApp e endereço salvos (preenchem só o que está em branco no pedido), Meus pedidos desta loja com "Pedir de novo", cartão fidelidade com os carimbos dos pedidos **entregues** com a conta (só leitura), Sair e Apagar minha conta.
+- Dados: `lojas/{loja}/compradores/{uid}` (nome, telefone, endereco, criado). O pedido ganha `uid` quando a pessoa está logada. Perfil e "Meus pedidos" vão pela API REST do Firestore com o token do login (sem o SDK do Firestore: o catálogo continua leve).
+- Painel, tela Pedidos: selo "Cliente com conta".
+
+**Decisões (segurança e LGPD)**
+- E-mail e senha sem confirmar **não** contam como conta: não gravam perfil nem pedido com `uid` (a pessoa pede como sempre). Google já vem confirmado. Regra: `comprador()` = login com `email_verified`.
+- Se a nuvem recusar um pedido com `uid`, o catálogo manda de novo sem `uid`: o login nunca faz um pedido se perder.
+- Apagar minha conta: apaga o perfil nesta loja e tira o `uid` dos pedidos (os pedidos ficam com a loja, porque são vendas dela, mas sem ligação com a pessoa). O login (Firebase Auth) não é apagado, porque vale para todas as lojas do Orbitei e pode ser o mesmo da pessoa como lojista.
+- "Meus pedidos" lê até 300 pedidos com `where uid ==` e ordena no aparelho (sem índice composto).
+
+**Regras novas (firestore.rules)**
+- `comprador()`: login com e-mail confirmado.
+- Pedido: aceita o campo `uid` só se for igual ao `request.auth.uid` de um comprador (toda a validação de antes continua).
+- Pedido: o comprador lê só os pedidos com `uid` dele; ao apagar a conta, só pode tirar o `uid` (nada mais muda).
+- `compradores/{uid}`: só o próprio lê, cria, altera e apaga; campos e tamanhos fixos; `criado` não muda; loja precisa existir. A equipe da loja lê pela regra geral da loja; nenhuma loja vê compradores de outra.
+
+**Para ligar de verdade**: no Firebase, Authentication → Sign-in method: Google e E-mail/senha ligados (já estão, pelo painel) e o domínio do site em "Domínios autorizados". Publicar o `firestore.rules`.
+
 ## 10/12/2026 · No ar: repositório próprio, Firebase e login completo
 
 **O que mudou**

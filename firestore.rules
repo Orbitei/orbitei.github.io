@@ -104,6 +104,26 @@ service cloud.firestore {
         && criadoMs(c) < request.time.toMillis() + 7200000;
     }
 
+    // ---------- comprador: o cliente final com conta OPCIONAL no catálogo (docs/EVOLUCAO.md) ----------
+    // Qualquer login com e-mail confirmado: o Google já vem confirmado; e-mail e senha só depois do link do e-mail.
+    // Sem confirmar, a pessoa continua pedindo como sempre (sem conta): não grava perfil nem pedido com uid.
+    function comprador() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    // perfil do comprador numa loja: só estes campos, com tamanho limitado
+    function perfilOk() {
+      return request.resource.data.keys().hasOnly(['nome', 'telefone', 'endereco', 'criado'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
+        && request.resource.data.telefone is string && request.resource.data.telefone.size() <= 30
+        && request.resource.data.endereco is string && request.resource.data.endereco.size() <= 300
+        && request.resource.data.criado is string && request.resource.data.criado.size() <= 40;
+    }
+    // pedido sem uid (como sempre) ou com o uid de quem está logado e confirmado
+    function uidDoPedido() {
+      return !request.resource.data.keys().hasAny(['uid'])
+        || (comprador() && request.resource.data.uid == request.auth.uid);
+    }
+
     // quem pode entrar em cada loja. O id é o link da loja (orbitei.com.br/{loja}).
     match /acessos/{loja} {
       allow read: if ominis() || (logado() && email() in resource.data.equipe);
@@ -184,7 +204,8 @@ service cloud.firestore {
       match /pedidos/{id} {
         allow create: if existe(loja)
           && acesso(loja).plano != 'pausado'
-          && request.resource.data.keys().hasOnly(['criado', 'nome', 'telefone', 'endereco', 'obs', 'itens', 'total', 'origem', 'situacao'])
+          && request.resource.data.keys().hasOnly(['criado', 'nome', 'telefone', 'endereco', 'obs', 'itens', 'total', 'origem', 'situacao', 'uid'])
+          && uidDoPedido()
           && request.resource.data.situacao == 'novo'
           && criadoAgora(request.resource.data.criado)
           && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
@@ -196,6 +217,21 @@ service cloud.firestore {
           && request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.total <= 100000000;
         // caixa: muda a situação (dono e gerente já gravam tudo acima)
         allow update: if membro(loja) && situacaoDoPedido();
+        // comprador: lê só os pedidos dele nesta loja (a consulta precisa de where uid == o próprio uid)
+        allow read: if comprador() && resource.data.uid == request.auth.uid;
+        // comprador que apaga a conta: tira o uid dos pedidos dele (o pedido fica com a loja, sem ligação com a pessoa)
+        allow update: if comprador() && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid'])
+          && !request.resource.data.keys().hasAny(['uid']);
+      }
+
+      // perfil do comprador nesta loja: só ele lê e grava o próprio; a equipe da loja lê (regra de tudo da loja acima).
+      // Nenhuma loja vê compradores de outra: o perfil mora dentro de lojas/{loja}.
+      match /compradores/{uid} {
+        allow read, delete: if comprador() && request.auth.uid == uid;
+        allow create: if comprador() && request.auth.uid == uid && existe(loja) && perfilOk();
+        allow update: if comprador() && request.auth.uid == uid && perfilOk()
+          && request.resource.data.criado == resource.data.criado;
       }
     }
   }
