@@ -29,7 +29,7 @@ export const ehOminis = (email: string) => OMINIS.includes(email.toLowerCase());
 /** Endereços que são do próprio sistema e não podem virar link de loja. */
 export const RESERVADOS = [
   'admin', 'api', 'app', 'assets', 'cardapio', 'catalogo', 'contato', 'entrar', 'icones', 'inicio', 'loja', 'lojas',
-  'ominis', 'orbitei', 'painel', 'planos', 'privacidade', 'sair', 'sistema', 'suporte', 'termos', 'www', 'calculadora', 'planilha',
+  'ominis', 'orbitei', 'painel', 'planos', 'privacidade', 'sair', 'sistema', 'suporte', 'termos', 'www',
 ];
 
 const LINK = /^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/;
