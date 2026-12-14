@@ -37,6 +37,7 @@ type Action =
   | { t: 'aplicarLote'; produtos: Product[]; categorias: string[]; lote: Lote }
   | { t: 'registrarVenda'; venda: Venda }
   | { t: 'cancelarVenda'; id: string }
+  | { t: 'editarVenda'; venda: Venda }
   | { t: 'compras'; lista: ListaCompras }
   | { t: 'produtos'; produtos: Product[] }
   | { t: 'loja'; patch: Partial<StoreInfo> }
@@ -86,7 +87,7 @@ function withCategory(cats: string[], name: string): string[] {
   return [...cats, n];
 }
 
-function reducer(s: AppState, a: Action): AppState {
+export function reducer(s: AppState, a: Action): AppState {
   const touch = (patch: Partial<AppState>): AppState => ({ ...s, ...patch, sujo: true, intacto: false });
   const setLista = (l: Partial<ListState>) => touch({ lista: { ...s.lista, ...l } });
   switch (a.t) {
@@ -179,6 +180,15 @@ function reducer(s: AppState, a: Action): AppState {
         config: { ...s.config, vendas: (s.config.vendas ?? []).map((x) => (x.id === a.id ? { ...x, cancelada: new Date().toISOString() } : x)) },
       });
     }
+    case 'editarVenda': {
+      // venda editada: devolve ao estoque o que tinha, tira o que ficou e troca a venda no lugar (mesmo id)
+      const antiga = (s.config.vendas ?? []).find((x) => x.id === a.venda.id);
+      if (!antiga || antiga.cancelada) return s;
+      return touch({
+        lista: { ...s.lista, produtos: moverEstoque(moverEstoque(s.lista.produtos, antiga.itens, 1), a.venda.itens, -1) },
+        config: { ...s.config, vendas: (s.config.vendas ?? []).map((x) => (x.id === a.venda.id ? a.venda : x)) },
+      });
+    }
     case 'compras':
       return touch({ config: { ...s.config, compras: a.lista } });
     case 'produtos':
@@ -248,6 +258,7 @@ export function useApp() {
       aplicarLote: (produtos: Product[], categorias: string[], lote: Lote) => dispatch({ t: 'aplicarLote', produtos, categorias, lote }),
       registrarVenda: (venda: Venda) => dispatch({ t: 'registrarVenda', venda }),
       cancelarVenda: (id: string) => dispatch({ t: 'cancelarVenda', id }),
+      editarVenda: (venda: Venda) => dispatch({ t: 'editarVenda', venda }),
       compras: (lista: ListaCompras) => dispatch({ t: 'compras', lista }),
       produtos: (produtos: Product[]) => dispatch({ t: 'produtos', produtos }),
       loja: (patch: Partial<StoreInfo>) => dispatch({ t: 'loja', patch }),

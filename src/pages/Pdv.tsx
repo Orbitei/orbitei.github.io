@@ -28,6 +28,8 @@ interface Linha {
   unidade: string;
   /** valor impresso na etiqueta da balança (manda sobre o cálculo) */
   total?: number;
+  /** venda em edição: preço de cada unidade como foi cobrado (mudar a quantidade recalcula com ele) */
+  precoOrig?: number;
   /** desconto do item como digitado: "10%" ou "2,50" */
   desconto?: string;
 }
@@ -42,6 +44,8 @@ interface Rascunho {
   pagos: Pago[];
   cliente: string;
   clienteId?: string;
+  /** venda já lançada que está sendo corrigida (ao finalizar, ela é trocada no lugar) */
+  editando?: Venda;
 }
 const vazio = (): Rascunho => ({ linhas: [], desconto: { tipo: 'valor', valor: null }, pagos: [], cliente: '' });
 let rascunho: Rascunho | null = null;
@@ -126,7 +130,18 @@ export default function Pdv() {
   const formas = formasPdv(config);
   const pausadas = config.vendasPausadas ?? [];
 
-  const mudarLinha = (key: string, patch: Partial<Linha>) => atualizar((x) => ({ ...x, linhas: x.linhas.map((l) => (l.key === key ? { ...l, ...patch } : l)) }));
+  // corrigindo uma venda paga numa forma só (que não seja dinheiro): o valor recebido acompanha o novo total
+  const unicoPago = r.editando && r.pagos.length === 1 && r.pagos[0].forma !== 'dinheiro' ? r.pagos[0] : null;
+  useEffect(() => {
+    if (unicoPago && unicoPago.valor !== fech.total) atualizar((x) => ({ ...x, pagos: x.pagos.map((pg) => (pg.key === unicoPago.key ? { ...pg, valor: fech.total } : pg)) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unicoPago?.key, unicoPago?.valor, fech.total]);
+
+  const mudarLinha = (key: string, patch: Partial<Linha>) =>
+    atualizar((x) => ({
+      ...x,
+      linhas: x.linhas.map((l) => (l.key === key ? { ...l, ...patch, ...(patch.qtd != null && l.precoOrig != null ? { total: Math.round(l.precoOrig * patch.qtd) } : {}) } : l)),
+    }));
   const tirarLinha = (key: string) => atualizar((x) => ({ ...x, linhas: x.linhas.filter((l) => l.key !== key) }));
 
   function adicionar(p: Product, qtd: number, unidade = unidadeDeVenda(p), total?: number) {
@@ -269,11 +284,13 @@ export default function Pdv() {
     const agora = new Date();
     const dataRetro = retro ? new Date(retro) : null;
     if (dataRetro && (isNaN(dataRetro.getTime()) || dataRetro > agora)) return toast('A data da venda não pode ser no futuro.', 'erro');
-    const quando = dataRetro ?? agora;
+    const ed = r.editando;
+    const quando = dataRetro ?? (ed ? new Date(ed.quando) : agora);
     const venda: Venda = {
-      id: newId(),
+      id: ed ? ed.id : newId(),
       quando: quando.toISOString(),
-      ...(dataRetro ? { lancadaEm: agora.toISOString() } : {}),
+      ...(dataRetro ? { lancadaEm: agora.toISOString() } : ed?.lancadaEm ? { lancadaEm: ed.lancadaEm } : {}),
+      ...(ed ? { editada: agora.toISOString() } : {}),
       itens: itens.map((x) => x.it),
       desconto: pagamentos.desconto,
       total: pagamentos.total,
@@ -281,7 +298,7 @@ export default function Pdv() {
       pagamentoLabel: pagamentos.pagamentos.map((p) => p.label).join(' + ') || principal.label,
       taxa: pagamentos.taxa,
       cliente: r.cliente.trim(),
-      ...(quem ? { por: quem } : {}),
+      ...(ed?.por ? { por: ed.por } : quem ? { por: quem } : {}),
       ...((r.clienteId ?? acharCliente(config.clientes ?? [], { nome: r.cliente })?.id) ? { clienteId: r.clienteId ?? acharCliente(config.clientes ?? [], { nome: r.cliente })!.id } : {}),
       pagamentos: pagamentos.pagamentos,
       ...(pagamentos.troco > 0 ? { troco: pagamentos.troco } : {}),
@@ -293,7 +310,14 @@ export default function Pdv() {
       const cli = existente || novoCliente({ nome: r.cliente });
       venda.clienteId = cli.id;
       const conta = contaFiado(fiado, venda.id, cli.id, config.prazoFiado ?? 30, quando);
-      act.config((s) => ({ ...s, clientes: existente ? s.clientes ?? [] : [...(s.clientes ?? []), cli], contas: [...(s.contas ?? []), conta] }));
+      act.config((s) => ({ ...s, clientes: existente ? s.clientes ?? [] : [...(s.clientes ?? []), cli], contas: [...(s.contas ?? []).filter((c) => !ed || c.vendaId !== ed.id), conta] }));
+    } else if (ed) act.config((s) => ({ ...s, contas: (s.contas ?? []).filter((c) => c.vendaId !== ed.id) }));
+    if (ed) {
+      act.editarVenda(venda);
+      rascunho = null;
+      setR(vazio());
+      setRetro('');
+      return toast(`Venda corrigida: ${formatBRL(venda.total)}. O estoque foi acertado.`);
     }
     act.registrarVenda(venda);
     setFeita({ venda, baixos: estoqueBaixo(moverEstoque(lista.produtos, venda.itens, -1), venda.itens.map((i) => i.produtoId)) });
@@ -311,6 +335,40 @@ export default function Pdv() {
     }
     toast(pagamentos.troco > 0 ? `Venda registrada: ${formatBRL(venda.total)}. Troco: ${formatBRL(pagamentos.troco)}.` : `Venda registrada: ${formatBRL(venda.total)}.`);
     setTimeout(() => buscaRef.current?.focus(), 0);
+  }
+
+  /** Traz uma venda já lançada de volta para o PDV, para corrigir itens, desconto, pagamento ou cliente. */
+  async function editar(v: Venda) {
+    const conta = (config.contas ?? []).find((c) => c.vendaId === v.id && !c.cancelada);
+    if (conta && conta.pagamentos.length) return toast('Esta venda foi no fiado e o cliente já pagou parte. Para corrigir, cancele a venda e lance de novo.', 'erro');
+    if (r.linhas.length && r.editando?.id !== v.id) {
+      const ok = await confirm({ titulo: 'Trocar o carrinho pela venda?', mensagem: 'Os produtos que estão no carrinho agora saem dele para você corrigir esta venda.', confirmar: 'Corrigir a venda' });
+      if (!ok) return;
+    }
+    const faltam = v.itens.filter((i) => !porId.has(i.produtoId));
+    const linhas: Linha[] = v.itens
+      .filter((i) => porId.has(i.produtoId))
+      .map((i) => {
+        const cheio = i.total + (i.desconto ?? 0);
+        return { key: newId(), produtoId: i.produtoId, qtd: i.qtd, unidade: i.unidade, total: cheio, precoOrig: i.qtd > 0 ? cheio / i.qtd : undefined, ...(i.desconto ? { desconto: (i.desconto / 100).toFixed(2).replace('.', ',') } : {}) };
+      });
+    const pagos: Pago[] = (v.pagamentos ?? [{ forma: v.pagamento, label: v.pagamentoLabel, valor: v.total, taxa: v.taxa }]).map((pg) => ({
+      key: newId(),
+      forma: pg.forma,
+      valor: pg.forma === 'dinheiro' ? pg.valor + (v.troco ?? 0) : pg.valor,
+    }));
+    const n: Rascunho = { linhas, desconto: { tipo: 'valor', valor: v.desconto || null }, pagos, cliente: v.cliente, ...(v.clienteId ? { clienteId: v.clienteId } : {}), editando: v };
+    rascunho = n;
+    setR(n);
+    setRetro('');
+    setFeita(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (faltam.length) toast(`${faltam.map((i) => i.nome).join(', ')} não ${faltam.length === 1 ? 'existe' : 'existem'} mais na lista e ${faltam.length === 1 ? 'ficou' : 'ficaram'} de fora.`, 'erro');
+  }
+
+  function pararEdicao() {
+    rascunho = null;
+    setR(vazio());
   }
 
   async function cancelar(v: Venda) {
@@ -393,6 +451,19 @@ export default function Pdv() {
       <PageHeader titulo="Vendas (PDV)" subtitulo="Busque ou passe o código de barras, ajuste quantidades e descontos e receba em uma ou mais formas de pagamento. O estoque baixa sozinho. As vendas ficam para o seu controle: o PDV não emite nota fiscal (NFC-e)." />
 
       <CaixaBarra />
+
+      {r.editando && (
+        <Notice tone="info">
+          <div className="pdv-editando">
+            <span>
+              <strong>Corrigindo a venda de {new Date(r.editando.quando).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</strong> ({formatBRL(r.editando.total)}). Ajuste o que precisar e toque em “Salvar correção”. A data e a hora da venda continuam as mesmas.
+            </span>
+            <Button variant="ghost" icon="x" onClick={pararEdicao}>
+              Desistir da correção
+            </Button>
+          </div>
+        </Notice>
+      )}
 
       <VendaOutroDia retro={retro} setRetro={setRetro} esperado={esperado} setEsperado={setEsperado} manter={manterData} setManter={setManterData} total={fech.total} itens={itens.length} />
 
@@ -559,7 +630,7 @@ export default function Pdv() {
                             </small>
                           </td>
                           <td className="num pdv2-c-qtd">
-                            {l.total != null ? (
+                            {l.total != null && l.precoOrig == null ? (
                               <span className="muted nowrap" title="Valor fechado (etiqueta da balança ou venda pelo valor)">
                                 {qtdTexto(l.qtd, l.unidade)}
                               </span>
@@ -774,7 +845,7 @@ export default function Pdv() {
           </details>
 
           <Button icon="check" onClick={finalizar} disabled={!itens.length || (!!retro && !r.pagos.length) || (r.pagos.length > 0 && (fech.falta > 0 || fech.excesso > 0))} className="pdv-registrar">
-            {r.pagos.length ? 'Finalizar venda' : retro ? 'Escolha como foi pago' : `Finalizar no Pix · ${formatBRL(fech.total)}`}
+            {r.editando ? `Salvar correção · ${formatBRL(fech.total)}` : r.pagos.length ? 'Finalizar venda' : retro ? 'Escolha como foi pago' : `Finalizar no Pix · ${formatBRL(fech.total)}`}
             {retro ? ` · ${new Date(retro).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : ''}
           </Button>
           {!r.pagos.length && itens.length > 0 && !retro && <p className="muted small">Sem forma escolhida, a venda entra como Pix. Para outra forma ou para dividir, toque em “Receber em”.</p>}
@@ -892,6 +963,7 @@ export default function Pdv() {
                         {new Date(v.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                         {v.lancadaEm && <small className="muted" title={`Lançada em ${new Date(v.lancadaEm).toLocaleString('pt-BR')}`}> · lançada depois</small>}
                         {v.por && <small className="muted"> · {v.por}</small>}
+                        {v.editada && <small className="muted" title={`Corrigida em ${new Date(v.editada).toLocaleString('pt-BR')}`}> · corrigida</small>}
                       </td>
                       <td>
                         {v.cliente && <strong>{v.cliente}: </strong>}
@@ -904,6 +976,11 @@ export default function Pdv() {
                         {!v.cancelada && (
                           <button type="button" className="icon-btn" aria-label={`Mandar recibo da venda de ${formatBRL(v.total)} no WhatsApp`} title="Recibo no WhatsApp" onClick={() => abrirRecibo(v)}>
                             <Icon name="send" />
+                          </button>
+                        )}
+                        {!v.cancelada && (
+                          <button type="button" className="icon-btn" aria-label={`Editar venda de ${formatBRL(v.total)}`} title="Editar venda" onClick={() => editar(v)}>
+                            <Icon name="edit" />
                           </button>
                         )}
                         {!v.cancelada && (
