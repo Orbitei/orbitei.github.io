@@ -147,7 +147,9 @@ export function pedidoParaPdv(p: Pedido, produtos: Product[], clienteId: string 
       faltando.push(i.n);
       return [];
     }
-    return [{ produtoId: prod.id, qtd: i.g, unidade: i.u ? prod.unidade : 'g', total: i.t }];
+    // lanche com adicionais vem como "Duplo Cheddar + Bacon, Cheddar": o que vem depois do nome vai escrito na venda
+    const extra = i.n !== prod.nome && norm(i.n).startsWith(norm(prod.nome)) ? i.n.slice(prod.nome.length).replace(/^\s*\+\s*/, '').trim().slice(0, 80) : '';
+    return [{ produtoId: prod.id, qtd: i.g, unidade: i.u ? prod.unidade : 'g', total: i.t, ...(extra ? { extra } : {}) }];
   });
   return {
     venda: { id: newId(), quando: new Date().toISOString(), cliente: `${p.nome || 'Cliente'} (pedido)`, ...(clienteId ? { clienteId } : {}), linhas, ...(p.desconto ? { desconto: p.desconto } : {}) },

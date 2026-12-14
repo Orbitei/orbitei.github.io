@@ -481,7 +481,8 @@ export interface VendaPausada {
   quando: string;
   cliente: string;
   clienteId?: string;
-  linhas: { produtoId: string; qtd: number; unidade: string; total?: number; desconto?: string }[];
+  /** extra = o que o cliente acrescentou no catálogo ("Bacon, Cheddar"), vai escrito na venda */
+  linhas: { produtoId: string; qtd: number; unidade: string; total?: number; desconto?: string; extra?: string }[];
   /** desconto na venda inteira, em centavos (ex.: cupom do catálogo) */
   desconto?: number;
 }

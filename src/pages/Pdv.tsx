@@ -30,6 +30,8 @@ interface Linha {
   total?: number;
   /** venda em edição: preço de cada unidade como foi cobrado (mudar a quantidade recalcula com ele) */
   precoOrig?: number;
+  /** o que o cliente acrescentou no catálogo ("Bacon, Cheddar"): vai escrito no nome do item da venda */
+  extra?: string;
   /** desconto do item como digitado: "10%" ou "2,50" */
   desconto?: string;
 }
@@ -121,7 +123,8 @@ export default function Pdv() {
     const p = porId.get(l.produtoId);
     const calc = p ? itemVenda(p, l.qtd, l.unidade) : null;
     const base = calc && l.total != null ? { ...calc, total: l.total } : calc;
-    const it = base ? comDesconto(base, descontoDoTexto(l.desconto, base.total)) : null;
+    const it0 = base ? comDesconto(base, descontoDoTexto(l.desconto, base.total)) : null;
+    const it = it0 && l.extra ? { ...it0, nome: `${it0.nome} + ${l.extra}`.slice(0, 120) } : it0;
     return p && it && base ? [{ l, p, it, tabela: base.total }] : [];
   });
   const fech = fecharPdv(itens.map((x) => x.it), r.desconto, r.pagos.map((pg) => ({ forma: pg.forma, valor: pg.valor ?? 0 })), config);
@@ -231,7 +234,7 @@ export default function Pdv() {
   // ---------- pausar, retomar, cancelar ----------
   function pausar() {
     if (!r.linhas.length) return;
-    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}) };
+    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}) };
     act.config((s) => ({ ...s, vendasPausadas: [...(s.vendasPausadas ?? []), p] }));
     rascunho = null;
     setR(vazio());
@@ -350,7 +353,9 @@ export default function Pdv() {
       .filter((i) => porId.has(i.produtoId))
       .map((i) => {
         const cheio = i.total + (i.desconto ?? 0);
-        return { key: newId(), produtoId: i.produtoId, qtd: i.qtd, unidade: i.unidade, total: cheio, precoOrig: i.qtd > 0 ? cheio / i.qtd : undefined, ...(i.desconto ? { desconto: (i.desconto / 100).toFixed(2).replace('.', ',') } : {}) };
+        const nomeP = porId.get(i.produtoId)!.nome;
+        const extra = i.nome.startsWith(`${nomeP} + `) ? i.nome.slice(nomeP.length + 3) : '';
+        return { key: newId(), produtoId: i.produtoId, qtd: i.qtd, unidade: i.unidade, total: cheio, precoOrig: i.qtd > 0 ? cheio / i.qtd : undefined, ...(extra ? { extra } : {}), ...(i.desconto ? { desconto: (i.desconto / 100).toFixed(2).replace('.', ',') } : {}) };
       });
     const pagos: Pago[] = (v.pagamentos ?? [{ forma: v.pagamento, label: v.pagamentoLabel, valor: v.total, taxa: v.taxa }]).map((pg) => ({
       key: newId(),
@@ -620,6 +625,7 @@ export default function Pdv() {
                         <tr key={l.key}>
                           <td className="strong pdv2-item">
                             {p.nome}
+                            {l.extra && <small className="pdv-extra"> + {l.extra}</small>}
                             <small className={`pdv2-estoque ${falta ? 'falta' : ''}`}>
                               {formatBRL(p.venda)}/{p.unidade} · {p.estoque == null ? 'estoque não controlado' : `estoque ${n3(p.estoque)} ${p.unidade}`}
                               {falta && (
