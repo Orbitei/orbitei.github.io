@@ -357,6 +357,8 @@
     // tudo vem da nuvem, da loja do link (nada de arquivo comum a todas as lojas)
     var carregar = function () {
       Promise.all([L.lerPublico(window.ORBITEI, LOJA, 'cardapio'), L.lerPublico(window.ORBITEI, LOJA, 'entrada')]).then(function (x) {
+        var mud = x[0].status === 200 && x[0].dados && x[0].dados.mudou;
+        if (typeof mud === 'string' && /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(mud)) { var u = new URL(location.href); u.searchParams.set('loja', mud); return location.replace(u.toString()); }
         var sit = L.situacaoCatalogo(LOJA, x[0].status, x[0].dados);
         if (sit === 'sem-loja') return aviso('Loja não encontrada', 'Confira o link que você recebeu. Ele tem o formato orbitei.com.br/nomedaloja.', h('a', { class: 'site-aviso-bt', href: '../inicio/' }, 'Conhecer o Orbitei'));
         if (sit === 'erro') return aviso('Não deu para abrir a página', 'Confira a internet do aparelho e tente de novo.', h('button', { class: 'site-aviso-bt', type: 'button', onclick: carregar }, 'Tentar de novo'));
