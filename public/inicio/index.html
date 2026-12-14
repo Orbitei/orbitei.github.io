@@ -20,6 +20,8 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 .rot{font:600 12px Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase}
 @media (max-width:640px){.menu{display:none!important}header>a[href=".."],header>a[href="../"]{margin-left:auto}h1.k{font-size:60px!important}h2.k{font-size:40px!important}#tudo>div,#preco>div{padding:32px 24px!important}#abre{padding-bottom:32px!important;gap:24px!important}.planeta{width:100%;max-width:360px;height:auto}}
 .tipo-loja{display:block}
+.trilho{scrollbar-width:thin}
+@media (max-width:640px){#veja h2.k{font-size:36px!important}}
 </style>
 </head>
 <body>
@@ -29,6 +31,7 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 <header style="max-width: 1240px; margin: 0 auto; padding: 22px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
 <img src="img/logo-escuro.svg" alt="Orbitei" style="height: 34px; width: auto">
 <nav class="menu" style="display: flex; flex-wrap: wrap; gap: 26px; font-size: 15px; flex: 1">
+<a href="#veja" style="text-decoration: none; color: #EFEBE1">Veja como fica</a>
 <a href="#modos" style="text-decoration: none; color: #EFEBE1">Para quem é</a>
 <a href="#tudo" style="text-decoration: none; color: #EFEBE1">O que vem junto</a>
 <a href="../calculadora/" style="text-decoration: none; color: #EFEBE1">Calculadora de preço</a>
@@ -61,7 +64,52 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 </section>
 </div>
 
-<!--VITRINE-->
+<section id="veja" style="max-width: 1240px; margin: 0 auto; padding: 72px 24px 0">
+<span class="rot" style="color: #8A4A17">Veja como fica</span>
+<h2 class="k" style="margin: 12px 0 10px; font-size: 56px; max-width: 820px">O que o seu cliente vê</h2>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 26px; color: #4B5448; max-width: 680px">Lojas de exemplo. A sua fica com o seu nome, a sua logo e as suas cores.</p>
+<div class="trilho" style="display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px 18px"><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/c1-inicio.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #17231A; background: #17231A; display: block">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Catálogo com a sua cara</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Logo, cores e fotos da loja. O cliente pede e o pedido chega no WhatsApp.</span></figcaption>
+</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/c5-combo.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #17231A; background: #17231A; display: block">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Combos com escolha</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Um cartão por tamanho e o cliente escolhe o lanche dentro.</span></figcaption>
+</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/c3-adicionais.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #17231A; background: #17231A; display: block">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Turbine o lanche</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Adicionais com + e −: o preço soma na hora.</span></figcaption>
+</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/c4-sugestao.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #17231A; background: #17231A; display: block">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Sugestão que aumenta o pedido</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Pôs um lanche? “Que tal uma batata?”. Sem empurrar.</span></figcaption>
+</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/c6-cartao.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #17231A; background: #17231A; display: block">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Cartão para a bio</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Um link só para o Instagram: catálogo, WhatsApp e como chegar.</span></figcaption>
+</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/e1-inicio.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #17231A; background: #17231A; display: block">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Empório e granel</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Venda por peso, preço por 100 g e mais vendidos.</span></figcaption>
+</figure></div>
+<h2 class="k" style="margin: 56px 0 10px; font-size: 56px">O que você usa por dentro</h2>
+<p style="margin: 0 0 28px; font-size: 17px; line-height: 26px; color: #4B5448; max-width: 680px">Do pedido ao caixa, com o estoque e o lucro em dia. No computador ou no celular.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 32px 28px"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/p1-inicio.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #D9D3C4; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Seu dia num olhar</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Vendas de hoje, lucro estimado, pedidos novos e estoque baixo.</span></figcaption>
+</figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/p2-pedidos.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #D9D3C4; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Pedidos chegando</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Com bip. Separe, avise o cliente e leve para o caixa.</span></figcaption>
+</figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/p3-pdv.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #D9D3C4; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Caixa (PDV)</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Venda no balcão em segundos, com Pix, cartão, dinheiro ou fiado.</span></figcaption>
+</figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/p4-ficha.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #D9D3C4; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Ficha técnica e lucro</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Ingredientes com o preço pago e quanto sobra em cada venda.</span></figcaption>
+</figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+<img src="img/veja/p5-relatorios.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #D9D3C4; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
+<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Relatórios</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Faturamento, ticket médio, lucro e o que mais vende.</span></figcaption>
+</figure></div>
+<div style="margin-top: 40px; background: #FFFCF5; border-radius: 22px; padding: 24px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px">
+<p style="margin: 0; flex: 1 1 360px; font-size: 16px; line-height: 25px; color: #4B5448"><b style="color: #17231A">Não sabe quanto cobrar?</b> Use a calculadora de preço grátis e baixe a planilha de custos, sem cadastro.</p>
+<a href="../calculadora/" style="text-decoration: none; font-weight: 600; font-size: 16px; padding: 14px 24px; border-radius: 999px; border: 1.5px solid #24392C; color: #24392C">Abrir a calculadora</a>
+</div>
+</section>
 
 <section id="modos" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
 <h2 class="k" style="margin: 0 0 28px; font-size: 56px; max-width: 760px">Um sistema, três jeitos de vender</h2>
@@ -99,6 +147,12 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 <li><b style="display: block; color: #EFEBE1; font-weight: 600"><span style="color: #E58A4E">●</span> Cupons e fidelidade</b>Cupom de panfleto e "volte e ganhe".</li>
 <li><b style="display: block; color: #EFEBE1; font-weight: 600"><span style="color: #E58A4E">●</span> Artes prontas</b>Posts, placa do Pix e panfleto com QR.</li>
 <li><b style="display: block; color: #EFEBE1; font-weight: 600"><span style="color: #E58A4E">●</span> Cartão de visitas</b>Um link para a bio do Instagram.</li>
+<li><b style="display: block; color: #EFEBE1; font-weight: 600"><span style="color: #E58A4E">●</span> Ficha técnica</b>Ingredientes, custo e sobra de cada produto.</li>
+<li><b style="display: block; color: #EFEBE1; font-weight: 600"><span style="color: #E58A4E">●</span> Combos e adicionais</b>Escolha do lanche, “turbine” e sugestão de batata e bebida.</li>
+<li><b style="display: block; color: #EFEBE1; font-weight: 600"><span style="color: #E58A4E">●</span> Pedidos no painel</b>Chegam com bip e viram venda no caixa.</li>
+<li><b style="display: block; color: #EFEBE1; font-weight: 600"><span style="color: #E58A4E">●</span> Estoque, lotes e etiquetas</b>Validade, balança e código de barras.</li>
+<li><b style="display: block; color: #EFEBE1; font-weight: 600"><span style="color: #E58A4E">●</span> Clientes e fiado</b>Histórico de compras e contas em aberto.</li>
+<li><b style="display: block; color: #EFEBE1; font-weight: 600"><span style="color: #E58A4E">●</span> Equipe</b>Dono, gerente e caixa, cada um com o seu acesso.</li>
 </ul>
 </div>
 </section>
