@@ -917,7 +917,9 @@
     var nav = h('nav', { class: 'cv-botoes', 'aria-label': 'Fale com a loja' });
     var tem = {}, ordem = Array.isArray(lj.botoes) && lj.botoes.length ? lj.botoes : [{ t: 'cardapio', r: 'Ver catálogo e pedir', u: '#cardapio' }];
     function bt(tipo, texto, href, cls) {
-      var a = h('a', { class: 'cv-bt ' + cls, href: href }, icone(ICONES[tipo] ? tipo : tipo === 'cardapio' ? 'cesta' : 'site', 20), h('span', { text: texto }));
+      // Instagram e WhatsApp com o ícone e a cor de cada rede (reconhecíveis de longe, como no cartão do JottaV)
+      var marca = tipo === 'instagram' ? 'cv-insta' : tipo === 'whatsapp' ? 'cv-zap' : '';
+      var a = h('a', { class: 'cv-bt ' + (marca || cls), href: href }, marca ? h('span', { class: 'cv-rede', 'aria-hidden': 'true' }) : icone(ICONES[tipo] ? tipo : tipo === 'cardapio' ? 'cesta' : 'site', 20), h('span', { text: texto }));
       if (/^https?:/i.test(href)) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer'); }
       return a;
     }
@@ -934,15 +936,18 @@
     if (!tem.whatsapp && lj.whatsapp) nav.appendChild(bt('whatsapp', 'WhatsApp', L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}! Vim pelo cartão da loja.', lj.nome)), 'cv-d'));
     if (!tem.instagram && lj.instagram) nav.appendChild(bt('instagram', 'Instagram', lj.instagram, 'cv-o'));
     if (!tem.maps && lj.endereco) nav.appendChild(bt('maps', 'Como chegar', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lj.endereco), 'cv-o'));
+    // cartão: capa na cor da loja (logo grande, nome e frase) e, embaixo, os botões; no computador fica centralizado
     return h('div', { class: 'wrap cv' },
-      h('header', { class: 'cv-topo' }, logoEl('cv-logo'),
-        h('h1', { text: lj.nome }), lj.slogan ? h('p', { class: 'cv-frase', text: lj.slogan }) : null,
-        st ? h('span', { class: 'cv-st' + (st.aberto ? ' aberto' : '') }, h('i'), st.aberto ? 'Aberto agora' : 'Fechado agora') : null,
-        resumo ? h('p', { class: 'cv-hora', text: resumo }) : null),
-      nav,
-      linhaEntrega(),
-      lj.endereco ? h('p', { class: 'cv-end', text: lj.endereco }) : null,
-      horariosTexto() ? h('details', { class: 'cv-horarios' }, h('summary', { text: 'Ver todos os horários' }), horariosTexto()) : null);
+      h('article', { class: 'cv-cartao' },
+        h('header', { class: 'cv-topo cv-capa' }, logoEl('cv-logo'),
+          h('h1', { text: lj.nome }), lj.slogan ? h('p', { class: 'cv-frase', text: lj.slogan }) : null,
+          st ? h('span', { class: 'cv-st' + (st.aberto ? ' aberto' : '') }, h('i'), st.aberto ? 'Aberto agora' : 'Fechado agora') : null,
+          resumo ? h('p', { class: 'cv-hora', text: resumo }) : null),
+        h('div', { class: 'cv-corpo' },
+          nav,
+          linhaEntrega(),
+          lj.endereco ? h('p', { class: 'cv-end', text: lj.endereco }) : null,
+          horariosTexto() ? h('details', { class: 'cv-horarios' }, h('summary', { text: 'Ver todos os horários' }), horariosTexto()) : null)));
   }
 
   // ---------- cartão fidelidade (#/fidelidade): só a regra, nada do cliente ----------
