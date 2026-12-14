@@ -237,3 +237,4 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Setinha ao lado da logo no painel: abre 'Suas lojas' (troca direto) e 'Cadastrar outra loja'.
 - Erro corrigido: ao recarregar a página com a sessão guardada, aparece "Abrindo a sua loja…" em vez de piscar a tela de entrar.
 - Editar venda já lançada (PDV, lápis na lista do dia): a venda volta para o carrinho, corrige itens, quantidades, descontos, pagamento e cliente; mantém data e hora, acerta o estoque pela diferença e marca "corrigida". Fiado com pagamento já recebido não edita (cancelar e lançar de novo).
+- Tela 'Suas lojas' refeita: cartões com a logo de cada loja, a aberta primeiro com selo 'Aberta agora', link real do catálogo e 'Cadastrar outra loja' como cartão.

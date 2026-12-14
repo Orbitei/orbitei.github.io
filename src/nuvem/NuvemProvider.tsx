@@ -681,6 +681,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         nome={nome}
         ominis={ehOminis(email)}
         aberta={loja?.id ?? ''}
+        logoAberta={loja ? state.loja.logo : null}
         abrir={escolherLoja}
         novaLoja={() => ir('cadastro')}
         voltar={lojas.length ? () => ir('lojas') : undefined}
