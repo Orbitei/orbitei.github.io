@@ -1387,3 +1387,23 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
   .inicio-atalhos { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .inicio-vazio { flex-direction: column; }
 }
+
+/* Setinha ao lado da logo da loja: trocar de loja ou cadastrar outra */
+.brand-loja-linha { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.brand-loja-linha .brand-loja { flex: 1 1 auto; min-width: 0; }
+.troca-loja { flex: none; }
+.troca-loja-bt { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: var(--on-dark); cursor: pointer; }
+.troca-loja-bt svg { transform: rotate(90deg); transition: transform 0.18s ease; }
+.troca-loja-bt.aberto svg { transform: rotate(-90deg); }
+.troca-loja-bt:hover { background: rgba(255, 255, 255, 0.18); }
+.troca-loja-bt:focus-visible { outline: 2px solid var(--on-dark); outline-offset: 2px; }
+.troca-loja-menu { position: absolute; z-index: 60; top: calc(100% + 8px); left: 0; width: min(300px, calc(100vw - 24px)); padding: 8px; border-radius: 16px; background: #fff; color: var(--ink); border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); display: flex; flex-direction: column; gap: 2px; }
+.troca-loja-titulo { padding: 6px 10px 4px; font-size: 12px; font-weight: 600; color: #5d6a60; }
+.troca-loja-item { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background: #f1efe7; outline: none; }
+.troca-loja-item.atual { font-weight: 600; cursor: default; }
+.troca-loja-item.atual svg { color: var(--primary); }
+.troca-loja-ini { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft, #e8efe9); color: var(--primary); font-weight: 700; }
+.troca-loja-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.troca-loja-nova { border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; margin-top: 4px; padding-top: 10px; color: var(--primary); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .troca-loja-bt svg { transition: none; } }

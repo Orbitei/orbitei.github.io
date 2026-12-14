@@ -13,6 +13,7 @@ import { saldo } from '../core/contas';
 import { ehOminis } from '../core/lojas';
 import { diaLocal } from '../core/vendas';
 import { MarcaDaLoja, nomeDaLoja } from '../components/MarcaDaLoja';
+import { TrocarLojaMenu } from '../components/TrocarLojaMenu';
 
 interface ItemNav {
   to: string;
@@ -143,11 +144,14 @@ export default function Layout() {
             <OrbiteiLogo />
           </NavLink>
         ) : (
-          <NavLink to="/" className="brand brand-loja" aria-label={`${nomeLoja}: início`}>
-            <MarcaDaLoja loja={state.loja} nome={nomeLoja} />
-          </NavLink>
+          <div className="brand-loja-linha">
+            <NavLink to="/" className="brand brand-loja" aria-label={`${nomeLoja}: início`}>
+              <MarcaDaLoja loja={state.loja} nome={nomeLoja} />
+            </NavLink>
+            {naNuvem && <TrocarLojaMenu />}
+          </div>
         )}
-        {nuvem.loja && naNuvem && (
+        {nuvem.loja && naNuvem && ominis && (
           <div className="sidebar-loja">
             {ominis && <MarcaDaLoja loja={state.loja} nome={nuvem.loja.nome} />}
             <button type="button" className="sidebar-trocar" onClick={nuvem.trocarLoja} title="Abrir outra loja ou cadastrar uma nova">
