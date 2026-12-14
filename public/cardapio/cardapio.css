@@ -221,7 +221,7 @@ img { display: block; }
 .topo-st { margin: 3px 0 0; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .84rem; }
 .topo-st i { width: 8px; height: 8px; border-radius: 50%; background: #c9bfb4; flex: none; }
 .topo-st.aberto i { background: var(--ok); }
-.topo-wa { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--d); color: var(--on-d); text-decoration: none; }
+.topo-wa { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: #1fa855; border: 1px solid var(--line); text-decoration: none; }
 .busca-caixa { position: relative; margin: 4px 16px 0; }
 .busca-caixa svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .busca { width: 100%; min-height: 48px; padding: 0 16px 0 44px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); font-size: 16px; }
@@ -814,3 +814,10 @@ html[data-tema="claro"] .r-logo .logo-ini, html[data-tema="claro"] .cv-logo.logo
 .cv-corpo .cv-zap .cv-rede { background-color: #1fa855; }
 .cv-corpo .cv-insta .cv-rede { background-color: #dd2a7b; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2'%3E%3Crect x='3' y='3' width='18' height='18' rx='5'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Ccircle cx='17.5' cy='6.5' r='1' fill='%23fff' stroke='none'/%3E%3C/svg%3E"), linear-gradient(135deg, #f58529, #dd2a7b 55%, #8134af); background-size: 17px 17px, 100% 100%; background-position: center; background-repeat: no-repeat; }
 .cv-corpo .cv-zap:hover, .cv-corpo .cv-insta:hover, .cv-corpo .cv-o:hover { filter: none; border-color: color-mix(in srgb, var(--p) 55%, var(--line)); }
+
+/* catálogo: mesma linguagem do cartão — logo boiando, faixa com profundidade e detalhes de cor só nos ícones */
+.r-faixa { background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--r-faixa) 86%, #fff) 0%, var(--r-faixa) 55%, color-mix(in srgb, var(--r-faixa) 82%, #000) 100%); }
+.r-logo { position: relative; z-index: 1; box-shadow: 0 14px 28px rgba(0, 0, 0, .28); animation: cv-boiar 4s ease-in-out infinite; }
+.logo-mini { animation: cv-boiar-p 4s ease-in-out infinite; }
+@keyframes cv-boiar-p { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .r-logo, .logo-mini { animation: none; } }

@@ -393,7 +393,9 @@
     var texto = ajustarContraste(tinta, sup2, 7);
     var texto2 = ajustarContraste(misturar(texto, bg, 0.32), sup2, 4.5);
     var acao = cheio(escuro ? d : p, tintaClara, tintaEscura);
-    var dest = cheio(escuro ? p : d, tintaClara, tintaEscura);
+    // regra 60-30-10: o destaque grande (banner, fidelidade) é sempre a cor principal; a outra cor fica só nos detalhes (selo e botão do banner)
+    var dest = cheio(p, tintaClara, tintaEscura);
+    var selo = escuro ? acao : cheio(d, tintaClara, tintaEscura);
     var ok = ajustarContraste(escuro ? '#6CCB8F' : '#2F7D4F', sup2, 4.5);
     var fechado = ajustarContraste(escuro ? '#FF8A7A' : '#A3261A', sup2, 4.5);
     var faixa = cheio(p, tintaClara, tintaEscura);
@@ -405,7 +407,7 @@
         '--r-acao': acao.cor, '--r-acao-t': acao.texto,
         '--r-dest': dest.cor, '--r-dest-t': dest.texto,
         // selo e botão dentro do destaque: a outra cor do par
-        '--r-selo': acao.cor, '--r-selo-t': acao.texto,
+        '--r-selo': selo.cor, '--r-selo-t': selo.texto,
         '--r-faixa': faixa.cor, '--r-papel': papel,
         '--r-ok': ok, '--r-fechado': fechado,
         // cor de link/preço sobre o fundo (texto colorido)

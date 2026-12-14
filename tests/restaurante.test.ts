@@ -55,11 +55,11 @@ describe('modo restaurante: cores', () => {
     ['--r-acao-t', '--r-acao'], ['--r-dest-t', '--r-dest'], ['--r-selo-t', '--r-selo'],
     ['--r-ok', '--r-sup'], ['--r-fechado', '--r-sup'], ['--r-acao-tx', '--r-sup'],
   ];
-  it('JottaV (ketchup e mostarda): escuro com destaque vermelho e botão mostarda; claro ao contrário', () => {
+  it('JottaV (ketchup e mostarda): banner sempre na cor principal (vermelho), mostarda só nos detalhes', () => {
     const cores = { p: '#C8231C', d: '#F3B229', f: '#F6EEDD', k: '#1C1210' };
     const e = L.temaRestaurante(cores, 'escuro').v, c = L.temaRestaurante(cores, 'claro').v;
     expect([e['--r-bg'], e['--r-dest'], e['--r-acao']]).toEqual(['#1C1210', '#C8231C', '#F3B229']);
-    expect([c['--r-bg'], c['--r-dest'], c['--r-acao']]).toEqual(['#F6EEDD', '#F3B229', '#C8231C']);
+    expect([c['--r-bg'], c['--r-dest'], c['--r-acao'], c['--r-selo']]).toEqual(['#F6EEDD', '#C8231C', '#C8231C', '#F3B229']);
   });
   it('todo texto passa no contraste AA, com qualquer par de cores, nos dois temas', () => {
     const pares = [...PALETAS.map((p) => ({ p: p.primaria, d: p.destaque, f: p.fundo, k: p.escuro })), { p: '#888888', d: '#7F7F7F', f: '#999999', k: '#555555' }, { p: '#FFFF00', d: '#00FFFF', f: '', k: '' }];
