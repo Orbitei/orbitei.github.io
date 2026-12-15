@@ -7,7 +7,7 @@ import { cfgOrcamento, whatsLoja } from './orcamentos';
 import { vitrineDe } from './vitrine';
 
 export interface Passo {
-  id: 'logo' | 'produtos' | 'fotos' | 'whatsapp' | 'horarios' | 'pix' | 'compartilhar';
+  id: 'segmento' | 'logo' | 'produtos' | 'fotos' | 'whatsapp' | 'horarios' | 'pix' | 'compartilhar';
   titulo: string;
   texto: string;
   /** tela que resolve */
@@ -21,6 +21,7 @@ export function primeirosPassos(loja: StoreInfo, produtos: Product[], config: Se
   const comFoto = produtos.filter((p) => !!p.foto);
   const pix = cfgOrcamento(config.orcamentoCfg).pixChave.trim();
   return [
+    { id: 'segmento', titulo: 'Escolha o tipo de negócio', texto: 'O menu se arruma para o seu ramo.', to: '/loja', feito: !!config.segmento },
     { id: 'logo', titulo: 'Envie a logo', texto: 'As cores do catálogo saem dela.', to: '/loja', feito: !!loja.logo },
     { id: 'produtos', titulo: 'Cadastre 5 produtos com preço', texto: `${Math.min(comPreco.length, 5)} de 5.`, to: '/produtos', feito: comPreco.length >= 5 },
     { id: 'fotos', titulo: 'Coloque foto em 3 produtos', texto: 'Produto com foto vende mais.', to: '/produtos', feito: comFoto.length >= 3 },

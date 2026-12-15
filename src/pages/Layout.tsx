@@ -4,6 +4,7 @@ import { useApp } from '../state/store';
 import { Icon } from '../ui/icons';
 import { AvisoGeralBar } from '../components/AvisoGeralBar';
 import { lojaDoErro } from '../monitor/erros';
+import { ajustesDe, funcoesLigadas, rotaVisivel, segmentoDe } from '../core/segmentos';
 import { OrbiteiLogo } from '../components/OrbiteiLogo';
 import { useSaveBackup, useSaveExcel } from '../export/useSave';
 import { NuvemBox } from '../nuvem/NuvemBox';
@@ -133,7 +134,12 @@ export default function Layout() {
   );
   const ominis = ehOminis(nuvem.email);
   const nomeLoja = nomeDaLoja(state.loja, naNuvem ? nuvem.loja?.nome : undefined);
-  const grupos = GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((n) => !n.acao || pode(papel, n.acao)) })).filter((g) => g.itens.length);
+  const ligadas = funcoesLigadas(state.config.segmento, ajustesDe(nuvem.loja?.funcoes), !!state.config.mostrarTudo);
+  const nomeKits = segmentoDe(state.config.segmento)?.kits;
+  const grupos = GRUPOS.map((g) => ({
+    ...g,
+    itens: g.itens.filter((n) => (!n.acao || pode(papel, n.acao)) && rotaVisivel(n.to, ligadas)).map((n) => (n.to === '/kits' && nomeKits ? { ...n, label: nomeKits } : n)),
+  })).filter((g) => g.itens.length);
   const proibida = telaProibida(papel, pathname);
   const { novos } = usePedidos();
   const hoje = diaLocal(new Date());

@@ -57,9 +57,10 @@ describe('firestore.rules: sintaxe básica', () => {
       expect(a.replace(/[=!<>]=/g, ''), a).not.toMatch(/[^=!<>]=[^=]/);
     }
   });
-  it('nada aberto para todos além de ler o público', () => {
-    expect(plano.match(/if true/g)).toHaveLength(1);
+  it('nada aberto para todos além de ler o público (catálogo e cores do Orbitei)', () => {
+    expect(plano.match(/if true/g)).toHaveLength(2);
     expect(bloco('/publico/{doc}')).toContain('allow read: if true;');
+    expect(bloco('/orbitei/{doc}')).toContain('allow read: if true;');
   });
 });
 

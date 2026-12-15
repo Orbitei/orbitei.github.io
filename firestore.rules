@@ -270,6 +270,11 @@ service cloud.firestore {
     match /ominisFichas/{loja} {
       allow read, write: if ominis();
     }
+    // cores do Orbitei (tela de entrar e Administração): qualquer pessoa lê; só a equipe Orbitei grava
+    match /orbitei/{doc} {
+      allow read: if true;
+      allow write: if ominis();
+    }
     // aviso da Ominis para todas as lojas: quem entrou lê; só a Ominis escreve
     match /avisos/{id} {
       allow read: if logado();

@@ -9,7 +9,7 @@ describe('primeiros passos', () => {
   it('loja nova: nada feito', () => {
     const r = primeirosPassos(defaultStore(), [], defaultSettings(), false);
     expect(r.filter((x) => x.feito).map((x) => x.id)).toEqual([]);
-    expect(r).toHaveLength(7);
+    expect(r).toHaveLength(8);
   });
   it('conta produtos com preço e com foto', () => {
     const prods = [p('a', { foto: 'x' }), p('b', { foto: 'x' }), p('c', { foto: 'x' }), p('d'), p('e'), p('f', { venda: 0 })];

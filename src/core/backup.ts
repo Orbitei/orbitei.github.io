@@ -14,6 +14,7 @@ import { paymentOptions } from './pricing';
 import { vitrineDe } from './vitrine';
 import { balancaDe } from './balanca';
 import { integracoesDe } from './eventos';
+import { segmentoDe } from './segmentos';
 
 /**
  * Backup em texto (.txt): cabeçalho legível + os dados em JSON.
@@ -240,6 +241,8 @@ function lerConfig(raw: unknown): Settings {
     return x ? [x] : [];
   });
   if (isObj(raw.balanca)) cfg.balanca = balancaDe(raw.balanca);
+  if (typeof raw.segmento === 'string' && segmentoDe(raw.segmento)) cfg.segmento = raw.segmento;
+  if (raw.mostrarTudo === true) cfg.mostrarTudo = true;
   const integ = integracoesDe(raw.integracoes);
   if (integ) cfg.integracoes = integ;
   if (num(raw.proLabore) != null && (raw.proLabore as number) >= 0) cfg.proLabore = raw.proLabore as number;

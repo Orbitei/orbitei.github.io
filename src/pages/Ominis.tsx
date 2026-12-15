@@ -31,7 +31,11 @@ import {
 } from '../core/comercial';
 import { FichaEditor, PlanosEditor, SeloPagamento, diaBR, mesBR } from './OminisComercial';
 import { RaioXLoja, SeloSaude } from './OminisRaioX';
-import { AcessoSenhas, Atendimentos, AvisosEditor } from './OminisExtras';
+import { AcessoSenhas, Atendimentos, AvisosEditor, MarcaEditor, SegmentoFuncoes } from './OminisExtras';
+import { useMarcaOrbitei } from '../nuvem/marcaOrbiteiNuvem';
+import { varsAdmin } from '../core/marcaOrbitei';
+import type { CSSProperties } from 'react';
+import { segmentoDe } from '../core/segmentos';
 import { suporteLigado } from '../core/lojas';
 import { downloadBlob } from '../ui/ui';
 import { saude } from '../core/raioX';
@@ -39,7 +43,7 @@ import { AMBIENTE } from '../config/ambiente';
 import './ominis.css';
 
 const SITE = `${AMBIENTE.dominio}/`;
-type Aba = '' | 'lojas' | 'pagamentos' | 'planos' | 'avisos' | 'acesso';
+type Aba = '' | 'lojas' | 'pagamentos' | 'planos' | 'avisos' | 'acesso' | 'marca';
 const MENU: { to: Aba; label: string; icon: string }[] = [
   { to: '', label: 'Visão geral', icon: 'chart' },
   { to: 'lojas', label: 'Lojas', icon: 'store' },
@@ -47,6 +51,7 @@ const MENU: { to: Aba; label: string; icon: string }[] = [
   { to: 'planos', label: 'Planos e pacotes', icon: 'tag' },
   { to: 'avisos', label: 'Avisos às lojas', icon: 'send' },
   { to: 'acesso', label: 'Acesso e senhas', icon: 'user' },
+  { to: 'marca', label: 'Cores do Orbitei', icon: 'sparkle' },
 ];
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const reais = (c: number) => formatBRL(c).replace(/,00$/, '');
@@ -68,6 +73,8 @@ interface Ctx {
   servico: NonNullable<ReturnType<typeof useNuvem>['servico']>;
   avisar: (t: string, tom?: 'erro') => void;
   fichas: Record<string, FichaCliente>;
+  segmentos: Record<string, string>;
+  mudouSegmento: (loja: string, seg: string, funcoes: Record<string, boolean>) => void;
   cobrar: (l: Acesso) => void;
   salvarFicha: (f: FichaCliente) => void;
   mudarSituacao: (l: Acesso, p: Plano) => void;
@@ -94,6 +101,8 @@ export default function Ominis() {
   const [salvando, setSalvando] = useState(false);
   const [mudando, setMudando] = useState('');
   const [uso, setUso] = useState<Record<string, { ultimo: string; produtos: number }>>({});
+  const [segmentos, setSegmentos] = useState<Record<string, string>>({});
+  const [marca, setMarca] = useMarcaOrbitei();
 
   const carregar = useCallback(() => {
     if (!servico || !pode) return;
@@ -123,6 +132,7 @@ export default function Ominis() {
     for (const l of lojas) {
       void servico.visitasDoMes(l.id, hoje.slice(0, 7)).then((n) => setVisitas((v) => ({ ...v, [l.id]: n }))).catch(() => undefined);
       void servico.usoDaLoja(l.id).then((u) => setUso((x) => ({ ...x, [l.id]: u }))).catch(() => undefined);
+      void servico.segmentoDaLoja(l.id).then((sg) => setSegmentos((x) => ({ ...x, [l.id]: sg }))).catch(() => undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [servico, lojas]);
@@ -252,13 +262,13 @@ export default function Ominis() {
   }
 
   if (!servico) return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
-  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom), fichas, cobrar };
+  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom), fichas, cobrar, segmentos, mudouSegmento: (id, sg, fn) => { setSegmentos((x) => ({ ...x, [id]: sg })); setLojas((ls) => (ls ?? []).map((l) => (l.id === id ? { ...l, funcoes: fn } : l))); } };
   const partes = (nome || email.split('@')[0]).split(/[\s._-]+/).filter(Boolean);
   const primeiro = partes.find((x) => x.length > 2) ?? partes[0] ?? '';
   const Primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
 
   return (
-    <div className="om-shell">
+    <div className="om-shell" style={varsAdmin(marca) as CSSProperties}>
       <aside className="om-lado" aria-label="Administração do Orbitei">
         <NavLink to="/admin" end className="om-marca" aria-label="Administração do Orbitei">
           <OrbiteiLogo />
@@ -297,6 +307,12 @@ export default function Ominis() {
         {aba === '' && <VisaoGeral ctx={ctx} primeiro={Primeiro} />}
         {aba === 'lojas' && <Lojas ctx={ctx} />}
         {aba === 'pagamentos' && <Pagamentos ctx={ctx} />}
+        {aba === 'marca' && (
+          <section className="om-pagina">
+            <Topo titulo="Cores do Orbitei" sub="Mude as cores do sistema como as lojas mudam as delas." />
+            <MarcaEditor key={JSON.stringify(marca)} atual={marca} servico={servico} avisar={(t, tom) => toast(t, tom)} aoSalvar={setMarca} />
+          </section>
+        )}
         {aba === 'acesso' && (
           <section className="om-pagina">
             <Topo titulo="Acesso e senhas" sub="Ajude alguém que esqueceu a senha ou perdeu o acesso. A senha nunca passa por você." />
@@ -609,7 +625,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
   const [busca, setBusca] = useState('');
   const [plano, setPlano] = useState<FiltroPlano>('todos');
   const [aberta, setAberta] = useState('');
-  const [parte, setParte] = useState<'raiox' | 'ficha' | 'atend'>('raiox');
+  const [parte, setParte] = useState<'raiox' | 'ficha' | 'seg' | 'atend'>('raiox');
   const conta = useMemo(() => contarPlanos(lojas ?? []), [lojas]);
   const visiveis = useMemo(() => filtrarLojas(lojas ?? [], busca, plano), [lojas, busca, plano]);
   function exportar() {
@@ -689,7 +705,11 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     <span className="om-ini">{l.nome.slice(0, 1)}</span>
                     <span>
                       <strong>{l.nome}</strong>
-                      <small>{SITE + l.id}{aqui ? ' · aberta agora' : ''}{suporteLigado(l) ? '' : ' · suporte desligado pela loja'}</small>
+                      <small>
+                        {segmentoDe(ctx.segmentos[l.id])?.nome ?? 'Ramo não escolhido'} · {SITE + l.id}
+                        {aqui ? ' · aberta agora' : ''}
+                        {suporteLigado(l) ? '' : ' · suporte desligado pela loja'}
+                      </small>
                     </span>
                   </span>
                   <span role="cell" data-rotulo="Plano">
@@ -733,11 +753,16 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     <div className="om-subabas" role="tablist">
                       <button type="button" role="tab" aria-selected={parte === 'raiox'} className={parte === 'raiox' ? 'on' : ''} onClick={() => setParte('raiox')}>Vendas e uso</button>
                       <button type="button" role="tab" aria-selected={parte === 'ficha'} className={parte === 'ficha' ? 'on' : ''} onClick={() => setParte('ficha')}>Plano e cobrança</button>
+                      <button type="button" role="tab" aria-selected={parte === 'seg'} className={parte === 'seg' ? 'on' : ''} onClick={() => setParte('seg')}>
+                        Ramo e funções
+                      </button>
                       <button type="button" role="tab" aria-selected={parte === 'atend'} className={parte === 'atend' ? 'on' : ''} onClick={() => setParte('atend')}>
                         Atendimentos{f.atendimentos?.some((a) => !a.feito) ? ` (${f.atendimentos.filter((a) => !a.feito).length})` : ''}
                       </button>
                     </div>
-                    {parte === 'atend' ? (
+                    {parte === 'seg' ? (
+                      <SegmentoFuncoes key={l.id} loja={l} segmentoAtual={ctx.segmentos[l.id] ?? ''} servico={ctx.servico} avisar={ctx.avisar} aoMudar={(sg, fn) => ctx.mudouSegmento(l.id, sg, fn)} />
+                    ) : parte === 'atend' ? (
                       <Atendimentos ficha={f} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
                     ) : !suporteLigado(l) && parte === 'raiox' ? (
                       <p className="om-vazio">{l.nome} desligou o acesso do suporte do Orbitei em Equipe. Os números de vendas e uso só aparecem se a loja ligar de novo.</p>

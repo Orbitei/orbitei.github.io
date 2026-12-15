@@ -318,3 +318,9 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Automação (beta): Loja → Automação, webhook com eventos pedido.novo e pedido.situacao, assinatura HMAC-SHA256, botão de teste.
 - Saudação usa a parte do e-mail que parece nome ("Victor") quando a conta não tem nome.
 - Planos: divisão por jeito de trabalhar (Básico, Médio, Completo com automação); preço de fundador (desconto % e vagas, padrão 30% e 20) e plano anual (paga 10, leva 12), editáveis em Planos e pacotes → Regras; ficha da loja com 'Preço de fundador' e 'Cobrança por mês/ano'; pagamento anual marca 12 meses.
+
+## Tipo de negócio (segmentos) e cores do Orbitei (15/12/2026)
+- 17 segmentos (comida, peso e frescos, loja, entrega, outro) em src/core/segmentos.ts: cada um liga só as funções que fazem sentido (balança, lotes, etiquetas, ficha técnica, kits/combos, orçamento…) e dá nome ao menu de ofertas ("Combos e ofertas", "Combinados", "Cestas").
+- Minha loja → Tipo de negócio (e "Mostrar todas as funções"). Primeiros passos começa por escolher o tipo. Nada é apagado; as telas escondidas continuam abrindo pelo endereço.
+- Administração → Lojas → Abrir → "Ramo e funções": a equipe Orbitei muda o tipo da loja e liga/desliga cada função por cima do ramo (pedido do cliente). Fica em acessos/{loja}.funcoes.
+- Administração → Cores do Orbitei: principal, destaque e fundo, com prévia e aviso de leitura; vale na Administração e na tela de entrar (leitura pública em orbitei/marca).
