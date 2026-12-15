@@ -6,7 +6,7 @@ const repo = process.env.GITHUB_REPOSITORY || '';
 let site = process.env.SITE_URL || (repo.includes('/') ? `https://${repo.split('/')[0].toLowerCase()}.github.io/${repo.split('/')[1]}/` : '');
 if (site && !site.endsWith('/')) site += '/';
 
-for (const arq of ['dist/cardapio/index.html', 'dist/loja/index.html']) {
+for (const arq of ['dist/cardapio/index.html', 'dist/loja/index.html', 'dist/inicio/index.html', 'dist/calculadora/index.html']) {
   if (!existsSync(arq)) continue;
   let t = readFileSync(arq, 'utf8');
   if (!t.includes('__SITE__')) continue;

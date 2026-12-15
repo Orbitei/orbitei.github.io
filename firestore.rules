@@ -119,6 +119,11 @@ service cloud.firestore {
         && request.resource.data.criado is string && request.resource.data.criado.size() <= 40;
     }
     // pedido sem uid (como sempre) ou com o uid de quem está logado e confirmado
+    // visitas: a origem que mudou sobe exatamente 1
+    function umAMais(k) {
+      return !(k in request.resource.data.diff(resource.data).affectedKeys())
+        || request.resource.data[k] == resource.data.get(k, 0) + 1;
+    }
     function uidDoPedido() {
       return !request.resource.data.keys().hasAny(['uid'])
         || (comprador() && request.resource.data.uid == request.auth.uid);
@@ -200,6 +205,21 @@ service cloud.firestore {
       // catálogo e página da loja: qualquer pessoa lê (só nome, categoria, preço e foto; nunca custos); só dono e gerente publicam
       match /publico/{doc} {
         allow read: if true;
+      }
+
+      // visitas do catálogo: qualquer pessoa soma 1 por vez no dia (v = total, mais 1 na origem). Só números, ninguém identificado.
+      // Lê quem é da loja e a Ominis (regra de tudo da loja acima).
+      match /visitas/{dia} {
+        allow create: if existe(loja) && dia.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+          && request.resource.data.keys().hasOnly(['v', 'bio', 'qr', 'zap', 'exp', 'busca', 'dir', 'out'])
+          && request.resource.data.keys().size() == 2
+          && request.resource.data.v == 1
+          && request.resource.data.values().hasOnly([1]);
+        allow update: if existe(loja)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v', 'bio', 'qr', 'zap', 'exp', 'busca', 'dir', 'out'])
+          && request.resource.data.diff(resource.data).affectedKeys().size() == 2
+          && request.resource.data.v == resource.data.v + 1
+          && umAMais('bio') && umAMais('qr') && umAMais('zap') && umAMais('exp') && umAMais('busca') && umAMais('dir') && umAMais('out');
       }
 
       // pedidos do catálogo: qualquer cliente cria (campos certos, tamanhos limitados, hora certa) numa loja que existe e não está pausada.

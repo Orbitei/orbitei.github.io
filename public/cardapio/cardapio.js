@@ -2402,6 +2402,20 @@
     if (desc) desc.setAttribute('content', (lj.slogan ? lj.slogan + '. ' : '') + 'Catálogo de ' + lj.nome + (lj.endereco ? ', ' + lj.endereco : '') + '. Peça pelo WhatsApp.');
   }
 
+  /** Soma 1 visita no dia da loja (uma vez por aba). Só números, sem cookie e sem saber quem é. Falhar não atrapalha nada. */
+  function contarVisita() {
+    try {
+      var cfg = window.ORBITEI;
+      if (PREVIEW || contarVisita.feito || !cfg || !cfg.projeto || !cfg.chave || !LOJA) return;
+      contarVisita.feito = true;
+      var k = 'orbitei-visita-' + LOJA;
+      try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { /* aba anônima: conta mesmo assim */ }
+      var corpo = L.escritaVisita(cfg.projeto, LOJA, L.diaBrasilia(), L.origemDaVisita(location.search, document.referrer));
+      fetch('https://firestore.googleapis.com/v1/projects/' + cfg.projeto + '/databases/(default)/documents:commit?key=' + cfg.chave,
+        { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).catch(function () {});
+    } catch (e) { /* nunca atrapalha o catálogo */ }
+  }
+
   /** A loja trocou de link: leva o cliente para o endereço novo, na mesma tela. */
   function seguirLinkNovo(j) {
     if (!j || typeof j.mudou !== 'string' || !/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(j.mudou)) return false;
@@ -2426,6 +2440,7 @@
     if (CUPOM_URL && form.cupom !== CUPOM_URL) { form.cupom = CUPOM_URL; ui.cupomTxt = ''; guardar(); }
     dadosEstruturados();
     desenhar();
+    contarVisita();
     // quem já entrou neste aparelho: carrega o login depois que o catálogo apareceu (quem nunca entrou não baixa nada)
     if (contaLigada() && lembraConta()) setTimeout(function () { carregarConta().catch(function () {}); }, 300);
   }

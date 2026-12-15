@@ -280,6 +280,35 @@
     };
   }
 
+  // ---------- contador de visitas (só números: nada de quem é a pessoa) ----------
+  var ORIGENS = ['bio', 'qr', 'zap', 'exp', 'busca', 'dir', 'out'];
+  /** De onde a pessoa veio: ?de=bio|qr|zap|exp no link; senão pelo site anterior. */
+  function origemDaVisita(busca, ref) {
+    var m = /[?&]de=([a-z]{2,5})(?:&|$)/.exec(busca || '');
+    if (m && ORIGENS.indexOf(m[1]) >= 0) return m[1];
+    var r = String(ref || '').toLowerCase();
+    if (!r) return 'dir';
+    if (/instagram\.|facebook\.|fb\.|threads\.|tiktok\./.test(r)) return 'bio';
+    if (/whatsapp\.|wa\.me/.test(r)) return 'zap';
+    if (/google\.|bing\.|duckduckgo\./.test(r)) return 'busca';
+    if (/github\.io\/orbitei\/explorar|orbitei\.com\.br\/explorar/.test(r)) return 'exp';
+    if (/github\.io\/orbitei|orbitei\.com\.br/.test(r)) return 'dir';
+    return 'out';
+  }
+  /** Dia no horário de Brasília (AAAA-MM-DD), para somar as visitas por dia. */
+  function diaBrasilia(agora) {
+    var d = new Date((agora || Date.now()) - 3 * 3600000);
+    return d.toISOString().slice(0, 10);
+  }
+  /** Gravação que soma 1 visita (e 1 na origem) no dia, sem ler nada antes. */
+  function escritaVisita(projeto, loja, dia, origem) {
+    var um = { integerValue: '1' };
+    return { writes: [{ transform: {
+      document: 'projects/' + projeto + '/databases/(default)/documents/lojas/' + loja + '/visitas/' + dia,
+      fieldTransforms: [{ fieldPath: 'v', increment: um }, { fieldPath: origem, increment: um }],
+    } }] };
+  }
+
   // ---------- Pix copia e cola (mesmo cálculo do sistema) ----------
   function crc16(t) {
     var crc = 0xffff;
@@ -556,6 +585,7 @@
     cabeNoPedido: cabeNoPedido,
     lojaDoLink: lojaDoLink,
     nuvemDaLoja: nuvemDaLoja,
+    ORIGENS: ORIGENS, origemDaVisita: origemDaVisita, diaBrasilia: diaBrasilia, escritaVisita: escritaVisita,
     resumoEntrega: resumoEntrega,
     avaliarCupom: avaliarCupom,
     limparCodigo: limparCodigo,
