@@ -381,6 +381,14 @@ export async function renomearLoja(loja: string, nome: string): Promise<void> {
 
 const limpo = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
+/** Lembretes da administração (quadro em três camadas). Só a equipe Orbitei lê e grava. */
+export async function lerLembretes(): Promise<unknown> {
+  const s = await getDoc(doc(db, 'ominis', 'lembretes'));
+  return s.exists() ? s.data() : null;
+}
+export function salvarLembretes(itens: object[]): Promise<void> {
+  return setDoc(doc(db, 'ominis', 'lembretes'), limpo({ itens, atualizado: new Date().toISOString() }));
+}
 export async function lerCatalogoComercial(): Promise<unknown> {
   const s = await getDoc(doc(db, 'ominis', 'planos'));
   return s.exists() ? s.data() : null;

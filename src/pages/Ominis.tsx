@@ -40,14 +40,16 @@ import { suporteLigado } from '../core/lojas';
 import { downloadBlob } from '../ui/ui';
 import { saude } from '../core/raioX';
 import { AMBIENTE } from '../config/ambiente';
+import { QuadroLembretes } from './OminisLembretes';
 import './ominis.css';
 
 const SITE = `${AMBIENTE.dominio}/`;
-type Aba = '' | 'lojas' | 'pagamentos' | 'planos' | 'avisos' | 'acesso' | 'marca';
+type Aba = '' | 'lojas' | 'pagamentos' | 'lembretes' | 'planos' | 'avisos' | 'acesso' | 'marca';
 const MENU: { to: Aba; label: string; icon: string }[] = [
   { to: '', label: 'Visão geral', icon: 'chart' },
   { to: 'lojas', label: 'Lojas', icon: 'store' },
   { to: 'pagamentos', label: 'Pagamentos', icon: 'calendar' },
+  { to: 'lembretes', label: 'Lembretes', icon: 'list' },
   { to: 'planos', label: 'Planos e pacotes', icon: 'tag' },
   { to: 'avisos', label: 'Avisos às lojas', icon: 'send' },
   { to: 'acesso', label: 'Acesso e senhas', icon: 'user' },
@@ -87,6 +89,7 @@ export default function Ominis() {
   useDocumentTitle('Administração');
   const { email, nome, fase, servico, loja: aberta, abrirLoja, sair } = useNuvem();
   const { toast, confirm } = useFeedback();
+  const avisarLem = useCallback((t: string, tom?: 'erro') => toast(t, tom), [toast]);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const aba = (pathname.split('/')[2] ?? '') as Aba;
@@ -307,6 +310,12 @@ export default function Ominis() {
         {aba === '' && <VisaoGeral ctx={ctx} primeiro={Primeiro} />}
         {aba === 'lojas' && <Lojas ctx={ctx} />}
         {aba === 'pagamentos' && <Pagamentos ctx={ctx} />}
+        {aba === 'lembretes' && (
+          <section className="om-pagina">
+            <Topo titulo="Lembretes" sub="Arraste cada bloquinho para a camada certa. No celular, use as setas. Clique no texto para editar." />
+            <QuadroLembretes servico={servico} avisar={avisarLem} />
+          </section>
+        )}
         {aba === 'marca' && (
           <section className="om-pagina">
             <Topo titulo="Cores do Orbitei" sub="Mude as cores do sistema como as lojas mudam as delas." />
