@@ -21,7 +21,8 @@
 .om-eu-ini { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--primary-dark); font-family: var(--font-marca); font-weight: 600; font-size: 0.875rem; }
 .om-eu-txt { display: grid; min-width: 0; line-height: 1.25; }
 .om-eu-txt small { color: color-mix(in srgb, #f7f6f2 65%, transparent); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.om-sair { margin-left: auto; flex: none; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; }
+.om-sair { margin-left: auto; flex: none; min-height: 40px; padding: 0 10px; border: 1px solid color-mix(in srgb, #f7f6f2 25%, transparent); border-radius: 10px; background: transparent; color: inherit; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.om-sair svg { width: 16px; height: 16px; }
 .om-sair:hover { background: color-mix(in srgb, #f7f6f2 10%, transparent); }
 
 /* página */
@@ -202,3 +203,11 @@
 
 .om-pag-cel { display: grid; justify-items: start; gap: 2px; }
 .om-pag-acao { color: var(--om-atr); font-size: 0.75rem; font-weight: 600; }
+
+/* conta que não é da Ominis */
+.om-restrito { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #f7f6f2; }
+.om-restrito-card { max-width: 440px; display: grid; gap: 14px; padding: 32px; border-radius: 16px; background: #fff; border: 1px solid #e1e4de; color: #141a16; }
+.om-restrito-card svg { height: 32px; width: auto; color: #1f3326; }
+.om-restrito-card h1 { font-family: var(--font-marca); font-weight: 600; font-size: 1.375rem; }
+.om-restrito-card p { margin: 0; color: #4b5448; overflow-wrap: anywhere; }
+.om-restrito-acoes { display: flex; flex-wrap: wrap; gap: 8px; }

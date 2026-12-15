@@ -149,6 +149,13 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const emailRef = useRef('');
   emailRef.current = email;
 
+  const [rotaOminis, setRotaOminis] = useState(() => typeof window !== 'undefined' && window.location.hash.startsWith('#/ominis'));
+  useEffect(() => {
+    const h = () => setRotaOminis(window.location.hash.startsWith('#/ominis'));
+    window.addEventListener('hashchange', h);
+    return () => window.removeEventListener('hashchange', h);
+  }, []);
+
   const ir = useCallback((f: Fase) => {
     faseRef.current = f;
     setFase(f);
@@ -728,13 +735,15 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   );
 
   const nuvemTem = base.current.produtos.size;
+  // painel da Ominis: abre direto, sem escolher loja antes
+  const noPainel = ehOminis(email) && rotaOminis && (fase === 'lojas' || fase === 'conectado' || fase === 'sincronizando');
   // com a nuvem no site, quem não entrou (ou ainda não abriu uma loja) vê a tela Entrar, e não o sistema
-  const naPorta = NUVEM_LIGADA && !loja && (fase === 'desligado' || fase === 'negado' || fase === 'confirmar' || fase === 'carregando' || fase === 'lojas' || fase === 'cadastro' || fase === 'erro');
+  const naPorta = NUVEM_LIGADA && !loja && !noPainel && (fase === 'desligado' || fase === 'negado' || fase === 'confirmar' || fase === 'carregando' || fase === 'lojas' || fase === 'cadastro' || fase === 'erro');
   return (
     <Ctx.Provider value={value}>
       {naPorta && fase === 'carregando' && lerMarca() ? <Abrindo /> : naPorta ? <Entrar fase={fase} email={email} erro={erro} entrar={entrar} tentarDeNovo={tentarDeNovo} sair={() => void sair()} {...acoesLogin} /> : children}
       <EscolherLoja
-        aberto={fase === 'lojas' || fase === 'cadastro'}
+        aberto={(fase === 'lojas' && !noPainel) || fase === 'cadastro'}
         cadastro={fase === 'cadastro'}
         lojas={lojas}
         email={email}
@@ -750,6 +759,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         sugerirLink={linkDe}
         sair={() => void sair()}
         aviso={avisoPorta}
+        abrirPainel={ehOminis(email) ? () => { window.location.hash = '#/ominis'; } : undefined}
       />
       <Modal
         open={avisoSair}
