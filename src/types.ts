@@ -31,6 +31,8 @@ export interface Product {
   ingredientes?: string;
   /** frase curta que chama o cliente no catálogo, ex.: "Pra quem chega com fome de verdade." */
   chamada?: string;
+  /** acabou e a loja vai repor: continua no catálogo como "Em reposição", sem poder pôr no pedido */
+  esgotado?: boolean;
   /** informação nutricional por 100 g (opcional; só para o rótulo) */
   nutricao?: InfoNutricional | null;
   /** foto pequena para o catálogo (data URL, ~120 px) */

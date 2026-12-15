@@ -489,6 +489,9 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
             </div>
           )}
           <label className="check">
+            <input type="checkbox" checked={!!d.esgotado} onChange={(e) => set({ esgotado: e.target.checked || undefined })} /> Acabou, vou repor (aparece no catálogo como “Em reposição”, sem poder pedir)
+          </label>
+          <label className="check">
             <input type="checkbox" checked={!!d.promo} onChange={(e) => set({ promo: e.target.checked ? { preco: d.venda ? Math.round(d.venda * 0.9) : 0, ate: '', selo: 'Oferta' } : null })} /> Em promoção
           </label>
           {d.promo && (

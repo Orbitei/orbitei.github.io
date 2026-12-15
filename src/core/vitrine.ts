@@ -209,6 +209,8 @@ export interface ItemCardapio {
   ua?: 1;
   /** faz parte do grupo (aparece só dentro do cartão do grupo) */
   gi?: string;
+  /** em reposição: aparece, mas não entra no pedido */
+  eg?: 1;
 }
 
 /** Cartão com escolha: o cliente escolhe um dos produtos (ids em o). */
@@ -371,6 +373,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
     if (corHex(p.cor)) item.c = corHex(p.cor);
     if (p.chamada?.trim()) item.ch = p.chamada.trim().slice(0, 80);
     if (usaAdicionais.has(p.id)) item.ua = 1;
+    if (produto.esgotado) item.eg = 1;
     if (produto.foto) {
       if (fotos + produto.foto.length <= LIMITE_FOTOS) {
         item.f = produto.foto;
