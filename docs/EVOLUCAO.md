@@ -291,3 +291,8 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Lojas em tabela (vira cartões no celular) com ficha que abre na linha. Pagamentos em quatro grupos com botão "Recebi".
 - Cores do Orbitei fixas no painel (não pegam as cores da loja aberta). Orbi escondido no painel.
 - Painel Ominis abre direto em /ominis (sem cair numa loja); escolha de lojas com 'Abrir o painel da Ominis' e 'Sair e entrar com outra conta'; conta que não é Ominis vê aviso com botão de sair.
+
+## Raio-X das lojas e links de senha (15/12/2026)
+- Painel Ominis → Lojas → Abrir: vendas dos 30 dias (com comparação), número de vendas e ticket médio, frequência (dias com venda), pedidos do catálogo, visitas e conversão, barras por dia. Só números somados, nada de clientes.
+- Coluna "Uso do sistema": Usando (até 3 dias), Esfriando (até 14), Parada, Sem uso ainda. Lojas paradas e sem uso entram em "Precisa de você".
+- Senhas (grátis, pelo Firebase): botão "Mandar link de senha para o dono" no painel; em Equipe, o dono manda "Link de senha" para cada pessoa e tem "Trocar minha senha".

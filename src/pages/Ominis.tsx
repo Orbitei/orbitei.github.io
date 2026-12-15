@@ -25,6 +25,8 @@ import {
   type FichaCliente,
 } from '../core/comercial';
 import { FichaEditor, PlanosEditor, SeloPagamento, diaBR, mesBR } from './OminisComercial';
+import { RaioXLoja, SeloSaude } from './OminisRaioX';
+import { saude } from '../core/raioX';
 import './ominis.css';
 
 const SITE = 'orbitei.com.br/';
@@ -51,6 +53,9 @@ interface Ctx {
   salvando: boolean;
   mudando: string;
   aberta?: string;
+  uso: Record<string, { ultimo: string; produtos: number }>;
+  servico: NonNullable<ReturnType<typeof useNuvem>['servico']>;
+  avisar: (t: string, tom?: 'erro') => void;
   salvarFicha: (f: FichaCliente) => void;
   mudarSituacao: (l: Acesso, p: Plano) => void;
   entrar: (l: Acesso) => void;
@@ -75,6 +80,7 @@ export default function Ominis() {
   const [visitas, setVisitas] = useState<Record<string, number>>({});
   const [salvando, setSalvando] = useState(false);
   const [mudando, setMudando] = useState('');
+  const [uso, setUso] = useState<Record<string, { ultimo: string; produtos: number }>>({});
 
   const carregar = useCallback(() => {
     if (!servico || !pode) return;
@@ -101,7 +107,10 @@ export default function Ominis() {
   useEffect(carregar, [carregar]);
   useEffect(() => {
     if (!servico || !lojas) return;
-    for (const l of lojas) void servico.visitasDoMes(l.id, hoje.slice(0, 7)).then((n) => setVisitas((v) => ({ ...v, [l.id]: n }))).catch(() => undefined);
+    for (const l of lojas) {
+      void servico.visitasDoMes(l.id, hoje.slice(0, 7)).then((n) => setVisitas((v) => ({ ...v, [l.id]: n }))).catch(() => undefined);
+      void servico.usoDaLoja(l.id).then((u) => setUso((x) => ({ ...x, [l.id]: u }))).catch(() => undefined);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [servico, lojas]);
 
@@ -198,7 +207,8 @@ export default function Ominis() {
     void salvarFicha(registrarPagamento(f, mes, mensalidade(f, cat), hoje), `${l.nome}: pagamento de ${mesBR(mes)} registrado.`);
   }
 
-  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined };
+  if (!servico) return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
+  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom) };
   const partes = (nome || email.split('@')[0]).split(/[\s._-]+/).filter(Boolean);
   const primeiro = partes.find((x) => x.length > 2) ?? partes[0] ?? '';
   const Primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
@@ -310,6 +320,11 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
     .map((l) => ({ l, s: situacao(ctx.fichaDa(l), hoje, cat) }))
     .filter((x) => x.s.tipo === 'atrasado');
   const nomeDe = (id: string) => lojas.find((l) => l.id === id)?.nome ?? id;
+  const frias = lojas
+    .filter((l) => l.plano !== 'pausado' && ctx.uso[l.id])
+    .map((l) => ({ l, s: saude(ctx.uso[l.id].ultimo, hoje) }))
+    .filter((x) => x.s.tipo === 'parada' || x.s.tipo === 'esfriando' || x.s.tipo === 'nova')
+    .sort((a, b) => (b.s.dias ?? 999) - (a.s.dias ?? 999));
   const topVisitas = lojas.map((l) => ({ l, v: visitas[l.id] ?? 0 })).sort((a, b) => b.v - a.v).slice(0, 5);
   const maxV = Math.max(1, ...topVisitas.map((x) => x.v));
 
@@ -352,8 +367,8 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
             <h2>Precisa de você</h2>
             <NavLink to="/ominis/pagamentos" className="om-link">Pagamentos</NavLink>
           </header>
-          {atrasadas.length === 0 && vence.length === 0 ? (
-            <p className="om-vazio">Nada para cobrar nos próximos 7 dias.</p>
+          {atrasadas.length === 0 && vence.length === 0 && frias.length === 0 ? (
+            <p className="om-vazio">Tudo em dia: ninguém para cobrar e todas as lojas usando.</p>
           ) : (
             <ul className="om-acao-lista">
               {atrasadas.map(({ l, s }) => (
@@ -364,6 +379,16 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
                     <small>{reais(mensalidade(ctx.fichaDa(l), cat))}/mês</small>
                   </span>
                   <SeloPagamento s={s} />
+                </li>
+              ))}
+              {frias.map(({ l, s: sa }) => (
+                <li key={`uso-${l.id}`}>
+                  <span className="om-ini">{l.nome.slice(0, 1)}</span>
+                  <span className="om-acao-txt">
+                    <strong>{l.nome}</strong>
+                    <small>{sa.tipo === 'nova' ? 'ainda não usou o sistema: ajude a começar' : 'sem usar o sistema: vale uma ligação'}</small>
+                  </span>
+                  <SeloSaude ultimo={ctx.uso[l.id].ultimo} hoje={hoje} />
                 </li>
               ))}
               {vence.map((v) => (
@@ -504,12 +529,13 @@ function Lojas({ ctx }: { ctx: Ctx }) {
   const [busca, setBusca] = useState('');
   const [plano, setPlano] = useState<FiltroPlano>('todos');
   const [aberta, setAberta] = useState('');
+  const [parte, setParte] = useState<'raiox' | 'ficha'>('raiox');
   const conta = useMemo(() => contarPlanos(lojas ?? []), [lojas]);
   const visiveis = useMemo(() => filtrarLojas(lojas ?? [], busca, plano), [lojas, busca, plano]);
   const chips = [['todos', 'Todas', conta.total], ...PLANOS.map((p) => [p.id, p.grupo, conta[p.id]])] as [FiltroPlano, string, number][];
   return (
     <section className="om-pagina">
-      <Topo titulo="Lojas" sub="Todas as lojas do Orbitei. Abra a ficha para mudar plano, pacotes e vencimento." />
+      <Topo titulo="Lojas" sub="Todas as lojas do Orbitei. Abra uma loja para ver vendas, frequência e uso, e para mudar plano e cobrança." />
       <div className="om-filtros">
         <label className="om-busca">
           <Icon name="search" />
@@ -536,7 +562,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
             <span role="columnheader">Loja</span>
             <span role="columnheader">Plano</span>
             <span role="columnheader">Pagamento</span>
-            <span role="columnheader" className="num">Visitas</span>
+            <span role="columnheader">Uso do sistema</span>
             <span role="columnheader">Situação</span>
             <span role="columnheader"><span className="sr-only">Ações</span></span>
           </div>
@@ -561,8 +587,8 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                   <span role="cell" data-rotulo="Pagamento">
                     <SeloPagamento s={situacao(f, hoje, cat)} />
                   </span>
-                  <span role="cell" className="num" data-rotulo="Visitas">
-                    {ctx.visitas[l.id] ?? '—'}
+                  <span role="cell" data-rotulo="Uso do sistema">
+                    <SeloSaude ultimo={ctx.uso[l.id]?.ultimo} hoje={hoje} />
                   </span>
                   <span role="cell" data-rotulo="Situação">
                     <select className={`om-sit om-sit-${tom}`} value={l.plano} disabled={ctx.mudando === l.id} aria-label={`Situação de ${l.nome}`} onChange={(e) => ctx.mudarSituacao(l, e.target.value as Plano)}>
@@ -575,7 +601,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                   </span>
                   <span role="cell" className="om-acoes">
                     <button type="button" className={`om-icone ${aberta === l.id ? 'on' : ''}`} aria-expanded={aberta === l.id} onClick={() => setAberta((x) => (x === l.id ? '' : l.id))}>
-                      <Icon name="edit" /> <span>Ficha</span>
+                      <Icon name="chart" /> <span>Abrir</span>
                     </button>
                     <a className="om-icone" href={linkCatalogo(window.location.href, l.id)} target="_blank" rel="noopener noreferrer" title="Abrir catálogo (outra aba)">
                       <Icon name="externo" /> <span className="sr-only">Abrir catálogo de {l.nome} (outra aba)</span>
@@ -592,7 +618,15 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                       <div><dt>Equipe</dt><dd>{new Set(l.equipe ?? []).size} pessoa(s)</dd></div>
                       <div><dt>Criada em</dt><dd>{diaBR((l.criado ?? '').slice(0, 10)) || '—'}</dd></div>
                     </dl>
-                    <FichaEditor key={f.atualizado ?? 'nova'} ficha={f} cat={cat} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
+                    <div className="om-subabas" role="tablist">
+                      <button type="button" role="tab" aria-selected={parte === 'raiox'} className={parte === 'raiox' ? 'on' : ''} onClick={() => setParte('raiox')}>Vendas e uso</button>
+                      <button type="button" role="tab" aria-selected={parte === 'ficha'} className={parte === 'ficha' ? 'on' : ''} onClick={() => setParte('ficha')}>Plano e cobrança</button>
+                    </div>
+                    {parte === 'raiox' ? (
+                      <RaioXLoja loja={l} servico={ctx.servico} hoje={hoje} ultimo={ctx.uso[l.id]?.ultimo} produtos={ctx.uso[l.id]?.produtos} avisar={ctx.avisar} />
+                    ) : (
+                      <FichaEditor key={f.atualizado ?? 'nova'} ficha={f} cat={cat} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
+                    )}
                   </div>
                 )}
               </div>

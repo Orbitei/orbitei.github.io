@@ -33,3 +33,6 @@ Antes de levar a base para o catálogo do empório (Temperei). Piloto JottaV já
 
 ## Ponto 06 (15/12/2026) — antes do Posta Aí v2
 Branch `ponto-06`. Restaurar: `git fetch novo && git reset --hard novo/ponto-06 && git push --force novo main`
+
+## Ponto 07 (15/12/2026) — painel Ominis publicado, antes do Raio-X das lojas
+Branch `ponto-07`. Restaurar: `git fetch novo && git reset --hard novo/ponto-07 && git push --force novo main`
