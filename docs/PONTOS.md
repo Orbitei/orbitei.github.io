@@ -24,3 +24,6 @@ Antes do mascote Orbi. Inclui: contador de visitas (regra publicada), prévia de
 
 ## Ponto 03 — 15/12/2026, 09:10
 Antes da identidade visual nova (Terra com Órbita). Inclui o Orbi no site e no painel. 573 testes.
+
+## Ponto 04 — 15/12/2026, 09:36
+Antes do piloto no catálogo do JottaV (identidade e limpeza já publicadas).

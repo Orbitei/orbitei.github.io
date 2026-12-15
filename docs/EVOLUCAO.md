@@ -265,3 +265,6 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Responsividade conferida em 136 telas (320 a 1440 px), toques de 40 px no celular; Orbi some no PDV do celular.
 - Painel: de ~50 tamanhos de fonte para 8 (escala 12, 13, 14, 16, 18, 22, 28, 32 px); rótulos sem caixa alta; emojis tirados da interface (mensagens de WhatsApp continuam com eles).
 - Site: sem etiquetas em caixa alta acima dos títulos.
+
+## Piloto JottaV no catálogo (15/12/2026)
+- Catálogo de restaurante com a escala de 8 tamanhos de fonte, faixa do topo sem degradê, botões redondos de 40 px.
