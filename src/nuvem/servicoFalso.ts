@@ -407,3 +407,9 @@ export async function descartarFila(): Promise<void> {
 export async function lerCardapioPublico(loja: string): Promise<string> {
   return localStorage.getItem(`falso.publico.cardapio.${loja}`) ?? '';
 }
+
+/** Igual ao serviço real (o teste não divide as vendas: tudo fica ao vivo). */
+export const DIAS_AO_VIVO = 45;
+export function corteVendasAoVivo(inicioVendas: string): string {
+  return inicioVendas;
+}
