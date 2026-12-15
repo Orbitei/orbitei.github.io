@@ -60,8 +60,8 @@ export default function Equipe() {
     if (!servico) return;
     if (!ligado) {
       const ok = await confirm({
-        titulo: 'Desligar o suporte da Ominis?',
-        mensagem: <p>A Ominis deixa de entrar na loja e de ver os números de vendas. Se algo der errado, ela só consegue ajudar depois que você ligar de novo.</p>,
+        titulo: 'Desligar o suporte do Orbitei?',
+        mensagem: <p>A equipe Orbitei deixa de entrar na loja e de ver os números de vendas. Se algo der errado, ela só consegue ajudar depois que você ligar de novo.</p>,
         confirmar: 'Desligar o suporte',
         perigo: true,
       });
@@ -71,7 +71,7 @@ export default function Equipe() {
     try {
       await servico.mudarSuporte(acesso.id, ligado);
       setAcesso({ ...acesso, suporte: ligado });
-      setAviso({ texto: ligado ? 'Suporte da Ominis ligado.' : 'Suporte da Ominis desligado.', tom: 'ok' });
+      setAviso({ texto: ligado ? 'Suporte do Orbitei ligado.' : 'Suporte do Orbitei desligado.', tom: 'ok' });
     } catch {
       setAviso({ texto: 'Não foi possível mudar agora. Confira a internet e tente de novo.', tom: 'bad' });
     } finally {
@@ -157,7 +157,7 @@ export default function Equipe() {
           </div>
           <div>
             <dt>Seu papel</dt>
-            <dd>{acesso.equipe.includes(email) ? NOME_PAPEL[lista.find((m) => m.email === email)?.papel ?? 'caixa'] : 'Equipe Ominis'}</dd>
+            <dd>{acesso.equipe.includes(email) ? NOME_PAPEL[lista.find((m) => m.email === email)?.papel ?? 'caixa'] : 'Equipe Orbitei'}</dd>
           </div>
         </dl>
       </section>
@@ -231,14 +231,14 @@ export default function Equipe() {
       </section>
 
       <section className="card" aria-labelledby="eq-suporte">
-        <h2 id="eq-suporte">Suporte da Ominis</h2>
+        <h2 id="eq-suporte">Suporte do Orbitei</h2>
         <p className="muted">
-          A equipe Ominis, que cuida do Orbitei, consegue entrar na sua loja para ajudar quando você pede e vê os números somados de vendas e uso. Ela não aparece na sua equipe.
+          A equipe do Orbitei consegue entrar na sua loja para ajudar quando você pede e vê os números somados de vendas e uso. Ela não aparece na sua equipe.
         </p>
         {acesso.dono === email ? (
           <label className="check eq-suporte">
             <input type="checkbox" checked={acesso.suporte !== false} disabled={salvando} onChange={(e) => void mudarSuporte(e.target.checked)} />
-            <span>{acesso.suporte !== false ? 'Ligado: a Ominis pode entrar para ajudar' : 'Desligado: a Ominis não entra na loja nem vê os números'}</span>
+            <span>{acesso.suporte !== false ? 'Ligado: a equipe Orbitei pode entrar para ajudar' : 'Desligado: a equipe Orbitei não entra na loja nem vê os números'}</span>
           </label>
         ) : (
           <p>{acesso.suporte !== false ? 'Ligado.' : 'Desligado pelo dono da loja.'} Só o dono muda isto.</p>

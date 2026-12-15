@@ -149,9 +149,9 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const emailRef = useRef('');
   emailRef.current = email;
 
-  const [rotaOminis, setRotaOminis] = useState(() => typeof window !== 'undefined' && window.location.hash.startsWith('#/ominis'));
+  const [rotaOminis, setRotaOminis] = useState(() => typeof window !== 'undefined' && /^#\/(admin|ominis)/.test(window.location.hash));
   useEffect(() => {
-    const h = () => setRotaOminis(window.location.hash.startsWith('#/ominis'));
+    const h = () => setRotaOminis(/^#\/(admin|ominis)/.test(window.location.hash));
     window.addEventListener('hashchange', h);
     return () => window.removeEventListener('hashchange', h);
   }, []);
@@ -759,7 +759,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         sugerirLink={linkDe}
         sair={() => void sair()}
         aviso={avisoPorta}
-        abrirPainel={ehOminis(email) ? () => { window.location.hash = '#/ominis'; } : undefined}
+        abrirPainel={ehOminis(email) ? () => { window.location.hash = '#/admin'; } : undefined}
       />
       <Modal
         open={avisoSair}

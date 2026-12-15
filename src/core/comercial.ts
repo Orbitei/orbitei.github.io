@@ -85,7 +85,7 @@ export const CATALOGO_PADRAO: CatalogoComercial = {
     { id: 'loja', nome: 'Mais uma loja', preco: 3900, cobranca: 'mensal', descricao: 'Outra loja na mesma conta.', ativo: true },
     { id: 'automacao', nome: 'Automação', preco: 3900, cobranca: 'mensal', descricao: 'Mensagens e avisos automáticos.', ativo: true },
     { id: 'fotos', nome: 'Pacote de fotos (20)', preco: 9700, cobranca: 'unico', descricao: '20 fotos de produto tratadas.', ativo: true },
-    { id: 'implantacao', nome: 'Implantação', preco: 14700, cobranca: 'unico', descricao: 'A Ominis cadastra tudo para a loja.', ativo: true },
+    { id: 'implantacao', nome: 'Implantação', preco: 14700, cobranca: 'unico', descricao: 'A equipe Orbitei cadastra tudo para a loja.', ativo: true },
     { id: 'dominio', nome: 'Domínio próprio', preco: 0, cobranca: 'mensal', descricao: 'Endereço com o nome da loja (valor a combinar).', ativo: true },
   ],
   diasTeste: 14,
@@ -326,6 +326,6 @@ export function mensagemCobranca(nomeLoja: string, valor: number, vence: string,
   const v = (valor / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const d = vence.split('-').reverse().join('/');
   return dias > 0
-    ? `Oi! Aqui é da Ominis, do Orbitei. A mensalidade da ${nomeLoja} (${v}) venceu em ${d}. Consegue acertar hoje? Se já pagou, me manda o comprovante, por favor.`
-    : `Oi! Aqui é da Ominis, do Orbitei. Passando para lembrar que a mensalidade da ${nomeLoja} (${v}) vence em ${d}.`;
+    ? `Oi! Aqui é do Orbitei. A mensalidade da ${nomeLoja} (${v}) venceu em ${d}. Consegue acertar hoje? Se já pagou, me manda o comprovante, por favor.`
+    : `Oi! Aqui é do Orbitei. Passando para lembrar que a mensalidade da ${nomeLoja} (${v}) vence em ${d}.`;
 }

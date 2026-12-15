@@ -73,7 +73,7 @@ interface Ctx {
 
 /** Painel da Ominis: o Orbitei por dentro. Menu próprio, sem as telas das lojas. Só a equipe Ominis vê. */
 export default function Ominis() {
-  useDocumentTitle('Ominis');
+  useDocumentTitle('Administração');
   const { email, nome, fase, servico, loja: aberta, abrirLoja, sair } = useNuvem();
   const { toast, confirm } = useFeedback();
   const navigate = useNavigate();
@@ -133,9 +133,9 @@ export default function Ominis() {
       <div className="om-restrito">
         <div className="om-restrito-card">
           <OrbiteiLogo />
-          <h1>Painel da equipe Ominis</h1>
+          <h1>Administração do Orbitei</h1>
           <p>
-            Você entrou com <strong>{email}</strong>, que não é da equipe Ominis. Para abrir o painel, saia e entre com a conta da Ominis.
+            Você entrou com <strong>{email}</strong>, que não é da equipe Orbitei. Para abrir a administração, saia e entre com a conta da equipe.
           </p>
           <div className="om-restrito-acoes">
             <Button onClick={() => sair()}>Sair e entrar com outra conta</Button>
@@ -187,7 +187,7 @@ export default function Ominis() {
       mensagem: (
         <p>
           {l.nome} passa de <strong>{nomePlano(l.plano)}</strong> para <strong>{nomePlano(novo)}</strong>.
-          {pausar ? ' O catálogo deixa de receber pedidos até a Ominis reativar.' : ''}
+          {pausar ? ' O catálogo deixa de receber pedidos até a equipe Orbitei reativar.' : ''}
         </p>
       ),
       confirmar: pausar ? `Pausar ${l.nome}` : `Mudar para ${nomePlano(novo)}`,
@@ -255,14 +255,14 @@ export default function Ominis() {
 
   return (
     <div className="om-shell">
-      <aside className="om-lado" aria-label="Painel da Ominis">
-        <NavLink to="/ominis" end className="om-marca" aria-label="Painel da Ominis">
+      <aside className="om-lado" aria-label="Administração do Orbitei">
+        <NavLink to="/admin" end className="om-marca" aria-label="Administração do Orbitei">
           <OrbiteiLogo />
-          <span>Ominis</span>
+          <span>Administração</span>
         </NavLink>
         <nav className="om-nav">
           {MENU.map((m) => (
-            <NavLink key={m.to} to={`/ominis${m.to ? `/${m.to}` : ''}`} end className={({ isActive }) => `om-nav-item ${isActive ? 'on' : ''}`}>
+            <NavLink key={m.to} to={`/admin${m.to ? `/${m.to}` : ''}`} end className={({ isActive }) => `om-nav-item ${isActive ? 'on' : ''}`}>
               <Icon name={m.icon} />
               <span>{m.label}</span>
             </NavLink>
@@ -435,7 +435,7 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
         <article className="om-card om-card-largo">
           <header className="om-card-topo">
             <h2>Precisa de você</h2>
-            <NavLink to="/ominis/pagamentos" className="om-link">Pagamentos</NavLink>
+            <NavLink to="/admin/pagamentos" className="om-link">Pagamentos</NavLink>
           </header>
           {atrasadas.length === 0 && vence.length === 0 && frias.length === 0 ? (
             <p className="om-vazio">Tudo em dia: ninguém para cobrar e todas as lojas usando.</p>
@@ -730,7 +730,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     {parte === 'atend' ? (
                       <Atendimentos ficha={f} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
                     ) : !suporteLigado(l) && parte === 'raiox' ? (
-                      <p className="om-vazio">{l.nome} desligou o acesso do suporte da Ominis em Equipe. Os números de vendas e uso só aparecem se a loja ligar de novo.</p>
+                      <p className="om-vazio">{l.nome} desligou o acesso do suporte do Orbitei em Equipe. Os números de vendas e uso só aparecem se a loja ligar de novo.</p>
                     ) : parte === 'raiox' ? (
                       <RaioXLoja loja={l} servico={ctx.servico} hoje={hoje} ultimo={ctx.uso[l.id]?.ultimo} produtos={ctx.uso[l.id]?.produtos} avisar={ctx.avisar} />
                     ) : (

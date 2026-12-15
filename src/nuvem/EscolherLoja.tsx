@@ -170,14 +170,14 @@ export function EscolherLoja(p: {
         </p>
       )}
       <p className="muted lojas-quem">
-        {p.ominis ? 'Você está na equipe Ominis: vê todas as lojas e entra em qualquer uma.' : <>Conta: <strong>{quem}</strong></>}{' '}
+        {p.ominis ? 'Você está na equipe Orbitei: vê todas as lojas e entra em qualquer uma.' : <>Conta: <strong>{quem}</strong></>}{' '}
         <button type="button" className="link-btn" onClick={p.sair}>
           Sair e entrar com outra conta
         </button>
       </p>
       {p.abrirPainel && (
         <Button icon="chart" onClick={p.abrirPainel}>
-          Abrir o painel da Ominis
+          Abrir a administração do Orbitei
         </Button>
       )}
       <ul className="lista-lojas lojas-cartoes">

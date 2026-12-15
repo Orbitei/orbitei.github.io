@@ -307,3 +307,4 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Equipe → Suporte da Ominis: o dono liga/desliga o acesso da Ominis à loja (regras: função suporte()).
 - Caixa marca produto que acabou/chegou (regra soEstoque aceita 'esgotado').
 - Regras novas: suporte(loja), avisos/{id}, soEstoque com esgotado, dono pode mudar 'suporte' em acessos.
+- Marca: o sistema é Orbitei. Ominis só nos documentos (Termos e Privacidade). Painel virou 'Administração' em /admin (o /ominis antigo leva para lá).
