@@ -152,16 +152,45 @@
     return temItem || temKit ? 'ok' : 'vazio';
   }
 
-  /** Lê um documento público da loja (cardapio ou entrada). Resolve { status, dados }; nunca rejeita. -1 = site sem banco. */
-  function lerPublico(cfg, loja, doc) {
+  /**
+   * Lê um documento público da loja (cardapio ou entrada). Resolve { status, dados }; nunca rejeita. -1 = site sem banco.
+   * Guarda uma cópia no aparelho: na volta, pergunta só a data da última mudança (resposta minúscula) e,
+   * se a loja não mexeu em nada, usa a cópia, sem baixar fotos e produtos de novo. Sem internet, usa a cópia.
+   */
+  function lerPublico(cfg, loja, doc, guarda) {
     var nuvem = nuvemDaLoja(cfg, loja);
     if (!nuvem) return Promise.resolve({ status: loja ? -1 : 0, dados: null });
-    return fetch(nuvem.doc('publico/' + doc), { cache: 'no-store' })
+    var g = guarda || armazem();
+    var k = 'orbitei-pub:' + loja + ':' + doc;
+    var c = null;
+    try { c = JSON.parse(g.getItem(k) || 'null'); } catch (e) { c = null; }
+    var url = nuvem.doc('publico/' + doc);
+    function campo(d, n) { return d && d.fields && d.fields[n] ? d.fields[n].stringValue || '' : ''; }
+    function daCopia() { try { return { status: 200, dados: JSON.parse(c.json) }; } catch (e) { return null; } }
+    function cheio() {
+      return fetch(url, { cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) { if (r.status === 404) try { g.removeItem(k); } catch (e) { /* ignora */ } return { status: r.status, dados: null }; }
+          return r.json().then(function (d) {
+            var json = campo(d, 'json'), v = campo(d, 'atualizado');
+            try { if (v) g.setItem(k, JSON.stringify({ v: v, json: json })); } catch (e) { try { g.removeItem(k); } catch (e2) { /* sem espaço: tudo bem */ } }
+            return { status: 200, dados: JSON.parse(json) };
+          });
+        })
+        .catch(function () { return (c && daCopia()) || { status: 0, dados: null }; });
+    }
+    if (!c || !c.v || !c.json) return cheio();
+    return fetch(url + '&mask.fieldPaths=atualizado', { cache: 'no-store' })
       .then(function (r) {
-        if (!r.ok) return { status: r.status, dados: null };
-        return r.json().then(function (d) { return { status: 200, dados: JSON.parse(d.fields.json.stringValue) }; });
+        if (!r.ok) return cheio();
+        return r.json().then(function (d) { var v = campo(d, 'atualizado'); return v && v === c.v ? daCopia() || cheio() : cheio(); });
       })
-      .catch(function () { return { status: 0, dados: null }; });
+      .catch(function () { return daCopia() || { status: 0, dados: null }; });
+  }
+  /** localStorage quando existe; senão uma guarda que não guarda nada. */
+  function armazem() {
+    try { if (typeof localStorage !== 'undefined' && localStorage) return localStorage; } catch (e) { /* bloqueado */ }
+    return { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} };
   }
 
   /**
