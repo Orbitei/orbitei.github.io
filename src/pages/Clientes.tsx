@@ -199,8 +199,8 @@ export default function Clientes() {
                       <button type="button" className="link-btn" onClick={(e) => { e.stopPropagation(); setAberto(c); }}>
                         {c.nome}
                       </button>
-                      {fid.ativo && h.compras > 0 && <small className={`cli-cartao ${k.premioPronto ? 'pronto' : ''}`} title={`Cartão fidelidade: ${k.contadas} de ${k.meta}`}>{k.premioPronto ? '🎁 prêmio liberado' : bolinhas(k)}</small>}
-                      {idsNiver.has(c.id) && <small className="cli-cartao"> 🎂 {ddmm(c.aniversario)}</small>}
+                      {fid.ativo && h.compras > 0 && <small className={`cli-cartao ${k.premioPronto ? 'pronto' : ''}`} title={`Cartão fidelidade: ${k.contadas} de ${k.meta}`}>{k.premioPronto ? 'Prêmio liberado' : bolinhas(k)}</small>}
+                      {idsNiver.has(c.id) && <small className="cli-cartao">Aniversário {ddmm(c.aniversario)}</small>}
                       {filtro === 'sumidos' && normalizarWhatsapp(c.telefone) && (
                         <a
                           className="btn btn-secondary btn-sm volta-convidar"

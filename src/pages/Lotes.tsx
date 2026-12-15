@@ -366,7 +366,7 @@ export default function Lotes() {
                                 mudarItem(it.id, { produtoId: id, nome: it.nome.trim() ? it.nome : nomeProd, categoria: id ? '' : it.categoria || sugerirCategoria(it.ncm, categoriasLista, it.nome) });
                               }}
                             >
-                              <option value="">➕ Criar produto novo</option>
+                              <option value="">+ Criar produto novo</option>
                               {produtosOrd.map((x) => (
                                 <option key={x.id} value={x.id}>
                                   {x.nome}

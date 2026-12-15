@@ -259,3 +259,9 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Mascote Orbi (poses do Gemini, ~15 KB cada) em public/orbi: botão redondo que flutua, caixa com perguntas e respostas fixas (sem IA, sem custo).
 - Site e calculadora: perguntas de quem está conhecendo e se apresenta uma vez por visita. Painel: ajuda com busca e link direto para a tela certa; nunca aparece sozinho.
 - Respeita "reduzir movimento"; Esc fecha; foco volta para onde estava.
+
+## Identidade Terra com Órbita e limpeza (15/12/2026)
+- Logo com letras em Unbounded; Unbounded na marca (site, login, Termos), Figtree no painel e textos; creme trocado por branco quente.
+- Responsividade conferida em 136 telas (320 a 1440 px), toques de 40 px no celular; Orbi some no PDV do celular.
+- Painel: de ~50 tamanhos de fonte para 8 (escala 12, 13, 14, 16, 18, 22, 28, 32 px); rótulos sem caixa alta; emojis tirados da interface (mensagens de WhatsApp continuam com eles).
+- Site: sem etiquetas em caixa alta acima dos títulos.
