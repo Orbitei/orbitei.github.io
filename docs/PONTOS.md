@@ -27,3 +27,6 @@ Antes da identidade visual nova (Terra com Órbita). Inclui o Orbi no site e no 
 
 ## Ponto 04 — 15/12/2026, 09:36
 Antes do piloto no catálogo do JottaV (identidade e limpeza já publicadas).
+
+## Ponto 05 — 15/12/2026, 09:40
+Antes de levar a base para o catálogo do empório (Temperei). Piloto JottaV já publicado.
