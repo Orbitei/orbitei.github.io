@@ -283,3 +283,4 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Panfleto sem texto fixo da Temperei: usa {frase} (frase da loja) e {entrega}; frase do cupom some sem cupom.
 - 4 estilos novos: Foto em degradê, Vitrine limpa, Preço em destaque, Dividido; selo "pílula".
 - Produto marcado "acabou" não vira ideia. Sem emoji no lugar da foto.
+- Loja sem logo: artes, PDFs, etiquetas e orçamento mostram a inicial da loja nas cores dela, nunca a logo do sistema.
