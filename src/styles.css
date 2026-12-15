@@ -1439,3 +1439,10 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .repo-bt:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
 .repo-bt.on { background: #fdecc8; border-color: #f0cf8a; color: #7a4a00; }
 .repo-chip { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fdecc8; color: #7a4a00; font-size: .72rem; font-weight: 700; vertical-align: middle; }
+
+/* celular: alvos de toque com pelo menos 40px */
+@media (max-width: 860px) {
+  .link-btn, button.mini { min-height: 40px; display: inline-flex; align-items: center; }
+  .title-input { min-height: 40px; }
+  input[type="color"] { min-width: 40px; min-height: 40px; }
+}
