@@ -69,7 +69,7 @@ describe('F8: papéis', () => {
   });
   it('tudo da loja: a equipe lê, só gestor grava (cópias só gestor lê)', () => {
     const b = bloco('/{col}/{resto=**}');
-    expect(b).toContain("allow read: if ominis() || (membro(loja) && (col != 'copias' || gestor(loja)));");
+    expect(b).toContain("allow read: if suporte(loja) || (membro(loja) && (col != 'copias' || gestor(loja)));");
     expect(b).toContain('allow write: if gestor(loja);');
     expect(plano).not.toMatch(/allow (read, )?write: if membro\(loja\)/);
   });
@@ -80,7 +80,8 @@ describe('F8: papéis', () => {
   });
   it('produtos: caixa só o estoque', () => {
     expect(bloco('/produtos/{id}')).toContain('allow update: if membro(loja) && soEstoque();');
-    expect(funcao('soEstoque')).toContain("affectedKeys().hasOnly(['estoque'])");
+    expect(funcao('soEstoque')).toContain("affectedKeys().hasOnly(['estoque', 'esgotado'])");
+    expect(funcao('soEstoque')).toContain("get('esgotado', false) is bool");
   });
   it('vendasDia: formato do dia e sem apagar vendas', () => {
     const b = bloco('/vendasDia/{dia}');
@@ -154,7 +155,7 @@ describe('F10 e F11: acessos', () => {
     expect(m![1].split(',').map((x) => x.trim().replace(/'/g, ''))).toEqual(RESERVADOS);
   });
   it('dono muda nome (1 a 60), equipe e papéis; dono, plano e criado só a Ominis', () => {
-    expect(b()).toContain("affectedKeys().hasOnly(['equipe', 'papeis', 'nome'])");
+    expect(b()).toContain("affectedKeys().hasOnly(['equipe', 'papeis', 'nome', 'suporte'])");
     expect(b()).toContain('request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 60');
     expect(b()).toContain('allow update: if ominis() || (logado() && resource.data.dono == email()');
     expect(b()).toContain('allow delete: if ominis();');
@@ -192,11 +193,27 @@ describe('comprador: conta opcional no catálogo', () => {
     const loja = bloco('/lojas/{loja}');
     expect(loja).toContain('match /compradores/{uid} {');
     expect(plano.match(/match \/compradores\//g)).toHaveLength(1);
-    expect(bloco('/{col}/{resto=**}')).toContain("allow read: if ominis() || (membro(loja) && (col != 'copias' || gestor(loja)));");
+    expect(bloco('/{col}/{resto=**}')).toContain("allow read: if suporte(loja) || (membro(loja) && (col != 'copias' || gestor(loja)));");
     expect(bloco('/{col}/{id}')).not.toContain("'compradores'");
   });
   it('as regras do comprador nunca usam membro() nem abrem para todos', () => {
     expect(comp()).not.toMatch(/membro|if true/);
     expect(funcao('comprador')).not.toContain('email()');
+  });
+});
+
+describe('suporte e avisos', () => {
+  const txt = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  it('o dono pode desligar o suporte da Ominis; sem acesso gravado, a Ominis segue', () => {
+    expect(txt).toContain("function suporte(loja) {");
+    expect(txt).toContain("acesso(loja).get('suporte', true) != false");
+    expect(txt).toContain('return suporte(loja) || (membro(loja)');
+    expect(txt).toContain("request.resource.data.get('suporte', true) is bool");
+  });
+  it('aviso geral: quem entrou lê, só a Ominis escreve', () => {
+    const i = txt.indexOf('match /avisos/{id} {');
+    expect(i).toBeGreaterThan(0);
+    expect(txt.slice(i, i + 120)).toContain('allow read: if logado();');
+    expect(txt.slice(i, i + 120)).toContain('allow write: if ominis();');
   });
 });

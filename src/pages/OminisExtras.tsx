@@ -1,0 +1,159 @@
+import { useEffect, useState } from 'react';
+import { Button, Field } from '../ui/ui';
+import { newId } from '../core/normalize';
+import type { Atendimento, FichaCliente } from '../core/comercial';
+import { avisoDe, TIPOS_AVISO, type AvisoGeral, type TipoAviso } from '../core/avisoGeral';
+import { diaBR } from './OminisComercial';
+
+/** Atendimentos de uma loja: problema, solução e se já foi resolvido. Vira a base do manual. */
+export function Atendimentos({ ficha, hoje, salvar, salvando }: { ficha: FichaCliente; hoje: string; salvar: (f: FichaCliente) => void; salvando: boolean }) {
+  const [problema, setProblema] = useState('');
+  const [solucao, setSolucao] = useState('');
+  const lista = ficha.atendimentos ?? [];
+  const gravar = (atend: Atendimento[]) => salvar({ ...ficha, atendimentos: atend });
+  function novo() {
+    if (!problema.trim()) return;
+    gravar([{ id: newId(), quando: hoje, problema: problema.trim(), solucao: solucao.trim(), feito: !!solucao.trim() }, ...lista]);
+    setProblema('');
+    setSolucao('');
+  }
+  return (
+    <div className="om-atend">
+      <div className="om-atend-novo">
+        <Field label="O que aconteceu">{(id) => <textarea id={id} rows={2} maxLength={500} value={problema} onChange={(e) => setProblema(e.target.value)} placeholder="Ex.: o catálogo não mostrava as fotos" />}</Field>
+        <Field label="Como resolveu (pode deixar para depois)">{(id) => <textarea id={id} rows={2} maxLength={1000} value={solucao} onChange={(e) => setSolucao(e.target.value)} placeholder="Ex.: a foto estava muito grande; reenviei menor" />}</Field>
+        <Button icon="plus" disabled={!problema.trim() || salvando} onClick={novo}>
+          Registrar atendimento
+        </Button>
+      </div>
+      {lista.length === 0 ? (
+        <p className="om-vazio">Nenhum atendimento registrado. Cada problema resolvido aqui vira resposta no manual.</p>
+      ) : (
+        <ul className="om-atend-lista">
+          {lista.map((a) => (
+            <li key={a.id} className={a.feito ? 'feito' : ''}>
+              <div className="om-atend-topo">
+                <strong>{diaBR(a.quando)}</strong>
+                <label className="check">
+                  <input type="checkbox" checked={a.feito} disabled={salvando} onChange={(e) => gravar(lista.map((x) => (x.id === a.id ? { ...x, feito: e.target.checked } : x)))} />
+                  <span>Resolvido</span>
+                </label>
+              </div>
+              <p>{a.problema}</p>
+              {a.solucao ? <p className="om-atend-sol">{a.solucao}</p> : <p className="om-sub">Sem solução escrita ainda.</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+type ServicoAviso = { lerAviso: () => Promise<unknown>; salvarAviso: (a: object | null) => Promise<void> };
+
+/** Escreve, publica e tira o aviso que aparece para todas as lojas. */
+export function AvisosEditor({ servico, avisar }: { servico: ServicoAviso; avisar: (t: string, tom?: 'erro') => void }) {
+  const [atual, setAtual] = useState<AvisoGeral | null | undefined>(undefined);
+  const [tipo, setTipo] = useState<TipoAviso>('novidade');
+  const [texto, setTexto] = useState('');
+  const [link, setLink] = useState('');
+  const [ate, setAte] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  useEffect(() => {
+    servico
+      .lerAviso()
+      .then((r) => {
+        const a = avisoDe(r);
+        setAtual(a);
+        if (a) {
+          setTipo(a.tipo);
+          setTexto(a.texto);
+          setLink(a.link ?? '');
+          setAte(a.ate ?? '');
+        }
+      })
+      .catch(() => setAtual(null));
+  }, [servico]);
+  const linkRuim = !!link && !/^https:\/\/\S{3,300}$/.test(link);
+  async function publicar() {
+    if (!texto.trim() || linkRuim) return;
+    setEnviando(true);
+    try {
+      const a: AvisoGeral = { id: newId(), tipo, texto: texto.trim().slice(0, 240), ...(link ? { link } : {}), ...(ate ? { ate } : {}), criado: new Date().toISOString() };
+      await servico.salvarAviso(a);
+      setAtual(a);
+      avisar('Aviso publicado para todas as lojas.');
+    } catch {
+      avisar('Não foi possível publicar o aviso. Confira a internet e tente de novo.', 'erro');
+    } finally {
+      setEnviando(false);
+    }
+  }
+  async function tirar() {
+    setEnviando(true);
+    try {
+      await servico.salvarAviso(null);
+      setAtual(null);
+      avisar('Aviso tirado do ar.');
+    } catch {
+      avisar('Não foi possível tirar o aviso. Tente de novo.', 'erro');
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return (
+    <div className="om-grade om-grade-2">
+      <article className="om-card">
+        <header className="om-card-topo">
+          <h2>Escrever aviso</h2>
+        </header>
+        <Field label="Tipo">
+          {(id) => (
+            <select id={id} value={tipo} onChange={(e) => setTipo(e.target.value as TipoAviso)}>
+              {Object.entries(TIPOS_AVISO).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Mensagem" hint={`${texto.length} de 240 letras.`}>
+          {(id) => <textarea id={id} rows={3} maxLength={240} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: Novidade! Agora dá para marcar produto que acabou sem tirar do catálogo." />}
+        </Field>
+        <Field label="Link para saber mais (opcional)" erro={linkRuim ? 'Use um link que comece com https://' : null}>
+          {(id) => <input id={id} value={link} onChange={(e) => setLink(e.target.value.trim())} placeholder="https://" inputMode="url" />}
+        </Field>
+        <Field label="Mostrar até (opcional)" hint="Depois desse dia o aviso some sozinho.">
+          {(id) => <input id={id} type="date" value={ate} onChange={(e) => setAte(e.target.value)} />}
+        </Field>
+        <div className="omi-ficha-acoes">
+          <Button icon="send" disabled={!texto.trim() || linkRuim || enviando} onClick={() => void publicar()}>
+            {atual ? 'Trocar o aviso' : 'Publicar para todas as lojas'}
+          </Button>
+          {atual && (
+            <Button variant="ghost" disabled={enviando} onClick={() => void tirar()}>
+              Tirar do ar
+            </Button>
+          )}
+        </div>
+      </article>
+      <article className="om-card">
+        <header className="om-card-topo">
+          <h2>Como as lojas veem</h2>
+          <span className="om-legenda">{atual === undefined ? 'lendo…' : atual ? 'no ar agora' : 'nenhum aviso no ar'}</span>
+        </header>
+        {texto.trim() ? (
+          <div className={`aviso-geral aviso-${tipo}`}>
+            <strong>{TIPOS_AVISO[tipo]}</strong>
+            <span>{texto.trim()}</span>
+            {link && !linkRuim && <span className="aviso-link">Saiba mais</span>}
+          </div>
+        ) : (
+          <p className="om-vazio">Escreva a mensagem para ver a prévia.</p>
+        )}
+        <p className="om-card-nota">Aparece no topo do sistema de todas as lojas. Cada pessoa pode fechar; quando você troca o aviso, ele aparece de novo.</p>
+      </article>
+    </div>
+  );
+}

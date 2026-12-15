@@ -16,6 +16,10 @@ service cloud.firestore {
     function acesso(loja) {
       return get(/databases/$(database)/documents/acessos/$(loja)).data;
     }
+    // suporte da Ominis numa loja: ligado, a não ser que o dono desligue em Equipe (acessos/{loja}.suporte == false)
+    function suporte(loja) {
+      return ominis() && (!exists(/databases/$(database)/documents/acessos/$(loja)) || acesso(loja).get('suporte', true) != false);
+    }
     function existe(loja) {
       return exists(/databases/$(database)/documents/acessos/$(loja));
     }
@@ -27,7 +31,7 @@ service cloud.firestore {
     }
     // dono e gerente (e a Ominis) gravam tudo da loja; quem não tem papel gravado é caixa
     function gestor(loja) {
-      return ominis() || (membro(loja) && acesso(loja).papeis.get(email(), 'caixa') in ['dono', 'gerente']);
+      return suporte(loja) || (membro(loja) && acesso(loja).papeis.get(email(), 'caixa') in ['dono', 'gerente']);
     }
 
     // ---------- o que o caixa pode gravar (o resto é só de dono e gerente) ----------
@@ -36,10 +40,11 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['config'])
         && request.resource.data.config.diff(resource.data.config).affectedKeys().hasOnly(['vendasPausadas', 'compras']);
     }
-    // produto: só o estoque (a venda grava por incremento)
+    // produto: só o estoque (a venda grava por incremento) e "acabou/chegou"
     function soEstoque() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estoque'])
-        && request.resource.data.estoque is number;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estoque', 'esgotado'])
+        && request.resource.data.get('estoque', 0) is number
+        && request.resource.data.get('esgotado', false) is bool;
     }
     // vendas de um dia: {dia, v: {id: venda}, c?: id da venda cancelada pelo caixa nesta gravação}
     function diaDeVendas(dia) {
@@ -154,7 +159,8 @@ service cloud.firestore {
       // (passar a loja para outra pessoa: só a Ominis, a pedido do dono).
       // O dono continua na equipe e é o único "dono"; cada pessoa tem um papel; até 30 pessoas, sem repetir.
       allow update: if ominis() || (logado() && resource.data.dono == email()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['equipe', 'papeis', 'nome'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['equipe', 'papeis', 'nome', 'suporte'])
+        && request.resource.data.get('suporte', true) is bool
         && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 60
         && request.resource.data.equipe is list
         && request.resource.data.equipe.size() <= 30
@@ -172,13 +178,13 @@ service cloud.firestore {
     // tudo da loja (produtos, custos, vendas, lotes, clientes): a equipe lê; dono, gerente e a Ominis gravam.
     // O caixa grava só o que o PDV precisa (veja as funções acima e src/core/permissoes.ts).
     match /lojas/{loja} {
-      allow read: if membro(loja) || ominis();
+      allow read: if membro(loja) || suporte(loja);
       allow create, delete: if gestor(loja);
       allow update: if gestor(loja) || (membro(loja) && raizDoCaixa());
 
       // cópias (backup completo) só dono, gerente e a Ominis leem
       match /{col}/{resto=**} {
-        allow read: if ominis() || (membro(loja) && (col != 'copias' || gestor(loja)));
+        allow read: if suporte(loja) || (membro(loja) && (col != 'copias' || gestor(loja)));
         allow write: if gestor(loja);
       }
 
@@ -263,6 +269,11 @@ service cloud.firestore {
     }
     match /ominisFichas/{loja} {
       allow read, write: if ominis();
+    }
+    // aviso da Ominis para todas as lojas: quem entrou lê; só a Ominis escreve
+    match /avisos/{id} {
+      allow read: if logado();
+      allow write: if ominis();
     }
   }
 }

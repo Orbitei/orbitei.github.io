@@ -89,6 +89,7 @@ export default function Produtos() {
   const papel = usePapel();
   const editar = pode(papel, 'produtos');
   const verCusto = pode(papel, 'custos');
+  const podeRepor = pode(papel, 'disponivel');
   const { produtos, categorias } = state.lista;
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('todas');
@@ -219,7 +220,7 @@ export default function Produtos() {
     return <span className="sug-ok">{formatBRL(sug)}</span>;
   };
 
-  const acoesRow = (p: Product) => !editar ? null : (
+  const acoesRow = (p: Product) => !editar && !podeRepor ? null : (
     <span className="row-actions">
       <button type="button" className={'repo-bt' + (p.esgotado ? ' on' : '')} aria-pressed={!!p.esgotado}
         title={p.esgotado ? 'Chegou: volta a aceitar pedido no catálogo' : 'Acabou: fica no catálogo como “Em reposição”'}
@@ -227,9 +228,9 @@ export default function Produtos() {
         onClick={() => act.salvarProduto({ ...p, esgotado: p.esgotado ? undefined : true })}>
         {p.esgotado ? 'Chegou' : 'Acabou'}
       </button>
-      <button type="button" className="icon-btn" aria-label={`Editar ${p.nome}`} onClick={() => setForm({ p, novo: false })}>
+      {editar && <button type="button" className="icon-btn" aria-label={`Editar ${p.nome}`} onClick={() => setForm({ p, novo: false })}>
         <Icon name="edit" />
-      </button>
+      </button>}
       <button type="button" className="icon-btn" aria-label={`Duplicar ${p.nome}`} onClick={() => act.duplicar([p.id])}>
         <Icon name="copy" />
       </button>

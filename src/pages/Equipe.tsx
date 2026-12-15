@@ -55,6 +55,30 @@ export default function Equipe() {
   const cheia = lista.length >= MAX_EQUIPE;
   const plano = PLANO[acesso.plano] ?? PLANO.teste;
 
+  /** O dono liga ou desliga a entrada do suporte da Ominis na loja. */
+  const mudarSuporte = async (ligado: boolean) => {
+    if (!servico) return;
+    if (!ligado) {
+      const ok = await confirm({
+        titulo: 'Desligar o suporte da Ominis?',
+        mensagem: <p>A Ominis deixa de entrar na loja e de ver os números de vendas. Se algo der errado, ela só consegue ajudar depois que você ligar de novo.</p>,
+        confirmar: 'Desligar o suporte',
+        perigo: true,
+      });
+      if (!ok) return;
+    }
+    setSalvando(true);
+    try {
+      await servico.mudarSuporte(acesso.id, ligado);
+      setAcesso({ ...acesso, suporte: ligado });
+      setAviso({ texto: ligado ? 'Suporte da Ominis ligado.' : 'Suporte da Ominis desligado.', tom: 'ok' });
+    } catch {
+      setAviso({ texto: 'Não foi possível mudar agora. Confira a internet e tente de novo.', tom: 'bad' });
+    } finally {
+      setSalvando(false);
+    }
+  };
+
   /** Manda o link para criar ou trocar a senha (o e-mail chega na caixa da própria pessoa). */
   const linkSenha = async (alvo: string) => {
     if (!servico) return;
@@ -202,8 +226,23 @@ export default function Equipe() {
           <dt>Gerente</dt>
           <dd>Faz tudo na loja, menos cuidar da equipe.</dd>
           <dt>Caixa</dt>
-          <dd>Vende no PDV, abre e fecha o caixa, cuida de clientes, fiado, pedidos e lista de compras. Não vê custos nem margens e não muda produtos, preços, página da loja ou configurações.</dd>
+          <dd>Vende no PDV, abre e fecha o caixa, cuida de clientes, fiado, pedidos e lista de compras, e marca produto que acabou ou chegou. Não vê custos nem margens e não muda produtos, preços, página da loja ou configurações.</dd>
         </dl>
+      </section>
+
+      <section className="card" aria-labelledby="eq-suporte">
+        <h2 id="eq-suporte">Suporte da Ominis</h2>
+        <p className="muted">
+          A equipe Ominis, que cuida do Orbitei, consegue entrar na sua loja para ajudar quando você pede e vê os números somados de vendas e uso. Ela não aparece na sua equipe.
+        </p>
+        {acesso.dono === email ? (
+          <label className="check eq-suporte">
+            <input type="checkbox" checked={acesso.suporte !== false} disabled={salvando} onChange={(e) => void mudarSuporte(e.target.checked)} />
+            <span>{acesso.suporte !== false ? 'Ligado: a Ominis pode entrar para ajudar' : 'Desligado: a Ominis não entra na loja nem vê os números'}</span>
+          </label>
+        ) : (
+          <p>{acesso.suporte !== false ? 'Ligado.' : 'Desligado pelo dono da loja.'} Só o dono muda isto.</p>
+        )}
       </section>
 
       {gere && (

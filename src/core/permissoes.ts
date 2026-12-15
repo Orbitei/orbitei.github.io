@@ -5,7 +5,7 @@
  *   dono     tudo da loja, e só ele cuida da equipe e do nome da loja
  *   gerente  tudo da loja, menos a equipe
  *   caixa    vende (PDV), pausa e cancela vendas, mexe no estoque só pela venda, cuida de clientes,
- *            contas a receber, abre e fecha o caixa e muda a situação dos pedidos.
+ *            contas a receber, abre e fecha o caixa, muda a situação dos pedidos e marca produto que acabou/chegou.
  *            Nunca: catálogo público, configurações, página da loja, lotes, custos, cópias, produtos.
  */
 import type { Papel } from './lojas';
@@ -17,6 +17,7 @@ export type Acao =
   | 'contas' // contas a receber (fiado) e recebimentos
   | 'pedidos' // mudar a situação dos pedidos do catálogo
   | 'listaCompras' // pôr produtos na lista de compras
+  | 'disponivel' // marcar produto que acabou ou chegou (fica no catálogo como "Em reposição")
   | 'produtos' // cadastrar, editar e apagar produtos, preços e custos
   | 'custos' // ver custo, lucro e margem
   | 'lotes' // compras e lotes
@@ -31,7 +32,7 @@ export type Acao =
   | 'equipe' // convidar, trocar papel, remover
   | 'nomeLoja';
 
-export const ACOES_CAIXA: readonly Acao[] = ['vender', 'caixa', 'clientes', 'contas', 'pedidos', 'listaCompras'];
+export const ACOES_CAIXA: readonly Acao[] = ['vender', 'caixa', 'clientes', 'contas', 'pedidos', 'listaCompras', 'disponivel'];
 
 /** Pode fazer? `papel` vem de papelDe (a Ominis entra como gerente; '' = sem acesso). */
 export function pode(papel: Papel | '', acao: Acao): boolean {
@@ -84,7 +85,8 @@ export function podeGravar(papel: Papel | '', g: Gravacao, atual?: Record<string
   }
   if (g.caminho.length !== 4) return false;
 
-  if (col === 'produtos') return !g.apagar && !!atual && !!g.campos && g.campos.every((c) => c.length === 1 && c[0] === 'estoque');
+  // produto: o estoque (pela venda) e "acabou/chegou"
+  if (col === 'produtos') return !g.apagar && !!atual && !!g.campos && g.campos.every((c) => c.length === 1 && (c[0] === 'estoque' || c[0] === 'esgotado'));
   if (col === 'vendasDia') {
     if (g.apagar || !g.dados || !so(Object.keys(g.dados), ['dia', 'v', 'c']) || g.dados.dia !== id) return false;
     const novas = (g.dados.v ?? {}) as Record<string, unknown>;
