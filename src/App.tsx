@@ -28,6 +28,7 @@ const FichaTecnica = lazy(() => import('./pages/FichaTecnica'));
 export default function App() {
   return (
     <Routes>
+      <Route path="ominis/*" element={<Ominis />} />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="loja" element={<Loja />} />
@@ -52,7 +53,6 @@ export default function App() {
         <Route path="importar" element={<Importar />} />
         <Route path="pdf" element={<Exportar aba="pdf" />} />
         <Route path="excel" element={<Exportar aba="excel" />} />
-        <Route path="ominis" element={<Ominis />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

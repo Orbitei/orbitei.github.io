@@ -284,3 +284,9 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - 4 estilos novos: Foto em degradê, Vitrine limpa, Preço em destaque, Dividido; selo "pílula".
 - Produto marcado "acabou" não vira ideia. Sem emoji no lugar da foto.
 - Loja sem logo: artes, PDFs, etiquetas e orçamento mostram a inicial da loja nas cores dela, nunca a logo do sistema.
+
+## Painel Ominis com cara própria (15/12/2026)
+- Rota /ominis fora do menu das lojas: menu lateral verde próprio (Visão geral, Lojas, Pagamentos, Planos e pacotes), "Voltar para a loja" e Sair.
+- Visão geral: receita prevista e recebida com variação do mês passado, gráfico previsto x recebido (6 meses, mês atual em laranja, dica ao tocar), anel de "pagando em dia", lista "Precisa de você" e visitas por loja.
+- Lojas em tabela (vira cartões no celular) com ficha que abre na linha. Pagamentos em quatro grupos com botão "Recebi".
+- Cores do Orbitei fixas no painel (não pegam as cores da loja aberta). Orbi escondido no painel.

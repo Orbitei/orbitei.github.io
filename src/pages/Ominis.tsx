@@ -1,43 +1,80 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { Button, Empty, Indicadores, Notice, PageHeader, Tabs } from '../ui/ui';
-import { formatBRL } from '../core/money';
-import { CATALOGO_PADRAO, catalogoDe, fichaDe, fichaNova, mensalidade, resumoMes, situacao, type CatalogoComercial, type FichaCliente } from '../core/comercial';
-import { FichaEditor, PlanosEditor, SeloPagamento } from './OminisComercial';
+import { Button, Empty, Notice } from '../ui/ui';
 import { Icon } from '../ui/icons';
+import { OrbiteiLogo } from '../components/OrbiteiLogo';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { ehOminis, type Acesso } from '../core/lojas';
-import { comPlano, contarPlanos, filtrarLojas, linkCatalogo, nomePlano, PLANOS, tamanhoEquipe, type FiltroPlano, type Plano } from '../core/ominis';
+import { formatBRL } from '../core/money';
+import { comPlano, contarPlanos, filtrarLojas, linkCatalogo, nomePlano, PLANOS, type FiltroPlano, type Plano } from '../core/ominis';
+import {
+  CATALOGO_PADRAO,
+  catalogoDe,
+  fichaDe,
+  fichaNova,
+  mensalidade,
+  mesAPagar,
+  registrarPagamento,
+  resumoMes,
+  serieMeses,
+  situacao,
+  variacao,
+  vencendo,
+  type CatalogoComercial,
+  type FichaCliente,
+} from '../core/comercial';
+import { FichaEditor, PlanosEditor, SeloPagamento, diaBR, mesBR } from './OminisComercial';
+import './ominis.css';
 
 const SITE = 'orbitei.com.br/';
+type Aba = '' | 'lojas' | 'pagamentos' | 'planos';
+const MENU: { to: Aba; label: string; icon: string }[] = [
+  { to: '', label: 'Visão geral', icon: 'chart' },
+  { to: 'lojas', label: 'Lojas', icon: 'store' },
+  { to: 'pagamentos', label: 'Pagamentos', icon: 'calendar' },
+  { to: 'planos', label: 'Planos e pacotes', icon: 'tag' },
+];
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const reais = (c: number) => formatBRL(c).replace(/,00$/, '');
+const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 
-/** Data de criação no dia do aparelho (o ISO vem em UTC: 21h de 09/12 em Brasília já é 10/12 em UTC). */
-function dataLocal(iso: string): string {
-  const d = new Date(iso ?? '');
-  return iso && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+interface Ctx {
+  lojas: Acesso[] | null;
+  erro: string;
+  carregar: () => void;
+  cat: CatalogoComercial;
+  fichaDa: (l: Acesso) => FichaCliente;
+  fichasAtivas: FichaCliente[];
+  visitas: Record<string, number>;
+  hoje: string;
+  salvando: boolean;
+  mudando: string;
+  aberta?: string;
+  salvarFicha: (f: FichaCliente) => void;
+  mudarSituacao: (l: Acesso, p: Plano) => void;
+  entrar: (l: Acesso) => void;
+  pagar: (l: Acesso) => void;
 }
 
-/** Painel da Ominis: todas as lojas do Orbitei, com plano e atalhos. Só a equipe Ominis vê. */
+/** Painel da Ominis: o Orbitei por dentro. Menu próprio, sem as telas das lojas. Só a equipe Ominis vê. */
 export default function Ominis() {
   useDocumentTitle('Ominis');
-  const { email, fase, servico, loja: aberta, abrirLoja } = useNuvem();
+  const { email, nome, fase, servico, loja: aberta, abrirLoja, sair } = useNuvem();
   const { toast, confirm } = useFeedback();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const aba = (pathname.split('/')[2] ?? '') as Aba;
+  const pode = ehOminis(email);
+  const hoje = hojeBR();
+
   const [lojas, setLojas] = useState<Acesso[] | null>(null);
   const [erro, setErro] = useState('');
-  const [busca, setBusca] = useState('');
-  const [plano, setPlano] = useState<FiltroPlano>('todos');
-  const [mudando, setMudando] = useState('');
-  const pode = ehOminis(email);
-  const [aba, setAba] = useState<'lojas' | 'planos'>('lojas');
   const [cat, setCat] = useState<CatalogoComercial>(CATALOGO_PADRAO);
   const [fichas, setFichas] = useState<Record<string, FichaCliente>>({});
   const [visitas, setVisitas] = useState<Record<string, number>>({});
-  const [aberta2, setAberta2] = useState('');
   const [salvando, setSalvando] = useState(false);
-  const [soAtrasadas, setSoAtrasadas] = useState(false);
-  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const [mudando, setMudando] = useState('');
 
   const carregar = useCallback(() => {
     if (!servico || !pode) return;
@@ -46,31 +83,43 @@ export default function Ominis() {
       .minhasLojas(email, true)
       .then(setLojas)
       .catch(() => setErro('Não foi possível trazer as lojas agora. Confira a internet e tente de novo.'));
+    void servico.lerCatalogoComercial().then((c) => setCat(catalogoDe(c))).catch(() => undefined);
+    void servico
+      .lerFichas()
+      .then((t) =>
+        setFichas(
+          Object.fromEntries(
+            Object.entries(t).flatMap(([k, v]) => {
+              const f = fichaDe(k, v);
+              return f ? [[k, f]] : [];
+            }),
+          ),
+        ),
+      )
+      .catch(() => undefined);
   }, [servico, email, pode]);
   useEffect(carregar, [carregar]);
   useEffect(() => {
-    if (!servico || !pode) return;
-    void servico.lerCatalogoComercial().then((c) => setCat(catalogoDe(c))).catch(() => undefined);
-    void servico.lerFichas().then((t) => setFichas(Object.fromEntries(Object.entries(t).flatMap(([k, v]) => { const f = fichaDe(k, v); return f ? [[k, f]] : []; })))).catch(() => undefined);
-  }, [servico, pode]);
-  useEffect(() => {
     if (!servico || !lojas) return;
-    const mes = hoje.slice(0, 7);
-    for (const l of lojas) void servico.visitasDoMes(l.id, mes).then((n) => setVisitas((v) => ({ ...v, [l.id]: n }))).catch(() => undefined);
+    for (const l of lojas) void servico.visitasDoMes(l.id, hoje.slice(0, 7)).then((n) => setVisitas((v) => ({ ...v, [l.id]: n }))).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [servico, lojas]);
-  const fichaDa = (l: Acesso) => fichas[l.id] ?? fichaNova(l.id, l.criado, cat);
-  const resumo = useMemo(() => resumoMes((lojas ?? []).filter((l) => l.plano !== 'pausado').map((l) => fichas[l.id] ?? fichaNova(l.id, l.criado, cat)), cat, hoje), [lojas, fichas, cat, hoje]);
 
-  async function salvarFicha(f: FichaCliente) {
+  const fichaDa = useCallback((l: Acesso) => fichas[l.id] ?? fichaNova(l.id, l.criado, cat), [fichas, cat]);
+  const fichasAtivas = useMemo(() => (lojas ?? []).filter((l) => l.plano !== 'pausado').map(fichaDa), [lojas, fichaDa]);
+
+  if (!email && fase === 'carregando') return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
+  if (!pode) return <Navigate to="/" replace />;
+
+  async function salvarFicha(f: FichaCliente, aviso = 'Ficha salva.') {
     if (!servico) return;
     setSalvando(true);
     try {
       await servico.salvarFicha(f.loja, f);
       setFichas((t) => ({ ...t, [f.loja]: f }));
-      toast('Ficha salva.');
+      toast(aviso);
     } catch {
-      toast('Não foi possível salvar a ficha. Confira a internet e tente de novo.', 'erro');
+      toast('Não foi possível salvar. Confira a internet e tente de novo.', 'erro');
     } finally {
       setSalvando(false);
     }
@@ -79,7 +128,12 @@ export default function Ominis() {
     if (!servico) return;
     setSalvando(true);
     try {
-      const limpo = { ...c, planos: c.planos.map((p) => ({ ...p, nome: p.nome.trim() || 'Plano', itens: p.itens.map((x) => x.trim()).filter(Boolean) })), extras: c.extras.map((e) => ({ ...e, nome: e.nome.trim() || 'Pacote' })) };
+      const limpo = {
+        ...c,
+        planos: c.planos.map((p) => ({ ...p, nome: p.nome.trim() || 'Plano', itens: p.itens.map((x) => x.trim()).filter(Boolean) })),
+        extras: c.extras.map((e) => ({ ...e, nome: e.nome.trim() || 'Pacote' })),
+        atualizado: new Date().toISOString(),
+      };
       await servico.salvarCatalogoComercial(limpo);
       setCat(limpo);
       toast('Planos e pacotes salvos.');
@@ -89,23 +143,15 @@ export default function Ominis() {
       setSalvando(false);
     }
   }
-
-  const conta = useMemo(() => contarPlanos(lojas ?? []), [lojas]);
-  const visiveis0 = useMemo(() => filtrarLojas(lojas ?? [], busca, plano), [lojas, busca, plano]);
-
-  // ainda entrando: espera saber quem é antes de decidir
-  if (!email && fase === 'carregando') return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
-  if (!pode) return <Navigate to="/" replace />;
-
-  async function mudar(l: Acesso, novo: Plano) {
+  async function mudarSituacao(l: Acesso, novo: Plano) {
     if (!servico || novo === l.plano) return;
     const pausar = novo === 'pausado';
     const ok = await confirm({
-      titulo: pausar ? `Pausar ${l.nome}?` : `Mudar o plano de ${l.nome}?`,
+      titulo: pausar ? `Pausar ${l.nome}?` : `Mudar a situação de ${l.nome}?`,
       mensagem: (
         <p>
-          {l.nome} ({SITE + l.id}) passa de <strong>{nomePlano(l.plano)}</strong> para <strong>{nomePlano(novo)}</strong>.
-          {pausar ? ' A loja fica pausada até alguém da Ominis mudar o plano de novo.' : ''}
+          {l.nome} passa de <strong>{nomePlano(l.plano)}</strong> para <strong>{nomePlano(novo)}</strong>.
+          {pausar ? ' O catálogo deixa de receber pedidos até a Ominis reativar.' : ''}
         </p>
       ),
       confirmar: pausar ? `Pausar ${l.nome}` : `Mudar para ${nomePlano(novo)}`,
@@ -116,162 +162,491 @@ export default function Ominis() {
     try {
       await servico.mudarPlano(l.id, novo);
       setLojas((ls) => comPlano(ls ?? [], l.id, novo));
-      toast(`${l.nome}: plano mudou para ${nomePlano(novo)}.`);
+      toast(`${l.nome}: ${nomePlano(novo)}.`);
     } catch {
-      toast(`Não foi possível mudar o plano de ${l.nome}. Tente de novo.`, 'erro');
+      toast(`Não foi possível mudar ${l.nome}. Tente de novo.`, 'erro');
     } finally {
       setMudando('');
     }
   }
-
   function entrar(l: Acesso) {
     abrirLoja(l);
     toast(`Abrindo ${l.nome}.`, 'info');
     navigate('/');
   }
+  function pagar(l: Acesso) {
+    const f = fichaDa(l);
+    const mes = mesAPagar(f, hoje, cat);
+    void salvarFicha(registrarPagamento(f, mes, mensalidade(f, cat), hoje), `${l.nome}: pagamento de ${mesBR(mes)} registrado.`);
+  }
 
-  const visiveis = soAtrasadas ? visiveis0.filter((l) => situacao(fichaDa(l), hoje, cat).tipo === 'atrasado') : visiveis0;
-  const filtros: [FiltroPlano, string][] = [['todos', `Todas (${conta.total})`], ...PLANOS.map((p) => [p.id, `${p.grupo} (${conta[p.id]})`] as [FiltroPlano, string])];
+  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined };
+  const partes = (nome || email.split('@')[0]).split(/[\s._-]+/).filter(Boolean);
+  const primeiro = partes.find((x) => x.length > 2) ?? partes[0] ?? '';
+  const Primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
 
   return (
-    <div className="page">
-      <PageHeader titulo="Ominis" subtitulo="Todas as lojas do Orbitei: planos, pagamentos, visitas e equipe. Entre em qualquer loja para ajudar o cliente." />
-      <Tabs value={aba} onChange={setAba} itens={[{ id: 'lojas', label: 'Lojas e pagamentos' }, { id: 'planos', label: 'Planos e pacotes' }]} />
-      {aba === 'planos' ? (
-        <PlanosEditor key={cat.atualizado ?? 'padrao'} cat={cat} salvar={salvarCatalogo} salvando={salvando} />
-      ) : (
-      <>
-      <div className="omi-kpis">
-        <Indicadores
-          itens={[
-            { rotulo: 'Lojas', valor: conta.total, nota: `${conta.ativo} ativas · ${conta.teste} em teste` },
-            { rotulo: 'Previsto no mês', valor: formatBRL(resumo.previsto), nota: 'Soma das mensalidades (sem as em teste e pausadas)' },
-            { rotulo: 'Recebido no mês', valor: formatBRL(resumo.recebido), tom: resumo.recebido ? 'ok' : 'neutro' },
-            { rotulo: 'Pagando em dia', valor: resumo.conta['em-dia'] + resumo.conta['vence-logo'], tom: 'ok' },
-            { rotulo: 'Atrasadas', valor: resumo.conta.atrasado, tom: resumo.conta.atrasado ? 'warn' : 'neutro', nota: `Lembrete em ${cat.lembreteDias} dias, pausa em ${cat.pausaDias}` },
-          ]}
-        />
-      </div>
-
-      <section className="card">
-        <div className="omi-busca">
-          <label className="field omi-busca-campo">
-            <span className="lbl">Buscar loja</span>
-            <span className="search">
-              <Icon name="search" />
-              <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, link ou e-mail do dono" />
+    <div className="om-shell">
+      <aside className="om-lado" aria-label="Painel da Ominis">
+        <NavLink to="/ominis" end className="om-marca" aria-label="Painel da Ominis">
+          <OrbiteiLogo />
+          <span>Ominis</span>
+        </NavLink>
+        <nav className="om-nav">
+          {MENU.map((m) => (
+            <NavLink key={m.to} to={`/ominis${m.to ? `/${m.to}` : ''}`} end className={({ isActive }) => `om-nav-item ${isActive ? 'on' : ''}`}>
+              <Icon name={m.icon} />
+              <span>{m.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <div className="om-lado-fim">
+          {aberta && fase === 'conectado' && (
+            <NavLink to="/" className="om-nav-item om-voltar">
+              <Icon name="store" />
+              <span>Voltar para {aberta.nome}</span>
+            </NavLink>
+          )}
+          <div className="om-eu">
+            <span className="om-eu-ini" aria-hidden="true">{Primeiro.slice(0, 1)}</span>
+            <span className="om-eu-txt">
+              <strong>{Primeiro}</strong>
+              <small title={email}>{email}</small>
             </span>
-          </label>
-          <div className="rel-atalhos" role="group" aria-label="Filtrar por plano">
-            {filtros.map(([id, r]) => (
-              <button key={id} type="button" className={`chip-btn ${plano === id ? 'on' : ''}`} aria-pressed={plano === id} onClick={() => setPlano(id)}>
-                {r}
-              </button>
-            ))}
-            <button type="button" className={`chip-btn ${soAtrasadas ? 'on' : ''}`} aria-pressed={soAtrasadas} onClick={() => setSoAtrasadas((v) => !v)}>
-              Pagamento atrasado ({resumo.conta.atrasado})
+            <button type="button" className="om-sair" onClick={() => sair()} aria-label="Sair" title="Sair">
+              <Icon name="logout" />
             </button>
           </div>
         </div>
+      </aside>
 
-        {erro ? (
-          <Notice tone="bad">
-            {erro}{' '}
-            <button type="button" className="link-btn" onClick={carregar}>
-              Tentar de novo
-            </button>
-          </Notice>
-        ) : lojas === null ? (
-          <p className="muted" aria-busy="true">Trazendo as lojas…</p>
-        ) : lojas.length === 0 ? (
-          <Empty icon="store" titulo="Nenhuma loja ainda">
-            As lojas aparecem aqui assim que alguém cadastra a sua.
-          </Empty>
-        ) : visiveis.length === 0 ? (
-          <Empty icon="search" titulo="Nenhuma loja encontrada" acoes={<Button variant="secondary" onClick={() => { setBusca(''); setPlano('todos'); }}>Limpar busca</Button>}>
-            Nada com esse nome, link ou dono{plano !== 'todos' ? ` no plano ${nomePlano(plano)}` : ''}.
-          </Empty>
-        ) : (
-          <ul className="omi-lista">
-            {visiveis.map((l) => {
-              const tom = PLANOS.find((p) => p.id === l.plano)?.tom ?? 'neutral';
-              const n = tamanhoEquipe(l);
-              const aqui = aberta?.id === l.id && fase === 'conectado';
-              return (
-                <li key={l.id} className="omi-loja">
-                  <div className="omi-nome">
+      <main className="om-main" id="conteudo">
+        {aba === '' && <VisaoGeral ctx={ctx} primeiro={Primeiro} />}
+        {aba === 'lojas' && <Lojas ctx={ctx} />}
+        {aba === 'pagamentos' && <Pagamentos ctx={ctx} />}
+        {aba === 'planos' && (
+          <section className="om-pagina">
+            <Topo titulo="Planos e pacotes" sub="Preços e o que vem em cada plano. Mudou aqui, muda a mensalidade das lojas (menos as com valor combinado)." />
+            <PlanosEditor key={cat.atualizado ?? 'padrao'} cat={cat} salvar={salvarCatalogo} salvando={salvando} />
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Topo({ titulo, sub }: { titulo: string; sub?: ReactNode }) {
+  return (
+    <header className="om-topo">
+      <h1>{titulo}</h1>
+      {sub && <p>{sub}</p>}
+    </header>
+  );
+}
+
+function Carregando({ ctx }: { ctx: Ctx }) {
+  if (ctx.erro)
+    return (
+      <Notice tone="bad">
+        {ctx.erro}{' '}
+        <button type="button" className="link-btn" onClick={ctx.carregar}>
+          Tentar de novo
+        </button>
+      </Notice>
+    );
+  return (
+    <div className="om-esqueleto" aria-busy="true" aria-label="Trazendo as lojas">
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------- visão geral
+
+function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
+  const { lojas, cat, fichasAtivas, hoje, visitas } = ctx;
+  const serie = useMemo(() => serieMeses(fichasAtivas, cat, hoje, 6), [fichasAtivas, cat, hoje]);
+  const resumo = useMemo(() => resumoMes(fichasAtivas, cat, hoje), [fichasAtivas, cat, hoje]);
+  const vence = useMemo(() => vencendo(fichasAtivas, hoje, cat, 7), [fichasAtivas, hoje, cat]);
+  const data = new Date(`${hoje}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const sub = `${data.charAt(0).toUpperCase()}${data.slice(1)}. Assim está o Orbitei este mês.`;
+  if (!lojas)
+    return (
+      <section className="om-pagina">
+        <Topo titulo={`Olá, ${primeiro}`} sub={sub} />
+        <Carregando ctx={ctx} />
+      </section>
+    );
+
+  const agora = serie[serie.length - 1], antes = serie[serie.length - 2];
+  const conta = contarPlanos(lojas);
+  const novas = lojas.filter((l) => (l.criado ?? '').slice(0, 7) === hoje.slice(0, 7)).length;
+  const emDia = resumo.conta['em-dia'] + resumo.conta['vence-logo'];
+  const cobraveis = emDia + resumo.conta.atrasado;
+  const pctEmDia = cobraveis ? Math.round((emDia / cobraveis) * 100) : null;
+  const atrasadas = lojas
+    .filter((l) => l.plano !== 'pausado')
+    .map((l) => ({ l, s: situacao(ctx.fichaDa(l), hoje, cat) }))
+    .filter((x) => x.s.tipo === 'atrasado');
+  const nomeDe = (id: string) => lojas.find((l) => l.id === id)?.nome ?? id;
+  const topVisitas = lojas.map((l) => ({ l, v: visitas[l.id] ?? 0 })).sort((a, b) => b.v - a.v).slice(0, 5);
+  const maxV = Math.max(1, ...topVisitas.map((x) => x.v));
+
+  return (
+    <section className="om-pagina">
+      <Topo titulo={`Olá, ${primeiro}`} sub={sub} />
+
+      <div className="om-kpis">
+        <Kpi rotulo="Receita prevista" valor={reais(agora.previsto)} delta={variacao(agora.previsto, antes.previsto)} nota="mensalidades do mês" destaque />
+        <Kpi rotulo="Recebido" valor={reais(agora.recebido)} delta={variacao(agora.recebido, antes.recebido)} nota={agora.previsto ? `${Math.round((agora.recebido / agora.previsto) * 100)}% do previsto` : 'nada previsto ainda'} />
+        <Kpi rotulo="Lojas ativas" valor={String(conta.ativo + conta.atrasado)} nota={`${conta.teste} em teste${novas ? ` · ${novas} nova${novas > 1 ? 's' : ''} no mês` : ''}`} />
+        <Kpi rotulo="Atrasadas" valor={String(resumo.conta.atrasado)} nota={resumo.conta.atrasado ? 'veja quem em Pagamentos' : 'ninguém atrasado'} alerta={resumo.conta.atrasado > 0} />
+      </div>
+
+      <div className="om-grade">
+        <article className="om-card om-card-largo">
+          <header className="om-card-topo">
+            <h2>Previsto e recebido</h2>
+            <span className="om-legenda">
+              <i className="om-sw om-sw-prev" /> Previsto <i className="om-sw om-sw-rec" /> Recebido
+            </span>
+          </header>
+          <GraficoMeses serie={serie} />
+        </article>
+
+        <article className="om-card">
+          <header className="om-card-topo">
+            <h2>Pagando em dia</h2>
+          </header>
+          <Anel pct={pctEmDia} />
+          <ul className="om-anel-leg">
+            <li><i className="om-sw om-sw-rec" /> Em dia <strong>{emDia}</strong></li>
+            <li><i className="om-sw om-sw-atr" /> Atrasadas <strong>{resumo.conta.atrasado}</strong></li>
+            <li><i className="om-sw om-sw-prev" /> Em teste <strong>{resumo.conta.teste}</strong></li>
+          </ul>
+        </article>
+
+        <article className="om-card">
+          <header className="om-card-topo">
+            <h2>Precisa de você</h2>
+            <NavLink to="/ominis/pagamentos" className="om-link">Pagamentos</NavLink>
+          </header>
+          {atrasadas.length === 0 && vence.length === 0 ? (
+            <p className="om-vazio">Nada para cobrar nos próximos 7 dias.</p>
+          ) : (
+            <ul className="om-acao-lista">
+              {atrasadas.map(({ l, s }) => (
+                <li key={l.id}>
+                  <span className="om-ini">{l.nome.slice(0, 1)}</span>
+                  <span className="om-acao-txt">
                     <strong>{l.nome}</strong>
-                    <span className="muted small">{SITE + l.id}</span>
-                    {aqui && <span className="chip chip-marca">Você está nesta loja</span>}
-                  </div>
-                  <dl className="omi-dados small">
-                    <div>
-                      <dt>Dono</dt>
-                      <dd title={l.dono}>{l.dono}</dd>
-                    </div>
-                    <div>
-                      <dt>Equipe</dt>
-                      <dd>{n === 1 ? '1 pessoa' : `${n} pessoas`}</dd>
-                    </div>
-                    <div>
-                      <dt>Criada em</dt>
-                      <dd>{dataLocal(l.criado) || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>Plano</dt>
-                      <dd>{cat.planos.find((p) => p.id === fichaDa(l).planoId)?.nome ?? '—'} · {formatBRL(mensalidade(fichaDa(l), cat))}/mês</dd>
-                    </div>
-                    <div>
-                      <dt>Visitas no mês</dt>
-                      <dd>{visitas[l.id] ?? '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>Pagamento</dt>
-                      <dd>
-                        <SeloPagamento s={situacao(fichaDa(l), hoje, cat)} />
-                      </dd>
-                    </div>
-                  </dl>
-                  <label className="omi-plano">
-                    <span className="lbl small">Situação<span className="sr-only"> de {l.nome}</span></span>
-                    <select className={`omi-plano-sel omi-plano-${tom}`} value={l.plano} disabled={mudando === l.id} onChange={(e) => mudar(l, e.target.value as Plano)}>
+                    <small>{reais(mensalidade(ctx.fichaDa(l), cat))}/mês</small>
+                  </span>
+                  <SeloPagamento s={s} />
+                </li>
+              ))}
+              {vence.map((v) => (
+                <li key={v.ficha.loja}>
+                  <span className="om-ini">{nomeDe(v.ficha.loja).slice(0, 1)}</span>
+                  <span className="om-acao-txt">
+                    <strong>{nomeDe(v.ficha.loja)}</strong>
+                    <small>vence {diaBR(v.vence).slice(0, 5)} · {reais(mensalidade(v.ficha, cat))}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+
+        <article className="om-card om-card-largo">
+          <header className="om-card-topo">
+            <h2>Visitas nos catálogos</h2>
+            <span className="om-legenda">{MESES_CURTOS[Number(hoje.slice(5, 7)) - 1]} até hoje</span>
+          </header>
+          {topVisitas.every((x) => !x.v) ? (
+            <p className="om-vazio">As visitas aparecem aqui quando os clientes abrirem os catálogos.</p>
+          ) : (
+            <ul className="om-barras">
+              {topVisitas.map(({ l, v }) => (
+                <li key={l.id}>
+                  <span className="om-barras-nome">{l.nome}</span>
+                  <span className="om-barras-trilho">
+                    <span style={{ width: `${(v / maxV) * 100}%` }} />
+                  </span>
+                  <strong>{v}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </div>
+    </section>
+  );
+}
+
+function Kpi({ rotulo, valor, delta, nota, alerta, destaque }: { rotulo: string; valor: string; delta?: number | null; nota?: string; alerta?: boolean; destaque?: boolean }) {
+  return (
+    <div className={`om-kpi ${alerta ? 'alerta' : ''} ${destaque ? 'destaque' : ''}`}>
+      <span className="om-kpi-rot">{rotulo}</span>
+      <strong className="om-kpi-num">{valor}</strong>
+      <span className="om-kpi-nota">
+        {delta != null && (
+          <b className={delta >= 0 ? 'sobe' : 'desce'}>
+            {delta >= 0 ? '▲' : '▼'} {Math.abs(delta)}%
+          </b>
+        )}
+        {nota}
+      </span>
+    </div>
+  );
+}
+
+/** Barras lado a lado por mês, com dica ao passar o dedo ou o mouse. Mês atual destacado. */
+function GraficoMeses({ serie }: { serie: { mes: string; previsto: number; recebido: number }[] }) {
+  const [sel, setSel] = useState<number | null>(null);
+  // a largura do desenho segue a da tela: as letras ficam sempre do mesmo tamanho
+  const caixa = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    const el = caixa.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = 236, base = 200, topo = 12, esq = 56;
+  const max = Math.max(10000, ...serie.flatMap((s) => [s.previsto, s.recebido]));
+  const passo = niceStep(max / 4);
+  const teto = Math.ceil(max / passo) * passo;
+  const y = (v: number) => base - (v / teto) * (base - topo);
+  const larg = (W - esq) / serie.length;
+  const bw = Math.min(24, larg * 0.26);
+  const i = sel ?? serie.length - 1;
+  const s = serie[i];
+  return (
+    <div className="om-graf" ref={caixa}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Previsto e recebido nos últimos 6 meses" onMouseLeave={() => setSel(null)}>
+        {Array.from({ length: Math.round(teto / passo) + 1 }, (_, k) => passo * k).map((v) => (
+          <g key={v}>
+            <line x1={esq} x2={W} y1={y(v)} y2={y(v)} className="om-graf-grade" />
+            <text x={esq - 8} y={y(v)} className="om-graf-eixo" textAnchor="end" dominantBaseline="middle">
+              {v >= 100000 ? `R$ ${(v / 100000).toLocaleString('pt-BR')} mil` : `R$ ${Math.round(v / 100)}`}
+            </text>
+          </g>
+        ))}
+        {serie.map((m, k) => {
+          const cx = esq + larg * k + larg / 2;
+          const atual = k === serie.length - 1;
+          return (
+            <g key={m.mes} className="om-graf-mesg" onMouseEnter={() => setSel(k)} onFocus={() => setSel(k)} onClick={() => setSel(k)} tabIndex={0} aria-label={`${mesBR(m.mes)}: previsto ${formatBRL(m.previsto)}, recebido ${formatBRL(m.recebido)}`}>
+              <rect x={cx - larg / 2 + 4} y={topo} width={larg - 8} height={base - topo + 28} rx={8} className={`om-graf-alvo ${k === i && sel != null ? 'on' : ''}`} />
+              <rect x={cx - bw - 1} y={y(m.previsto)} width={bw} height={Math.max(0, base - y(m.previsto))} rx={4} className="om-graf-prev" />
+              <rect x={cx + 1} y={y(m.recebido)} width={bw} height={Math.max(0, base - y(m.recebido))} rx={4} className={`om-graf-rec ${atual ? 'atual' : ''}`} />
+              <text x={cx} y={base + 20} textAnchor="middle" className={`om-graf-mes ${atual ? 'atual' : ''}`}>
+                {MESES_CURTOS[Number(m.mes.slice(5, 7)) - 1]}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <p className="om-graf-dica" aria-live="polite">
+        <strong>{mesBR(s.mes)}</strong>
+        <span>previsto {formatBRL(s.previsto)}</span>
+        <span>recebido {formatBRL(s.recebido)}</span>
+      </p>
+    </div>
+  );
+}
+function niceStep(v: number) {
+  const p = 10 ** Math.floor(Math.log10(Math.max(1, v)));
+  const n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+}
+
+function Anel({ pct }: { pct: number | null }) {
+  const r = 52, c = 2 * Math.PI * r;
+  return (
+    <div className="om-anel">
+      <svg viewBox="0 0 132 132" role="img" aria-label={pct == null ? 'Ninguém cobrado ainda' : `${pct}% pagando em dia`}>
+        <circle cx="66" cy="66" r={r} className="om-anel-fundo" />
+        {pct != null && pct > 0 && <circle cx="66" cy="66" r={r} className="om-anel-valor" strokeDasharray={`${(pct / 100) * c} ${c}`} transform="rotate(-90 66 66)" />}
+      </svg>
+      <span className="om-anel-num">{pct == null ? '—' : `${pct}%`}</span>
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------- lojas
+
+function Lojas({ ctx }: { ctx: Ctx }) {
+  const { lojas, cat, hoje } = ctx;
+  const [busca, setBusca] = useState('');
+  const [plano, setPlano] = useState<FiltroPlano>('todos');
+  const [aberta, setAberta] = useState('');
+  const conta = useMemo(() => contarPlanos(lojas ?? []), [lojas]);
+  const visiveis = useMemo(() => filtrarLojas(lojas ?? [], busca, plano), [lojas, busca, plano]);
+  const chips = [['todos', 'Todas', conta.total], ...PLANOS.map((p) => [p.id, p.grupo, conta[p.id]])] as [FiltroPlano, string, number][];
+  return (
+    <section className="om-pagina">
+      <Topo titulo="Lojas" sub="Todas as lojas do Orbitei. Abra a ficha para mudar plano, pacotes e vencimento." />
+      <div className="om-filtros">
+        <label className="om-busca">
+          <Icon name="search" />
+          <span className="sr-only">Buscar loja</span>
+          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, link ou e-mail" />
+        </label>
+        <div className="om-chips" role="group" aria-label="Filtrar por situação">
+          {chips.map(([id, r, n]) => (
+            <button key={id} type="button" className={`om-chip ${plano === id ? 'on' : ''}`} aria-pressed={plano === id} onClick={() => setPlano(id)}>
+              {r} <span>{n}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {!lojas ? (
+        <Carregando ctx={ctx} />
+      ) : visiveis.length === 0 ? (
+        <Empty icon="search" titulo="Nenhuma loja encontrada" acoes={<Button variant="secondary" onClick={() => { setBusca(''); setPlano('todos'); }}>Limpar busca</Button>}>
+          Nada com esse nome, link ou dono.
+        </Empty>
+      ) : (
+        <div className="om-tabela" role="table" aria-label="Lojas">
+          <div className="om-linha om-cab" role="row">
+            <span role="columnheader">Loja</span>
+            <span role="columnheader">Plano</span>
+            <span role="columnheader">Pagamento</span>
+            <span role="columnheader" className="num">Visitas</span>
+            <span role="columnheader">Situação</span>
+            <span role="columnheader"><span className="sr-only">Ações</span></span>
+          </div>
+          {visiveis.map((l) => {
+            const f = ctx.fichaDa(l);
+            const aqui = ctx.aberta === l.id;
+            const tom = PLANOS.find((p) => p.id === l.plano)?.tom ?? 'neutral';
+            return (
+              <div key={l.id} className={`om-linha-bloco ${aberta === l.id ? 'aberta' : ''}`}>
+                <div className="om-linha" role="row">
+                  <span className="om-loja" role="cell">
+                    <span className="om-ini">{l.nome.slice(0, 1)}</span>
+                    <span>
+                      <strong>{l.nome}</strong>
+                      <small>{SITE + l.id}{aqui ? ' · aberta agora' : ''}</small>
+                    </span>
+                  </span>
+                  <span role="cell" data-rotulo="Plano">
+                    {cat.planos.find((p) => p.id === f.planoId)?.nome ?? '—'}
+                    <small className="om-sub">{reais(mensalidade(f, cat))}/mês · dia {f.vencimento}</small>
+                  </span>
+                  <span role="cell" data-rotulo="Pagamento">
+                    <SeloPagamento s={situacao(f, hoje, cat)} />
+                  </span>
+                  <span role="cell" className="num" data-rotulo="Visitas">
+                    {ctx.visitas[l.id] ?? '—'}
+                  </span>
+                  <span role="cell" data-rotulo="Situação">
+                    <select className={`om-sit om-sit-${tom}`} value={l.plano} disabled={ctx.mudando === l.id} aria-label={`Situação de ${l.nome}`} onChange={(e) => ctx.mudarSituacao(l, e.target.value as Plano)}>
                       {PLANOS.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.nome}
                         </option>
                       ))}
                     </select>
-                  </label>
-                  <div className="omi-acoes">
-                    <Button variant="secondary" icon="edit" aria-expanded={aberta2 === l.id} onClick={() => setAberta2((x) => (x === l.id ? '' : l.id))}>
-                      {aberta2 === l.id ? 'Fechar ficha' : 'Ficha'}
-                    </Button>
-                    <a className="btn btn-secondary" href={linkCatalogo(window.location.href, l.id)} target="_blank" rel="noopener noreferrer">
-                      <Icon name="externo" /> Abrir catálogo<span className="sr-only"> (abre em outra aba)</span>
+                  </span>
+                  <span role="cell" className="om-acoes">
+                    <button type="button" className={`om-icone ${aberta === l.id ? 'on' : ''}`} aria-expanded={aberta === l.id} onClick={() => setAberta((x) => (x === l.id ? '' : l.id))}>
+                      <Icon name="edit" /> <span>Ficha</span>
+                    </button>
+                    <a className="om-icone" href={linkCatalogo(window.location.href, l.id)} target="_blank" rel="noopener noreferrer" title="Abrir catálogo (outra aba)">
+                      <Icon name="externo" /> <span className="sr-only">Abrir catálogo de {l.nome} (outra aba)</span>
                     </a>
-                    {aqui ? (
-                      <Button variant="secondary" icon="home" onClick={() => navigate('/')}>
-                        Ir para o início
-                      </Button>
+                    <button type="button" className="om-icone" onClick={() => ctx.entrar(l)}>
+                      <Icon name="store" /> <span>Entrar</span>
+                    </button>
+                  </span>
+                </div>
+                {aberta === l.id && (
+                  <div className="om-ficha-dentro">
+                    <dl className="om-ficha-meta">
+                      <div><dt>Dono</dt><dd>{l.dono}</dd></div>
+                      <div><dt>Equipe</dt><dd>{new Set(l.equipe ?? []).size} pessoa(s)</dd></div>
+                      <div><dt>Criada em</dt><dd>{diaBR((l.criado ?? '').slice(0, 10)) || '—'}</dd></div>
+                    </dl>
+                    <FichaEditor key={f.atualizado ?? 'nova'} ficha={f} cat={cat} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ----------------------------------------------------------------------- pagamentos
+
+function Pagamentos({ ctx }: { ctx: Ctx }) {
+  const { lojas, cat, hoje } = ctx;
+  if (!lojas)
+    return (
+      <section className="om-pagina">
+        <Topo titulo="Pagamentos" />
+        <Carregando ctx={ctx} />
+      </section>
+    );
+  const itens = lojas.filter((l) => l.plano !== 'pausado').map((l) => {
+    const f = ctx.fichaDa(l);
+    return { l, f, s: situacao(f, hoje, cat) };
+  });
+  const diasAtraso = (x: (typeof itens)[number]) => (x.s.tipo === 'atrasado' ? x.s.dias : 0);
+  const grupos = [
+    { id: 'atr', titulo: 'Atrasadas', nota: `Lembrete com ${cat.lembreteDias} dias, pausa com ${cat.pausaDias}.`, lista: itens.filter((x) => x.s.tipo === 'atrasado').sort((a, b) => diasAtraso(b) - diasAtraso(a)) },
+    { id: 'logo', titulo: 'Vencem logo', nota: 'Nos próximos 3 dias.', lista: itens.filter((x) => x.s.tipo === 'vence-logo') },
+    { id: 'dia', titulo: 'Em dia', nota: 'Já pagaram o mês.', lista: itens.filter((x) => x.s.tipo === 'em-dia') },
+    { id: 'teste', titulo: 'Em teste', nota: 'Ainda não cobradas.', lista: itens.filter((x) => x.s.tipo === 'teste') },
+  ];
+  const r = resumoMes(itens.map((x) => x.f), cat, hoje);
+  return (
+    <section className="om-pagina">
+      <Topo titulo="Pagamentos" sub={`${mesBR(hoje.slice(0, 7))}: recebido ${formatBRL(r.recebido)} de ${formatBRL(r.previsto)} previstos.`} />
+      <div className="om-pag-grade">
+        {grupos.map((g) => (
+          <article key={g.id} className={`om-card om-pag om-pag-${g.id}`}>
+            <header className="om-card-topo">
+              <h2>
+                {g.titulo} <span className="om-conta">{g.lista.length}</span>
+              </h2>
+            </header>
+            <p className="om-card-nota">{g.nota}</p>
+            {g.lista.length === 0 ? (
+              <p className="om-vazio">Nenhuma loja aqui.</p>
+            ) : (
+              <ul className="om-acao-lista">
+                {g.lista.map(({ l, f, s }) => (
+                  <li key={l.id}>
+                    <span className="om-ini">{l.nome.slice(0, 1)}</span>
+                    <span className="om-acao-txt">
+                      <strong>{l.nome}</strong>
+                      <small>{reais(mensalidade(f, cat))}/mês · dia {f.vencimento}</small>
+                    </span>
+                    {s.tipo === 'teste' ? (
+                      <SeloPagamento s={s} />
+                    ) : s.tipo === 'em-dia' ? (
+                      <small className="om-sub">próximo {diaBR(s.proximo).slice(0, 5)}</small>
                     ) : (
-                      <Button icon="store" onClick={() => entrar(l)}>
-                        Entrar na loja
+                      <Button variant="secondary" icon="check" disabled={ctx.salvando} onClick={() => ctx.pagar(l)}>
+                        Recebi {mesBR(mesAPagar(f, hoje, cat)).split('/')[0]}
                       </Button>
                     )}
-                  </div>
-                  {aberta2 === l.id && (
-                    <div className="omi-ficha-lugar">
-                      <FichaEditor key={fichaDa(l).atualizado ?? 'nova'} ficha={fichaDa(l)} cat={cat} hoje={hoje} salvar={salvarFicha} salvando={salvando} />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-      </>
-      )}
-    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
