@@ -881,3 +881,26 @@ html[data-tema="claro"] .r-logo .logo-ini, html[data-tema="claro"] .cv-logo.logo
 
 /* base do sistema (empório e loja): toques de pelo menos 40px */
 .mais.mini, .rol-seta { width: 40px; height: 40px; }
+
+/* carrossel de destaques: foto (ou arte) que some num degradê para dentro do cartão */
+.r-hero-car { position: relative; margin-top: 20px; }
+.r-hero-trilho { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 22px; }
+.r-hero-trilho::-webkit-scrollbar { display: none; }
+.r-hero-car .r-hero { flex: 0 0 100%; scroll-snap-align: start; margin-top: 0; display: flex; align-items: center; min-height: 230px; max-height: none; overflow: hidden; isolation: isolate; }
+.r-hero-arte { position: absolute; top: 0; right: 0; bottom: 0; width: 60%; z-index: -1; display: flex; justify-content: flex-end; }
+.r-hero-arte img { height: 100%; width: auto; max-width: none; aspect-ratio: 1; object-fit: cover; display: block;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, #000 58%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, #000 58%); }
+.r-hero-car .r-hero-tx { position: relative; max-width: 62%; }
+.r-hero-car .r-sem-foto .r-hero-tx { max-width: none; }
+.r-hero-ch { font-style: italic; }
+.r-hero-pontos { display: flex; justify-content: center; margin-top: 4px; }
+.r-hero-pontos button { width: 30px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; color: var(--r-t, currentColor); }
+.r-hero-pontos i { display: block; width: 8px; height: 8px; border-radius: 4px; background: currentColor; opacity: .28; transition: width .25s, opacity .25s; }
+.r-hero-pontos .on i { width: 20px; opacity: .9; }
+.r-hero-pontos button:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; border-radius: 8px; }
+@media (min-width: 720px) {
+  .r-hero-car .r-hero { min-height: 280px; }
+  .r-hero-arte { width: 55%; }
+  .r-hero-car .r-hero-tx { max-width: 52%; }
+}
+@media (prefers-reduced-motion: reduce) { .r-hero-pontos i { transition: none; } }

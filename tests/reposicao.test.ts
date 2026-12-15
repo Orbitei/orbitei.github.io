@@ -16,3 +16,14 @@ describe('produto em reposição', () => {
     expect(itens.find((i) => i.i === 'p')?.eg).toBeUndefined();
   });
 });
+
+describe('visual vitrine (cartões para empório e loja)', () => {
+  it('publica estilo vitrine com tema claro de fábrica', () => {
+    const lista: ListState = { nome: 'L', categorias: ['Castanhas'], produtos: [prod({ id: 'c', nome: 'Castanha' })] };
+    const loja = defaultStore();
+    loja.vitrine = { ...loja.vitrine, visual: { estilo: 'vitrine' } } as typeof loja.vitrine;
+    const { arquivo } = montarCardapio(lista, loja, null);
+    expect(arquivo.loja.estilo).toBe('vitrine');
+    expect(arquivo.loja.tema).toBe('claro');
+  });
+});

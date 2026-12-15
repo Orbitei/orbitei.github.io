@@ -271,3 +271,7 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 
 ## Base no empório e na loja (15/12/2026)
 - Catálogo de empório e loja com a mesma escala de fontes, selos sem caixa alta, "Mais vendido" sem emoji, foto que falta em cor lisa, botões de 40 px.
+
+## Visual moderno para empório e carrossel de destaques (15/12/2026)
+- Novo estilo "Moderno (loja e empório)": o mesmo visual da hamburgueria, falando de catálogo, com venda por peso. Sem foto, entra a arte do pote na cor do produto (cartões, categorias e destaque).
+- Carrossel de destaques nos dois (ofertas, mais vendidos): passa sozinho a cada 5 s, para quando a pessoa mexe, respeita "reduzir movimento"; foto que some num degradê para dentro do cartão.
