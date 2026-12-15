@@ -309,3 +309,11 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Regras novas: suporte(loja), avisos/{id}, soEstoque com esgotado, dono pode mudar 'suporte' em acessos.
 - Marca: o sistema é Orbitei. Ominis só nos documentos (Termos e Privacidade). Painel virou 'Administração' em /admin (o /ominis antigo leva para lá).
 - Acesso e senhas (Administração): mandar link de senha nova para qualquer e-mail, ver em que lojas ele está, passos para caso extremo. Tela própria 'Criar senha nova' (senha + confirmar) e 'E-mail confirmado' para os links do Firebase (modelo de e-mail aponta para o sistema).
+
+## Site, primeiros passos, erros, migração e automação (15/12/2026)
+- Site: cardápio e empório de exemplo nos cartões "Para quem é", seção "Dúvidas comuns" (6 perguntas) no menu, botão de WhatsApp do Orbitei que aparece quando ZAP_ORBITEI for preenchido.
+- Início da loja: "Primeiros passos" (logo, 5 produtos, 3 fotos, WhatsApp, horários, Pix, compartilhar link) com barra de progresso; some quando tudo está feito ou ao esconder.
+- Erros: Sentry (projeto ominis/orbitei, grátis). O sistema baixa o Sentry só quando dá erro; tela de erro com "Recarregar"; catálogo e página da loja mandam aviso pequeno (public/erros.js). Sem dados pessoais. Máx. 20/5 erros por aba.
+- Migração: src/config/ambiente.ts (domínio, site, contatos, DSN, banco), contrato do serviço testado (tests/contratoServico.test.ts) e docs/MIGRACAO.md (domínio, banco, automações, erros).
+- Automação (beta): Loja → Automação, webhook com eventos pedido.novo e pedido.situacao, assinatura HMAC-SHA256, botão de teste.
+- Saudação usa a parte do e-mail que parece nome ("Victor") quando a conta não tem nome.

@@ -4,6 +4,7 @@ import { useFeedback, useDocumentTitle } from '../ui/feedback';
 import { Icon } from '../ui/icons';
 import Entrada from './Entrada';
 import { Avisos } from '../components/Avisos';
+import { PrimeirosPassos } from '../components/PrimeirosPassos';
 import { MarcaDaLoja, nomeDaLoja } from '../components/MarcaDaLoja';
 import { nomeDe, useNuvem } from '../nuvem/NuvemProvider';
 import { usePedidos } from '../nuvem/PedidosProvider';
@@ -96,6 +97,8 @@ export default function Home() {
           <Link to="/pagina">Ver quais</Link>
         </p>
       )}
+
+      {pode(papel, 'loja') && <PrimeirosPassos />}
 
       {total === 0 ? (
         <section className="card inicio-vazio" aria-labelledby="inicio-vazio-t">

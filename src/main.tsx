@@ -11,6 +11,10 @@ import '@fontsource/unbounded/600.css';
 import './styles.css';
 import App from './App';
 import AcaoConta from './nuvem/AcaoConta';
+import { vigiarErros } from './monitor/erros';
+import { TelaDeErro } from './monitor/TelaDeErro';
+
+vigiarErros();
 import { AppProvider } from './state/store';
 import { FeedbackProvider } from './ui/feedback';
 import { NuvemProvider } from './nuvem/NuvemProvider';
@@ -32,7 +36,9 @@ createRoot(document.getElementById('root')!).render(
         <FeedbackProvider>
           <NuvemProvider>
             <PedidosProvider>
-              <App />
+              <TelaDeErro>
+                <App />
+              </TelaDeErro>
             </PedidosProvider>
           </NuvemProvider>
         </FeedbackProvider>

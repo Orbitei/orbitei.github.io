@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useApp } from '../state/store';
 import { Icon } from '../ui/icons';
 import { AvisoGeralBar } from '../components/AvisoGeralBar';
+import { lojaDoErro } from '../monitor/erros';
 import { OrbiteiLogo } from '../components/OrbiteiLogo';
 import { useSaveBackup, useSaveExcel } from '../export/useSave';
 import { NuvemBox } from '../nuvem/NuvemBox';
@@ -58,6 +59,7 @@ const GRUPOS: { titulo: string; itens: ItemNav[] }[] = [
       { to: '/kits', label: 'Kits e ofertas', icon: 'tag', acao: 'loja' },
       { to: '/posta-ai', label: 'Posta Aí', icon: 'sparkle', acao: 'loja' },
       { to: '/precificacao', label: 'Precificação', icon: 'calc', acao: 'custos' },
+      { to: '/automacao', label: 'Automação', icon: 'send', acao: 'config' },
     ],
   },
   {
@@ -112,6 +114,7 @@ export default function Layout() {
   }, [menu]);
   const total = state.lista.produtos.length;
   const nuvem = useNuvem();
+  useEffect(() => lojaDoErro(nuvem.loja?.id ?? ''), [nuvem.loja?.id]);
   const naNuvem = nuvem.fase === 'conectado';
   const papel = nuvem.papel;
   const nomeLista = !state.lista.nome || state.lista.nome === 'Minha lista de preços' ? 'Loja' : state.lista.nome;

@@ -23,7 +23,14 @@ import { lojaDaPorta, semLojaNoEndereco } from '../core/marcaLoja';
 type Servico = typeof import('./servico');
 
 /** Nome curto de quem está usando, para gravar em vendas, caixa e histórico: o primeiro nome da conta Google, ou o começo do e-mail. */
-export const nomeDe = (email: string, nome = '') => nome.trim().split(/\s+/)[0] || (email ? email.split('@')[0] : '');
+export const nomeDe = (email: string, nome = '') => {
+  const n = nome.trim().split(/\s+/)[0];
+  if (n) return n;
+  // sem nome na conta: a parte do e-mail que parece nome ("j.victor.baros" vira "Victor")
+  const partes = (email.split('@')[0] ?? '').split(/[._\-\d]+/).filter(Boolean);
+  const p = partes.find((x) => x.length > 2) ?? partes[0] ?? '';
+  return p ? p.charAt(0).toUpperCase() + p.slice(1) : '';
+};
 /** A nuvem existe neste site (Firebase configurado ou nuvem de teste). Sem ela, o sistema abre direto, só neste aparelho. */
 const NUVEM_LIGADA = !!(import.meta.env.VITE_NUVEM_FALSA || import.meta.env.VITE_FB_PROJECT_ID);
 const MARCA = 'orbitei.nuvem';

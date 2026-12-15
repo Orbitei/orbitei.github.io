@@ -36,3 +36,6 @@ Branch `ponto-06`. Restaurar: `git fetch novo && git reset --hard novo/ponto-06 
 
 ## Ponto 07 (15/12/2026) — painel Ominis publicado, antes do Raio-X das lojas
 Branch `ponto-07`. Restaurar: `git fetch novo && git reset --hard novo/ponto-07 && git push --force novo main`
+
+## Ponto 08 (15/12/2026) — antes de site/primeiros passos/Sentry/migração/automação
+Branch `ponto-08`. Restaurar: `git fetch novo && git reset --hard novo/ponto-08 && git push --force novo main`
