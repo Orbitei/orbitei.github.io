@@ -22,6 +22,7 @@ import {
   FieldPath,
   collection,
   deleteField,
+  documentId,
   doc,
   increment,
   initializeFirestore,
@@ -276,6 +277,30 @@ export async function mudarPlano(loja: string, plano: Acesso['plano']): Promise<
 /** Muda o nome da loja em acessos (as regras só deixam o dono e a Ominis; até 60 letras). */
 export async function renomearLoja(loja: string, nome: string): Promise<void> {
   await updateDoc(doc(db, 'acessos', loja), { nome: nome.trim().slice(0, 60) });
+}
+
+// ----------------------------------------------------------------------- painel da Ominis (só a Ominis lê e grava: firestore.rules)
+
+const limpo = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+export async function lerCatalogoComercial(): Promise<unknown> {
+  const s = await getDoc(doc(db, 'ominis', 'planos'));
+  return s.exists() ? s.data() : null;
+}
+export function salvarCatalogoComercial(c: object): Promise<void> {
+  return setDoc(doc(db, 'ominis', 'planos'), limpo({ ...c, atualizado: new Date().toISOString() }));
+}
+export async function lerFichas(): Promise<Record<string, unknown>> {
+  const s = await getDocs(collection(db, 'ominisFichas'));
+  return Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
+}
+export function salvarFicha(loja: string, f: object): Promise<void> {
+  return setDoc(doc(db, 'ominisFichas', loja), limpo({ ...f, atualizado: new Date().toISOString() }));
+}
+/** Visitas do catálogo de uma loja num mês (AAAA-MM): soma dos dias. */
+export async function visitasDoMes(loja: string, mes: string): Promise<number> {
+  const s = await getDocs(query(collection(db, 'lojas', loja, 'visitas'), where(documentId(), '>=', `${mes}-01`), where(documentId(), '<=', `${mes}-31`)));
+  return s.docs.reduce((a, d) => a + (Number((d.data() as { v?: number }).v) || 0), 0);
 }
 
 /** Espera todas as gravações deste aparelho chegarem ao servidor (sem internet, fica esperando). */
