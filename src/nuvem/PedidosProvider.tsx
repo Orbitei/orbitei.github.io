@@ -5,6 +5,8 @@ import type { Pedido, SituacaoPedido } from '../types';
 import { cuponsDe, marcarUsados } from '../core/cupons';
 import { vitrineDe } from '../core/vitrine';
 import { useNuvem } from './NuvemProvider';
+import { enviarEvento, eventoPedido, quer } from '../core/eventos';
+import { LOJA_ID } from '../core/lojaAtual';
 
 interface Ctx {
   pedidos: Pedido[];
@@ -48,6 +50,13 @@ const desde = () => {
 export function PedidosProvider({ children }: { children: ReactNode }) {
   const { fase, servico } = useNuvem();
   const { state, act } = useApp();
+  // automação: aviso para o webhook da loja (só quem está com o painel aberto manda; o id evita repetidos)
+  const integRef = useRef(state.config.integracoes);
+  integRef.current = state.config.integracoes;
+  const avisar = (tipo: 'pedido.novo' | 'pedido.situacao', p: Pedido) => {
+    const cfg = integRef.current;
+    if (quer(cfg, tipo)) void enviarEvento(cfg, eventoPedido(tipo, LOJA_ID, p)).catch(() => undefined);
+  };
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const conhecidos = useRef<Set<string> | null>(null);
   const ativo = fase === 'conectado' && !!servico;
@@ -63,7 +72,11 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
       (lista) => {
         const ord = [...lista].sort((a, b) => b.criado.localeCompare(a.criado));
         const ids = new Set(ord.filter((p) => p.situacao === 'novo').map((p) => p.id));
-        if (conhecidos.current && [...ids].some((id) => !conhecidos.current!.has(id))) bip();
+        const chegaram = conhecidos.current ? ord.filter((p) => ids.has(p.id) && !conhecidos.current!.has(p.id)) : [];
+        if (chegaram.length) {
+          bip();
+          chegaram.forEach((p) => avisar('pedido.novo', p));
+        }
         conhecidos.current = new Set([...(conhecidos.current ?? []), ...ids]);
         setPedidos(ord);
       },
@@ -86,9 +99,14 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     document.title = novos ? `(${novos}) ${base}` : base;
   }, [novos]);
 
+  const pedidosRef = useRef(pedidos);
+  pedidosRef.current = pedidos;
   const mudar = useCallback((id: string, situacao: SituacaoPedido) => {
     setPedidos((l) => l.map((p) => (p.id === id ? { ...p, situacao } : p)));
     void servico?.mudarPedido(id, { situacao });
+    const p = pedidosRef.current.find((x) => x.id === id);
+    if (p) avisar('pedido.situacao', { ...p, situacao });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [servico]);
 
   const stateRef = useRef(state);

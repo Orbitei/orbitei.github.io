@@ -33,9 +33,10 @@ import { AcessoSenhas, Atendimentos, AvisosEditor } from './OminisExtras';
 import { suporteLigado } from '../core/lojas';
 import { downloadBlob } from '../ui/ui';
 import { saude } from '../core/raioX';
+import { AMBIENTE } from '../config/ambiente';
 import './ominis.css';
 
-const SITE = 'orbitei.com.br/';
+const SITE = `${AMBIENTE.dominio}/`;
 type Aba = '' | 'lojas' | 'pagamentos' | 'planos' | 'avisos' | 'acesso';
 const MENU: { to: Aba; label: string; icon: string }[] = [
   { to: '', label: 'Visão geral', icon: 'chart' },

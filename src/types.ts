@@ -806,6 +806,8 @@ export interface ConfigPostaAi {
 }
 
 export interface Settings {
+  /** automação (beta): webhook que recebe avisos de pedidos */
+  integracoes?: import('./core/eventos').Integracoes;
   /** dados de restaurante que o Orbitei ainda não usa (vindos da importação do JottaV): adicionais, combos, bairros… */
   restaurante?: ExtrasRestaurante;
   /** ficha técnica: ingredientes, receitas e lucro de cada produto */
