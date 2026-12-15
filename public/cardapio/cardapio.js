@@ -1666,10 +1666,10 @@
   function iniR(nome, cls) { return h('span', { class: (cls || '') + ' r-ini', 'aria-hidden': 'true', text: String(nome || '?').trim().charAt(0).toUpperCase() }); }
   /** Foto com a inicial por baixo: enquanto carrega (ou se falhar) aparece a letra, nunca um quadrado vazio. */
   /** Vitrine (empório e loja): sem foto, entra a arte do pote na cor do produto. No restaurante, só foto de verdade. */
-  function temArte(x) { return !!(x && (x.f || (!COMIDA && !x.grupo && x.pk))); }
+  function temArte(x) { return !!(x && (x.f || (!COMIDA && !x.grupo && (x.pk || x.pu)))); }
   function arteR(it, cls) {
     if (it.f) return fotoR(it.f, it.n, cls);
-    if (!COMIDA && it.pk) return fotoR(poteURL(corDe(it), 240, null, tipoDe(it.n, it.cat)), it.n, cls);
+    if (!COMIDA && (it.pk || it.pu)) return fotoR(poteURL(corDe(it), 240, null, tipoDe(it.n, it.cat)), it.n, cls);
     return null;
   }
   function fotoR(src, nome, cls, lazy) {
@@ -1815,14 +1815,15 @@
     });
     if (out.length < 3) todosItens().filter(function (x) { return x.f; }).forEach(por);
     if (!out.length) { var d = destaqueR(); if (d) out.push(d); }
-    return out;
+    // quem tem foto de verdade aparece primeiro
+    return out.filter(function (x) { return x.f; }).concat(out.filter(function (x) { return !x.f; }));
   }
   function slideR(it, n, total) {
     var d = descR(it);
     var bt = it.eg ? repo(it, 'r') : porUn(it)
       ? h('button', { class: 'r-hero-bt', type: 'button', onclick: function () { add(it.chave, 1); desenharConteudo(true); desenharBarra(); sugerirApos(it); } }, 'Adicionar · ' + L.brl(it.pu))
       : h('a', { class: 'r-hero-bt', href: '#/p/' + encodeURIComponent(it.chave) }, 'Escolher · ' + por100(it.pk) + ' / 100 g');
-    var src = it.f || (!COMIDA && it.pk ? poteURL(corDe(it), 480, null, tipoDe(it.n, it.cat)) : '');
+    var src = it.f || (!COMIDA && (it.pk || it.pu) ? poteURL(corDe(it), 480, null, tipoDe(it.n, it.cat)) : '');
     return h('article', { class: 'r-hero' + (src ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + it.n },
       src ? h('div', { class: 'r-hero-arte', 'aria-hidden': 'true' }, h('img', { src: src, alt: '', loading: n > 1 ? 'lazy' : null })) : null,
       h('div', { class: 'r-hero-tx' },
@@ -1908,7 +1909,7 @@
     }
     secs.forEach(function (sc, i) {
       var com = sc.its.filter(function (x) { return x.f; })[0];
-      var pote = !com && !COMIDA ? sc.its.filter(function (x) { return x.pk; })[0] : null;
+      var pote = !com && !COMIDA ? sc.its.filter(function (x) { return x.pk || x.pu; })[0] : null;
       var b = h('button', { class: 'r-cat' + (i === 0 ? ' on' : ''), type: 'button', onclick: function () {
         marcar(sc.id); var alvo = document.getElementById(sc.id); if (alvo) alvo.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       } }, com ? h('img', { class: 'r-cat-bola', src: com.f, alt: '' }) : pote ? h('img', { class: 'r-cat-bola', src: poteURL(corDe(pote), 160, null, tipoDe(pote.n, pote.cat)), alt: '' }) : h('span', { class: 'r-cat-bola', 'aria-hidden': 'true', text: sc.nome.trim().charAt(0).toUpperCase() }), h('span', { class: 'r-cat-nome', text: sc.nome }));
