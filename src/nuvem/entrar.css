@@ -1,43 +1,43 @@
 /* ------------------------------------------------------------ tela Entrar (desenho aprovado Entrar.dc) */
-.entrar { min-height: 100vh; min-height: 100dvh; display: flex; flex-wrap: wrap; background: #efebe1; color: #24392c; font-family: Poppins, system-ui, sans-serif; }
-.entrar-marca { flex: 1 1 420px; background: #24392c; color: #efebe1; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: 360px; box-sizing: border-box; }
+.entrar { min-height: 100vh; min-height: 100dvh; display: flex; flex-wrap: wrap; background: #F7F6F2; color: #1F3326; font-family: Figtree, system-ui, sans-serif; }
+.entrar-marca { flex: 1 1 420px; background: #1F3326; color: #F7F6F2; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: 360px; box-sizing: border-box; }
 .entrar-logo { height: 38px; width: auto; align-self: flex-start; }
 .entrar-chamada { display: flex; flex-direction: column; gap: 16px; }
-.entrar-chamada h1 { margin: 0; font-family: Kanit, sans-serif; font-weight: 700; letter-spacing: -0.01em; line-height: 1; font-size: 60px; color: #efebe1; }
-.entrar-chamada p { margin: 0; font-weight: 300; font-size: 19px; line-height: 29px; color: #e4e0d4; max-width: 420px; }
-.entrar-assina { font-size: 14px; color: #e4e0d4; }
-.entrar-lado { flex: 1 1 420px; display: flex; align-items: center; justify-content: center; padding: 48px 24px; box-sizing: border-box; }
+.entrar-chamada h1 { margin: 0; font-family: Unbounded, sans-serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1; font-size: 60px; color: #F7F6F2; }
+.entrar-chamada p { margin: 0; font-weight: 300; font-size: 19px; line-height: 29px; color: #E7EBE4; max-width: 420px; }
+.entrar-assina { font-size: 14px; color: #E7EBE4; }
+.entrar-lado { flex: 1 1 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 48px 24px; box-sizing: border-box; }
 .entrar-caixa { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
-.entrar-caixa h2 { margin: 0; font-family: Kanit, sans-serif; font-weight: 700; letter-spacing: -0.01em; line-height: 1; font-size: 40px; color: #24392c; }
+.entrar-caixa h2 { margin: 0; font-family: Unbounded, sans-serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1; font-size: 40px; color: #1F3326; }
 .entrar-dica { margin: 0 0 8px; font-size: 16px; line-height: 24px; color: #4b5448; }
 /* botão principal: laranja da marca, texto tinta (o único laranja da tela) */
-.entrar-principal { min-height: 52px; border-radius: 999px; border: 0; background: #d2702f; color: #17231a; font: 600 17px Poppins, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; padding: 0 24px; width: 100%; }
+.entrar-principal { min-height: 52px; border-radius: 999px; border: 0; background: #d2702f; color: #141A16; font: 600 17px Figtree, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; padding: 0 24px; width: 100%; }
 .entrar-principal:hover:not(:disabled) { background: #c4601f; }
 .entrar-principal:disabled { opacity: 0.7; cursor: progress; }
 /* Google no padrão da marca dele: fundo claro, borda fina e o G colorido */
-.entrar-google { min-height: 52px; border-radius: 999px; border: 1px solid #c9c3b4; background: #fffdf8; color: #17231a; font: 600 16px Poppins, sans-serif; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; padding: 0 24px; width: 100%; }
-.entrar-google:hover:not(:disabled) { background: #fff; border-color: #24392c; }
+.entrar-google { min-height: 52px; border-radius: 999px; border: 1px solid #D3D8D1; background: #FFFFFF; color: #141A16; font: 600 16px Figtree, sans-serif; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; padding: 0 24px; width: 100%; }
+.entrar-google:hover:not(:disabled) { background: #fff; border-color: #1F3326; }
 .entrar-google:disabled { opacity: 0.6; cursor: progress; }
-.entrar-secundario { min-height: 48px; border-radius: 999px; border: 1px solid #24392c; background: transparent; color: #24392c; font: 600 16px Poppins, sans-serif; cursor: pointer; width: 100%; }
-.entrar-secundario:hover:not(:disabled) { background: #e4e0d4; }
-.entrar-principal:focus-visible, .entrar-google:focus-visible, .entrar-secundario:focus-visible, .entrar-link:focus-visible, .entrar-ver:focus-visible { outline: 3px solid #24392c; outline-offset: 3px; }
+.entrar-secundario { min-height: 48px; border-radius: 999px; border: 1px solid #1F3326; background: transparent; color: #1F3326; font: 600 16px Figtree, sans-serif; cursor: pointer; width: 100%; }
+.entrar-secundario:hover:not(:disabled) { background: #E7EBE4; }
+.entrar-principal:focus-visible, .entrar-google:focus-visible, .entrar-secundario:focus-visible, .entrar-link:focus-visible, .entrar-ver:focus-visible { outline: 3px solid #1F3326; outline-offset: 3px; }
 .entrar-form { display: flex; flex-direction: column; gap: 14px; }
 .entrar-campo { display: flex; flex-direction: column; gap: 6px; }
 .entrar-campo-topo { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
-.entrar-campo label { font-size: 14px; font-weight: 600; color: #24392c; }
-.entrar-campo input { min-height: 50px; border-radius: 14px; border: 1px solid #c9c3b4; background: #fffdf8; padding: 0 16px; font: 400 16px Poppins, sans-serif; color: #17231a; box-sizing: border-box; width: 100%; }
-.entrar-campo input:focus { outline: none; border-color: #24392c; box-shadow: 0 0 0 3px rgba(36, 57, 44, 0.18); }
+.entrar-campo label { font-size: 14px; font-weight: 600; color: #1F3326; }
+.entrar-campo input { min-height: 50px; border-radius: 14px; border: 1px solid #D3D8D1; background: #FFFFFF; padding: 0 16px; font: 400 16px Figtree, sans-serif; color: #141A16; box-sizing: border-box; width: 100%; }
+.entrar-campo input:focus { outline: none; border-color: #1F3326; box-shadow: 0 0 0 3px rgba(36, 57, 44, 0.18); }
 .entrar-campo input[aria-invalid='true'] { border-color: #b3261e; }
 .entrar-campo-erro { font-size: 13px; line-height: 18px; color: #b3261e; }
 .entrar-campo-dica { font-size: 13px; line-height: 18px; color: #5e665a; }
-.entrar-ver { border: 0; background: none; padding: 8px 4px; min-height: 36px; font: 600 13px Poppins, sans-serif; color: #24392c; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.entrar-ver { border: 0; background: none; padding: 8px 4px; min-height: 36px; font: 600 13px Figtree, sans-serif; color: #1F3326; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .entrar-esqueci { align-self: flex-end; margin-top: -6px; font-size: 14px; }
 .entrar-ou { display: flex; align-items: center; gap: 14px; color: #5e665a; font-size: 14px; margin: 4px 0; }
 .entrar-ou::before, .entrar-ou::after { content: ''; flex: 1; height: 1px; background: #d6d0c2; }
 .entrar-erro { margin: 0; font-size: 14px; line-height: 20px; color: #b3261e; }
 .entrar-ok { margin: 0; font-size: 14px; color: #2f7d4f; font-weight: 600; }
 .entrar-criar { margin: 8px 0 0; font-size: 15px; color: #4b5448; text-align: center; }
-.entrar-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 600; color: #24392c; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.entrar-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 600; color: #1F3326; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .entrar-link:hover:not(:disabled) { color: #c4601f; }
 .entrar-rodape { display: none; margin: 0; font-size: 14px; color: #4b5448; text-align: center; }
 .entrar-nota { margin: 0; font-size: 13px; line-height: 19px; color: #5e665a; text-align: center; }
@@ -62,7 +62,7 @@
 .lista-lojas .lista-lojas-item { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; gap: 2px; }
 .lista-lojas-nome { font-weight: 600; font-size: 16px; line-height: 22px; color: var(--ink); }
 .lista-lojas-info { font-weight: 400; font-size: 14px; line-height: 20px; color: var(--muted); }
-.lista-lojas .lista-lojas-item[aria-current='true'] { border-color: #24392c; }
+.lista-lojas .lista-lojas-item[aria-current='true'] { border-color: #1F3326; }
 .field.campo-link { margin-top: 8px; }
 
 /* ------------------------------------------------------------ trocar loja (barra e menu do celular) */
@@ -76,8 +76,8 @@
 .entrar-da-loja .entrar-marca { background: var(--em-fundo); color: var(--em-texto); }
 .entrar-da-loja .entrar-chamada h1, .entrar-da-loja .entrar-chamada p, .entrar-da-loja .entrar-assina { color: var(--em-texto); }
 .entrar-da-loja .entrar-chamada h1 { overflow-wrap: anywhere; }
-.entrar-logo-loja { width: 96px; height: 96px; border-radius: 20px; object-fit: contain; background: #fffdf8; align-self: flex-start; }
-.entrar-logo-vazio { display: grid; place-items: center; font: 700 48px Kanit, sans-serif; color: var(--em-tinta); }
+.entrar-logo-loja { width: 96px; height: 96px; border-radius: 20px; object-fit: contain; background: #FFFFFF; align-self: flex-start; }
+.entrar-logo-vazio { display: grid; place-items: center; font: 600 44px Unbounded, sans-serif; color: var(--em-tinta); }
 .entrar-da-loja .entrar-principal { background: var(--em-botao); color: var(--em-botao-texto); }
 .entrar-da-loja .entrar-principal:hover:not(:disabled) { background: var(--em-botao); box-shadow: inset 0 0 0 2px var(--em-botao-texto); }
 .entrar-da-loja .entrar-caixa h2, .entrar-da-loja .entrar-campo label, .entrar-da-loja .entrar-link, .entrar-da-loja .entrar-ver { color: var(--em-tinta); }
@@ -89,26 +89,26 @@
   .entrar-logo-vazio { font-size: 32px; }
 }
 .entrar-aceite { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 20px; color: #2f3a31; }
-.entrar-aceite input { width: 20px; height: 20px; margin-top: 1px; accent-color: #24392c; flex: none; }
-.entrar-aceite a, .entrar-legal a { color: #24392c; font-weight: 600; text-underline-offset: 3px; }
+.entrar-aceite input { width: 20px; height: 20px; margin-top: 1px; accent-color: #1F3326; flex: none; }
+.entrar-aceite a, .entrar-legal a { color: #1F3326; font-weight: 600; text-underline-offset: 3px; }
 .entrar-legal { margin: 0; font-size: 13px; color: #5e665a; text-align: center; }
 .termos-aceite { margin-top: 12px; align-items: flex-start; }
 
 /* Suas lojas: cartões com a logo de cada loja */
 .lojas-quem { margin: 0 0 4px; }
 .lojas-cartoes { display: grid; gap: 10px; }
-.loja-cartao { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 12px 14px; border: 1px solid var(--line, #ddd8ca); border-radius: 16px; background: #fff; color: var(--ink, #17231a); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
-.loja-cartao:hover { border-color: #24392c; box-shadow: 0 6px 18px rgba(23, 35, 26, .08); transform: translateY(-1px); }
-.loja-cartao:focus-visible { outline: 3px solid #24392c; outline-offset: 2px; }
-.loja-cartao.atual { border: 2px solid #24392c; background: #f4f7f2; }
-.loja-cartao-logo { flex: none; width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: #fff; border: 1px solid var(--line, #ddd8ca); }
-.loja-cartao-ini { display: grid; place-items: center; background: #e8efe9; color: #24392c; font-weight: 700; font-size: 22px; border: 0; }
+.loja-cartao { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 12px 14px; border: 1px solid var(--line, #E1E4DE); border-radius: 16px; background: #fff; color: var(--ink, #141A16); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+.loja-cartao:hover { border-color: #1F3326; box-shadow: 0 6px 18px rgba(23, 35, 26, .08); transform: translateY(-1px); }
+.loja-cartao:focus-visible { outline: 3px solid #1F3326; outline-offset: 2px; }
+.loja-cartao.atual { border: 2px solid #1F3326; background: #f4f7f2; }
+.loja-cartao-logo { flex: none; width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: #fff; border: 1px solid var(--line, #E1E4DE); }
+.loja-cartao-ini { display: grid; place-items: center; background: #e8efe9; color: #1F3326; font-weight: 700; font-size: 22px; border: 0; }
 .loja-cartao-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .loja-cartao-nome { font-weight: 700; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
 .loja-cartao-link { font-size: 13px; color: var(--muted, #5d6a60); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.loja-cartao-selo { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #24392c; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.loja-cartao-selo { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #1F3326; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .loja-cartao-ir { flex: none; color: #5d6a60; display: grid; place-items: center; }
 .loja-cartao-nova { border-style: dashed; background: transparent; }
-.loja-cartao-mais { display: grid; place-items: center; background: transparent; border: 1.5px dashed #9aa69c; color: #24392c; }
+.loja-cartao-mais { display: grid; place-items: center; background: transparent; border: 1.5px dashed #9aa69c; color: #1F3326; }
 @media (max-width: 480px) { .loja-cartao-selo { padding: 4px 8px; font-size: 11px; } .loja-cartao-logo { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .loja-cartao { transition: none; } .loja-cartao:hover { transform: none; } }

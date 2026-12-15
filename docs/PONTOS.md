@@ -21,3 +21,6 @@ Ainda não feito: identidade visual nova, Sentry no código, e-mail de contato n
 
 ## Ponto 02 — 15/12/2026, 08:40
 Antes do mascote Orbi. Inclui: contador de visitas (regra publicada), prévia de link no site e calculadora, Termos com regras da assinatura, Privacidade com contagem de visitas. 573 testes.
+
+## Ponto 03 — 15/12/2026, 09:10
+Antes da identidade visual nova (Terra com Órbita). Inclui o Orbi no site e no painel. 573 testes.
