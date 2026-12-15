@@ -186,10 +186,10 @@ export default function Layout() {
           ))}
           {ominis && (
             <div className="nav-grupo">
-              <span className="nav-titulo">Ominis</span>
-              <NavLink to="/ominis" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <span className="nav-titulo">Orbitei</span>
+              <NavLink to="/admin" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
                 <Icon name="columns" />
-                <span>Ominis</span>
+                <span>Administração</span>
               </NavLink>
             </div>
           )}

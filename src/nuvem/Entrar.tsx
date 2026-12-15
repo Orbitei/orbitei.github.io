@@ -147,7 +147,7 @@ export function Entrar(p: {
             : 'Catálogo, pedidos e vendas da sua loja num lugar só. Entre na sua conta ou crie a primeira em um minuto.'}
         </p>
       </div>
-      <span className="entrar-assina">Um sistema Ominis</span>
+      <span className="entrar-assina">Um sistema Orbitei</span>
     </section>
   );
 
@@ -185,7 +185,7 @@ export function Entrar(p: {
               </button>
             </p>
           </div>
-          <p className="entrar-rodape">Um sistema Ominis</p>
+          <p className="entrar-rodape">Um sistema Orbitei</p>
         </main>
       </div>
     );
@@ -309,7 +309,7 @@ export function Entrar(p: {
         <p className="entrar-legal">
           <a href={`${import.meta.env.BASE_URL}termos/`}>Termos de uso</a> · <a href={`${import.meta.env.BASE_URL}privacidade/`}>Privacidade</a>
         </p>
-        <p className="entrar-rodape">Um sistema Ominis</p>
+        <p className="entrar-rodape">Um sistema Orbitei</p>
       </main>
     </div>
   );

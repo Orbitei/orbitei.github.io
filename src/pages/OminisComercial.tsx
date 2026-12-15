@@ -109,7 +109,7 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando }: { ficha: Fic
           ))}
         </ul>
       )}
-      <Field label="Anotações (só a Ominis vê)">{(id) => <textarea id={id} rows={3} value={f.obs} onChange={(e) => set({ obs: e.target.value })} placeholder="Combinados, problemas e como foram resolvidos" />}</Field>
+      <Field label="Anotações (só a equipe Orbitei vê)">{(id) => <textarea id={id} rows={3} value={f.obs} onChange={(e) => set({ obs: e.target.value })} placeholder="Combinados, problemas e como foram resolvidos" />}</Field>
       <div className="omi-ficha-acoes">
         <Button disabled={!mudou || salvando} onClick={() => salvar(f)}>
           {salvando ? 'Salvando…' : 'Salvar ficha'}
