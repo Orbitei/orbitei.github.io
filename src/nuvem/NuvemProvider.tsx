@@ -15,7 +15,7 @@ import { desfazerOps, ehRecusa, enviarSeparando, filtrarPorPapel, oQueE } from '
 import { EscolherLoja } from './EscolherLoja';
 import { mensagemLogin } from '../core/errosLogin';
 import { Entrar } from './Entrar';
-import { OrbiteiLogo } from '../components/OrbiteiLogo';
+import { OrbiteiCarregando } from '../components/OrbiteiCarregando';
 import { COLECOES, aplicarOps, definirLoja, dividir, igual, inicioJanela, juntar, nuvemVazia, type Nuvem, type Op } from './modelo';
 import type { Parte } from './servico';
 import { lojaDaPorta, semLojaNoEndereco } from '../core/marcaLoja';
@@ -883,8 +883,7 @@ export function usePode(acao: Acao): boolean {
 function Abrindo() {
   return (
     <div className="abrindo" role="status" aria-live="polite">
-      <OrbiteiLogo />
-      <span className="abrindo-giro" aria-hidden="true" />
+      <OrbiteiCarregando />
       <p>Abrindo a sua loja…</p>
     </div>
   );

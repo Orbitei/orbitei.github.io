@@ -1416,7 +1416,7 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 @keyframes abrindo-giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .abrindo-giro { animation-duration: 2.4s; } }
 .pdv-editando { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.abrindo svg { width: min(180px, 50vw); height: auto; color: #17231a; }
+.abrindo svg { width: min(220px, 60vw); height: auto; color: #1f3326; }
 .pf-chamada { display: flex; gap: 8px; align-items: center; } .pf-chamada input { flex: 1; min-width: 0; }
 /* Vender mais (página da loja, restaurante) */
 .vm-bloco { padding: 14px 0; border-top: 1px solid var(--line); display: grid; gap: 8px; }
