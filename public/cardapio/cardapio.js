@@ -1189,7 +1189,7 @@
     var escolhido = pesoPadrao(chave);
     var tags = h('div', { class: 'tags' });
     if (it.s) tags.appendChild(h('span', { class: 'tag p', text: it.s }));
-    if (it.mv) tags.appendChild(h('span', { class: 'tag', text: '🔥 Mais vendido' }));
+    if (it.mv) tags.appendChild(h('span', { class: 'tag', text: 'Mais vendido' }));
     if (it.gl === 'n') tags.appendChild(h('span', { class: 'tag', text: 'Sem glúten' }));
     if (it.eg) tags.appendChild(h('span', { class: 'tag repo-tag', text: 'Em reposição' }));
     tags.appendChild(h('span', { class: 'tag', text: 'Pesado na hora' }));
@@ -1301,7 +1301,7 @@
     atualizar();
     var tags = h('div', { class: 'tags' });
     if (it.s) tags.appendChild(h('span', { class: 'tag p', text: it.s }));
-    if (it.mv) tags.appendChild(h('span', { class: 'tag', text: REST ? 'Mais pedido' : '🔥 Mais vendido' }));
+    if (it.mv) tags.appendChild(h('span', { class: 'tag', text: REST ? 'Mais pedido' : 'Mais vendido' }));
     if (it.eg) tags.appendChild(h('span', { class: 'tag repo-tag', text: 'Em reposição' }));
     if (it.gl === 'n') tags.appendChild(h('span', { class: 'tag', text: 'Sem glúten' }));
     var junto = (it.j || []).map(function (id) { return mapa['i:' + id]; }).filter(Boolean);

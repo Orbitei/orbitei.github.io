@@ -268,3 +268,6 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 
 ## Piloto JottaV no catálogo (15/12/2026)
 - Catálogo de restaurante com a escala de 8 tamanhos de fonte, faixa do topo sem degradê, botões redondos de 40 px.
+
+## Base no empório e na loja (15/12/2026)
+- Catálogo de empório e loja com a mesma escala de fontes, selos sem caixa alta, "Mais vendido" sem emoji, foto que falta em cor lisa, botões de 40 px.
