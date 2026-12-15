@@ -39,3 +39,25 @@ describe('comercial', () => {
     expect(fichaNova('x', '2026-12-01T10:00:00Z', C)).toMatchObject({ planoId: 'medio', inicio: '2026-12-15', vencimento: 15 });
   });
 });
+
+import { serieMeses, ultimosMeses, variacao, vencendo } from '../src/core/comercial';
+describe('séries do painel', () => {
+  it('últimos meses atravessam o ano', () => {
+    expect(ultimosMeses('2027-02-10', 4)).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
+  });
+  it('previsto x recebido por mês', () => {
+    const s = serieMeses([f({ inicio: '2026-11-01', pagamentos: [{ mes: '2026-11', valor: 8900, pagoEm: '2026-11-09' }] })], C, '2026-12-15', 3);
+    expect(s).toEqual([
+      { mes: '2026-10', previsto: 0, recebido: 0 },
+      { mes: '2026-11', previsto: 8900, recebido: 8900 },
+      { mes: '2026-12', previsto: 8900, recebido: 0 },
+    ]);
+    expect(variacao(120, 100)).toBe(20);
+    expect(variacao(5, 0)).toBeNull();
+  });
+  it('vencendo nos próximos dias', () => {
+    const pago = f({ pagamentos: [{ mes: '2026-12', valor: 8900, pagoEm: '2026-12-09' }] });
+    expect(vencendo([pago], '2027-01-05', C).map((x) => x.vence)).toEqual(['2027-01-10']);
+    expect(vencendo([pago], '2026-12-20', C)).toEqual([]);
+  });
+});

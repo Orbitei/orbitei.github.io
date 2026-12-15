@@ -216,3 +216,45 @@ export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
     ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}),
   };
 }
+
+// ----------------------------------------------------------------------- séries para o painel
+
+/** Últimos `n` meses (AAAA-MM), do mais antigo ao atual. */
+export function ultimosMeses(hoje: string, n: number): string[] {
+  const [a, m] = hoje.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(a, m - 1 - (n - 1 - i), 1));
+    return d.toISOString().slice(0, 7);
+  });
+}
+
+/**
+ * Previsto x recebido por mês (competência). Previsto: mensalidade de hoje de cada loja
+ * que já tinha passado do teste naquele vencimento. Recebido: pagamentos daquele mês.
+ */
+export function serieMeses(fichas: FichaCliente[], cat: CatalogoComercial, hoje: string, n = 6): { mes: string; previsto: number; recebido: number }[] {
+  return ultimosMeses(hoje, n).map((mes) => {
+    let previsto = 0, recebido = 0;
+    for (const f of fichas) {
+      if (venceEm(mes, f.vencimento) >= f.inicio) previsto += mensalidade(f, cat);
+      recebido += f.pagamentos.filter((p) => p.mes === mes).reduce((s, p) => s + p.valor, 0);
+    }
+    return { mes, previsto, recebido };
+  });
+}
+
+/** Variação em % (null quando não dá para comparar). */
+export const variacao = (agora: number, antes: number): number | null => (antes > 0 ? Math.round(((agora - antes) / antes) * 100) : null);
+
+/** Lojas que vencem nos próximos `dias` dias (sem pagamento daquele mês), em ordem de data. */
+export function vencendo(fichas: FichaCliente[], hoje: string, cat: Pick<CatalogoComercial, 'lembreteDias' | 'pausaDias'>, dias = 7): { ficha: FichaCliente; vence: string; faltam: number }[] {
+  return fichas
+    .flatMap((f) => {
+      const s = situacao(f, hoje, cat);
+      const vence = s.tipo === 'em-dia' ? s.proximo : s.tipo === 'vence-logo' ? s.vence : '';
+      if (!vence) return [];
+      const faltam = Math.round((Date.parse(vence) - Date.parse(hoje)) / 86400000);
+      return faltam <= dias && !f.pagamentos.some((p) => p.mes === vence.slice(0, 7)) ? [{ ficha: f, vence, faltam }] : [];
+    })
+    .sort((a, b) => a.vence.localeCompare(b.vence));
+}
