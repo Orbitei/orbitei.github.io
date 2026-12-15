@@ -31,6 +31,25 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 @media (max-width:900px){.menu{display:none!important}header>a[href=".."],header>a[href="../"]{margin-left:auto}}
 @media (max-width:640px){.menu{display:none!important}header>a[href=".."],header>a[href="../"]{margin-left:auto}h1.k{font-size:60px!important}h2.k{font-size:40px!important}#tudo>div,#preco>div{padding:32px 24px!important}#abre{padding-bottom:32px!important;gap:24px!important}.planeta{width:100%;max-width:360px;height:auto}}
 .tipo-loja{display:block}
+.confia{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;color:#E7EBE4}
+.confia li::before{content:"✓";color:#E58A4E;font-weight:700;margin-right:6px}
+.passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;counter-reset:p}
+.passos li{counter-increment:p;background:#fff;border-radius:22px;padding:28px;font-size:16px;line-height:25px;color:#4B5448;display:flex;flex-direction:column;gap:6px}
+.passos li::before{content:counter(p);font:600 22px Unbounded,sans-serif;color:#F7F6F2;background:#1F3326;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin-bottom:8px}
+.passos b{font-size:19px;color:#141A16;font-weight:600}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:32px 48px;align-items:center}
+.calc-caixa{background:#fff;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:12px}
+.calc-real{display:flex;align-items:center;gap:8px;height:56px;border-radius:14px;border:2px solid #E1E4DE;background:#F7F6F2;padding:0 16px;font:600 20px Figtree,sans-serif}
+.calc-real input{border:0;background:none;font:inherit;width:100%;color:#141A16;outline:none}
+.calc-real:focus-within{outline:3px solid #D2702F;outline-offset:3px}
+.calc-planos{display:flex;flex-wrap:wrap;gap:8px}
+.calc-planos button{flex:1 1 150px;min-height:46px;border-radius:999px;border:1.5px solid #1F3326;background:#fff;color:#1F3326;font:600 15px Figtree,sans-serif;cursor:pointer}
+.calc-planos button[aria-checked=true]{background:#1F3326;color:#F7F6F2}
+.calc-planos button:focus-visible{outline:3px solid #D2702F;outline-offset:3px}
+.calc-res{display:flex;flex-direction:column;gap:2px;padding:18px 0 6px;border-top:1px solid #E1E4DE;margin-top:4px}
+.calc-res span{font-size:15px;color:#4B5448}
+.calc-res b{font:600 44px Unbounded,sans-serif;color:#B4521A;letter-spacing:-.02em}
+.calc-cta{text-decoration:none;text-align:center;font-weight:600;font-size:16px;padding:16px 24px;border-radius:999px;background:#D2702F;color:#141A16}
 .trilho{scrollbar-width:thin}
 @media (max-width:640px){#veja h2.k{font-size:36px!important}}
 </style>
@@ -45,6 +64,7 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 <a href="#veja" style="text-decoration: none; color: #F7F6F2">Veja como fica</a>
 <a href="#modos" style="text-decoration: none; color: #F7F6F2">Para quem é</a>
 <a href="#tudo" style="text-decoration: none; color: #F7F6F2">O que vem junto</a>
+<a href="#comissao" style="text-decoration: none; color: #F7F6F2">Comissão</a>
 <a href="#duvidas" style="text-decoration: none; color: #F7F6F2">Dúvidas</a>
 <a href="../calculadora/" style="text-decoration: none; color: #F7F6F2">Calculadora de preço</a>
 <a href="#preco" hidden style="text-decoration: none; color: #F7F6F2">Preço</a>
@@ -60,6 +80,9 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 <a href="#criar" style="text-decoration: none; font-weight: 600; font-size: 16px; padding: 16px 28px; border-radius: 999px; background: #D2702F; color: #141A16">Criar minha loja</a>
 <a href="#veja" style="text-decoration: none; font-weight: 400; font-size: 16px; padding: 15px 26px; border-radius: 999px; border: 1.5px solid #F7F6F2; color: #F7F6F2">Ver como fica</a>
 </div>
+<ul class="confia" aria-label="Sem pegadinha">
+<li>Sem taxa por pedido</li><li>Teste grátis, sem cartão</li><li>Sem multa para cancelar</li><li>Tudo pelo celular</li>
+</ul>
 </div>
 <div style="display: flex; justify-content: center">
 <svg class="planeta" width="460" height="400" viewBox="0 0 460 400" role="img" aria-label="Um planeta com anel e três lojas em órbita">
@@ -144,6 +167,37 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 </div>
 </section>
 
+<section id="passos" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
+<h2 class="k" style="margin: 0 0 12px; font-size: 56px; max-width: 820px">Do zero ao primeiro pedido</h2>
+<p style="margin: 0 0 28px; font-size: 19px; line-height: 29px; color: #4B5448; max-width: 680px">Sem reunião e sem digitar o cardápio de novo. Você mesmo faz, no celular.</p>
+<ol class="passos">
+<li><b>Envie a logo</b>O sistema e o catálogo ganham as cores dela na hora.</li>
+<li><b>Traga o cardápio que você já tem</b>Foto do cardápio impresso, PDF ou texto. A gente separa nome, preço e categoria; você só confere.</li>
+<li><b>Compartilhe o link</b>Na bio do Instagram, no Status e no QR do balcão. Os pedidos chegam no seu WhatsApp.</li>
+</ol>
+</section>
+
+<section id="comissao" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
+<div class="calc">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 class="k" style="margin: 0; font-size: 48px">Quanto a comissão leva de você?</h2>
+<p style="margin: 0; font-size: 18px; line-height: 28px; color: #4B5448">Nos apps de delivery a comissão sai de cada pedido. Os planos mais conhecidos cobram 12% (você entrega) ou 23% (o app entrega), fora a taxa do pagamento online. No seu canal próprio, o cliente que já é seu pede direto e a comissão fica com você.</p>
+<p style="margin: 0; font-size: 13px; color: #6B7368">Percentuais públicos dos planos de app de delivery. Confira os do seu contrato.</p>
+</div>
+<div class="calc-caixa">
+<label for="vendas" class="rot">Quanto você vende por mês no app</label>
+<div class="calc-real"><span>R$</span><input id="vendas" inputmode="numeric" value="8.000" aria-describedby="calc-res"></div>
+<div class="rot" id="calc-plano-rot">Plano</div>
+<div class="calc-planos" role="radiogroup" aria-labelledby="calc-plano-rot">
+<button type="button" role="radio" aria-checked="true" data-p="12">12% · eu entrego</button>
+<button type="button" role="radio" aria-checked="false" data-p="23">23% · o app entrega</button>
+</div>
+<div id="calc-res" class="calc-res" aria-live="polite"><span>Vai de comissão</span><b id="calc-mes">R$ 960</b><span id="calc-ano">por mês · R$ 11.520 por ano</span></div>
+<a href="#criar" class="calc-cta">Criar meu canal próprio</a>
+</div>
+</div>
+</section>
+
 <section id="tudo" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
 <div style="background: #1F3326; color: #F7F6F2; border-radius: 28px; padding: 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 40px">
 <div style="display: flex; flex-direction: column; gap: 16px">
@@ -165,6 +219,9 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 <li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Estoque, lotes e etiquetas</b>Validade, balança e código de barras.</li>
 <li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Clientes e fiado</b>Histórico de compras e contas em aberto.</li>
 <li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Equipe</b>Dono, gerente e caixa, cada um com o seu acesso.</li>
+<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Campanhas no WhatsApp</b>Mensagem pronta para sumidos, aniversariantes e fiéis, com o nome de cada um.</li>
+<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Pedir de novo</b>O cliente repete o último pedido com um toque.</li>
+<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Nota de compra</b>Lê o XML ou PDF da nota e atualiza estoque, custo e ingredientes.</li>
 </ul>
 </div>
 </section>
@@ -222,6 +279,12 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 // Contato do Orbitei: preencha o WhatsApp (só números, com DDD) para o botão aparecer. Veja docs/MIGRACAO.md.
 var ZAP_ORBITEI = '';
 (function () { var a = document.getElementById('zap-orbitei'); if (a && ZAP_ORBITEI) { a.href = 'https://wa.me/55' + ZAP_ORBITEI.replace(/\D/g, '') + '?text=' + encodeURIComponent('Oi! Quero saber mais sobre o Orbitei.'); a.hidden = false; } })();
+
+(function(){var v=document.getElementById('vendas'),bs=document.querySelectorAll('.calc-planos button'),p=12;
+function brl(n){return 'R$ '+Math.round(n).toLocaleString('pt-BR')}
+function f(){var n=Number((v.value||'').replace(/\D/g,''))||0;var c=n*p/100;document.getElementById('calc-mes').textContent=brl(c);document.getElementById('calc-ano').textContent='por mês · '+brl(c*12)+' por ano';}
+v.addEventListener('input',function(){var n=(v.value||'').replace(/\D/g,'').slice(0,9);v.value=n?Number(n).toLocaleString('pt-BR'):'';f();});
+bs.forEach(function(b){b.addEventListener('click',function(){p=Number(b.dataset.p);bs.forEach(function(x){x.setAttribute('aria-checked',x===b?'true':'false')});f();});});f();})();
 
 (function(){var i=document.getElementById('nome'),s=document.getElementById('slug');
 function f(){var v=(i.value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');s.textContent=v||'sualoja';}
