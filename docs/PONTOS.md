@@ -4,8 +4,8 @@ Cada ponto é uma foto do projeto que funciona. Se uma melhoria estragar algo,
 voltamos para o último ponto bom.
 
 Para voltar o site a um ponto (exemplo Ponto 01):
-    git checkout main && git reset --hard ponto-01 && git push --force novo main
-(publica de novo em ~1 min). Os dados das lojas (Firebase) não mudam com isso.
+    git checkout main && git fetch novo && git reset --hard novo/ponto-01 && git push --force novo main
+(o Ponto fica guardado no GitHub como a ramificação `ponto-01`; publica de novo em ~1 min). Os dados das lojas (Firebase) não mudam com isso.
 
 ## Ponto 01 — 15/12/2026, 07:34
 Tudo no ar e conferido:
