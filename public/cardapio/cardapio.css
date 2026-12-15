@@ -868,3 +868,9 @@ html[data-tema="claro"] .r-logo .logo-ini, html[data-tema="claro"] .cv-logo.logo
 .ups-tx small { font-weight: 700; color: var(--r-acao-tx, var(--p)); }
 .ups-mais { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--r-acao, var(--p)); color: var(--r-acao-t, #fff); flex: none; }
 @media (prefers-reduced-motion: reduce) { .ups { animation: none; } .ups.sai { transition: none; } }
+
+/* produto em reposição: continua no catálogo, sem botão de pôr no pedido */
+.repo { flex: none; align-self: center; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; opacity: .78; font-size: .74rem; font-weight: 700; white-space: nowrap; }
+.repo.mini { font-size: .7rem; padding: 4px 8px; }
+.repo.r { font-size: .76rem; }
+.tag.repo-tag { background: #fdecc8; color: #7a4a00; }

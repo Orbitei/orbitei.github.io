@@ -245,3 +245,7 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Site: galeria 'Veja como fica' com lojas de exemplo inventadas (Brasa & Pão e Raiz), telas do catálogo e do painel; lista do que vem junto ampliada.
 - Trocar o link da loja (Minha loja, só o dono): leva produtos, vendas, clientes e página para o link novo; o link antigo redireciona e fica marcado '(link antigo)'. PDV mostra os adicionais do pedido do catálogo.
 - /nomedaloja/loja agora abre o cartão da loja (link da bio); a página de entrada fica em /nomedaloja/entrada.
+
+## Produto em reposição (14/12/2026)
+- Botão "Acabou / Chegou" em cada produto (lista de Produtos) e caixa no cadastro.
+- No catálogo o produto continua aparecendo com "Em reposição", sem botão de pôr no pedido; kits com ele saem até chegar.

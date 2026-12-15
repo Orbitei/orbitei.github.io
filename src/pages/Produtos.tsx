@@ -221,6 +221,12 @@ export default function Produtos() {
 
   const acoesRow = (p: Product) => !editar ? null : (
     <span className="row-actions">
+      <button type="button" className={'repo-bt' + (p.esgotado ? ' on' : '')} aria-pressed={!!p.esgotado}
+        title={p.esgotado ? 'Chegou: volta a aceitar pedido no catálogo' : 'Acabou: fica no catálogo como “Em reposição”'}
+        aria-label={p.esgotado ? `${p.nome} chegou, voltar a vender` : `${p.nome} acabou, marcar em reposição`}
+        onClick={() => act.salvarProduto({ ...p, esgotado: p.esgotado ? undefined : true })}>
+        {p.esgotado ? 'Chegou' : 'Acabou'}
+      </button>
       <button type="button" className="icon-btn" aria-label={`Editar ${p.nome}`} onClick={() => setForm({ p, novo: false })}>
         <Icon name="edit" />
       </button>
@@ -455,7 +461,7 @@ export default function Produtos() {
                             {editar && <td className="c-check">
                               <input type="checkbox" aria-label={`Selecionar ${p.nome}`} checked={sel.has(p.id)} onChange={() => toggle(p.id)} />
                             </td>}
-                            <td className="strong">{p.nome}</td>
+                            <td className="strong">{p.nome}{p.esgotado && <span className="repo-chip">Em reposição</span>}</td>
                             {colOn('categoria') && <td>{p.categoria ? <span title={p.categoria}><Chip>{p.categoria}</Chip></span> : <span className="muted">—</span>}</td>}
                             {colOn('unidade') && <td className="muted nowrap">{p.unidade}</td>}
                             {colOn('custo') && (
@@ -490,7 +496,7 @@ export default function Produtos() {
                         <div className="pcard-top">
                           {editar ? <label className="check">
                             <input type="checkbox" checked={sel.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Selecionar ${p.nome}`} />
-                            <strong>{p.nome}</strong>
+                            <strong>{p.nome}</strong>{p.esgotado && <span className="repo-chip">Em reposição</span>}
                           </label> : <strong>{p.nome}</strong>}
                           {acoesRow(p)}
                         </div>

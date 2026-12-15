@@ -1432,3 +1432,9 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .vm-opcoes li { display: flex; gap: 6px; align-items: baseline; padding: 6px 10px; border-radius: 999px; background: var(--paper, #f6f3ea); }
 .vm-adicionais { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; }
 .pdv-extra { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }
+
+/* produto em reposição (acabou, a loja vai repor) */
+.repo-bt { align-self: center; margin-right: 4px; padding: 4px 10px; min-height: 32px; border-radius: 999px; border: 1px solid var(--border, #d8d2c8); background: transparent; color: inherit; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.repo-bt:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+.repo-bt.on { background: #fdecc8; border-color: #f0cf8a; color: #7a4a00; }
+.repo-chip { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fdecc8; color: #7a4a00; font-size: .72rem; font-weight: 700; vertical-align: middle; }
