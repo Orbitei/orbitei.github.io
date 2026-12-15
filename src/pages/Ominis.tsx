@@ -109,7 +109,25 @@ export default function Ominis() {
   const fichasAtivas = useMemo(() => (lojas ?? []).filter((l) => l.plano !== 'pausado').map(fichaDa), [lojas, fichaDa]);
 
   if (!email && fase === 'carregando') return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
-  if (!pode) return <Navigate to="/" replace />;
+  if (!email) return <Navigate to="/" replace />;
+  if (!pode)
+    return (
+      <div className="om-restrito">
+        <div className="om-restrito-card">
+          <OrbiteiLogo />
+          <h1>Painel da equipe Ominis</h1>
+          <p>
+            Você entrou com <strong>{email}</strong>, que não é da equipe Ominis. Para abrir o painel, saia e entre com a conta da Ominis.
+          </p>
+          <div className="om-restrito-acoes">
+            <Button onClick={() => sair()}>Sair e entrar com outra conta</Button>
+            <Button variant="secondary" onClick={() => navigate('/')}>
+              Voltar para a minha loja
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
 
   async function salvarFicha(f: FichaCliente, aviso = 'Ficha salva.') {
     if (!servico) return;
@@ -213,8 +231,9 @@ export default function Ominis() {
               <strong>{Primeiro}</strong>
               <small title={email}>{email}</small>
             </span>
-            <button type="button" className="om-sair" onClick={() => sair()} aria-label="Sair" title="Sair">
+            <button type="button" className="om-sair" onClick={() => sair()} title="Sair desta conta">
               <Icon name="logout" />
+              <span>Sair</span>
             </button>
           </div>
         </div>

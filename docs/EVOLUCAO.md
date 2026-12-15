@@ -290,3 +290,4 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Visão geral: receita prevista e recebida com variação do mês passado, gráfico previsto x recebido (6 meses, mês atual em laranja, dica ao tocar), anel de "pagando em dia", lista "Precisa de você" e visitas por loja.
 - Lojas em tabela (vira cartões no celular) com ficha que abre na linha. Pagamentos em quatro grupos com botão "Recebi".
 - Cores do Orbitei fixas no painel (não pegam as cores da loja aberta). Orbi escondido no painel.
+- Painel Ominis abre direto em /ominis (sem cair numa loja); escolha de lojas com 'Abrir o painel da Ominis' e 'Sair e entrar com outra conta'; conta que não é Ominis vê aviso com botão de sair.

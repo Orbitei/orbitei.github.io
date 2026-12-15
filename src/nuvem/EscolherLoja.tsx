@@ -43,6 +43,8 @@ export function EscolherLoja(p: {
   sair: () => void;
   /** veio pela porta de uma loja ({loja}/painel) em que esta conta não está na equipe */
   aviso?: string;
+  /** só a Ominis: vai para o painel da Ominis */
+  abrirPainel?: () => void;
 }) {
   const logos = useLogosLojas(p.lojas.filter((l) => l.id !== p.aberta).map((l) => l.id), p.aberto && !p.cadastro && !p.ominis);
   const [nome, setNome] = useState('');
@@ -167,7 +169,17 @@ export function EscolherLoja(p: {
           {p.aviso}
         </p>
       )}
-      <p className="muted lojas-quem">{p.ominis ? 'Você está na equipe Ominis: vê todas as lojas e entra em qualquer uma.' : <>Conta: <strong>{quem}</strong></>}</p>
+      <p className="muted lojas-quem">
+        {p.ominis ? 'Você está na equipe Ominis: vê todas as lojas e entra em qualquer uma.' : <>Conta: <strong>{quem}</strong></>}{' '}
+        <button type="button" className="link-btn" onClick={p.sair}>
+          Sair e entrar com outra conta
+        </button>
+      </p>
+      {p.abrirPainel && (
+        <Button icon="chart" onClick={p.abrirPainel}>
+          Abrir o painel da Ominis
+        </Button>
+      )}
       <ul className="lista-lojas lojas-cartoes">
         {[...p.lojas].sort((a, b) => Number(b.id === p.aberta) - Number(a.id === p.aberta)).map((l, i) => {
           const atual = l.id === p.aberta;
