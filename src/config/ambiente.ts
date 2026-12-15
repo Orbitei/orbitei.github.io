@@ -7,7 +7,7 @@ const env = import.meta.env;
 
 export const AMBIENTE = {
   /** endereço público do sistema (troca quando o domínio orbitei.com.br for ligado) */
-  site: (env.VITE_SITE_URL as string | undefined) ?? 'https://victor30011991.github.io/orbitei/',
+  site: (env.VITE_SITE_URL as string | undefined) ?? 'https://orbitei.github.io/',
   /** domínio curto que aparece para o cliente (links das lojas) */
   dominio: (env.VITE_DOMINIO as string | undefined) ?? 'orbitei.com.br',
   /** WhatsApp do Orbitei (só números com DDD); vazio esconde os botões */

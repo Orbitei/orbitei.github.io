@@ -320,8 +320,8 @@
     if (/instagram\.|facebook\.|fb\.|threads\.|tiktok\./.test(r)) return 'bio';
     if (/whatsapp\.|wa\.me/.test(r)) return 'zap';
     if (/google\.|bing\.|duckduckgo\./.test(r)) return 'busca';
-    if (/github\.io\/orbitei\/explorar|orbitei\.com\.br\/explorar/.test(r)) return 'exp';
-    if (/github\.io\/orbitei|orbitei\.com\.br/.test(r)) return 'dir';
+    if (/github\.io\/orbitei\/explorar|orbitei\.github\.io\/explorar|orbitei\.com\.br\/explorar/.test(r)) return 'exp';
+    if (/github\.io\/orbitei|orbitei\.github\.io|orbitei\.com\.br/.test(r)) return 'dir';
     return 'out';
   }
   /** Dia no horário de Brasília (AAAA-MM-DD), para somar as visitas por dia. */

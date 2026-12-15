@@ -91,3 +91,10 @@ describe('páginas públicas: o que mostrar', () => {
     for (const f of ['public/cardapio/cardapio.js', 'public/loja/loja.js']) expect(readFileSync(f, 'utf8')).not.toMatch(/cardapio\.json/);
   });
 });
+
+describe('site na raiz da organização orbitei', () => {
+  it('orbitei.github.io/jottav vai para o catálogo da raiz', () => {
+    expect(R.raizDo('/jottav', 'orbitei.github.io')).toBe('/');
+    expect(R.rota404('/jottav', '?o=insta', '', 'orbitei.github.io')).toBe('/cardapio/?loja=jottav&o=insta');
+  });
+});
