@@ -126,6 +126,7 @@ export default function Vitrine() {
     set({ visual: Object.keys(n).length ? n : undefined });
   };
   const restaurante = visual.estilo === 'restaurante';
+  const cartoes = restaurante || visual.estilo === 'vitrine';
   const CORES_VISUAL: { k: 'fundo' | 'principal' | 'destaque' | 'papel'; nome: string; dica: string; padrao: string }[] = [
     { k: 'fundo', nome: 'Fundo da página', dica: 'Atrás de tudo. Claro e neutro deixa os produtos aparecerem.', padrao: FUNDO_CARDAPIO },
     { k: 'principal', nome: 'Cor principal', dica: 'Botões, preços, carrinho e o nome da loja.', padrao: coresLoja.primaria },
@@ -202,19 +203,20 @@ export default function Vitrine() {
         <div className="vit-forms">
           <section className="card">
             <h2>Aparência do catálogo</h2>
-            <Field label="Estilo do catálogo" hint={restaurante ? 'Cartões com foto, destaque grande e tema escuro ou claro. Bom para lanchonete, hamburgueria e restaurante.' : 'Lista com preço por 100 g ou por unidade. Bom para empório, mercearia e loja a granel.'}>
+            <Field label="Estilo do catálogo" hint={restaurante ? 'Cartões com foto, destaque grande e tema escuro ou claro, com palavras de cardápio. Bom para lanchonete, hamburgueria e restaurante.' : visual.estilo === 'vitrine' ? 'O mesmo visual moderno da hamburgueria, falando de catálogo. Funciona com venda por peso e por unidade. Bom para empório, loja e mercearia.' : 'Lista com preço por 100 g ou por unidade. Bom para quem tem muitos produtos sem foto.'}>
               {(id) => (
-                <select id={id} value={restaurante ? 'restaurante' : 'emporio'} onChange={(e) => setVisual({ estilo: e.target.value === 'restaurante' ? 'restaurante' : undefined })}>
-                  <option value="emporio">Empório</option>
-                  <option value="restaurante">Restaurante</option>
+                <select id={id} value={visual.estilo === 'restaurante' || visual.estilo === 'vitrine' ? visual.estilo : 'emporio'} onChange={(e) => setVisual({ estilo: e.target.value === 'restaurante' || e.target.value === 'vitrine' ? e.target.value : undefined })}>
+                  <option value="vitrine">Moderno (loja e empório)</option>
+                  <option value="restaurante">Moderno (restaurante)</option>
+                  <option value="emporio">Lista simples</option>
                 </select>
               )}
             </Field>
-            {restaurante && (
+            {cartoes && (
               <>
                 <Field label="Tema">
                   {(id) => (
-                    <select id={id} value={visual.tema ?? 'escuro'} onChange={(e) => setVisual({ tema: e.target.value === 'claro' ? 'claro' : undefined })}>
+                    <select id={id} value={visual.tema ?? (restaurante ? 'escuro' : 'claro')} onChange={(e) => setVisual({ tema: e.target.value === 'claro' ? 'claro' : 'escuro' })}>
                       <option value="escuro">Escuro</option>
                       <option value="claro">Claro</option>
                     </select>
@@ -240,7 +242,7 @@ export default function Vitrine() {
             )}
             <p className="muted small">Cada cor muda o catálogo e o cartão de visitas na hora, na prévia ao lado. Sem escolher, valem as cores da Minha loja e o fundo claro.</p>
             <div className="vit-cores">
-              {CORES_VISUAL.filter((c) => !(restaurante && c.k === 'fundo')).map((c) => {
+              {CORES_VISUAL.filter((c) => !(cartoes && c.k === 'fundo')).map((c) => {
                 const atual = visual[c.k] ?? c.padrao;
                 return (
                   <div key={c.k} className="vit-cor">
@@ -269,7 +271,7 @@ export default function Vitrine() {
                 );
               })}
             </div>
-            {!restaurante && <Field label="Letra dos títulos">
+            {!cartoes && <Field label="Letra dos títulos">
               {(id) => (
                 <select id={id} value={visual.letra ?? 'slab'} onChange={(e) => setVisual({ letra: e.target.value as VisualCardapio['letra'] })}>
                   {LETRAS_CARDAPIO.map((l) => (

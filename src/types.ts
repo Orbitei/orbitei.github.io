@@ -296,7 +296,7 @@ export interface VisualCardapio {
   /** letra dos títulos */
   letra?: 'slab' | 'classica' | 'simples';
   /** estilo do catálogo: empório (padrão, lista por peso) ou restaurante (cartões com foto, tema escuro/claro) */
-  estilo?: 'emporio' | 'restaurante';
+  estilo?: 'emporio' | 'restaurante' | 'vitrine';
   /** modo restaurante: tema da página (padrão: escuro) */
   tema?: 'escuro' | 'claro';
   /** modo restaurante: fundo do tema escuro (vem do par de cores escolhido) */
