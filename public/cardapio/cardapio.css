@@ -904,3 +904,11 @@ html[data-tema="claro"] .r-logo .logo-ini, html[data-tema="claro"] .cv-logo.logo
   .r-hero-car .r-hero-tx { max-width: 52%; }
 }
 @media (prefers-reduced-motion: reduce) { .r-hero-pontos i { transition: none; } }
+
+/* pedir de novo (último pedido guardado neste aparelho) */
+.ultimo { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--p) 9%, var(--card, #fff)); border: 1px solid color-mix(in srgb, var(--p) 22%, transparent); color: var(--ink, inherit); }
+html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inherit); border-color: var(--r-linha, transparent); margin: 14px 16px 0; }
+.ultimo-tx { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ultimo-tx strong { font-size: 1rem; }
+.ultimo-tx span { font-size: 0.875rem; opacity: 0.8; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ultimo .b { flex: none; width: auto; min-height: 44px; padding: 0 16px; white-space: nowrap; }

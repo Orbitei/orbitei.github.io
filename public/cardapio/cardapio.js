@@ -875,6 +875,7 @@
       main.appendChild(h('section', { class: 'secao' }, h('h2', { class: 'secao-cab', text: achou.length ? 'Resultados' : 'Nada encontrado' }),
         achou.length ? ul : h('p', { class: 'vazio', text: 'Tente outro nome ou fale com a gente no WhatsApp.' })));
     } else {
+      var ult = blocoUltimo(); if (ult) main.appendChild(ult);
       var b = banner(); if (b) main.appendChild(b);
       var abas = abasInicio();
       if (!abas.length) { main.appendChild(h('p', { class: 'vazio', text: 'O catálogo está sem produtos no momento.' })); if (manter) window.scrollTo(0, y); return; }
@@ -1517,6 +1518,7 @@
       enviarPedido(Object.assign({}, base, { itens: itensParaLoja(its) }));
     } catch (e) { /* navegador antigo: segue só pelo WhatsApp */ }
     guardarNoPerfil();
+    guardarUltimo(its);
     var a = h('a', { href: L.urlWhatsapp(dados.loja.whatsapp, texto), target: '_blank', rel: 'noopener noreferrer' });
     document.body.appendChild(a); a.click(); a.remove();
     form.enviadoEm = Date.now(); guardar(); desenhar(true);
@@ -1902,6 +1904,7 @@
     }
     var secs = secoesR();
     if (!secs.length) { main.appendChild(h('p', { class: 'r-vazio', text: COMIDA ? 'O cardápio está sem produtos no momento.' : 'O catálogo está sem produtos no momento.' })); return; }
+    var ultR = blocoUltimo(); if (ultR) main.appendChild(ultR);
     var hero = heroR(); if (hero) main.appendChild(hero);
     var nav = h('nav', { class: 'r-cats', 'aria-label': 'Categorias', id: 'categorias' });
     var botoes = {};
@@ -2361,6 +2364,30 @@
       return window.CardapioConta.sair();
     }).then(function () { lembrar(false); avisar('Seus dados foram apagados desta loja'); ir(''); });
   }
+  // ---------- último pedido neste aparelho: "pedir de novo" sem precisar de conta ----------
+  function chaveUltimo() { return 'cardapio-ultimo:' + (LOJA || location.pathname); }
+  function guardarUltimo(its) {
+    var itens = itensParaLoja(its).map(function (x) { var it = mapa['i:' + x.i]; return { i: x.i, n: x.n, g: x.g, u: it && porUn(it) ? 1 : 0 }; });
+    var ant = lerUltimo();
+    try { localStorage.setItem(chaveUltimo(), JSON.stringify({ em: Date.now(), itens: itens, vezes: (ant ? ant.vezes || 1 : 0) + 1 })); } catch (e) { /* sem armazenamento: tudo bem */ }
+  }
+  function lerUltimo() {
+    try { var u = JSON.parse(localStorage.getItem(chaveUltimo()) || 'null'); return u && Array.isArray(u.itens) && u.itens.length ? u : null; } catch (e) { return null; }
+  }
+  function blocoUltimo() {
+    if (PREVIEW || DEMO || Object.keys(carrinho).length) return null;
+    var u = lerUltimo(); if (!u || Date.now() - u.em > 180 * 864e5) return null;
+    var vivos = u.itens.filter(function (x) { return x.i && mapa['i:' + x.i]; });
+    if (!vivos.length) return null;
+    var nomes = vivos.map(function (x) { return x.n.replace(/ \(.*\)$/, ''); }).filter(function (n, i, a) { return a.indexOf(n) === i; });
+    var d = new Date(u.em);
+    return h('section', { class: 'ultimo', 'aria-label': 'Seu último pedido' },
+      h('div', { class: 'ultimo-tx' },
+        h('strong', { text: 'Pedir de novo?' }),
+        h('span', { text: 'Seu pedido de ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ': ' + nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ' e mais ' + (nomes.length - 3) : '') })),
+      h('button', { class: 'b', type: 'button', onclick: function () { pedirDeNovoTela({ itens: u.itens }); } }, 'Repetir'));
+  }
+
   function pedirDeNovoTela(pd) {
     var r = L.pedirDeNovo(pd.itens, function (id) { var it = mapa['i:' + id]; return it ? { chave: it.chave, porUn: porUn(it), min: min() } : null; });
     var chaves = Object.keys(r.carrinho);
