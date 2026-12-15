@@ -67,6 +67,17 @@ export async function criarConta(email: string, senha: string, nome: string) {
   localStorage.setItem(USU, e);
   aoUsuario?.(usuario());
 }
+export const codigoDaSenha = async (codigo: string) => {
+  if (codigo !== 'teste') throw erroAuth('auth/invalid-action-code');
+  return Object.keys(contas())[0] ?? 'pessoa@teste.com';
+};
+export const gravarSenhaNova = async (codigo: string, senha: string) => {
+  if (codigo !== 'teste') throw erroAuth('auth/invalid-action-code');
+  if (senha.length < 8) throw erroAuth('auth/weak-password');
+};
+export const aplicarCodigo = async (codigo: string) => {
+  if (codigo !== 'teste') throw erroAuth('auth/invalid-action-code');
+};
 export async function recuperarSenha(_email: string) {
   /* nos testes não há e-mail de verdade */
 }

@@ -29,20 +29,21 @@ import {
 } from '../core/comercial';
 import { FichaEditor, PlanosEditor, SeloPagamento, diaBR, mesBR } from './OminisComercial';
 import { RaioXLoja, SeloSaude } from './OminisRaioX';
-import { Atendimentos, AvisosEditor } from './OminisExtras';
+import { AcessoSenhas, Atendimentos, AvisosEditor } from './OminisExtras';
 import { suporteLigado } from '../core/lojas';
 import { downloadBlob } from '../ui/ui';
 import { saude } from '../core/raioX';
 import './ominis.css';
 
 const SITE = 'orbitei.com.br/';
-type Aba = '' | 'lojas' | 'pagamentos' | 'planos' | 'avisos';
+type Aba = '' | 'lojas' | 'pagamentos' | 'planos' | 'avisos' | 'acesso';
 const MENU: { to: Aba; label: string; icon: string }[] = [
   { to: '', label: 'Visão geral', icon: 'chart' },
   { to: 'lojas', label: 'Lojas', icon: 'store' },
   { to: 'pagamentos', label: 'Pagamentos', icon: 'calendar' },
   { to: 'planos', label: 'Planos e pacotes', icon: 'tag' },
   { to: 'avisos', label: 'Avisos às lojas', icon: 'send' },
+  { to: 'acesso', label: 'Acesso e senhas', icon: 'user' },
 ];
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const reais = (c: number) => formatBRL(c).replace(/,00$/, '');
@@ -293,6 +294,12 @@ export default function Ominis() {
         {aba === '' && <VisaoGeral ctx={ctx} primeiro={Primeiro} />}
         {aba === 'lojas' && <Lojas ctx={ctx} />}
         {aba === 'pagamentos' && <Pagamentos ctx={ctx} />}
+        {aba === 'acesso' && (
+          <section className="om-pagina">
+            <Topo titulo="Acesso e senhas" sub="Ajude alguém que esqueceu a senha ou perdeu o acesso. A senha nunca passa por você." />
+            <AcessoSenhas lojas={lojas} servico={servico} avisar={(t, tom) => toast(t, tom)} />
+          </section>
+        )}
         {aba === 'avisos' && (
           <section className="om-pagina">
             <Topo titulo="Avisos às lojas" sub="Uma mensagem que aparece no topo do sistema de todas as lojas: novidade, manutenção ou aviso importante." />

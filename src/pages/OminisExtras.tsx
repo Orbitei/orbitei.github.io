@@ -157,3 +157,88 @@ export function AvisosEditor({ servico, avisar }: { servico: ServicoAviso; avisa
     </div>
   );
 }
+
+/** Acesso e senhas: manda o link de senha nova para qualquer e-mail e mostra em que lojas ele está. */
+export function AcessoSenhas({ lojas, servico, avisar }: { lojas: import('../core/lojas').Acesso[] | null; servico: { recuperarSenha: (e: string) => Promise<void> }; avisar: (t: string, tom?: 'erro') => void }) {
+  const [email, setEmail] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [enviado, setEnviado] = useState('');
+  const e = email.trim().toLowerCase();
+  const valido = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+  const onde = valido ? (lojas ?? []).filter((l) => (l.equipe ?? []).includes(e)) : [];
+  const NOMES: Record<string, string> = { dono: 'Dono', gerente: 'Gerente', caixa: 'Caixa' };
+  async function mandar() {
+    if (!valido) return;
+    setEnviando(true);
+    try {
+      await servico.recuperarSenha(e);
+      setEnviado(e);
+      avisar(`Link de senha nova mandado para ${e}.`);
+    } catch {
+      avisar('Não foi possível mandar agora. Confira o e-mail e a internet e tente de novo.', 'erro');
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return (
+    <div className="om-grade om-grade-2">
+      <article className="om-card">
+        <header className="om-card-topo">
+          <h2>Mandar link de senha nova</h2>
+        </header>
+        <p className="om-card-nota">A pessoa recebe um e-mail do Orbitei, toca no link e escreve a senha nova duas vezes. Ninguém mais vê a senha.</p>
+        <Field label="E-mail da pessoa" erro={email && !valido ? 'Confira o e-mail.' : null}>
+          {(id) => <input id={id} type="email" value={email} onChange={(x) => { setEmail(x.target.value); setEnviado(''); }} placeholder="nome@email.com" autoCapitalize="none" spellCheck={false} />}
+        </Field>
+        {valido && (
+          <div className="om-onde">
+            {onde.length ? (
+              <>
+                <span className="om-sub">Este e-mail está em:</span>
+                <ul>
+                  {onde.map((l) => (
+                    <li key={l.id}>
+                      <strong>{l.nome}</strong> <span className="om-sub">{NOMES[l.papeis?.[e] ?? (l.dono === e ? 'dono' : 'caixa')]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <span className="om-sub">Este e-mail não está em nenhuma loja. O link só chega se a pessoa já tiver conta.</span>
+            )}
+          </div>
+        )}
+        <div className="omi-ficha-acoes">
+          <Button icon="send" disabled={!valido || enviando} onClick={() => void mandar()}>
+            {enviando ? 'Mandando…' : 'Mandar o link'}
+          </Button>
+        </div>
+        {enviado && <p className="om-card-nota">Mandado para {enviado}. Peça para olhar a caixa de entrada e o spam. O link vale por 1 hora.</p>}
+      </article>
+      <article className="om-card">
+        <header className="om-card-topo">
+          <h2>Caso extremo</h2>
+        </header>
+        <p className="om-card-nota">Quando a pessoa perdeu o acesso ao e-mail e o link não chega.</p>
+        <ol className="om-passos">
+          <li>
+            Se for alguém da equipe: o dono tira o e-mail antigo em <strong>Equipe</strong> e convida o e-mail novo.
+          </li>
+          <li>
+            Se for o dono: abra a loja em <strong>Lojas</strong>, toque em <strong>Entrar</strong> e, em Equipe, convide o e-mail novo como gerente. Depois peça para eu passar a loja para o e-mail novo.
+          </li>
+          <li>
+            Para recomeçar a conta do zero, abra o{' '}
+            <a href="https://console.firebase.google.com/project/orbitei/authentication/users" target="_blank" rel="noopener noreferrer">
+              Firebase, em Authentication
+            </a>
+            , ache o e-mail, toque nos três pontos e escolha <strong>Excluir conta</strong>. A pessoa cria a conta de novo com o mesmo e-mail e volta para as mesmas lojas.
+          </li>
+          <li>
+            Para bloquear alguém na hora (celular roubado, saiu da loja): no mesmo lugar, <strong>Desativar conta</strong>.
+          </li>
+        </ol>
+      </article>
+    </div>
+  );
+}

@@ -308,3 +308,4 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Caixa marca produto que acabou/chegou (regra soEstoque aceita 'esgotado').
 - Regras novas: suporte(loja), avisos/{id}, soEstoque com esgotado, dono pode mudar 'suporte' em acessos.
 - Marca: o sistema é Orbitei. Ominis só nos documentos (Termos e Privacidade). Painel virou 'Administração' em /admin (o /ominis antigo leva para lá).
+- Acesso e senhas (Administração): mandar link de senha nova para qualquer e-mail, ver em que lojas ele está, passos para caso extremo. Tela própria 'Criar senha nova' (senha + confirmar) e 'E-mail confirmado' para os links do Firebase (modelo de e-mail aponta para o sistema).

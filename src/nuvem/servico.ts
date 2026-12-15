@@ -6,7 +6,10 @@
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
+  applyActionCode,
+  confirmPasswordReset,
   createUserWithEmailAndPassword,
+  verifyPasswordResetCode,
   getAuth,
   onAuthStateChanged,
   sendEmailVerification,
@@ -101,10 +104,20 @@ export async function criarConta(email: string, senha: string, nome: string): Pr
   await sendEmailVerification(c.user);
 }
 
-/** Manda o e-mail para criar uma senha nova. */
+/** Endereço do sistema (para onde o link do e-mail leva de volta). */
+const voltarPara = () => ({ url: `${location.origin}${location.pathname}` });
+
+/** Manda o e-mail para criar uma senha nova (o link abre a tela "Criar senha nova" do próprio Orbitei). */
 export async function recuperarSenha(email: string): Promise<void> {
-  await sendPasswordResetEmail(auth, email.trim());
+  await sendPasswordResetEmail(auth, email.trim(), voltarPara());
 }
+
+/** Link do e-mail: confere o código e devolve o e-mail da conta. */
+export const codigoDaSenha = (codigo: string) => verifyPasswordResetCode(auth, codigo);
+/** Link do e-mail: grava a senha nova. */
+export const gravarSenhaNova = (codigo: string, senha: string) => confirmPasswordReset(auth, codigo, senha);
+/** Link do e-mail de confirmação (ou de desfazer troca de e-mail). */
+export const aplicarCodigo = (codigo: string) => applyActionCode(auth, codigo);
 
 /** Manda de novo o e-mail de confirmação. */
 export async function reenviarConfirmacao(): Promise<void> {
