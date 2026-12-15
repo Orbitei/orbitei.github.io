@@ -18,3 +18,6 @@ Tudo no ar e conferido:
 - Ficha técnica, editar venda, trocar de loja, calculadora e planilha de custos.
 - 569 testes passando.
 Ainda não feito: identidade visual nova, Sentry no código, e-mail de contato nos Termos.
+
+## Ponto 02 — 15/12/2026, 08:40
+Antes do mascote Orbi. Inclui: contador de visitas (regra publicada), prévia de link no site e calculadora, Termos com regras da assinatura, Privacidade com contagem de visitas. 573 testes.

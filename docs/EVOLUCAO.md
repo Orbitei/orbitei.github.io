@@ -254,3 +254,8 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Catálogo soma 1 visita por aba, por dia, com a origem (bio, qr, zap, exp, busca, dir, out). Sem cookie, sem dado da pessoa.
 - Regra nova `lojas/{loja}/visitas/{dia}`: qualquer um só soma 1; lê a equipe da loja e a Ominis. Precisa publicar as regras no Firebase.
 - Site e calculadora com prévia bonita no WhatsApp (imagem inicio/img/compartilhar.jpg).
+
+## Orbi, o ajudante (15/12/2026)
+- Mascote Orbi (poses do Gemini, ~15 KB cada) em public/orbi: botão redondo que flutua, caixa com perguntas e respostas fixas (sem IA, sem custo).
+- Site e calculadora: perguntas de quem está conhecendo e se apresenta uma vez por visita. Painel: ajuda com busca e link direto para a tela certa; nunca aparece sozinho.
+- Respeita "reduzir movimento"; Esc fecha; foco volta para onde estava.

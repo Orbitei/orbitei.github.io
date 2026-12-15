@@ -93,6 +93,16 @@ export default function Layout() {
     window.scrollTo(0, 0);
     setMenu(false);
   }, [pathname]);
+  // Orbi: ajudante (respostas fixas, sem custo). Carrega uma vez, só dentro do painel.
+  useEffect(() => {
+    if (document.querySelector('script[data-orbi]')) return;
+    const s = document.createElement('script');
+    s.src = 'orbi/orbi.js';
+    s.defer = true;
+    s.setAttribute('data-modo', 'painel');
+    s.setAttribute('data-orbi', '');
+    document.body.appendChild(s);
+  }, []);
   useEffect(() => {
     if (!menu) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);

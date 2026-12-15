@@ -1,0 +1,58 @@
+/* Orbi: ajudante da Orbitei (site e painel). Leve: imagens de ~15 KB, animação só com CSS. */
+.orbi { --orbi-verde: #1F3326; --orbi-creme: #EFEBE1; --orbi-laranja: #D2702F; --orbi-tinta: #17231A;
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 70;
+  font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--orbi-tinta); }
+.orbi[data-modo="painel"] { bottom: calc(16px + env(safe-area-inset-bottom)); }
+@media (max-width: 860px) { .orbi[data-modo="painel"] { bottom: calc(80px + env(safe-area-inset-bottom)); } }
+
+.orbi-bt { width: 60px; height: 60px; padding: 0; border: 2px solid var(--orbi-creme); border-radius: 50%;
+  background: var(--orbi-verde); cursor: pointer; overflow: hidden; display: block;
+  box-shadow: 0 6px 18px rgba(23, 35, 26, .28); animation: orbi-boia 4.5s ease-in-out infinite; }
+.orbi-bt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.orbi-bt:focus-visible { outline: 3px solid var(--orbi-laranja); outline-offset: 3px; }
+.orbi.aberto .orbi-bt { animation: none; }
+@keyframes orbi-boia { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+.orbi-balao { position: absolute; right: 70px; bottom: 8px; width: max-content; max-width: 220px;
+  background: #fff; border: 1px solid rgba(23, 35, 26, .12); border-radius: 14px 14px 4px 14px;
+  padding: 10px 34px 10px 14px; font-size: .9rem; line-height: 1.35; box-shadow: 0 8px 24px rgba(23, 35, 26, .16);
+  animation: orbi-entra .35s ease-out both; }
+.orbi-balao button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border: 0; background: none;
+  border-radius: 8px; cursor: pointer; color: inherit; font-size: 1.1rem; line-height: 1; }
+.orbi-balao p { margin: 0; cursor: pointer; }
+@keyframes orbi-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.orbi-caixa { position: absolute; right: 0; bottom: 72px; width: min(360px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column;
+  background: #fff; border-radius: 18px; overflow: hidden; border: 1px solid rgba(23, 35, 26, .1);
+  box-shadow: 0 18px 48px rgba(23, 35, 26, .26); animation: orbi-entra .25s ease-out both; }
+.orbi-topo { display: flex; align-items: flex-end; gap: 12px; padding: 14px 14px 0; background: var(--orbi-verde); color: var(--orbi-creme); }
+.orbi-topo img { width: 92px; height: 92px; object-fit: cover; object-position: top; display: block; flex: none; }
+.orbi-topo div { padding-bottom: 14px; min-width: 0; }
+.orbi-topo strong { display: block; font-size: 1.05rem; }
+.orbi-topo span { display: block; font-size: .85rem; opacity: .85; }
+.orbi-fechar { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--orbi-creme); font-size: 1.3rem; cursor: pointer; }
+.orbi-fechar:hover, .orbi-fechar:focus-visible { background: rgba(239, 235, 225, .14); outline: none; }
+
+.orbi-corpo { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.orbi-corpo > p { margin: 0 0 4px; font-size: .92rem; line-height: 1.5; }
+.orbi-busca { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgba(23, 35, 26, .2);
+  border-radius: 10px; font: inherit; font-size: .92rem; }
+.orbi-busca:focus { outline: 2px solid var(--orbi-laranja); outline-offset: 1px; border-color: transparent; }
+.orbi-q { text-align: left; padding: 10px 12px; border: 1px solid rgba(23, 35, 26, .12); border-radius: 10px;
+  background: #fff; font: inherit; font-size: .9rem; color: inherit; cursor: pointer; line-height: 1.35; }
+.orbi-q:hover, .orbi-q:focus-visible { border-color: var(--orbi-laranja); outline: none; background: #FBF7F1; }
+.orbi-volta { align-self: flex-start; border: 0; background: none; font: inherit; font-size: .85rem; color: inherit;
+  opacity: .75; cursor: pointer; padding: 4px 0; }
+.orbi-resp h3 { margin: 0 0 6px; font-size: 1rem; }
+.orbi-resp p { margin: 0 0 10px; font-size: .92rem; line-height: 1.55; }
+.orbi-acao { display: inline-block; text-decoration: none; padding: 10px 16px; border-radius: 999px;
+  background: var(--orbi-verde); color: var(--orbi-creme); font-weight: 600; font-size: .9rem; }
+.orbi-acao:focus-visible { outline: 3px solid var(--orbi-laranja); outline-offset: 2px; }
+.orbi-pe { padding: 12px 14px; border-top: 1px solid rgba(23, 35, 26, .08); display: flex; justify-content: flex-end; }
+.orbi-vazio { font-size: .9rem; opacity: .8; margin: 4px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbi-bt, .orbi-balao, .orbi-caixa { animation: none; }
+}
