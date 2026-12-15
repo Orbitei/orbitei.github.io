@@ -9,9 +9,10 @@ import { abrirNoImportar } from './Importar';
 import { notaDoArquivo, pareceBackup } from '../import/notaArquivo';
 import { useRestaurarBackup } from '../ui/useRestaurarBackup';
 
-type Opcao = 'compra' | 'precos' | 'salvo' | 'zero';
+type Opcao = 'cardapio' | 'compra' | 'precos' | 'salvo' | 'zero';
 
 const OPCOES: { id: Opcao; icon: IconName; titulo: string; texto: string }[] = [
+  { id: 'cardapio', icon: 'file', titulo: 'Trazer meu cardápio ou catálogo', texto: 'Foto, PDF, texto ou digitando. Eu separo nome, preço e categoria.' },
   { id: 'compra', icon: 'truck', titulo: 'Lançar uma compra', texto: 'Mercadoria que chegou, com ou sem nota. Soma no estoque e calcula o custo real.' },
   { id: 'precos', icon: 'upload', titulo: 'Lista de preços do fornecedor', texto: 'Planilha para cadastrar ou atualizar produtos (Excel, CSV ou TXT).' },
   { id: 'salvo', icon: 'file', titulo: 'Abrir meu arquivo salvo', texto: 'O Excel ou o backup .txt que você salvou do sistema.' },
@@ -29,7 +30,7 @@ export default function Entrada({ onNovaLista }: { onNovaLista: () => void }) {
   const [arrastando, setArrastando] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const aceitos: Record<Exclude<Opcao, 'zero'>, string> = {
+  const aceitos: Record<Exclude<Opcao, 'zero' | 'cardapio'>, string> = {
     compra: '.pdf,application/pdf,.xml,text/xml,application/xml',
     precos: '.xlsx,.xlsm,.csv,.txt,.tsv',
     salvo: '.xlsx,.xlsm,.txt',
@@ -68,6 +69,7 @@ export default function Entrada({ onNovaLista }: { onNovaLista: () => void }) {
     setOpcao(o);
     setTemNota(null);
     if (o === 'zero') onNovaLista();
+    if (o === 'cardapio') nav('/trazer-cardapio');
   }
 
   const pedirArquivo = opcao === 'precos' || opcao === 'salvo' || (opcao === 'compra' && temNota === true);

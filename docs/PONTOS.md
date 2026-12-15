@@ -39,3 +39,6 @@ Branch `ponto-07`. Restaurar: `git fetch novo && git reset --hard novo/ponto-07 
 
 ## Ponto 08 (15/12/2026) — antes de site/primeiros passos/Sentry/migração/automação
 Branch `ponto-08`. Restaurar: `git fetch novo && git reset --hard novo/ponto-08 && git push --force novo main`
+
+## Ponto 09 (15/12/2026) — antes de trazer cardápio, nota com ingredientes e cores da logo
+Branch `ponto-09`. Restaurar: `git fetch novo && git reset --hard novo/ponto-09 && git push --force novo main`

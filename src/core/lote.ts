@@ -280,6 +280,8 @@ export function aplicarLote(l: Lote, produtos: Product[], categorias: string[], 
   l.itens.forEach((it, i) => {
     const c = calc.itens[i];
     const base = { itemId: it.id, nome: it.nome, qtd: it.qtd };
+    // ingrediente da ficha técnica: não mexe nos produtos (ver loteInsumos)
+    if (it.destino === 'insumo') return;
     if (!(it.qtd > 0) || c.total <= 0) {
       ignorados++;
       linhas.push({ ...base, novo: !it.produtoId, unidade: it.unidade, custoAntes: null, custoDepois: null, estoqueAntes: null, estoqueDepois: 0, variacaoPct: null, problema: 'Sem quantidade ou sem valor.' });

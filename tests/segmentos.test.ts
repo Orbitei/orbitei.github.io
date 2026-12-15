@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { FUNCOES, SEGMENTOS, ajustesDe, funcoesLigadas, rotaVisivel, segmentoDe } from '../src/core/segmentos';
 
 describe('segmentos', () => {
-  it('hamburgueria esconde balança, lotes e etiquetas; mantém ficha e combos', () => {
+  it('hamburgueria esconde balança e etiquetas; mantém ficha, combos e nota de compra (ingredientes)', () => {
     const l = funcoesLigadas('hamburgueria', undefined, false);
     expect(rotaVisivel('/balanca', l)).toBe(false);
-    expect(rotaVisivel('/lotes', l)).toBe(false);
+    expect(rotaVisivel('/lotes', l)).toBe(true);
     expect(rotaVisivel('/ficha', l)).toBe(true);
     expect(rotaVisivel('/kits', l)).toBe(true);
     expect(rotaVisivel('/vendas', l)).toBe(true);
