@@ -10,12 +10,22 @@ import '@fontsource/figtree/700.css';
 import '@fontsource/unbounded/600.css';
 import './styles.css';
 import App from './App';
+import AcaoConta from './nuvem/AcaoConta';
 import { AppProvider } from './state/store';
 import { FeedbackProvider } from './ui/feedback';
 import { NuvemProvider } from './nuvem/NuvemProvider';
 import { PedidosProvider } from './nuvem/PedidosProvider';
 
+// links dos e-mails de conta (senha nova, confirmar e-mail) abrem uma tela própria, antes do sistema
+const q = new URLSearchParams(location.search);
+const acao = q.get('mode') && q.get('oobCode') ? { modo: q.get('mode')!, codigo: q.get('oobCode')! } : null;
+
 createRoot(document.getElementById('root')!).render(
+  acao ? (
+    <StrictMode>
+      <AcaoConta modo={acao.modo} codigo={acao.codigo} />
+    </StrictMode>
+  ) : (
   <StrictMode>
     <HashRouter>
       <AppProvider>
@@ -28,7 +38,8 @@ createRoot(document.getElementById('root')!).render(
         </FeedbackProvider>
       </AppProvider>
     </HashRouter>
-  </StrictMode>,
+  </StrictMode>
+  ),
 );
 
 // vira aplicativo instalável e abre sem internet (só no site publicado)

@@ -280,3 +280,7 @@
   .om-atend-novo, .om-grade-2 { grid-template-columns: minmax(0, 1fr); }
   .om-acao-lista li { flex-wrap: wrap; }
 }
+
+.om-onde ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.om-passos { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 0.9375rem; }
+.om-passos a { color: var(--primary); font-weight: 600; text-underline-offset: 3px; }

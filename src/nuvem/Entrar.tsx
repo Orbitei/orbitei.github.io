@@ -4,7 +4,7 @@ import { problemaEmail, problemaSenha } from '../core/errosLogin';
 import type { Fase } from './NuvemProvider';
 import './entrar.css';
 
-const LOGO = `${import.meta.env.BASE_URL}inicio/img/logo-escuro.svg`;
+export const LOGO = `${import.meta.env.BASE_URL}inicio/img/logo-escuro.svg`;
 
 type Modo = 'entrar' | 'criar' | 'esqueci';
 
@@ -20,7 +20,7 @@ function LogoGoogle() {
   );
 }
 
-function Campo(p: { rotulo: string; tipo: string; valor: string; mudar: (v: string) => void; erro: string; auto: string; dica?: string; foco?: boolean; extra?: ReactNode }) {
+export function Campo(p: { rotulo: string; tipo: string; valor: string; mudar: (v: string) => void; erro: string; auto: string; dica?: string; foco?: boolean; extra?: ReactNode }) {
   const id = useId();
   return (
     <div className="entrar-campo">
