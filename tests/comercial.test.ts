@@ -6,7 +6,7 @@ const f = (p: Partial<FichaCliente> = {}): FichaCliente => ({ loja: 'x', planoId
 describe('comercial', () => {
   it('mensalidade soma plano e pacotes mensais; valor combinado manda', () => {
     expect(mensalidade(f(), C)).toBe(8900);
-    expect(mensalidade(f({ extras: ['automacao', 'fotos'] }), C)).toBe(12800);
+    expect(mensalidade(f({ extras: ['loja', 'fotos'] }), C)).toBe(12800);
     expect(mensalidade(f({ valorEspecial: 5900 }), C)).toBe(5900);
   });
   it('situação: teste, em dia, vence logo, atrasada com lembrete e pausa', () => {
@@ -59,5 +59,21 @@ describe('séries do painel', () => {
     const pago = f({ pagamentos: [{ mes: '2026-12', valor: 8900, pagoEm: '2026-12-09' }] });
     expect(vencendo([pago], '2027-01-05', C).map((x) => x.vence)).toEqual(['2027-01-10']);
     expect(vencendo([pago], '2026-12-20', C)).toEqual([]);
+  });
+});
+
+import { fundadoresUsados, valorCobranca } from '../src/core/comercial';
+describe('fundador e anual', () => {
+  it('fundador tira o desconto; anual paga 10 e leva 12', () => {
+    expect(mensalidade(f({ fundador: true }), C)).toBe(6230);
+    expect(mensalidade(f({ ciclo: 'anual' }), C)).toBe(7417);
+    expect(valorCobranca(f({ ciclo: 'anual' }), C)).toBe(7417 * 12);
+    expect(fundadoresUsados([f({ fundador: true }), f()])).toBe(1);
+  });
+  it('pagamento anual marca 12 meses', () => {
+    const r = registrarPagamento(f({ ciclo: 'anual' }), '2026-12', 89000, '2026-12-10');
+    expect(r.pagamentos).toHaveLength(12);
+    expect(r.pagamentos.at(-1)?.mes).toBe('2027-11');
+    expect(situacao(r, '2027-06-20', C).tipo).toBe('em-dia');
   });
 });

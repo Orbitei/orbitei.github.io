@@ -22,6 +22,8 @@ import {
   resumoMes,
   serieMeses,
   situacao,
+  valorCobranca,
+  fundadoresUsados,
   variacao,
   vencendo,
   type CatalogoComercial,
@@ -246,7 +248,7 @@ export default function Ominis() {
   function pagar(l: Acesso) {
     const f = fichaDa(l);
     const mes = mesAPagar(f, hoje, cat);
-    void salvarFicha(registrarPagamento(f, mes, mensalidade(f, cat), hoje), `${l.nome}: pagamento de ${mesBR(mes)} registrado.`);
+    void salvarFicha(registrarPagamento(f, mes, valorCobranca(f, cat), hoje), `${l.nome}: pagamento de ${mesBR(mes)} registrado.`);
   }
 
   if (!servico) return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
@@ -742,7 +744,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     ) : parte === 'raiox' ? (
                       <RaioXLoja loja={l} servico={ctx.servico} hoje={hoje} ultimo={ctx.uso[l.id]?.ultimo} produtos={ctx.uso[l.id]?.produtos} avisar={ctx.avisar} />
                     ) : (
-                      <FichaEditor key={f.atualizado ?? 'nova'} ficha={f} cat={cat} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
+                      <FichaEditor key={f.atualizado ?? 'nova'} ficha={f} cat={cat} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} fundadores={fundadoresUsados(Object.values(ctx.fichas).filter((x) => x.loja !== l.id))} />
                     )}
                   </div>
                 )}

@@ -10,6 +10,7 @@ import {
   pontualidade,
   registrarPagamento,
   situacao,
+  valorCobranca,
   type CatalogoComercial,
   type FichaCliente,
   type PacoteExtra,
@@ -39,7 +40,7 @@ export function SeloPagamento({ s }: { s: Situacao }) {
 }
 
 /** Ficha comercial de uma loja: plano, pacotes, vencimento, pagamentos e anotações. */
-export function FichaEditor({ ficha, cat, hoje, salvar, salvando }: { ficha: FichaCliente; cat: CatalogoComercial; hoje: string; salvar: (f: FichaCliente) => void; salvando: boolean }) {
+export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0 }: { ficha: FichaCliente; cat: CatalogoComercial; hoje: string; salvar: (f: FichaCliente) => void; salvando: boolean; fundadores?: number }) {
   const [f, setF] = useState(ficha);
   const mudou = JSON.stringify(f) !== JSON.stringify(ficha);
   const set = (p: Partial<FichaCliente>) => setF((x) => ({ ...x, ...p }));
@@ -68,8 +69,29 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando }: { ficha: Fic
         <Field label="Começo da assinatura" hint="Antes disso a loja está em teste.">
           {(id) => <input id={id} type="date" value={f.inicio} onChange={(e) => e.target.value && set({ inicio: e.target.value })} />}
         </Field>
-        <Field label="Valor combinado (opcional)" hint="Preço de fundador ou desconto. Vazio = plano + pacotes.">
+        <Field label="Valor combinado (opcional)" hint="Um valor fechado que vale no lugar de tudo (plano, pacotes, fundador e anual). Vazio = calcula sozinho.">
           {(id) => <MoneyInput id={id} value={f.valorEspecial ?? null} onChange={(v) => setF((x) => { const { valorEspecial: _v, ...r } = x; return v == null ? r : { ...r, valorEspecial: v }; })} />}
+        </Field>
+      </div>
+      <div className="omi-extras">
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!f.fundador}
+            disabled={!f.fundador && !ficha.fundador && fundadores >= cat.fundador.vagas}
+            onChange={(e) => setF((x) => { const { fundador: _f, ...r } = x; return e.target.checked ? { ...r, fundador: true } : r; })}
+          />
+          <span>
+            Preço de fundador ({cat.fundador.desconto}% a menos) <span className="muted small">{fundadores + (f.fundador && !ficha.fundador ? 1 : 0)} de {cat.fundador.vagas} vagas usadas</span>
+          </span>
+        </label>
+        <Field label="Cobrança">
+          {(id) => (
+            <select id={id} value={f.ciclo ?? 'mensal'} onChange={(e) => setF((x) => { const { ciclo: _c, ...r } = x; return e.target.value === 'anual' ? { ...r, ciclo: 'anual' } : r; })}>
+              <option value="mensal">Por mês</option>
+              <option value="anual">Por ano (paga {cat.anualMeses}, leva 12)</option>
+            </select>
+          )}
         </Field>
       </div>
       <fieldset className="omi-extras">
@@ -85,6 +107,7 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando }: { ficha: Fic
       </fieldset>
       <p className="omi-ficha-total">
         Mensalidade: <strong>{formatBRL(valor)}</strong>
+        {f.ciclo === 'anual' && <span className="muted"> · cobrança anual de {formatBRL(valorCobranca(f, cat))}</span>}
         {unicas > 0 && <span className="muted"> · cobranças únicas: {formatBRL(unicas)}</span>}
         {pont.total > 0 && <span className="muted"> · pagou em dia {pont.emDia} de {pont.total}</span>}
       </p>
@@ -95,8 +118,8 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando }: { ficha: Fic
             Desfazer pagamento de {mesBR(mes)}
           </Button>
         ) : (
-          <Button variant="secondary" icon="check" onClick={() => setF((x) => registrarPagamento(x, mes, valor, hoje))}>
-            Registrar pagamento de {mesBR(mes)}
+          <Button variant="secondary" icon="check" onClick={() => setF((x) => registrarPagamento(x, mes, valorCobranca(x, cat), hoje))}>
+            {f.ciclo === 'anual' ? `Registrar pagamento anual (12 meses a partir de ${mesBR(mes)})` : `Registrar pagamento de ${mesBR(mes)}`}
           </Button>
         )}
       </div>
@@ -186,8 +209,11 @@ export function PlanosEditor({ cat, salvar, salvando }: { cat: CatalogoComercial
       </section>
 
       <section className="card">
-        <h2 className="h3">Teste e atraso</h2>
+        <h2 className="h3">Regras</h2>
         <div className="omi-ficha-grade">
+          <Field label="Desconto de fundador (%)" hint="Para as primeiras lojas, enquanto continuarem assinando.">{(id) => <NumberInput id={id} value={c.fundador.desconto} onChange={(v) => setC((x) => ({ ...x, fundador: { ...x.fundador, desconto: Math.min(90, Math.max(0, Math.round(v ?? 0))) } }))} />}</Field>
+          <Field label="Vagas de fundador">{(id) => <NumberInput id={id} value={c.fundador.vagas} onChange={(v) => setC((x) => ({ ...x, fundador: { ...x.fundador, vagas: Math.max(0, Math.round(v ?? 0)) } }))} />}</Field>
+          <Field label="Plano anual: paga quantos meses" hint="E leva 12. Ex.: 10 = 2 meses grátis.">{(id) => <NumberInput id={id} value={c.anualMeses} onChange={(v) => setC((x) => ({ ...x, anualMeses: Math.min(12, Math.max(1, Math.round(v ?? 12))) }))} />}</Field>
           <Field label="Dias de teste grátis">{(id) => <NumberInput id={id} value={c.diasTeste} onChange={(v) => setC((x) => ({ ...x, diasTeste: Math.max(0, Math.round(v ?? 0)) }))} />}</Field>
           <Field label="Lembrete depois de (dias)">{(id) => <NumberInput id={id} value={c.lembreteDias} onChange={(v) => setC((x) => ({ ...x, lembreteDias: Math.max(0, Math.round(v ?? 0)) }))} />}</Field>
           <Field label="Pausar depois de (dias)" hint="Os Termos dizem 5 e 10 dias.">{(id) => <NumberInput id={id} value={c.pausaDias} onChange={(v) => setC((x) => ({ ...x, pausaDias: Math.max(0, Math.round(v ?? 0)) }))} />}</Field>

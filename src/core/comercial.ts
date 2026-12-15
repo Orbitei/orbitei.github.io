@@ -31,6 +31,10 @@ export interface CatalogoComercial {
   extras: PacoteExtra[];
   /** dias de teste grátis */
   diasTeste: number;
+  /** preço de fundador: desconto (%) para as primeiras lojas, enquanto continuarem assinando */
+  fundador: { desconto: number; vagas: number };
+  /** plano anual: paga este número de meses e leva 12 */
+  anualMeses: number;
   /** atraso: lembrete e pausa (dias depois do vencimento), como nos Termos */
   lembreteDias: number;
   pausaDias: number;
@@ -52,6 +56,10 @@ export interface FichaCliente {
   extras: string[];
   /** valor combinado diferente (preço de fundador, desconto); vazio = soma do plano e extras */
   valorEspecial?: number;
+  /** entrou com preço de fundador */
+  fundador?: boolean;
+  /** paga por mês (padrão) ou por ano */
+  ciclo?: 'mensal' | 'anual';
   /** dia do mês em que vence (1 a 28) */
   vencimento: number;
   /** começo da assinatura (AAAA-MM-DD); antes disso é teste */
@@ -77,18 +85,19 @@ export interface Atendimento {
 
 export const CATALOGO_PADRAO: CatalogoComercial = {
   planos: [
-    { id: 'basico', nome: 'Básico', preco: 4900, descricao: 'Para começar a vender pelo link.', itens: ['Catálogo com link próprio', 'Pedidos pelo WhatsApp', 'Produtos e estoque', '1 pessoa na equipe'], ativo: true },
-    { id: 'medio', nome: 'Médio', preco: 8900, descricao: 'Para quem vende todo dia.', itens: ['Tudo do Básico', 'PDV e caixa', 'Posta Aí', 'Cupons e relatórios', 'Até 3 pessoas na equipe'], ativo: true },
-    { id: 'completo', nome: 'Completo', preco: 14900, descricao: 'A loja inteira no Orbitei.', itens: ['Tudo do Médio', 'Ficha técnica e precificação', 'Lotes e validade', 'Equipe sem limite', 'Suporte prioritário'], ativo: true },
+    { id: 'basico', nome: 'Básico', preco: 4900, descricao: 'Para quem está começando a vender pelo link.', itens: ['Catálogo com link e as cores da loja', 'Pedidos no WhatsApp e no painel', 'Produtos e estoque', '1 pessoa na equipe'], ativo: true },
+    { id: 'medio', nome: 'Médio', preco: 8900, descricao: 'Para quem vende todo dia, no balcão e no link.', itens: ['Tudo do Básico', 'PDV e caixa do dia', 'Posta Aí (artes prontas)', 'Cupons, fidelidade e relatórios', 'Até 3 pessoas na equipe'], ativo: true },
+    { id: 'completo', nome: 'Completo', preco: 14900, descricao: 'A loja inteira no Orbitei.', itens: ['Tudo do Médio', 'Ficha técnica e precificação', 'Lotes, validade e etiquetas', 'Automação (avisos para outros sistemas)', 'Equipe sem limite', 'Suporte prioritário'], ativo: true },
   ],
   extras: [
     { id: 'loja', nome: 'Mais uma loja', preco: 3900, cobranca: 'mensal', descricao: 'Outra loja na mesma conta.', ativo: true },
-    { id: 'automacao', nome: 'Automação', preco: 3900, cobranca: 'mensal', descricao: 'Mensagens e avisos automáticos.', ativo: true },
     { id: 'fotos', nome: 'Pacote de fotos (20)', preco: 9700, cobranca: 'unico', descricao: '20 fotos de produto tratadas.', ativo: true },
     { id: 'implantacao', nome: 'Implantação', preco: 14700, cobranca: 'unico', descricao: 'A equipe Orbitei cadastra tudo para a loja.', ativo: true },
     { id: 'dominio', nome: 'Domínio próprio', preco: 0, cobranca: 'mensal', descricao: 'Endereço com o nome da loja (valor a combinar).', ativo: true },
   ],
   diasTeste: 14,
+  fundador: { desconto: 30, vagas: 20 },
+  anualMeses: 10,
   lembreteDias: 5,
   pausaDias: 10,
 };
@@ -112,8 +121,18 @@ export function mensalidade(f: FichaCliente, cat: CatalogoComercial): number {
   if (f.valorEspecial != null && f.valorEspecial >= 0) return f.valorEspecial;
   const plano = cat.planos.find((p) => p.id === f.planoId)?.preco ?? 0;
   const extras = f.extras.reduce((s, id) => s + (cat.extras.find((e) => e.id === id && e.cobranca === 'mensal')?.preco ?? 0), 0);
-  return plano + extras;
+  let v = plano + extras;
+  if (f.fundador) v = Math.round((v * (100 - cat.fundador.desconto)) / 100);
+  // anual: o valor por mês equivalente (paga anualMeses e leva 12)
+  if (f.ciclo === 'anual') v = Math.round((v * cat.anualMeses) / 12);
+  return v;
 }
+
+/** Quanto cobrar de uma vez: a mensalidade, ou o ano inteiro no plano anual. */
+export const valorCobranca = (f: FichaCliente, cat: CatalogoComercial) => (f.ciclo === 'anual' ? mensalidade(f, cat) * 12 : mensalidade(f, cat));
+
+/** Quantas lojas já usam o preço de fundador. */
+export const fundadoresUsados = (fichas: FichaCliente[]) => fichas.filter((f) => f.fundador).length;
 
 /** Cobranças únicas da ficha (fotos, implantação). */
 export const cobrancasUnicas = (f: FichaCliente, cat: CatalogoComercial) => f.extras.reduce((s, id) => s + (cat.extras.find((e) => e.id === id && e.cobranca === 'unico')?.preco ?? 0), 0);
@@ -167,8 +186,17 @@ export function mesAPagar(f: FichaCliente, hoje: string, cat: Pick<CatalogoComer
   return f.inicio.slice(0, 7);
 }
 
+/** Registra o pagamento do mês; no plano anual, marca os 12 meses a partir dele (o valor fica dividido por mês). */
 export function registrarPagamento(f: FichaCliente, mes: string, valor: number, hoje: string): FichaCliente {
-  return { ...f, pagamentos: [...f.pagamentos.filter((p) => p.mes !== mes), { mes, valor, pagoEm: hoje }].sort((a, b) => a.mes.localeCompare(b.mes)) };
+  const meses = f.ciclo === 'anual' ? Array.from({ length: 12 }, (_, i) => somaMeses(mes, i)) : [mes];
+  const porMes = f.ciclo === 'anual' ? Math.round(valor / 12) : valor;
+  const resto = f.pagamentos.filter((p) => !meses.includes(p.mes));
+  return { ...f, pagamentos: [...resto, ...meses.map((m) => ({ mes: m, valor: porMes, pagoEm: hoje }))].sort((a, b) => a.mes.localeCompare(b.mes)) };
+}
+function somaMeses(mes: string, n: number) {
+  const [a, m] = mes.split('-').map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
 }
 export const desfazerPagamento = (f: FichaCliente, mes: string): FichaCliente => ({ ...f, pagamentos: f.pagamentos.filter((p) => p.mes !== mes) });
 
@@ -208,7 +236,10 @@ export function catalogoDe(raw: unknown): CatalogoComercial {
     ? raw.extras.filter(isObj).slice(0, 30).map((e) => ({ id: txt(e.id, 40) || newId(), nome: txt(e.nome, 50) || 'Pacote', preco: cents(e.preco), cobranca: e.cobranca === 'unico' ? ('unico' as const) : ('mensal' as const), descricao: txt(e.descricao, 160), ativo: e.ativo !== false }))
     : CATALOGO_PADRAO.extras;
   const dia = (v: unknown, d: number) => (typeof v === 'number' && v >= 0 && v <= 90 ? Math.round(v) : d);
-  return { planos, extras, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
+  const fu = isObj(raw.fundador) ? raw.fundador : {};
+  const fundador = { desconto: typeof fu.desconto === 'number' && fu.desconto >= 0 && fu.desconto <= 90 ? Math.round(fu.desconto) : 30, vagas: typeof fu.vagas === 'number' && fu.vagas >= 0 && fu.vagas <= 1000 ? Math.round(fu.vagas) : 20 };
+  const anualMeses = typeof raw.anualMeses === 'number' && raw.anualMeses >= 1 && raw.anualMeses <= 12 ? Math.round(raw.anualMeses) : 10;
+  return { planos, extras, fundador, anualMeses, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
 }
 
 export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
@@ -223,6 +254,8 @@ export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
     extras: Array.isArray(raw.extras) ? raw.extras.filter((x): x is string => typeof x === 'string').slice(0, 30) : [],
     ...(typeof raw.valorEspecial === 'number' && raw.valorEspecial >= 0 ? { valorEspecial: cents(raw.valorEspecial) } : {}),
     vencimento: venc,
+    ...(raw.fundador === true ? { fundador: true } : {}),
+    ...(raw.ciclo === 'anual' ? { ciclo: 'anual' as const } : {}),
     inicio: dataOk(raw.inicio) || '2026-01-01',
     pagamentos,
     obs: txt(raw.obs, 2000),
