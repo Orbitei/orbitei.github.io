@@ -1232,7 +1232,7 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 .omi-busca-campo { flex: 1 1 280px; }
 .omi-busca-campo .search { flex: none; }
 .omi-lista { list-style: none; margin: 0; padding: 0; display: grid; }
-.omi-loja { display: grid; grid-template-columns: minmax(0, 1fr) 160px auto; grid-template-areas: 'nome plano acoes' 'dados plano acoes'; gap: 10px 20px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line-2); }
+.omi-loja { display: grid; grid-template-columns: minmax(0, 1fr) 160px auto; grid-template-areas: 'nome plano acoes' 'dados dados dados'; gap: 10px 20px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line-2); }
 .omi-loja:first-child { border-top: 0; }
 .omi-nome { grid-area: nome; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
 .omi-nome strong { overflow-wrap: anywhere; }
@@ -1247,7 +1247,7 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 .omi-plano-info { border-color: color-mix(in srgb, var(--info) 35%, white); color: var(--info); }
 .omi-acoes { grid-area: acoes; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (max-width: 1000px) {
-  .omi-loja { grid-template-columns: minmax(0, 1fr) 160px; grid-template-areas: 'nome plano' 'dados plano' 'acoes acoes'; }
+  .omi-loja { grid-template-columns: minmax(0, 1fr) 160px; grid-template-areas: 'nome plano' 'dados dados' 'acoes acoes'; }
   .omi-acoes { justify-content: flex-start; }
 }
 @media (max-width: 560px) {
@@ -1448,3 +1448,27 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
   .title-input { min-height: 40px; }
   input[type="color"] { min-width: 40px; min-height: 40px; }
 }
+
+/* Ominis: ficha comercial, planos e pacotes */
+.omi-ficha-lugar { grid-column: 1 / -1; }
+.omi-ficha { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.omi-ficha-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px 16px; align-items: start; }
+.omi-extras { display: flex; flex-wrap: wrap; gap: 8px 20px; border: 0; padding: 0; margin: 0; }
+.omi-extras legend { font-weight: 600; margin-bottom: 6px; }
+.omi-ficha-total { margin: 0; }
+.omi-pagar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.omi-pagamentos { margin: 0; padding-left: 18px; color: var(--muted); }
+.omi-ficha-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.omi-dados dd .chip { white-space: nowrap; }
+.omi-planos { display: grid; gap: 16px; margin-top: 16px; }
+.omi-planos .h3 { margin: 0 0 4px; font-size: 1.125rem; }
+.omi-planos-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; margin: 12px 0; }
+.omi-plano-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.omi-plano-card.off, .omi-pacotes li.off { opacity: 0.6; }
+.omi-pacotes { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 12px; }
+.omi-pacotes li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 2fr) auto; gap: 10px 14px; align-items: start; padding-bottom: 12px; border-bottom: 1px solid var(--line-2); }
+@media (max-width: 860px) { .omi-pacotes li { grid-template-columns: 1fr 1fr; } }
+.omi-salvar-fixo { position: sticky; bottom: 12px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.omi-dados { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
+.omi-dados dd:has(.chip) { overflow: visible; }
+@media (max-width: 860px) { .omi-salvar-fixo { bottom: 76px; } }

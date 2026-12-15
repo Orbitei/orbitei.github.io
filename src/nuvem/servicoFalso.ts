@@ -277,6 +277,32 @@ export async function renomearLoja(loja: string, nome: string): Promise<void> {
   localStorage.setItem(DB, JSON.stringify(d));
 }
 
+// painel da Ominis (só a Ominis, como as regras)
+const soOminis = () => {
+  if (!ehOminis(usuario()?.email ?? '')) throw negado();
+};
+export async function lerCatalogoComercial(): Promise<unknown> {
+  soOminis();
+  return JSON.parse(localStorage.getItem('falso.ominis.planos') ?? 'null');
+}
+export async function salvarCatalogoComercial(c: object): Promise<void> {
+  soOminis();
+  localStorage.setItem('falso.ominis.planos', JSON.stringify({ ...c, atualizado: new Date().toISOString() }));
+}
+export async function lerFichas(): Promise<Record<string, unknown>> {
+  soOminis();
+  return JSON.parse(localStorage.getItem('falso.ominis.fichas') ?? '{}');
+}
+export async function salvarFicha(loja: string, f: object): Promise<void> {
+  soOminis();
+  const t = JSON.parse(localStorage.getItem('falso.ominis.fichas') ?? '{}');
+  t[loja] = JSON.parse(JSON.stringify({ ...f, atualizado: new Date().toISOString() }));
+  localStorage.setItem('falso.ominis.fichas', JSON.stringify(t));
+}
+export async function visitasDoMes(loja: string, mes: string): Promise<number> {
+  return Number(localStorage.getItem(`falso.visitas.${loja}.${mes}`) ?? 0);
+}
+
 /** Como o Firestore: gravações feitas sem internet ficam "pendentes" até a conexão voltar. */
 let presoSemInternet = false;
 if (typeof window !== 'undefined')

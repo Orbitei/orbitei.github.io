@@ -257,5 +257,12 @@ service cloud.firestore {
           && request.resource.data.criado == resource.data.criado;
       }
     }
+    // painel da Ominis: planos e pacotes, e a ficha comercial de cada loja (cobrança e anotações). Só a Ominis.
+    match /ominis/{doc} {
+      allow read, write: if ominis();
+    }
+    match /ominisFichas/{loja} {
+      allow read, write: if ominis();
+    }
   }
 }

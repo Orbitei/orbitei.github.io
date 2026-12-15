@@ -1,0 +1,218 @@
+/**
+ * Painel da Ominis: planos, pacotes (extras) e a ficha comercial de cada loja.
+ * Tudo editável pela Ominis. Lógica pura, sem React nem Firebase, para poder testar.
+ * Valores em centavos.
+ */
+import { newId } from './normalize';
+
+export interface PlanoComercial {
+  id: string;
+  nome: string;
+  /** por mês, em centavos */
+  preco: number;
+  descricao: string;
+  /** o que vem no plano, um por linha */
+  itens: string[];
+  ativo: boolean;
+}
+
+export interface PacoteExtra {
+  id: string;
+  nome: string;
+  preco: number;
+  /** mensal entra na mensalidade; único é cobrado uma vez */
+  cobranca: 'mensal' | 'unico';
+  descricao: string;
+  ativo: boolean;
+}
+
+export interface CatalogoComercial {
+  planos: PlanoComercial[];
+  extras: PacoteExtra[];
+  /** dias de teste grátis */
+  diasTeste: number;
+  /** atraso: lembrete e pausa (dias depois do vencimento), como nos Termos */
+  lembreteDias: number;
+  pausaDias: number;
+  atualizado?: string;
+}
+
+export interface Pagamento {
+  /** mês pago, AAAA-MM */
+  mes: string;
+  valor: number;
+  /** dia em que pagou, AAAA-MM-DD */
+  pagoEm: string;
+}
+
+export interface FichaCliente {
+  /** id da loja */
+  loja: string;
+  planoId: string;
+  extras: string[];
+  /** valor combinado diferente (preço de fundador, desconto); vazio = soma do plano e extras */
+  valorEspecial?: number;
+  /** dia do mês em que vence (1 a 28) */
+  vencimento: number;
+  /** começo da assinatura (AAAA-MM-DD); antes disso é teste */
+  inicio: string;
+  pagamentos: Pagamento[];
+  /** anotações só da Ominis */
+  obs: string;
+  atualizado?: string;
+}
+
+export const CATALOGO_PADRAO: CatalogoComercial = {
+  planos: [
+    { id: 'basico', nome: 'Básico', preco: 4900, descricao: 'Para começar a vender pelo link.', itens: ['Catálogo com link próprio', 'Pedidos pelo WhatsApp', 'Produtos e estoque', '1 pessoa na equipe'], ativo: true },
+    { id: 'medio', nome: 'Médio', preco: 8900, descricao: 'Para quem vende todo dia.', itens: ['Tudo do Básico', 'PDV e caixa', 'Posta Aí', 'Cupons e relatórios', 'Até 3 pessoas na equipe'], ativo: true },
+    { id: 'completo', nome: 'Completo', preco: 14900, descricao: 'A loja inteira no Orbitei.', itens: ['Tudo do Médio', 'Ficha técnica e precificação', 'Lotes e validade', 'Equipe sem limite', 'Suporte prioritário'], ativo: true },
+  ],
+  extras: [
+    { id: 'loja', nome: 'Mais uma loja', preco: 3900, cobranca: 'mensal', descricao: 'Outra loja na mesma conta.', ativo: true },
+    { id: 'automacao', nome: 'Automação', preco: 3900, cobranca: 'mensal', descricao: 'Mensagens e avisos automáticos.', ativo: true },
+    { id: 'fotos', nome: 'Pacote de fotos (20)', preco: 9700, cobranca: 'unico', descricao: '20 fotos de produto tratadas.', ativo: true },
+    { id: 'implantacao', nome: 'Implantação', preco: 14700, cobranca: 'unico', descricao: 'A Ominis cadastra tudo para a loja.', ativo: true },
+    { id: 'dominio', nome: 'Domínio próprio', preco: 0, cobranca: 'mensal', descricao: 'Endereço com o nome da loja (valor a combinar).', ativo: true },
+  ],
+  diasTeste: 14,
+  lembreteDias: 5,
+  pausaDias: 10,
+};
+
+export function fichaNova(loja: string, criado: string, cat: CatalogoComercial): FichaCliente {
+  const plano = cat.planos.find((p) => p.ativo && p.id === 'medio') ?? cat.planos.find((p) => p.ativo) ?? cat.planos[0];
+  const inicio = somaDias((criado || new Date().toISOString()).slice(0, 10), cat.diasTeste);
+  return { loja, planoId: plano?.id ?? '', extras: [], vencimento: Math.min(28, Number(inicio.slice(8, 10)) || 10), inicio, pagamentos: [], obs: '' };
+}
+
+// ----------------------------------------------------------------------- contas
+
+export function somaDias(iso: string, n: number): string {
+  const [a, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
+}
+const entreDias = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / 86400000);
+
+/** Mensalidade: valor especial ou plano + extras mensais. */
+export function mensalidade(f: FichaCliente, cat: CatalogoComercial): number {
+  if (f.valorEspecial != null && f.valorEspecial >= 0) return f.valorEspecial;
+  const plano = cat.planos.find((p) => p.id === f.planoId)?.preco ?? 0;
+  const extras = f.extras.reduce((s, id) => s + (cat.extras.find((e) => e.id === id && e.cobranca === 'mensal')?.preco ?? 0), 0);
+  return plano + extras;
+}
+
+/** Cobranças únicas da ficha (fotos, implantação). */
+export const cobrancasUnicas = (f: FichaCliente, cat: CatalogoComercial) => f.extras.reduce((s, id) => s + (cat.extras.find((e) => e.id === id && e.cobranca === 'unico')?.preco ?? 0), 0);
+
+/** Vencimento do mês (AAAA-MM-DD). */
+export const venceEm = (mes: string, dia: number) => `${mes}-${String(Math.min(28, Math.max(1, dia))).padStart(2, '0')}`;
+const mesAnterior = (mes: string) => {
+  const [a, m] = mes.split('-').map(Number);
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
+};
+
+export type Situacao =
+  | { tipo: 'teste'; faltam: number }
+  | { tipo: 'em-dia'; proximo: string }
+  | { tipo: 'vence-logo'; vence: string; faltam: number }
+  | { tipo: 'atrasado'; vence: string; dias: number; acao: 'aguardar' | 'lembrar' | 'pausar' };
+
+/**
+ * Situação do pagamento hoje. Olha o último vencimento que já passou (ou o deste mês):
+ * se esse mês está pago, está em dia; senão conta os dias de atraso.
+ */
+export function situacao(f: FichaCliente, hoje: string, cat: Pick<CatalogoComercial, 'lembreteDias' | 'pausaDias'>): Situacao {
+  if (hoje < f.inicio) return { tipo: 'teste', faltam: entreDias(hoje, f.inicio) };
+  const pago = (mes: string) => f.pagamentos.some((p) => p.mes === mes);
+  const mes = hoje.slice(0, 7);
+  const venceMes = venceEm(mes, f.vencimento);
+  // vencimento que vale agora: o deste mês se já chegou, senão o do mês passado (se a assinatura já tinha começado)
+  const mesConta = hoje >= venceMes ? mes : mesAnterior(mes);
+  const vence = venceEm(mesConta, f.vencimento);
+  if (vence >= f.inicio && !pago(mesConta)) {
+    const dias = entreDias(vence, hoje);
+    return { tipo: 'atrasado', vence, dias, acao: dias >= cat.pausaDias ? 'pausar' : dias >= cat.lembreteDias ? 'lembrar' : 'aguardar' };
+  }
+  const proxMes = mesConta === mes ? proximoMes(mes) : mes;
+  const proximo = venceEm(proxMes, f.vencimento);
+  const faltam = entreDias(hoje, proximo);
+  if (faltam <= 3 && !pago(proxMes)) return { tipo: 'vence-logo', vence: proximo, faltam };
+  return { tipo: 'em-dia', proximo };
+}
+function proximoMes(mes: string) {
+  const [a, m] = mes.split('-').map(Number);
+  return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`;
+}
+
+/** Mês que o botão "Registrar pagamento" marca: o atrasado, senão o próximo vencimento. */
+export function mesAPagar(f: FichaCliente, hoje: string, cat: Pick<CatalogoComercial, 'lembreteDias' | 'pausaDias'>): string {
+  const s = situacao(f, hoje, cat);
+  if (s.tipo === 'atrasado') return s.vence.slice(0, 7);
+  if (s.tipo === 'vence-logo') return s.vence.slice(0, 7);
+  if (s.tipo === 'em-dia') return s.proximo.slice(0, 7);
+  return f.inicio.slice(0, 7);
+}
+
+export function registrarPagamento(f: FichaCliente, mes: string, valor: number, hoje: string): FichaCliente {
+  return { ...f, pagamentos: [...f.pagamentos.filter((p) => p.mes !== mes), { mes, valor, pagoEm: hoje }].sort((a, b) => a.mes.localeCompare(b.mes)) };
+}
+export const desfazerPagamento = (f: FichaCliente, mes: string): FichaCliente => ({ ...f, pagamentos: f.pagamentos.filter((p) => p.mes !== mes) });
+
+/** Pontualidade: quantos pagamentos caíram até o dia do vencimento. */
+export function pontualidade(f: FichaCliente): { total: number; emDia: number } {
+  const emDia = f.pagamentos.filter((p) => p.pagoEm <= venceEm(p.mes, f.vencimento)).length;
+  return { total: f.pagamentos.length, emDia };
+}
+
+/** Números do topo: previsto e recebido no mês, e quantas lojas em cada situação. */
+export function resumoMes(fichas: FichaCliente[], cat: CatalogoComercial, hoje: string) {
+  const mes = hoje.slice(0, 7);
+  let previsto = 0, recebido = 0;
+  const conta = { teste: 0, 'em-dia': 0, 'vence-logo': 0, atrasado: 0 };
+  for (const f of fichas) {
+    const s = situacao(f, hoje, cat);
+    conta[s.tipo]++;
+    if (s.tipo !== 'teste') previsto += mensalidade(f, cat);
+    recebido += f.pagamentos.filter((p) => p.pagoEm.slice(0, 7) === mes).reduce((a, p) => a + p.valor, 0);
+  }
+  return { previsto, recebido, conta };
+}
+
+// ----------------------------------------------------------------------- validação (vindo da nuvem)
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const txt = (v: unknown, max: number, d = '') => (typeof v === 'string' ? v.slice(0, max) : d);
+const cents = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(Math.min(v, 100_000_00)) : d);
+const dataOk = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+
+export function catalogoDe(raw: unknown): CatalogoComercial {
+  if (!isObj(raw)) return CATALOGO_PADRAO;
+  const planos = Array.isArray(raw.planos)
+    ? raw.planos.filter(isObj).slice(0, 12).map((p) => ({ id: txt(p.id, 40) || newId(), nome: txt(p.nome, 40) || 'Plano', preco: cents(p.preco), descricao: txt(p.descricao, 160), itens: Array.isArray(p.itens) ? p.itens.filter((x): x is string => typeof x === 'string').slice(0, 20).map((x) => x.slice(0, 80)) : [], ativo: p.ativo !== false }))
+    : CATALOGO_PADRAO.planos;
+  const extras = Array.isArray(raw.extras)
+    ? raw.extras.filter(isObj).slice(0, 30).map((e) => ({ id: txt(e.id, 40) || newId(), nome: txt(e.nome, 50) || 'Pacote', preco: cents(e.preco), cobranca: e.cobranca === 'unico' ? ('unico' as const) : ('mensal' as const), descricao: txt(e.descricao, 160), ativo: e.ativo !== false }))
+    : CATALOGO_PADRAO.extras;
+  const dia = (v: unknown, d: number) => (typeof v === 'number' && v >= 0 && v <= 90 ? Math.round(v) : d);
+  return { planos, extras, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
+}
+
+export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
+  if (!isObj(raw)) return null;
+  const venc = typeof raw.vencimento === 'number' ? Math.min(28, Math.max(1, Math.round(raw.vencimento))) : 10;
+  const pagamentos = Array.isArray(raw.pagamentos)
+    ? raw.pagamentos.filter(isObj).flatMap((p) => (typeof p.mes === 'string' && /^\d{4}-\d{2}$/.test(p.mes) && dataOk(p.pagoEm) ? [{ mes: p.mes, valor: cents(p.valor), pagoEm: dataOk(p.pagoEm) }] : [])).slice(-120)
+    : [];
+  return {
+    loja,
+    planoId: txt(raw.planoId, 40),
+    extras: Array.isArray(raw.extras) ? raw.extras.filter((x): x is string => typeof x === 'string').slice(0, 30) : [],
+    ...(typeof raw.valorEspecial === 'number' && raw.valorEspecial >= 0 ? { valorEspecial: cents(raw.valorEspecial) } : {}),
+    vencimento: venc,
+    inicio: dataOk(raw.inicio) || '2026-01-01',
+    pagamentos,
+    obs: txt(raw.obs, 2000),
+    ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}),
+  };
+}

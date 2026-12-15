@@ -1,0 +1,201 @@
+import { useState } from 'react';
+import { Button, Chip, Field, MoneyInput, NumberInput } from '../ui/ui';
+import { formatBRL } from '../core/money';
+import { newId } from '../core/normalize';
+import {
+  cobrancasUnicas,
+  desfazerPagamento,
+  mensalidade,
+  mesAPagar,
+  pontualidade,
+  registrarPagamento,
+  situacao,
+  type CatalogoComercial,
+  type FichaCliente,
+  type PacoteExtra,
+  type PlanoComercial,
+  type Situacao,
+} from '../core/comercial';
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+export const mesBR = (mes: string) => `${MESES[Number(mes.slice(5, 7)) - 1] ?? ''}/${mes.slice(0, 4)}`;
+export const diaBR = (iso: string) => iso.split('-').reverse().join('/');
+
+/** Selo da situação do pagamento. */
+export function SeloPagamento({ s }: { s: Situacao }) {
+  if (s.tipo === 'teste') return <Chip tone="info">Teste: faltam {s.faltam} dias</Chip>;
+  if (s.tipo === 'em-dia') return <Chip tone="ok">Em dia · próximo {diaBR(s.proximo).slice(0, 5)}</Chip>;
+  if (s.tipo === 'vence-logo') return <Chip tone="warn">{s.faltam === 0 ? 'Vence hoje' : `Vence em ${s.faltam} dia${s.faltam > 1 ? 's' : ''}`}</Chip>;
+  const acao = s.acao === 'pausar' ? ' · pausar' : s.acao === 'lembrar' ? ' · mandar lembrete' : '';
+  return <Chip tone="bad">{`Atrasada ${s.dias} dia${s.dias === 1 ? '' : 's'}${acao}`}</Chip>;
+}
+
+/** Ficha comercial de uma loja: plano, pacotes, vencimento, pagamentos e anotações. */
+export function FichaEditor({ ficha, cat, hoje, salvar, salvando }: { ficha: FichaCliente; cat: CatalogoComercial; hoje: string; salvar: (f: FichaCliente) => void; salvando: boolean }) {
+  const [f, setF] = useState(ficha);
+  const mudou = JSON.stringify(f) !== JSON.stringify(ficha);
+  const set = (p: Partial<FichaCliente>) => setF((x) => ({ ...x, ...p }));
+  const mes = mesAPagar(f, hoje, cat);
+  const pago = f.pagamentos.some((p) => p.mes === mes);
+  const valor = mensalidade(f, cat);
+  const pont = pontualidade(f);
+  const unicas = cobrancasUnicas(f, cat);
+  return (
+    <div className="omi-ficha">
+      <div className="omi-ficha-grade">
+        <Field label="Plano">
+          {(id) => (
+            <select id={id} value={f.planoId} onChange={(e) => set({ planoId: e.target.value })}>
+              {cat.planos.map((p) => (
+                <option key={p.id} value={p.id} disabled={!p.ativo && p.id !== f.planoId}>
+                  {p.nome} · {formatBRL(p.preco)}/mês{p.ativo ? '' : ' (fora de venda)'}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Vence todo dia" hint="De 1 a 28.">
+          {(id) => <NumberInput id={id} value={f.vencimento} onChange={(v) => set({ vencimento: Math.min(28, Math.max(1, Math.round(v ?? 10))) })} />}
+        </Field>
+        <Field label="Começo da assinatura" hint="Antes disso a loja está em teste.">
+          {(id) => <input id={id} type="date" value={f.inicio} onChange={(e) => e.target.value && set({ inicio: e.target.value })} />}
+        </Field>
+        <Field label="Valor combinado (opcional)" hint="Preço de fundador ou desconto. Vazio = plano + pacotes.">
+          {(id) => <MoneyInput id={id} value={f.valorEspecial ?? null} onChange={(v) => setF((x) => { const { valorEspecial: _v, ...r } = x; return v == null ? r : { ...r, valorEspecial: v }; })} />}
+        </Field>
+      </div>
+      <fieldset className="omi-extras">
+        <legend>Pacotes</legend>
+        {cat.extras.map((e) => (
+          <label key={e.id} className="check">
+            <input type="checkbox" checked={f.extras.includes(e.id)} disabled={!e.ativo && !f.extras.includes(e.id)} onChange={(ev) => set({ extras: ev.target.checked ? [...f.extras, e.id] : f.extras.filter((x) => x !== e.id) })} />
+            <span>
+              {e.nome} <span className="muted small">{e.preco ? formatBRL(e.preco) : 'a combinar'}{e.cobranca === 'mensal' ? '/mês' : ' uma vez'}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="omi-ficha-total">
+        Mensalidade: <strong>{formatBRL(valor)}</strong>
+        {unicas > 0 && <span className="muted"> · cobranças únicas: {formatBRL(unicas)}</span>}
+        {pont.total > 0 && <span className="muted"> · pagou em dia {pont.emDia} de {pont.total}</span>}
+      </p>
+      <div className="omi-pagar">
+        <SeloPagamento s={situacao(f, hoje, cat)} />
+        {pago ? (
+          <Button variant="ghost" icon="undo" onClick={() => setF((x) => desfazerPagamento(x, mes))}>
+            Desfazer pagamento de {mesBR(mes)}
+          </Button>
+        ) : (
+          <Button variant="secondary" icon="check" onClick={() => setF((x) => registrarPagamento(x, mes, valor, hoje))}>
+            Registrar pagamento de {mesBR(mes)}
+          </Button>
+        )}
+      </div>
+      {f.pagamentos.length > 0 && (
+        <ul className="omi-pagamentos small">
+          {[...f.pagamentos].reverse().slice(0, 6).map((p) => (
+            <li key={p.mes}>
+              {mesBR(p.mes)}: {formatBRL(p.valor)} em {diaBR(p.pagoEm)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Field label="Anotações (só a Ominis vê)">{(id) => <textarea id={id} rows={3} value={f.obs} onChange={(e) => set({ obs: e.target.value })} placeholder="Combinados, problemas e como foram resolvidos" />}</Field>
+      <div className="omi-ficha-acoes">
+        <Button disabled={!mudou || salvando} onClick={() => salvar(f)}>
+          {salvando ? 'Salvando…' : 'Salvar ficha'}
+        </Button>
+        {mudou && (
+          <Button variant="ghost" onClick={() => setF(ficha)}>
+            Descartar mudanças
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Planos e pacotes: nome, preço, o que vem em cada um. Tudo editável. */
+export function PlanosEditor({ cat, salvar, salvando }: { cat: CatalogoComercial; salvar: (c: CatalogoComercial) => void; salvando: boolean }) {
+  const [c, setC] = useState(cat);
+  const mudou = JSON.stringify(c) !== JSON.stringify(cat);
+  const plano = (id: string, p: Partial<PlanoComercial>) => setC((x) => ({ ...x, planos: x.planos.map((y) => (y.id === id ? { ...y, ...p } : y)) }));
+  const extra = (id: string, p: Partial<PacoteExtra>) => setC((x) => ({ ...x, extras: x.extras.map((y) => (y.id === id ? { ...y, ...p } : y)) }));
+  return (
+    <div className="omi-planos">
+      <section className="card">
+        <h2 className="h3">Planos</h2>
+        <p className="muted small">Mudar o preço aqui vale para as mensalidades das lojas nesse plano, menos as que têm valor combinado.</p>
+        <div className="omi-planos-grade">
+          {c.planos.map((p) => (
+            <div key={p.id} className={`omi-plano-card ${p.ativo ? '' : 'off'}`}>
+              <Field label="Nome">{(id) => <input id={id} value={p.nome} maxLength={40} onChange={(e) => plano(p.id, { nome: e.target.value })} />}</Field>
+              <Field label="Preço por mês">{(id) => <MoneyInput id={id} value={p.preco} allowEmpty={false} onChange={(v) => plano(p.id, { preco: v ?? 0 })} />}</Field>
+              <Field label="Frase curta">{(id) => <input id={id} value={p.descricao} maxLength={160} onChange={(e) => plano(p.id, { descricao: e.target.value })} />}</Field>
+              <Field label="O que vem (um por linha)">
+                {(id) => <textarea id={id} rows={5} value={p.itens.join('\n')} onChange={(e) => plano(p.id, { itens: e.target.value.split('\n') })} onBlur={() => plano(p.id, { itens: p.itens.map((x) => x.trim()).filter(Boolean) })} />}
+              </Field>
+              <label className="check">
+                <input type="checkbox" checked={p.ativo} onChange={(e) => plano(p.id, { ativo: e.target.checked })} />
+                <span>À venda</span>
+              </label>
+            </div>
+          ))}
+        </div>
+        <Button variant="ghost" icon="plus" onClick={() => setC((x) => ({ ...x, planos: [...x.planos, { id: newId(), nome: 'Novo plano', preco: 0, descricao: '', itens: [], ativo: false }] }))}>
+          Adicionar plano
+        </Button>
+      </section>
+
+      <section className="card">
+        <h2 className="h3">Pacotes</h2>
+        <p className="muted small">Extras que você soma a qualquer plano. Mensal entra na mensalidade; único é cobrado uma vez.</p>
+        <ul className="omi-pacotes">
+          {c.extras.map((e) => (
+            <li key={e.id} className={e.ativo ? '' : 'off'}>
+              <Field label="Nome">{(id) => <input id={id} value={e.nome} maxLength={50} onChange={(ev) => extra(e.id, { nome: ev.target.value })} />}</Field>
+              <Field label="Preço" hint="0 = a combinar">{(id) => <MoneyInput id={id} value={e.preco} allowEmpty={false} onChange={(v) => extra(e.id, { preco: v ?? 0 })} />}</Field>
+              <Field label="Cobrança">
+                {(id) => (
+                  <select id={id} value={e.cobranca} onChange={(ev) => extra(e.id, { cobranca: ev.target.value as PacoteExtra['cobranca'] })}>
+                    <option value="mensal">Todo mês</option>
+                    <option value="unico">Uma vez</option>
+                  </select>
+                )}
+              </Field>
+              <Field label="Descrição">{(id) => <input id={id} value={e.descricao} maxLength={160} onChange={(ev) => extra(e.id, { descricao: ev.target.value })} />}</Field>
+              <label className="check">
+                <input type="checkbox" checked={e.ativo} onChange={(ev) => extra(e.id, { ativo: ev.target.checked })} />
+                <span>À venda</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        <Button variant="ghost" icon="plus" onClick={() => setC((x) => ({ ...x, extras: [...x.extras, { id: newId(), nome: 'Novo pacote', preco: 0, cobranca: 'mensal', descricao: '', ativo: false }] }))}>
+          Adicionar pacote
+        </Button>
+      </section>
+
+      <section className="card">
+        <h2 className="h3">Teste e atraso</h2>
+        <div className="omi-ficha-grade">
+          <Field label="Dias de teste grátis">{(id) => <NumberInput id={id} value={c.diasTeste} onChange={(v) => setC((x) => ({ ...x, diasTeste: Math.max(0, Math.round(v ?? 0)) }))} />}</Field>
+          <Field label="Lembrete depois de (dias)">{(id) => <NumberInput id={id} value={c.lembreteDias} onChange={(v) => setC((x) => ({ ...x, lembreteDias: Math.max(0, Math.round(v ?? 0)) }))} />}</Field>
+          <Field label="Pausar depois de (dias)" hint="Os Termos dizem 5 e 10 dias.">{(id) => <NumberInput id={id} value={c.pausaDias} onChange={(v) => setC((x) => ({ ...x, pausaDias: Math.max(0, Math.round(v ?? 0)) }))} />}</Field>
+        </div>
+      </section>
+
+      <div className="omi-ficha-acoes omi-salvar-fixo">
+        <Button disabled={!mudou || salvando} onClick={() => salvar(c)}>
+          {salvando ? 'Salvando…' : 'Salvar planos e pacotes'}
+        </Button>
+        {mudou && (
+          <Button variant="ghost" onClick={() => setC(cat)}>
+            Descartar mudanças
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
