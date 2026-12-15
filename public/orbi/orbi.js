@@ -136,6 +136,14 @@
     }, CALMO ? 4000 : 9000);
   }
 
+  // no celular, o PDV precisa do canto livre (busca e leitor): o Orbi some só lá
+  function lugar() {
+    var esconde = MODO === 'painel' && /^#\/vendas/.test(location.hash) && window.matchMedia('(max-width: 860px)').matches;
+    raiz.hidden = esconde; if (esconde) fechar();
+  }
+  window.addEventListener('hashchange', lugar);
+  window.addEventListener('resize', lugar);
+  lugar();
   function por() { document.body.appendChild(raiz); }
   if (document.body) por(); else document.addEventListener('DOMContentLoaded', por);
 })();

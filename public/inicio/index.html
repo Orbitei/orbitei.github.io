@@ -27,6 +27,8 @@ a{color:#1F3326}a:hover{color:#C4601F}
 a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px}
 .k{font-family:Unbounded,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1}
 .rot{font:600 12px Figtree,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+@media (max-width:1024px){h1.k{font-size:64px!important}.menu{gap:18px!important}}
+@media (max-width:900px){.menu{display:none!important}header>a[href=".."],header>a[href="../"]{margin-left:auto}}
 @media (max-width:640px){.menu{display:none!important}header>a[href=".."],header>a[href="../"]{margin-left:auto}h1.k{font-size:60px!important}h2.k{font-size:40px!important}#tudo>div,#preco>div{padding:32px 24px!important}#abre{padding-bottom:32px!important;gap:24px!important}.planeta{width:100%;max-width:360px;height:auto}}
 .tipo-loja{display:block}
 .trilho{scrollbar-width:thin}
@@ -49,7 +51,7 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 <a href="../" style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 20px; border-radius: 999px; border: 1.5px solid #F7F6F2; color: #F7F6F2">Entrar</a>
 </header>
 
-<section id="abre" style="max-width: 1240px; margin: 0 auto; padding: 40px 24px 88px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 40px; align-items: center">
+<section id="abre" style="max-width: 1240px; margin: 0 auto; padding: 40px 24px 88px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 40px; align-items: center">
 <div style="display: flex; flex-direction: column; gap: 26px">
 <span class="rot" style="color: #E58A4E">Cardápio · catálogo · caixa</span>
 <h1 class="k" style="margin: 0; font-size: 96px">Sua loja em órbita.</h1>
@@ -98,7 +100,7 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 </figure></div>
 <h2 class="k" style="margin: 56px 0 10px; font-size: 56px">O que você usa por dentro</h2>
 <p style="margin: 0 0 28px; font-size: 17px; line-height: 26px; color: #4B5448; max-width: 680px">Do pedido ao caixa, com o estoque e o lucro em dia. No computador ou no celular.</p>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 32px 28px"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 32px 28px"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
 <img src="img/veja/p1-inicio.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #E1E4DE; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
 <figcaption><b style="display: block; font-weight: 600; font-size: 16px">Seu dia num olhar</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Vendas de hoje, lucro estimado, pedidos novos e estoque baixo.</span></figcaption>
 </figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
@@ -122,7 +124,7 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 
 <section id="modos" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
 <h2 class="k" style="margin: 0 0 28px; font-size: 56px; max-width: 760px">Um sistema, três jeitos de vender</h2>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px">
 <div style="background: #FFFFFF; border-radius: 22px; padding: 30px; display: flex; flex-direction: column; gap: 10px">
 <span class="rot" style="color: #8A4A17">Comida</span>
 <h3 class="k" style="margin: 0; font-size: 32px">Restaurante</h3>
@@ -142,12 +144,12 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 </section>
 
 <section id="tudo" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
-<div style="background: #1F3326; color: #F7F6F2; border-radius: 28px; padding: 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px">
+<div style="background: #1F3326; color: #F7F6F2; border-radius: 28px; padding: 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 40px">
 <div style="display: flex; flex-direction: column; gap: 16px">
 <h2 class="k" style="margin: 0; font-size: 56px">Tudo que vem junto</h2>
 <p style="margin: 0; font-weight: 400; font-size: 19px; line-height: 29px; color: #E7EBE4">Feito dentro de lojas de verdade, no balcão e no WhatsApp, antes de virar produto.</p>
 </div>
-<ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px 28px; font-size: 15px; line-height: 23px; color: #E7EBE4">
+<ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 22px 28px; font-size: 15px; line-height: 23px; color: #E7EBE4">
 <li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Cardápio e catálogo</b>Com o link e as cores da sua loja.</li>
 <li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Pedido no WhatsApp</b>Chega pronto, com itens, endereço e troco.</li>
 <li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Pix com QR</b>O código do seu banco, conferido.</li>
@@ -167,7 +169,7 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 </section>
 
 <section id="criar" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 40px; align-items: center">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 40px; align-items: center">
 <div style="display: flex; flex-direction: column; gap: 16px">
 <h2 class="k" style="margin: 0; font-size: 56px">Sua loja no ar em minutos</h2>
 <p style="margin: 0; font-weight: 400; font-size: 19px; line-height: 29px; color: #4B5448">Escreva o nome, envie a logo e pronto: o link sai sozinho e as cores vêm da sua logo.</p>
