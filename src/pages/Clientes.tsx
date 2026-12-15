@@ -283,6 +283,9 @@ export default function Clientes() {
               <Field label="Anotações" className="span-2" hint="Preferências, aniversário, como gosta de receber…">
                 {(id) => <textarea id={id} rows={2} value={aberto.obs} onChange={(e) => setAberto({ ...aberto, obs: e.target.value })} />}
               </Field>
+              <label className="span-2 row-gap">
+                <input type="checkbox" checked={!aberto.semCampanha} onChange={(e) => setAberto({ ...aberto, semCampanha: e.target.checked ? undefined : true })} /> Recebe campanhas no WhatsApp
+              </label>
             </div>
             {hAberto && hAberto.compras + hAberto.orcamentos.length > 0 && (
               <>

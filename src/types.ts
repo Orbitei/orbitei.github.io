@@ -628,6 +628,8 @@ export interface Cliente {
   aniversario?: string;
   /** ISO de cada prêmio do cartão fidelidade entregue */
   resgates?: string[];
+  /** pediu para não receber campanhas no WhatsApp */
+  semCampanha?: boolean;
 }
 
 /** Cartão fidelidade: a cada N compras, um prêmio. */
