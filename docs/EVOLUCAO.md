@@ -249,3 +249,8 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 ## Produto em reposição (14/12/2026)
 - Botão "Acabou / Chegou" em cada produto (lista de Produtos) e caixa no cadastro.
 - No catálogo o produto continua aparecendo com "Em reposição", sem botão de pôr no pedido; kits com ele saem até chegar.
+
+## Contador de visitas e prévia de link (15/12/2026)
+- Catálogo soma 1 visita por aba, por dia, com a origem (bio, qr, zap, exp, busca, dir, out). Sem cookie, sem dado da pessoa.
+- Regra nova `lojas/{loja}/visitas/{dia}`: qualquer um só soma 1; lê a equipe da loja e a Ominis. Precisa publicar as regras no Firebase.
+- Site e calculadora com prévia bonita no WhatsApp (imagem inicio/img/compartilhar.jpg).
