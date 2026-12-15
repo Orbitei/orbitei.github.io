@@ -8,6 +8,7 @@
  * para os testes pegarem mistura de lojas.
  */
 import type { Pedido, Product, Registro, StoreInfo, Venda } from '../types';
+import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { ehOminis, novoAcesso, papelDe, type Acesso, type Papel } from '../core/lojas';
 import { pode, podeGravar } from '../core/permissoes';
@@ -305,13 +306,17 @@ export async function visitasDoMes(loja: string, mes: string): Promise<number> {
 
 // raio-x (Ominis): lê o banco de teste pelos caminhos
 const colDe = (loja: string, c: string) => Object.entries(ler()).filter(([k]) => k.startsWith(`lojas/${loja}/${c}/`)).map(([k, v]) => [k.split('/').at(-1)!, v] as const);
-export async function vendasDesde(loja: string, dia: string): Promise<Record<string, Record<string, Venda>>> {
+const suporteDe = (loja: string) => {
   soOminis();
+  if (acessoDe(ler(), loja)?.suporte === false) throw negado();
+};
+export async function vendasDesde(loja: string, dia: string): Promise<Record<string, Record<string, Venda>>> {
+  suporteDe(loja);
   const extra = JSON.parse(localStorage.getItem(`falso.vendas.${loja}`) ?? '{}') as Record<string, Record<string, Venda>>;
   return { ...Object.fromEntries(colDe(loja, 'vendasDia').filter(([id]) => id >= dia).map(([id, v]) => [id, (v.v ?? {}) as Record<string, Venda>])), ...Object.fromEntries(Object.entries(extra).filter(([d]) => d >= dia)) };
 }
 export async function pedidosDesde(loja: string, desde: string): Promise<{ criado: string; total: number; situacao: string }[]> {
-  soOminis();
+  suporteDe(loja);
   const t = JSON.parse(localStorage.getItem(`falso.pedidos.${loja}`) ?? '{}') as Record<string, { criado: string; total: number; situacao: string }>;
   return Object.values(t).filter((p) => p.criado >= desde).map((p) => ({ criado: p.criado, total: p.total, situacao: p.situacao }));
 }
@@ -322,6 +327,27 @@ export async function visitasDesde(loja: string, dia: string): Promise<Record<st
 export async function usoDaLoja(loja: string): Promise<{ ultimo: string; produtos: number }> {
   const h = (JSON.parse(localStorage.getItem(`falso.historico.${loja}`) ?? '[]') as Registro[]).sort((a, b) => b.quando.localeCompare(a.quando));
   return { ultimo: h[0]?.quando ?? localStorage.getItem(`falso.uso.${loja}`) ?? '', produtos: colDe(loja, 'produtos').length || Number(localStorage.getItem(`falso.produtos.${loja}`) ?? 0) };
+}
+
+export async function contatoDaLoja(loja: string): Promise<string> {
+  const l = ler()[`lojas/${loja}/meta/loja`] as unknown as StoreInfo | undefined;
+  return (l ? whatsLoja(l) : '') || localStorage.getItem(`falso.zap.${loja}`) || '';
+}
+export async function lerAviso(): Promise<unknown> {
+  if (!usuario()) throw negado();
+  return JSON.parse(localStorage.getItem('falso.aviso') ?? 'null');
+}
+export async function salvarAviso(a: object | null): Promise<void> {
+  soOminis();
+  if (a) localStorage.setItem('falso.aviso', JSON.stringify(a));
+  else localStorage.removeItem('falso.aviso');
+}
+export async function mudarSuporte(loja: string, ligado: boolean): Promise<void> {
+  const d = ler();
+  const a = acessoDe(d, loja);
+  if (!a || a.dono !== (usuario()?.email ?? '')) throw negado();
+  d[`acessos/${loja}`] = { ...a, suporte: ligado } as unknown as Record<string, unknown>;
+  localStorage.setItem(DB, JSON.stringify(d));
 }
 
 /** Como o Firestore: gravações feitas sem internet ficam "pendentes" até a conexão voltar. */

@@ -46,6 +46,7 @@ import {
   clearIndexedDbPersistence,
 } from 'firebase/firestore';
 import type { Pedido, Product, Registro, StoreInfo, Venda } from '../types';
+import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { novoAcesso, type Acesso } from '../core/lojas';
 import { COLECOES, DEL, INC, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
@@ -329,6 +330,26 @@ export async function usoDaLoja(loja: string): Promise<{ ultimo: string; produto
     getCountFromServer(collection(db, 'lojas', loja, 'produtos')).catch(() => null),
   ]);
   return { ultimo: h?.docs[0] ? String((h.docs[0].data() as { quando?: string }).quando ?? '') : '', produtos: p?.data().count ?? 0 };
+}
+
+/** Contato do dono para a cobrança (WhatsApp ou telefone da Minha loja). */
+export async function contatoDaLoja(loja: string): Promise<string> {
+  const s = await getDoc(doc(db, 'lojas', loja, 'meta', 'loja'));
+  return s.exists() ? whatsLoja(s.data() as StoreInfo) : '';
+}
+
+/** Aviso da Ominis para todas as lojas (qualquer pessoa que entrou lê; só a Ominis grava). */
+export async function lerAviso(): Promise<unknown> {
+  const s = await getDoc(doc(db, 'avisos', 'geral'));
+  return s.exists() ? s.data() : null;
+}
+export function salvarAviso(a: object | null): Promise<void> {
+  return a ? setDoc(doc(db, 'avisos', 'geral'), limpo(a)) : deleteDoc(doc(db, 'avisos', 'geral'));
+}
+
+/** O dono liga ou desliga o acesso do suporte da Ominis à loja. */
+export async function mudarSuporte(loja: string, ligado: boolean): Promise<void> {
+  await updateDoc(doc(db, 'acessos', loja), { suporte: ligado });
 }
 
 /** Espera todas as gravações deste aparelho chegarem ao servidor (sem internet, fica esperando). */

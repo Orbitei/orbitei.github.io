@@ -59,7 +59,20 @@ export interface FichaCliente {
   pagamentos: Pagamento[];
   /** anotações só da Ominis */
   obs: string;
+  /** atendimentos: problema, solução e quando (o mais novo primeiro) */
+  atendimentos?: Atendimento[];
+  /** dia em que a loja saiu (pausada por cancelamento ou atraso); vazio = segue cliente */
+  saida?: string;
   atualizado?: string;
+}
+
+export interface Atendimento {
+  id: string;
+  quando: string;
+  problema: string;
+  solucao: string;
+  /** já resolvido */
+  feito: boolean;
 }
 
 export const CATALOGO_PADRAO: CatalogoComercial = {
@@ -213,6 +226,15 @@ export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
     inicio: dataOk(raw.inicio) || '2026-01-01',
     pagamentos,
     obs: txt(raw.obs, 2000),
+    ...(Array.isArray(raw.atendimentos)
+      ? {
+          atendimentos: raw.atendimentos
+            .filter(isObj)
+            .slice(0, 200)
+            .map((a) => ({ id: txt(a.id, 40) || newId(), quando: dataOk(a.quando) || '2026-01-01', problema: txt(a.problema, 500), solucao: txt(a.solucao, 1000), feito: a.feito === true })),
+        }
+      : {}),
+    ...(dataOk(raw.saida) ? { saida: dataOk(raw.saida) } : {}),
     ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}),
   };
 }
@@ -257,4 +279,53 @@ export function vencendo(fichas: FichaCliente[], hoje: string, cat: Pick<Catalog
       return faltam <= dias && !f.pagamentos.some((p) => p.mes === vence.slice(0, 7)) ? [{ ficha: f, vence, faltam }] : [];
     })
     .sort((a, b) => a.vence.localeCompare(b.vence));
+}
+
+// ----------------------------------------------------------------------- crescimento
+
+/**
+ * Crescimento do mês: lojas que entraram (criadas no mês), que começaram a pagar (fim do teste no mês),
+ * que saíram (saída no mês) e a receita mensal dividida em antigas, novas e perdidas.
+ */
+export function crescimento(lojas: { id: string; criado: string }[], fichas: Record<string, FichaCliente>, cat: CatalogoComercial, hoje: string) {
+  const mes = hoje.slice(0, 7);
+  const ficha = (l: { id: string; criado: string }) => fichas[l.id] ?? fichaNova(l.id, l.criado, cat);
+  let entraram = 0, viraramClientes = 0, sairam = 0, mrrNovo = 0, mrrAntigo = 0, mrrPerdido = 0, ativasInicio = 0;
+  for (const l of lojas) {
+    const f = ficha(l);
+    if ((l.criado ?? '').slice(0, 7) === mes) entraram++;
+    const v = mensalidade(f, cat);
+    const saiuNoMes = f.saida?.slice(0, 7) === mes;
+    const pagante = f.inicio <= hoje && (!f.saida || f.saida > hoje);
+    if (f.inicio.slice(0, 7) === mes && pagante) {
+      viraramClientes++;
+      mrrNovo += v;
+    } else if (pagante) mrrAntigo += v;
+    if (saiuNoMes) {
+      sairam++;
+      mrrPerdido += v;
+    }
+    if (f.inicio < `${mes}-01` && (!f.saida || f.saida >= `${mes}-01`)) ativasInicio++;
+  }
+  return { entraram, viraramClientes, sairam, mrrNovo, mrrAntigo, mrrPerdido, churn: ativasInicio ? Math.round((sairam / ativasInicio) * 1000) / 10 : null };
+}
+
+/** Lista de lojas em CSV (abre no Excel e no Google Planilhas; separador ; e acentos certos). */
+export function csvLojas(linhas: Record<string, string | number>[]): string {
+  if (!linhas.length) return '';
+  const cab = Object.keys(linhas[0]);
+  const cel = (v: string | number) => {
+    const t = String(v ?? '');
+    return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  return '\ufeff' + [cab.join(';'), ...linhas.map((l) => cab.map((c) => cel(l[c])).join(';'))].join('\r\n');
+}
+
+/** Mensagem de cobrança para o WhatsApp do dono da loja. */
+export function mensagemCobranca(nomeLoja: string, valor: number, vence: string, dias: number): string {
+  const v = (valor / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const d = vence.split('-').reverse().join('/');
+  return dias > 0
+    ? `Oi! Aqui é da Ominis, do Orbitei. A mensalidade da ${nomeLoja} (${v}) venceu em ${d}. Consegue acertar hoje? Se já pagou, me manda o comprovante, por favor.`
+    : `Oi! Aqui é da Ominis, do Orbitei. Passando para lembrar que a mensalidade da ${nomeLoja} (${v}) vence em ${d}.`;
 }

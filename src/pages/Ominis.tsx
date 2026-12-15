@@ -10,6 +10,9 @@ import { formatBRL } from '../core/money';
 import { comPlano, contarPlanos, filtrarLojas, linkCatalogo, nomePlano, PLANOS, type FiltroPlano, type Plano } from '../core/ominis';
 import {
   CATALOGO_PADRAO,
+  crescimento,
+  csvLojas,
+  mensagemCobranca,
   catalogoDe,
   fichaDe,
   fichaNova,
@@ -26,16 +29,20 @@ import {
 } from '../core/comercial';
 import { FichaEditor, PlanosEditor, SeloPagamento, diaBR, mesBR } from './OminisComercial';
 import { RaioXLoja, SeloSaude } from './OminisRaioX';
+import { Atendimentos, AvisosEditor } from './OminisExtras';
+import { suporteLigado } from '../core/lojas';
+import { downloadBlob } from '../ui/ui';
 import { saude } from '../core/raioX';
 import './ominis.css';
 
 const SITE = 'orbitei.com.br/';
-type Aba = '' | 'lojas' | 'pagamentos' | 'planos';
+type Aba = '' | 'lojas' | 'pagamentos' | 'planos' | 'avisos';
 const MENU: { to: Aba; label: string; icon: string }[] = [
   { to: '', label: 'Visão geral', icon: 'chart' },
   { to: 'lojas', label: 'Lojas', icon: 'store' },
   { to: 'pagamentos', label: 'Pagamentos', icon: 'calendar' },
   { to: 'planos', label: 'Planos e pacotes', icon: 'tag' },
+  { to: 'avisos', label: 'Avisos às lojas', icon: 'send' },
 ];
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const reais = (c: number) => formatBRL(c).replace(/,00$/, '');
@@ -56,6 +63,8 @@ interface Ctx {
   uso: Record<string, { ultimo: string; produtos: number }>;
   servico: NonNullable<ReturnType<typeof useNuvem>['servico']>;
   avisar: (t: string, tom?: 'erro') => void;
+  fichas: Record<string, FichaCliente>;
+  cobrar: (l: Acesso) => void;
   salvarFicha: (f: FichaCliente) => void;
   mudarSituacao: (l: Acesso, p: Plano) => void;
   entrar: (l: Acesso) => void;
@@ -189,6 +198,13 @@ export default function Ominis() {
     try {
       await servico.mudarPlano(l.id, novo);
       setLojas((ls) => comPlano(ls ?? [], l.id, novo));
+      // saída da loja (cancelamento) entra no crescimento do mês
+      const f = fichaDa(l);
+      if (novo === 'pausado' && !f.saida) void salvarFicha({ ...f, saida: hoje }, `${l.nome}: pausada.`);
+      else if (novo !== 'pausado' && f.saida) {
+        const { saida: _s, ...resto } = f;
+        void salvarFicha(resto, `${l.nome}: voltou.`);
+      }
       toast(`${l.nome}: ${nomePlano(novo)}.`);
     } catch {
       toast(`Não foi possível mudar ${l.nome}. Tente de novo.`, 'erro');
@@ -196,6 +212,30 @@ export default function Ominis() {
       setMudando('');
     }
   }
+  /** Abre o WhatsApp do dono com a mensagem de cobrança pronta. */
+  async function cobrar(l: Acesso) {
+    if (!servico) return;
+    const janela = window.open('', '_blank');
+    try {
+      const w = (await servico.contatoDaLoja(l.id)).replace(/\D/g, '');
+      if (!w) {
+        janela?.close();
+        toast(`${l.nome} não tem WhatsApp em Minha loja. Cobre pelo e-mail ${l.dono}.`, 'erro');
+        return;
+      }
+      const f = fichaDa(l);
+      const st = situacao(f, hoje, cat);
+      const vence = st.tipo === 'atrasado' || st.tipo === 'vence-logo' ? st.vence : st.tipo === 'em-dia' ? st.proximo : f.inicio;
+      const texto = mensagemCobranca(l.nome, mensalidade(f, cat), vence, st.tipo === 'atrasado' ? st.dias : 0);
+      const url = `https://wa.me/${w.length <= 11 ? '55' + w : w}?text=${encodeURIComponent(texto)}`;
+      if (janela) janela.location.href = url;
+      else window.location.href = url;
+    } catch {
+      janela?.close();
+      toast(`Não foi possível ler o WhatsApp de ${l.nome}. A loja pode ter desligado o acesso do suporte.`, 'erro');
+    }
+  }
+
   function entrar(l: Acesso) {
     abrirLoja(l);
     toast(`Abrindo ${l.nome}.`, 'info');
@@ -208,7 +248,7 @@ export default function Ominis() {
   }
 
   if (!servico) return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
-  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom) };
+  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom), fichas, cobrar };
   const partes = (nome || email.split('@')[0]).split(/[\s._-]+/).filter(Boolean);
   const primeiro = partes.find((x) => x.length > 2) ?? partes[0] ?? '';
   const Primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
@@ -253,6 +293,12 @@ export default function Ominis() {
         {aba === '' && <VisaoGeral ctx={ctx} primeiro={Primeiro} />}
         {aba === 'lojas' && <Lojas ctx={ctx} />}
         {aba === 'pagamentos' && <Pagamentos ctx={ctx} />}
+        {aba === 'avisos' && (
+          <section className="om-pagina">
+            <Topo titulo="Avisos às lojas" sub="Uma mensagem que aparece no topo do sistema de todas as lojas: novidade, manutenção ou aviso importante." />
+            <AvisosEditor servico={servico} avisar={(t, tom) => toast(t, tom)} />
+          </section>
+        )}
         {aba === 'planos' && (
           <section className="om-pagina">
             <Topo titulo="Planos e pacotes" sub="Preços e o que vem em cada plano. Mudou aqui, muda a mensalidade das lojas (menos as com valor combinado)." />
@@ -310,6 +356,7 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
     );
 
   const agora = serie[serie.length - 1], antes = serie[serie.length - 2];
+  const cres = crescimento(lojas, ctx.fichas, cat, hoje);
   const conta = contarPlanos(lojas);
   const novas = lojas.filter((l) => (l.criado ?? '').slice(0, 7) === hoje.slice(0, 7)).length;
   const emDia = resumo.conta['em-dia'] + resumo.conta['vence-logo'];
@@ -323,7 +370,7 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
   const frias = lojas
     .filter((l) => l.plano !== 'pausado' && ctx.uso[l.id])
     .map((l) => ({ l, s: saude(ctx.uso[l.id].ultimo, hoje) }))
-    .filter((x) => x.s.tipo === 'parada' || x.s.tipo === 'esfriando' || x.s.tipo === 'nova')
+    .filter((x) => (x.s.tipo === 'parada' || x.s.tipo === 'esfriando' || x.s.tipo === 'nova') && !atrasadas.some((a) => a.l.id === x.l.id))
     .sort((a, b) => (b.s.dias ?? 999) - (a.s.dias ?? 999));
   const topVisitas = lojas.map((l) => ({ l, v: visitas[l.id] ?? 0 })).sort((a, b) => b.v - a.v).slice(0, 5);
   const maxV = Math.max(1, ...topVisitas.map((x) => x.v));
@@ -363,6 +410,29 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
         </article>
 
         <article className="om-card">
+          <header className="om-card-topo">
+            <h2>Entradas e saídas</h2>
+            <span className="om-legenda">este mês</span>
+          </header>
+          <dl className="om-cresc">
+            <div><dt>Lojas novas</dt><dd>{cres.entraram}</dd></div>
+            <div><dt>Viraram pagantes</dt><dd>{cres.viraramClientes}</dd></div>
+            <div><dt>Saíram</dt><dd className={cres.sairam ? 'ruim' : ''}>{cres.sairam}</dd></div>
+            <div><dt>Cancelamento</dt><dd>{cres.churn == null ? '—' : `${String(cres.churn).replace('.', ',')}%`}</dd></div>
+          </dl>
+          <div className="om-mrr" role="img" aria-label={`Receita do mês: ${formatBRL(cres.mrrAntigo)} de lojas antigas, ${formatBRL(cres.mrrNovo)} de novas, ${formatBRL(cres.mrrPerdido)} perdidos`}>
+            <span className="om-mrr-antigo" style={{ flexGrow: cres.mrrAntigo || 0.0001 }} />
+            <span className="om-mrr-novo" style={{ flexGrow: cres.mrrNovo }} />
+            <span className="om-mrr-perdido" style={{ flexGrow: cres.mrrPerdido }} />
+          </div>
+          <ul className="om-anel-leg">
+            <li><i className="om-sw om-sw-rec" /> Lojas antigas <strong>{reais(cres.mrrAntigo)}</strong></li>
+            <li><i className="om-sw om-sw-novo" /> Novas pagantes <strong>{reais(cres.mrrNovo)}</strong></li>
+            <li><i className="om-sw om-sw-atr" /> Perdido <strong>{reais(cres.mrrPerdido)}</strong></li>
+          </ul>
+        </article>
+
+        <article className="om-card om-card-largo">
           <header className="om-card-topo">
             <h2>Precisa de você</h2>
             <NavLink to="/ominis/pagamentos" className="om-link">Pagamentos</NavLink>
@@ -404,7 +474,7 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
           )}
         </article>
 
-        <article className="om-card om-card-largo">
+        <article className="om-card om-card-cheio">
           <header className="om-card-topo">
             <h2>Visitas nos catálogos</h2>
             <span className="om-legenda">{MESES_CURTOS[Number(hoje.slice(5, 7)) - 1]} até hoje</span>
@@ -529,9 +599,30 @@ function Lojas({ ctx }: { ctx: Ctx }) {
   const [busca, setBusca] = useState('');
   const [plano, setPlano] = useState<FiltroPlano>('todos');
   const [aberta, setAberta] = useState('');
-  const [parte, setParte] = useState<'raiox' | 'ficha'>('raiox');
+  const [parte, setParte] = useState<'raiox' | 'ficha' | 'atend'>('raiox');
   const conta = useMemo(() => contarPlanos(lojas ?? []), [lojas]);
   const visiveis = useMemo(() => filtrarLojas(lojas ?? [], busca, plano), [lojas, busca, plano]);
+  function exportar() {
+    const linhas = (lojas ?? []).map((l) => {
+      const f = ctx.fichaDa(l);
+      const st = situacao(f, hoje, cat);
+      return {
+        Loja: l.nome,
+        Link: SITE + l.id,
+        Dono: l.dono,
+        Situação: nomePlano(l.plano),
+        Plano: cat.planos.find((p) => p.id === f.planoId)?.nome ?? '',
+        'Mensalidade (R$)': (mensalidade(f, cat) / 100).toFixed(2).replace('.', ','),
+        'Vence dia': f.vencimento,
+        Pagamento: st.tipo === 'atrasado' ? `Atrasada ${st.dias} dias` : st.tipo === 'em-dia' ? 'Em dia' : st.tipo === 'vence-logo' ? 'Vence logo' : 'Em teste',
+        'Visitas no mês': ctx.visitas[l.id] ?? 0,
+        'Último uso': ctx.uso[l.id]?.ultimo?.slice(0, 10).split('-').reverse().join('/') ?? '',
+        Produtos: ctx.uso[l.id]?.produtos ?? '',
+        'Criada em': diaBR((l.criado ?? '').slice(0, 10)),
+      };
+    });
+    downloadBlob(new Blob([csvLojas(linhas)], { type: 'text/csv;charset=utf-8' }), `lojas-orbitei-${hoje}.csv`, 'text/csv');
+  }
   const chips = [['todos', 'Todas', conta.total], ...PLANOS.map((p) => [p.id, p.grupo, conta[p.id]])] as [FiltroPlano, string, number][];
   return (
     <section className="om-pagina">
@@ -542,6 +633,17 @@ function Lojas({ ctx }: { ctx: Ctx }) {
           <span className="sr-only">Buscar loja</span>
           <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, link ou e-mail" />
         </label>
+        <div className="om-ferramentas">
+          <button type="button" className="om-icone" onClick={() => exportar()}>
+            <Icon name="download" /> <span>Baixar planilha</span>
+          </button>
+          <a className="om-icone" href={`${import.meta.env.BASE_URL}cardapio/?demo=restaurante`} target="_blank" rel="noopener noreferrer">
+            <Icon name="externo" /> <span>Demo restaurante</span>
+          </a>
+          <a className="om-icone" href={`${import.meta.env.BASE_URL}cardapio/?demo=emporio`} target="_blank" rel="noopener noreferrer">
+            <Icon name="externo" /> <span>Demo loja</span>
+          </a>
+        </div>
         <div className="om-chips" role="group" aria-label="Filtrar por situação">
           {chips.map(([id, r, n]) => (
             <button key={id} type="button" className={`om-chip ${plano === id ? 'on' : ''}`} aria-pressed={plano === id} onClick={() => setPlano(id)}>
@@ -577,7 +679,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     <span className="om-ini">{l.nome.slice(0, 1)}</span>
                     <span>
                       <strong>{l.nome}</strong>
-                      <small>{SITE + l.id}{aqui ? ' · aberta agora' : ''}</small>
+                      <small>{SITE + l.id}{aqui ? ' · aberta agora' : ''}{suporteLigado(l) ? '' : ' · suporte desligado pela loja'}</small>
                     </span>
                   </span>
                   <span role="cell" data-rotulo="Plano">
@@ -621,8 +723,15 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     <div className="om-subabas" role="tablist">
                       <button type="button" role="tab" aria-selected={parte === 'raiox'} className={parte === 'raiox' ? 'on' : ''} onClick={() => setParte('raiox')}>Vendas e uso</button>
                       <button type="button" role="tab" aria-selected={parte === 'ficha'} className={parte === 'ficha' ? 'on' : ''} onClick={() => setParte('ficha')}>Plano e cobrança</button>
+                      <button type="button" role="tab" aria-selected={parte === 'atend'} className={parte === 'atend' ? 'on' : ''} onClick={() => setParte('atend')}>
+                        Atendimentos{f.atendimentos?.some((a) => !a.feito) ? ` (${f.atendimentos.filter((a) => !a.feito).length})` : ''}
+                      </button>
                     </div>
-                    {parte === 'raiox' ? (
+                    {parte === 'atend' ? (
+                      <Atendimentos ficha={f} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
+                    ) : !suporteLigado(l) && parte === 'raiox' ? (
+                      <p className="om-vazio">{l.nome} desligou o acesso do suporte da Ominis em Equipe. Os números de vendas e uso só aparecem se a loja ligar de novo.</p>
+                    ) : parte === 'raiox' ? (
                       <RaioXLoja loja={l} servico={ctx.servico} hoje={hoje} ultimo={ctx.uso[l.id]?.ultimo} produtos={ctx.uso[l.id]?.produtos} avisar={ctx.avisar} />
                     ) : (
                       <FichaEditor key={f.atualizado ?? 'nova'} ficha={f} cat={cat} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
@@ -689,9 +798,14 @@ function Pagamentos({ ctx }: { ctx: Ctx }) {
                     ) : s.tipo === 'em-dia' ? (
                       <small className="om-sub">próximo {diaBR(s.proximo).slice(0, 5)}</small>
                     ) : (
-                      <Button variant="secondary" icon="check" disabled={ctx.salvando} onClick={() => ctx.pagar(l)}>
-                        Recebi {mesBR(mesAPagar(f, hoje, cat)).split('/')[0]}
-                      </Button>
+                      <span className="om-pag-botoes">
+                        <button type="button" className="om-icone" onClick={() => ctx.cobrar(l)} title="Abre o WhatsApp do dono com a mensagem pronta">
+                          <Icon name="send" /> <span>Cobrar</span>
+                        </button>
+                        <Button variant="secondary" icon="check" disabled={ctx.salvando} onClick={() => ctx.pagar(l)}>
+                          Recebi {mesBR(mesAPagar(f, hoje, cat)).split('/')[0]}
+                        </Button>
+                      </span>
                     )}
                   </li>
                 ))}

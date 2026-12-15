@@ -20,7 +20,12 @@ export interface Acesso {
   /** quando o dono aceitou os Termos de uso e a Política de privacidade, e qual versão */
   termos?: string;
   termosVersao?: string;
+  /** o dono pode desligar o acesso do suporte da Ominis (false = desligado; vazio = ligado) */
+  suporte?: boolean;
 }
+
+/** A Ominis entra nesta loja? (o dono pode desligar o suporte em Equipe) */
+export const suporteLigado = (a: Pick<Acesso, 'suporte'> | null | undefined) => a?.suporte !== false;
 
 /** Equipe da Ominis: vê e entra em todas as lojas. A mesma lista está nas regras do Firestore. */
 export const OMINIS = ['j.victor.baros.live@gmail.com'];
@@ -77,10 +82,10 @@ export function novoAcesso(_link: string, nome: string, email: string, agora = n
 }
 
 /** Papel de alguém numa loja ('' se não tem acesso). A Ominis entra como gerente nas lojas dos clientes. */
-export function papelDe(a: Pick<Acesso, 'equipe' | 'papeis'>, email: string): Papel | '' {
+export function papelDe(a: Pick<Acesso, 'equipe' | 'papeis' | 'suporte'>, email: string): Papel | '' {
   const e = email.toLowerCase();
   if (a.equipe.includes(e)) return a.papeis[e] ?? 'caixa';
-  return ehOminis(e) ? 'gerente' : '';
+  return ehOminis(e) && suporteLigado(a) ? 'gerente' : '';
 }
 
 /** Endereço público da loja. `site` é a raiz do site (ex.: https://orbitei.com.br/). */

@@ -296,3 +296,14 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Painel Ominis → Lojas → Abrir: vendas dos 30 dias (com comparação), número de vendas e ticket médio, frequência (dias com venda), pedidos do catálogo, visitas e conversão, barras por dia. Só números somados, nada de clientes.
 - Coluna "Uso do sistema": Usando (até 3 dias), Esfriando (até 14), Parada, Sem uso ainda. Lojas paradas e sem uso entram em "Precisa de você".
 - Senhas (grátis, pelo Firebase): botão "Mandar link de senha para o dono" no painel; em Equipe, o dono manda "Link de senha" para cada pessoa e tem "Trocar minha senha".
+
+## Painel Ominis: extras (15/12/2026)
+- Entradas e saídas do mês: lojas novas, viraram pagantes, saíram, % de cancelamento e receita (antigas, novas, perdida). Pausar uma loja marca a saída na ficha.
+- Lojas demo sem nuvem: cardapio/?demo=restaurante e ?demo=emporio (pedido não é enviado; aparece o aviso de demonstração).
+- Baixar a lista de lojas em planilha (CSV para Excel/Google Planilhas).
+- Avisos às lojas: a Ominis escreve um aviso (novidade, aviso, manutenção, link e data para sumir) que aparece no topo do sistema de todas as lojas; cada pessoa pode fechar.
+- Atendimentos por loja: problema, solução e resolvido (base do manual).
+- Cobrar no WhatsApp: abre o WhatsApp da loja com a mensagem pronta (atrasada ou vencendo).
+- Equipe → Suporte da Ominis: o dono liga/desliga o acesso da Ominis à loja (regras: função suporte()).
+- Caixa marca produto que acabou/chegou (regra soEstoque aceita 'esgotado').
+- Regras novas: suporte(loja), avisos/{id}, soEstoque com esgotado, dono pode mudar 'suporte' em acessos.

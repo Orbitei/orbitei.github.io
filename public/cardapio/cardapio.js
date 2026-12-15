@@ -5,6 +5,8 @@
   var app = document.getElementById('app');
   var params = new URLSearchParams(location.search);
   var PREVIEW = params.get('preview') === '1';
+  // demonstração (site e painel da Ominis): catálogo de exemplo, sem nuvem e sem mandar pedido
+  var DEMO = /^(restaurante|emporio)$/.test(params.get('demo') || '') ? params.get('demo') : '';
   var ORIGEM = L.normalizarOrigem(params.get('o'));
   // QR do panfleto traz o cupom daquele panfleto (?c=VIZ7K3P): já fica guardado para o pedido
   var CUPOM_URL = L.limparCodigo(params.get('c'));
@@ -1505,6 +1507,7 @@
     if (falta.length) { ui.erro = 'Preencha ' + falta.join(', ').replace(/, ([^,]*)$/, ' e $1') + '.'; desenhar(true); return; }
     var fm = faltaMinimo(L.subtotal(its));
     if (fm) { ui.erro = 'O pedido mínimo para entrega é ' + L.brl(minimoEntrega()) + '. Adicione mais ' + L.brl(fm) + (modos().indexOf('retirada') >= 0 ? ' ou escolha Retirada na loja.' : '.'); desenhar(true); return; }
+    if (DEMO) { ui.erro = 'Isto é uma demonstração: na sua loja, o pedido chega pronto no seu WhatsApp e na tela Pedidos.'; desenhar(true); return; }
     if (!dados.loja.whatsapp) { ui.erro = 'O WhatsApp da loja ainda não foi configurado.'; desenhar(true); return; }
     var sub0 = L.subtotal(its), cup0 = cupomAplicado(sub0);
     var base = { itens: its, nome: form.nome, telefone: form.telefone, endereco: form.endereco, obs: form.obs, origem: ORIGEM, modo: form.modo, taxa: taxa(sub0), gratis: entregaGratis(sub0), pagamento: form.pagamento, troco: form.troco, cupom: cup0 && cup0.ok ? cup0.codigo : '', desconto: cup0 && cup0.ok ? cup0.desconto : 0 };
@@ -2501,6 +2504,9 @@
       iniciar.t = setTimeout(function () { iniciar.feito = true; iniciar(novos); }, iniciar.feito ? 250 : 0);
     });
     if (window.parent !== window) window.parent.postMessage({ tipo: 'cardapio-pronto' }, location.origin);
+  } else if (DEMO) {
+    indisponivel('Abrindo a demonstração…');
+    fetch('demo/' + DEMO + '.json').then(function (r) { return r.json(); }).then(iniciar, function () { indisponivel('Não foi possível abrir a demonstração.'); });
   } else {
     // o catálogo vem só da nuvem, da loja que está no link (nada de arquivo comum a todas as lojas)
     var carregar = function () {

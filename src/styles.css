@@ -1472,3 +1472,15 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .omi-dados { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
 .omi-dados dd:has(.chip) { overflow: visible; }
 @media (max-width: 860px) { .omi-salvar-fixo { bottom: 76px; } }
+
+/* aviso da Ominis para todas as lojas */
+.aviso-geral { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 16px 0; padding: 10px 12px 10px 16px; border-radius: 12px; border: 1px solid #e1e4de; background: #ffffff; color: #141a16; font-size: 0.9375rem; }
+.aviso-geral strong { font-size: 0.8125rem; padding: 2px 10px; border-radius: 999px; background: #e6ebe7; color: #1f3326; }
+.aviso-geral > span { flex: 1 1 240px; }
+.aviso-novidade strong { background: #1f3326; color: #f7f6f2; }
+.aviso-manutencao { background: #fbf0d5; border-color: #ecd9a6; }
+.aviso-manutencao strong { background: #8a5a00; color: #fff; }
+.aviso-link { font-weight: 600; color: #1f3326; text-underline-offset: 3px; }
+.aviso-x { margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; }
+.aviso-x:hover { background: #eceeea; }
+@media (min-width: 861px) { .aviso-geral { margin: 16px 32px 0; } }

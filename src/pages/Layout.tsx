@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Suspense, useEffect, useState } from 'react';
 import { useApp } from '../state/store';
 import { Icon } from '../ui/icons';
+import { AvisoGeralBar } from '../components/AvisoGeralBar';
 import { OrbiteiLogo } from '../components/OrbiteiLogo';
 import { useSaveBackup, useSaveExcel } from '../export/useSave';
 import { NuvemBox } from '../nuvem/NuvemBox';
@@ -213,6 +214,7 @@ export default function Layout() {
         {!ominis && <p className="assina-orbitei assina-orbitei-menu">Um sistema Orbitei</p>}
       </aside>
       <main className="main" id="conteudo">
+        <AvisoGeralBar />
         <Suspense fallback={<div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>}>
           {proibida ? (
             <div className="page narrow">
