@@ -9,6 +9,10 @@ import { lerTextoNota, type NotaLida } from '../core/nota';
 import { notaDoArquivo } from '../import/notaArquivo';
 import { formatBRL, parseNumberBR } from '../core/money';
 import { norm } from '../core/normalize';
+import { aplicarInsumos, pareceIngrediente, sugerirInsumo } from '../core/loteInsumos';
+import { FICHAS_VAZIAS } from '../core/ficha';
+import { ajustesDe, funcoesLigadas } from '../core/segmentos';
+import { useNuvem } from '../nuvem/NuvemProvider';
 import type { Lote, LoteItem, Product, RegraPreco } from '../types';
 
 const UNIDADES = ['kg', 'g', 'frasco', 'L', 'ml', 'pacote', 'caixa', 'un'];
@@ -67,6 +71,11 @@ export default function Lotes() {
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const { lista, config } = state;
+  const nuvem = useNuvem();
+  const fichas = config.fichas ?? FICHAS_VAZIAS;
+  // quem faz comida (ficha técnica ligada) compra ingrediente: ele não vira produto de venda
+  const usaFicha = funcoesLigadas(config.segmento, ajustesDe(nuvem.loja?.funcoes), !!config.mostrarTudo).has('ficha') && (!!config.segmento || fichas.insumos.length > 0);
+  const insumosOrd = useMemo(() => [...fichas.insumos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), [fichas.insumos]);
   // a regra de preço da última nota fica lembrada para a próxima
   const regraLembrada: RegraPreco = config.lotes?.[0]?.preco ?? REGRA_PADRAO;
   const novoLote = () => loteVazio(regraLembrada);
@@ -92,14 +101,20 @@ export default function Lotes() {
   const porId = useMemo(() => new Map(lista.produtos.map((p) => [p.id, p])), [lista.produtos]);
   const calc = useMemo(() => calcularLote(lote), [lote]);
   const previa = useMemo(() => aplicarLote(lote, lista.produtos, lista.categorias, (p) => suggestedCents(p, config)), [lote, lista.produtos, lista.categorias, config]);
+  const previaIns = useMemo(() => aplicarInsumos(lote, fichas.insumos), [lote, fichas.insumos]);
+  const nIns = previaIns.novos + previaIns.atualizados;
   const regra = lote.preco ?? { ...REGRA_PADRAO, modo: 'manter' as const };
   const mudarRegra = (patch: Partial<RegraPreco>) => mudar({ preco: { ...regra, ...patch } });
   const jaAplicado = (config.lotes ?? []).find((l) => l.numero && l.numero === lote.numero.trim() && norm(l.fornecedor) === norm(lote.fornecedor));
 
   // ---------- entrada da nota ----------
   function receber(nota: NotaLida, origem: string) {
-    const itens = nota.itens.map((it) => {
+    const itens = nota.itens.map((it): LoteItem => {
       const s = sugerirProduto(it.nome, lista.produtos);
+      if (!s && usaFicha) {
+        const ins = sugerirInsumo(it.nome, fichas.insumos);
+        if (ins || pareceIngrediente(it.ncm)) return { ...it, produtoId: null, categoria: '', destino: 'insumo', insumoId: ins?.id ?? null };
+      }
       return { ...it, produtoId: s ? s.id : null, categoria: s ? '' : sugerirCategoria(it.ncm, lista.categorias, it.nome) };
     });
     const l: Lote = { ...novoLote(), fornecedor: nota.fornecedor, numero: nota.numero, data: nota.data || new Date().toISOString().slice(0, 10), frete: nota.frete, desconto: nota.desconto, outras: nota.outras, itens };
@@ -107,8 +122,9 @@ export default function Lotes() {
     avisosRascunho = nota.avisos;
     setLoteBruto(l);
     setAvisos(nota.avisos);
-    const ligados = itens.filter((i) => i.produtoId).length;
-    toast(`${origem}: ${itens.length} itens lidos, ${ligados} já ligados a produtos seus. Confira a tabela antes de aplicar.`);
+    const ligados = itens.filter((i) => i.produtoId || i.insumoId).length;
+    const ingr = itens.filter((i) => i.destino === 'insumo').length;
+    toast(`${origem}: ${itens.length} itens lidos, ${ligados} já ligados ao que você tem${ingr ? `, ${ingr} como ingrediente` : ''}. Confira a tabela antes de aplicar.`);
   }
 
   useEffect(() => {
@@ -157,10 +173,10 @@ export default function Lotes() {
 
   // ---------- aplicar ----------
   async function aplicar() {
-    const faltaNome = lote.itens.filter((i) => i.qtd > 0 && !i.produtoId && !i.nome.trim());
+    const faltaNome = lote.itens.filter((i) => i.qtd > 0 && !i.produtoId && !i.insumoId && !i.nome.trim());
     if (lote.itens.length === 0) return toast('Adicione os itens da nota primeiro.', 'erro');
     if (faltaNome.length) return toast('Há item novo sem nome. Dê um nome ou ligue a um produto.', 'erro');
-    if (previa.atualizados + previa.novos === 0) return toast('Nenhum item pode ser aplicado. Veja os avisos na tabela.', 'erro');
+    if (previa.atualizados + previa.novos + nIns === 0) return toast('Nenhum item pode ser aplicado. Veja os avisos na tabela.', 'erro');
     const subiram = previa.linhas.filter((l) => l.variacaoPct != null && l.variacaoPct > 0).length;
     const ok = await confirm({
       titulo: 'Aplicar este lote?',
@@ -171,6 +187,11 @@ export default function Lotes() {
             Vão ser atualizados <strong>{previa.atualizados}</strong> produto(s) e criados <strong>{previa.novos}</strong> novo(s). O estoque soma as quantidades da nota, o custo passa a incluir frete e despesas{regra.modo !== 'manter' ? ' e o preço de venda segue a regra escolhida' : ''}.
             {subiram > 0 && <> O custo sobe em {subiram} produto(s): revise os preços de venda depois.</>}
           </p>
+          {nIns > 0 && (
+            <p>
+              Ingredientes da ficha técnica: <strong>{previaIns.atualizados}</strong> com preço novo e <strong>{previaIns.novos}</strong> novo(s). O custo dos pratos se atualiza sozinho.
+            </p>
+          )}
           {previa.ignorados > 0 && <p>{previa.ignorados} item(ns) com problema ficam de fora.</p>}
           {jaAplicado && (
             <p>
@@ -181,6 +202,7 @@ export default function Lotes() {
       ),
     });
     if (!ok) return;
+    if (nIns > 0) act.config((s) => ({ ...s, fichas: { ...(s.fichas ?? FICHAS_VAZIAS), insumos: aplicarInsumos(lote, (s.fichas ?? FICHAS_VAZIAS).insumos).insumos } }));
     act.aplicarLote(previa.produtos, previa.categorias, { ...lote, numero: lote.numero.trim(), fornecedor: lote.fornecedor.trim(), aplicadoEm: new Date().toISOString() });
     rascunho = null;
     avisosRascunho = [];
@@ -359,22 +381,48 @@ export default function Lotes() {
                           <td>
                             <select
                               aria-label={`Produto para ${it.nome || `item ${i + 1}`}`}
-                              value={it.produtoId ?? ''}
+                              value={it.destino === 'insumo' ? `ins:${it.insumoId ?? 'novo'}` : it.produtoId ?? ''}
                               onChange={(e) => {
-                                const id = e.target.value || null;
+                                const v = e.target.value;
+                                if (v.startsWith('ins:')) return mudarItem(it.id, { destino: 'insumo', insumoId: v === 'ins:novo' ? null : v.slice(4), produtoId: null, categoria: '' });
+                                const id = v || null;
                                 const nomeProd = id ? porId.get(id)?.nome ?? '' : '';
-                                mudarItem(it.id, { produtoId: id, nome: it.nome.trim() ? it.nome : nomeProd, categoria: id ? '' : it.categoria || sugerirCategoria(it.ncm, categoriasLista, it.nome) });
+                                mudarItem(it.id, { destino: undefined, insumoId: undefined, produtoId: id, nome: it.nome.trim() ? it.nome : nomeProd, categoria: id ? '' : it.categoria || sugerirCategoria(it.ncm, categoriasLista, it.nome) });
                               }}
                             >
-                              <option value="">+ Criar produto novo</option>
-                              {produtosOrd.map((x) => (
-                                <option key={x.id} value={x.id}>
-                                  {x.nome}
-                                </option>
-                              ))}
+                              {usaFicha || it.destino === 'insumo' ? (
+                                <>
+                                  <optgroup label="Ingrediente (ficha técnica)">
+                                    <option value="ins:novo">+ Ingrediente novo</option>
+                                    {insumosOrd.map((x) => (
+                                      <option key={x.id} value={`ins:${x.id}`}>
+                                        {x.nome}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                  <optgroup label="Produto que eu vendo">
+                                    <option value="">+ Criar produto novo</option>
+                                    {produtosOrd.map((x) => (
+                                      <option key={x.id} value={x.id}>
+                                        {x.nome}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                </>
+                              ) : (
+                                <>
+                                  <option value="">+ Criar produto novo</option>
+                                  {produtosOrd.map((x) => (
+                                    <option key={x.id} value={x.id}>
+                                      {x.nome}
+                                    </option>
+                                  ))}
+                                </>
+                              )}
                             </select>
                             {confira && <small className="lote-confira">Confira: parecido com “{p!.nome}”</small>}
-                            {!it.produtoId && (
+                            {it.destino === 'insumo' && <small className="lote-confira lote-ingr">Ingrediente: atualiza o custo da ficha técnica</small>}
+                            {!it.produtoId && it.destino !== 'insumo' && (
                               <>
                                 <input
                                   aria-label={`Categoria do produto novo ${it.nome}`}
@@ -403,7 +451,7 @@ export default function Lotes() {
                                 de
                                 <Qtd label={`Quanto vem em cada ${it.unidade} de ${it.nome || `item ${i + 1}`}`} value={it.conteudoQtd ?? 0} onChange={(v) => mudarItem(it.id, v > 0 ? { conteudoQtd: v, conteudoUnidade: it.conteudoUnidade ?? 'g' } : { conteudoQtd: undefined, conteudoUnidade: undefined })} />
                                 <select aria-label={`Unidade do conteúdo de ${it.nome || `item ${i + 1}`}`} value={it.conteudoUnidade ?? 'g'} onChange={(e) => mudarItem(it.id, { conteudoUnidade: e.target.value, conteudoQtd: it.conteudoQtd })}>
-                                  {['g', 'kg', 'ml', 'L'].map((u) => (
+                                  {(it.destino === 'insumo' ? ['g', 'kg', 'ml', 'L', 'un'] : ['g', 'kg', 'ml', 'L']).map((u) => (
                                     <option key={u}>{u}</option>
                                   ))}
                                 </select>
@@ -496,7 +544,7 @@ export default function Lotes() {
             <div className="card-head">
               <h2>7. Resumo e confirmação</h2>
               <span className="muted small">
-                {previa.atualizados} atualizado(s) · {previa.novos} novo(s){previa.ignorados > 0 && ` · ${previa.ignorados} com problema`}
+                {previa.atualizados} atualizado(s) · {previa.novos} novo(s){nIns > 0 && ` · ${nIns} ingrediente(s)`}{previa.ignorados > 0 && ` · ${previa.ignorados} com problema`}
               </span>
             </div>
             <dl className="lote-resumo">

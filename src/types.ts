@@ -415,6 +415,9 @@ export interface LoteItem {
   /** produto novo vendido inteiro (frasco, pacote, caixa): quanto vem em cada, ex.: 500 ml */
   conteudoQtd?: number;
   conteudoUnidade?: string;
+  /** restaurante: o item é ingrediente da ficha técnica (não vira produto de venda). `insumoId` null = ingrediente novo */
+  destino?: 'produto' | 'insumo';
+  insumoId?: string | null;
 }
 
 /** Uma compra de mercadoria (uma nota). Frete, juros e extras são repartidos entre os itens. */

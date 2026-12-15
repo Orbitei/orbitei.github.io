@@ -6,6 +6,7 @@ import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Field, Notice, PageHeader } from '../ui/ui';
 import { logoSrc } from '../ui/logo';
 import { paletteFromImage, shrinkImage } from '../export/palette';
+import { coresDaLogo, fundoSuave } from '../core/coresLogo';
 import { LOGO_COLORS } from '../core/defaults';
 import { isHex } from '../ui/theme';
 import type { Colors } from '../types';
@@ -43,14 +44,16 @@ export default function Loja() {
     if (!file.type.startsWith('image/')) return toast('Escolha um arquivo de imagem (PNG, JPG, WebP).', 'erro');
     try {
       const url = await shrinkImage(file);
-      act.loja({ logo: url });
-      toast('Logomarca atualizada. Veja as cores sugeridas abaixo.');
+      const cores = coresDaLogo(await paletteFromImage(url).catch(() => []));
+      act.loja(cores ? { logo: url, cores } : { logo: url });
+      toast(cores ? 'Logomarca atualizada. O sistema e o catálogo já estão nas cores dela; ajuste abaixo se quiser.' : 'Logomarca atualizada.');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Não foi possível ler a imagem.', 'erro');
     }
   }
 
-  const setCor = (k: keyof Colors, v: string) => act.loja({ cores: { ...loja.cores, [k]: v } });
+  // o fundo fica sempre claro: a cor escolhida vira um tom leve dela (nada forte no sistema)
+  const setCor = (k: keyof Colors, v: string) => act.loja({ cores: { ...loja.cores, [k]: k === 'fundo' && /^#[0-9A-F]{6}$/i.test(v) ? fundoSuave(v) : v } });
   const text = (k: 'nomeFantasia' | 'razaoSocial' | 'cnpj' | 'endereco' | 'telefone' | 'informacoes') => ({
     value: loja[k],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => act.loja({ [k]: e.target.value }),
@@ -105,9 +108,16 @@ export default function Loja() {
       <section className="card">
         <div className="card-head">
           <h2>Cores</h2>
-          <Button variant="ghost" onClick={() => act.loja({ cores: { ...LOGO_COLORS } })}>
-            Restaurar cores do Orbitei
-          </Button>
+          <div className="row-gap">
+            {loja.logo && paleta.length > 0 && (
+              <Button variant="secondary" onClick={() => { const c = coresDaLogo(paleta); if (c) act.loja({ cores: c }); }}>
+                Usar as cores da logo
+              </Button>
+            )}
+            <Button variant="ghost" onClick={() => act.loja({ cores: { ...LOGO_COLORS } })}>
+              Restaurar cores do Orbitei
+            </Button>
+          </div>
         </div>
         <div className="color-grid">
           {COLOR_FIELDS.map((c) => (
@@ -152,7 +162,7 @@ export default function Loja() {
             </div>
           </div>
         )}
-        <Notice tone="info">As cores mudam na hora, em todo o sistema. Textos de botões e cabeçalhos escolhem sozinhos branco ou escuro para manter a leitura.</Notice>
+        <Notice tone="info">As cores saem da sua logo e mudam na hora, em todo o sistema. O fundo fica sempre claro e os textos escolhem sozinhos branco ou escuro, para manter a leitura.</Notice>
       </section>
     </div>
   );

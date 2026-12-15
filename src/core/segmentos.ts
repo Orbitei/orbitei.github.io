@@ -10,7 +10,7 @@ export type FuncaoId = 'balanca' | 'lotes' | 'etiquetas' | 'ficha' | 'kits' | 'o
 /** Funções que mudam por segmento (as outras aparecem para todos). */
 export const FUNCOES: { id: FuncaoId; nome: string; rota: string; texto: string }[] = [
   { id: 'balanca', nome: 'Balança', rota: '/balanca', texto: 'Venda por peso e códigos da balança' },
-  { id: 'lotes', nome: 'Lotes de compra', rota: '/lotes', texto: 'Compras, lotes e validade' },
+  { id: 'lotes', nome: 'Lotes de compra', rota: '/lotes', texto: 'Nota de compra: estoque, custo e ingredientes' },
   { id: 'etiquetas', nome: 'Etiquetas', rota: '/etiquetas', texto: 'Etiquetas de preço, peso e código de barras' },
   { id: 'ficha', nome: 'Ficha técnica', rota: '/ficha', texto: 'Ingredientes e custo de cada item' },
   { id: 'kits', nome: 'Kits e ofertas', rota: '/kits', texto: 'Combos, kits, cupons e ofertas' },
@@ -40,11 +40,11 @@ const BASE: FuncaoId[] = ['precificacao', 'compras', 'automacao'];
 const s = (id: string, nome: string, grupo: Segmento['grupo'], funcoes: FuncaoId[], kits: string, catalogo: EstiloCatalogo, dica: string): Segmento => ({ id, nome, grupo, funcoes: [...funcoes, ...BASE], kits, catalogo, dica });
 
 export const SEGMENTOS: Segmento[] = [
-  s('hamburgueria', 'Hamburgueria e lanches', 'Comida', ['ficha', 'kits'], 'Combos e ofertas', 'restaurante', 'Adicionais, combos e "turbine o pedido".'),
-  s('pizzaria', 'Pizzaria', 'Comida', ['ficha', 'kits'], 'Combos e ofertas', 'restaurante', 'Sabores divididos e borda.'),
+  s('hamburgueria', 'Hamburgueria e lanches', 'Comida', ['ficha', 'lotes', 'kits'], 'Combos e ofertas', 'restaurante', 'Adicionais, combos e "turbine o pedido".'),
+  s('pizzaria', 'Pizzaria', 'Comida', ['ficha', 'lotes', 'kits'], 'Combos e ofertas', 'restaurante', 'Sabores divididos e borda.'),
   s('sushi', 'Japonês e sushi', 'Comida', ['ficha', 'kits', 'lotes', 'orcamento'], 'Combinados e ofertas', 'restaurante', 'Peças por item e combinados.'),
-  s('acai', 'Açaí e sorveteria', 'Comida', ['ficha', 'kits'], 'Combos e ofertas', 'restaurante', 'Monte o seu, com adicionais.'),
-  s('marmitaria', 'Marmitaria e restaurante', 'Comida', ['ficha', 'kits', 'orcamento'], 'Combos e ofertas', 'restaurante', 'Cardápio do dia e encomendas para eventos.'),
+  s('acai', 'Açaí e sorveteria', 'Comida', ['ficha', 'lotes', 'kits'], 'Combos e ofertas', 'restaurante', 'Monte o seu, com adicionais.'),
+  s('marmitaria', 'Marmitaria e restaurante', 'Comida', ['ficha', 'lotes', 'kits', 'orcamento'], 'Combos e ofertas', 'restaurante', 'Cardápio do dia e encomendas para eventos.'),
   s('padaria', 'Padaria e confeitaria', 'Comida', ['balanca', 'lotes', 'etiquetas', 'ficha', 'kits', 'orcamento'], 'Kits e ofertas', 'vitrine', 'Encomendas com data de retirada e sinal no Pix.'),
   s('carnes', 'Casa de carnes', 'Peso e frescos', ['balanca', 'lotes', 'etiquetas', 'kits', 'orcamento'], 'Kits e ofertas', 'vitrine', 'Corte e preparo, e aviso de que o peso pode variar.'),
   s('peixaria', 'Peixaria e frutos do mar', 'Peso e frescos', ['balanca', 'lotes', 'etiquetas', 'kits', 'orcamento'], 'Kits e ofertas', 'vitrine', 'Limpeza e corte, e encomendas.'),
