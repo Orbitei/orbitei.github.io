@@ -55,6 +55,23 @@ export default function Equipe() {
   const cheia = lista.length >= MAX_EQUIPE;
   const plano = PLANO[acesso.plano] ?? PLANO.teste;
 
+  /** Manda o link para criar ou trocar a senha (o e-mail chega na caixa da própria pessoa). */
+  const linkSenha = async (alvo: string) => {
+    if (!servico) return;
+    const ok = await confirm({
+      titulo: alvo === email ? 'Trocar a sua senha?' : `Mandar link de senha para ${alvo}?`,
+      mensagem: <p>Chega um e-mail em <strong>{alvo}</strong> com um link para criar uma senha nova. A senha antiga para de valer quando a nova for criada. Quem entra com o Google continua entrando pelo Google.</p>,
+      confirmar: 'Mandar o link',
+    });
+    if (!ok) return;
+    try {
+      await servico.recuperarSenha(alvo);
+      setAviso({ texto: `Link mandado para ${alvo}. Peça para olhar a caixa de entrada e o spam.`, tom: 'ok' });
+    } catch {
+      setAviso({ texto: 'Não foi possível mandar o link agora. Confira a internet e tente de novo.', tom: 'bad' });
+    }
+  };
+
   /** Aplica a mudança sobre a equipe mais nova da nuvem e grava. */
   const aplicar = async (mudar: (a: DadosEquipe) => Resultado, sucesso: string): Promise<boolean> => {
     if (!servico) return false;
@@ -159,12 +176,22 @@ export default function Equipe() {
                       </option>
                     ))}
                   </select>
+                  <Button variant="ghost" icon="send" onClick={() => void linkSenha(m.email)} aria-label={`Mandar link de senha para ${m.email}`}>
+                    Link de senha
+                  </Button>
                   <Button variant="ghost" icon="trash" disabled={salvando} onClick={() => tirar(m.email)} aria-label={`Remover ${m.email}`}>
                     Remover
                   </Button>
                 </div>
               ) : (
-                <span className={`chip ${m.papel === 'dono' ? 'chip-marca' : 'chip-neutral'}`}>{NOME_PAPEL[m.papel]}</span>
+                <div className="eq-acoes">
+                  <span className={`chip ${m.papel === 'dono' ? 'chip-marca' : 'chip-neutral'}`}>{NOME_PAPEL[m.papel]}</span>
+                  {m.email === email && (
+                    <Button variant="ghost" icon="send" onClick={() => void linkSenha(m.email)}>
+                      Trocar minha senha
+                    </Button>
+                  )}
+                </div>
               )}
             </li>
           ))}

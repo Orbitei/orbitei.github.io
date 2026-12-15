@@ -23,6 +23,7 @@ import {
   collection,
   deleteField,
   documentId,
+  getCountFromServer,
   doc,
   increment,
   initializeFirestore,
@@ -301,6 +302,33 @@ export function salvarFicha(loja: string, f: object): Promise<void> {
 export async function visitasDoMes(loja: string, mes: string): Promise<number> {
   const s = await getDocs(query(collection(db, 'lojas', loja, 'visitas'), where(documentId(), '>=', `${mes}-01`), where(documentId(), '<=', `${mes}-31`)));
   return s.docs.reduce((a, d) => a + (Number((d.data() as { v?: number }).v) || 0), 0);
+}
+
+/** Raio-X (Ominis): vendas da loja desde um dia (AAAA-MM-DD), por dia. */
+export async function vendasDesde(loja: string, dia: string): Promise<Record<string, Record<string, Venda>>> {
+  const s = await getDocs(query(collection(db, 'lojas', loja, 'vendasDia'), where('dia', '>=', dia)));
+  return Object.fromEntries(s.docs.map((d) => [d.id, ((d.data() as { v?: Record<string, Venda> }).v ?? {})]));
+}
+/** Raio-X: pedidos do catálogo desde uma data (só data, valor e situação; nada do cliente). */
+export async function pedidosDesde(loja: string, desde: string): Promise<{ criado: string; total: number; situacao: string }[]> {
+  const s = await getDocs(query(collection(db, 'lojas', loja, 'pedidos'), where('criado', '>=', desde)));
+  return s.docs.map((d) => {
+    const x = d.data() as { criado?: string; total?: number; situacao?: string };
+    return { criado: String(x.criado ?? ''), total: Number(x.total) || 0, situacao: String(x.situacao ?? '') };
+  });
+}
+/** Raio-X: visitas por dia desde um dia. */
+export async function visitasDesde(loja: string, dia: string): Promise<Record<string, number>> {
+  const s = await getDocs(query(collection(db, 'lojas', loja, 'visitas'), where(documentId(), '>=', dia)));
+  return Object.fromEntries(s.docs.map((d) => [d.id, Number((d.data() as { v?: number }).v) || 0]));
+}
+/** Raio-X: quando a loja mexeu no sistema pela última vez ('' se nunca) e quantos produtos tem. */
+export async function usoDaLoja(loja: string): Promise<{ ultimo: string; produtos: number }> {
+  const [h, p] = await Promise.all([
+    getDocs(query(collection(db, 'lojas', loja, 'historico'), orderBy('quando', 'desc'), limit(1))).catch(() => null),
+    getCountFromServer(collection(db, 'lojas', loja, 'produtos')).catch(() => null),
+  ]);
+  return { ultimo: h?.docs[0] ? String((h.docs[0].data() as { quando?: string }).quando ?? '') : '', produtos: p?.data().count ?? 0 };
 }
 
 /** Espera todas as gravações deste aparelho chegarem ao servidor (sem internet, fica esperando). */
