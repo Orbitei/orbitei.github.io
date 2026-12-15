@@ -44,7 +44,7 @@ export function Avisos() {
       tom: 'info',
       texto: (
         <>
-          🎂 <strong>{niver.map((n) => `${n.cliente.nome.split(' ')[0]}${n.emDias === 0 ? ' (hoje)' : ''}`).join(', ')}</strong> {niver.length === 1 ? 'faz' : 'fazem'} aniversário esta semana.
+          <strong>{niver.map((n) => `${n.cliente.nome.split(' ')[0]}${n.emDias === 0 ? ' (hoje)' : ''}`).join(', ')}</strong> {niver.length === 1 ? 'faz' : 'fazem'} aniversário esta semana.
         </>
       ),
       to: '/clientes',
@@ -52,7 +52,7 @@ export function Avisos() {
     });
   const fid = state.config.fidelidade ?? FIDELIDADE_PADRAO;
   const premios = fid.ativo ? clientes.filter((c) => cartaoDe(c, vendas, fid).premioPronto).length : 0;
-  if (premios) itens.push({ tom: 'info', texto: <>🎁 <strong>{premios} cliente(s)</strong> com o prêmio do cartão fidelidade liberado.</>, to: '/clientes', acao: 'Ver clientes' });
+  if (premios) itens.push({ tom: 'info', texto: <><strong>{premios} cliente(s)</strong> com o prêmio do cartão fidelidade liberado.</>, to: '/clientes', acao: 'Ver clientes' });
   const sumidos = clientes.filter((c) => {
     const d = historico(c, vendas).diasSemComprar;
     return d != null && d >= 60;

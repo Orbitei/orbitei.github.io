@@ -694,7 +694,7 @@ export default function Pdv() {
                 {cartao.premioPronto ? (
                   <>
                     <span className="small">
-                      <strong>🎁 Prêmio do cartão fidelidade liberado:</strong> {fid.premio}
+                      <strong>Prêmio do cartão fidelidade liberado:</strong> {fid.premio}
                     </span>
                     <Button variant="secondary" icon="check" onClick={entregarPremio}>
                       Marcar prêmio como entregue
