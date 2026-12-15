@@ -297,3 +297,44 @@
 .om-previa-corpo b { font-family: var(--font-marca); font-size: 1.25rem; }
 .om-previa-botao { justify-self: start; padding: 10px 18px; border-radius: 999px; font-weight: 600; }
 input[type=color] { width: 48px; height: 40px; padding: 2px; border-radius: 10px; }
+
+/* Lembretes: quadro em três camadas */
+.lem-quadro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 960px) { .lem-quadro { grid-template-columns: 1fr; } }
+.lem-col { --lem: #8a8f86; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: color-mix(in srgb, var(--lem) 8%, var(--card)); border: 1.5px solid color-mix(in srgb, var(--lem) 22%, transparent); min-height: 180px; transition: border-color 0.15s ease, background-color 0.15s ease; }
+.lem-col.alvo { border-color: var(--lem); background: color-mix(in srgb, var(--lem) 14%, var(--card)); }
+.lem-prioridade { --lem: #b3261e; }
+.lem-moderado { --lem: #c77700; }
+.lem-relevante { --lem: #2f6b4f; }
+.lem-cab { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 8px; }
+.lem-cab i { width: 10px; height: 10px; border-radius: 50%; background: var(--lem); }
+.lem-cab h2 { margin: 0; font-size: 1.0625rem; }
+.lem-conta { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: color-mix(in srgb, var(--lem) 16%, var(--card)); color: var(--ink); font-size: 0.8125rem; font-weight: 700; }
+.lem-cab small { grid-column: 2 / 4; color: var(--muted); font-size: 0.8125rem; }
+.lem-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-height: 24px; }
+.lem-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 8px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(20, 26, 22, 0.06); cursor: grab; }
+.lem-card::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--lem); }
+.lem-card:active { cursor: grabbing; }
+.lem-card.arrastando { opacity: 0.4; }
+.lem-card.antes { box-shadow: 0 -3px 0 0 var(--lem); }
+.lem-fim { height: 4px; border-radius: 4px; background: var(--lem); }
+.lem-texto { all: unset; display: block; font-size: 0.9375rem; line-height: 1.4; color: var(--ink); cursor: text; overflow-wrap: anywhere; }
+.lem-texto:focus-visible { outline: 2px solid var(--lem); outline-offset: 2px; border-radius: 4px; }
+.lem-edita { width: 100%; font: inherit; font-size: 0.9375rem; line-height: 1.4; border: 1.5px solid var(--lem); border-radius: 8px; padding: 6px 8px; resize: vertical; }
+.lem-acoes { display: flex; gap: 4px; justify-content: flex-end; opacity: 0.55; transition: opacity 0.15s ease; }
+.lem-card:hover .lem-acoes, .lem-card:focus-within .lem-acoes { opacity: 1; }
+@media (hover: none) { .lem-acoes { opacity: 1; } }
+.lem-mini { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--muted); cursor: pointer; }
+.lem-mini:hover { color: var(--ink); border-color: var(--lem, var(--primary)); }
+.lem-mini:disabled { opacity: 0.4; cursor: default; }
+.lem-apagar:hover { color: var(--om-atr); border-color: var(--om-atr); }
+.lem-esq { display: grid; transform: rotate(180deg); }
+.lem-novo { display: flex; gap: 6px; }
+.lem-novo input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px dashed color-mix(in srgb, var(--lem) 45%, var(--line)); border-radius: 10px; background: transparent; font: inherit; font-size: 0.875rem; }
+.lem-novo input:focus { outline: none; border-style: solid; border-color: var(--lem); background: var(--card); }
+.lem-feitos { margin-top: 20px; }
+.lem-ver { border: 0; background: none; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; padding: 6px 0; }
+.lem-feitos ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.lem-feitos li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-radius: 10px; background: var(--card); color: var(--muted); }
+.lem-feitos s { flex: 1 1 240px; }
+.lem-voltar { border: 0; background: none; font: inherit; font-size: 0.8125rem; color: var(--primary); text-decoration: underline; cursor: pointer; }

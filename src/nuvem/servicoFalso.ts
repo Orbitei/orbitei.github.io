@@ -293,6 +293,14 @@ export async function renomearLoja(loja: string, nome: string): Promise<void> {
 const soOminis = () => {
   if (!ehOminis(usuario()?.email ?? '')) throw negado();
 };
+export async function lerLembretes(): Promise<unknown> {
+  soOminis();
+  return JSON.parse(localStorage.getItem('falso.ominis.lembretes') ?? 'null');
+}
+export async function salvarLembretes(itens: object[]): Promise<void> {
+  soOminis();
+  localStorage.setItem('falso.ominis.lembretes', JSON.stringify({ itens, atualizado: new Date().toISOString() }));
+}
 export async function lerCatalogoComercial(): Promise<unknown> {
   soOminis();
   return JSON.parse(localStorage.getItem('falso.ominis.planos') ?? 'null');
