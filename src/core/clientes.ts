@@ -90,6 +90,7 @@ export function clientesDe(raw: unknown): Cliente[] | undefined {
     if (!s(o.nome).trim()) return [];
     const c: Cliente = { id: s(o.id) || newId(), nome: s(o.nome), telefone: s(o.telefone), endereco: s(o.endereco), obs: s(o.obs), criado: s(o.criado) };
     if (/^\d{2}-\d{2}$/.test(s(o.aniversario))) c.aniversario = s(o.aniversario);
+    if (o.semCampanha === true) c.semCampanha = true;
     if (Array.isArray(o.resgates)) c.resgates = o.resgates.filter((r): r is string => typeof r === 'string').slice(-200);
     return [c];
   });

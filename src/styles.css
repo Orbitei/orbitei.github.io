@@ -1528,3 +1528,30 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
   .trazer-tabela td:nth-child(5) { grid-column: 2 / 4; }
   .trazer-tabela .input, .trazer-tabela td:last-child .input { min-width: 0; }
 }
+
+/* Campanhas no WhatsApp */
+.camp-modelos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.camp-modelo { display: grid; gap: 4px; text-align: left; padding: 16px; border-radius: var(--radius); border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.camp-modelo:hover { border-color: var(--primary); }
+.camp-modelo strong { font-size: 1.0625rem; }
+.camp-modelo span { color: var(--muted); font-size: 0.875rem; }
+.camp-modelo small { margin-top: 6px; font-weight: 600; color: var(--primary); }
+.camp-dicas { margin-top: 16px; color: var(--muted); }
+.camp-dicas p { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.camp-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .camp-grade { grid-template-columns: 1fr; } }
+.camp-montar { display: grid; gap: 14px; }
+.camp-campo { display: grid; gap: 6px; }
+.camp-campo > span { font-weight: 600; }
+.camp-campo textarea { font: inherit; resize: vertical; }
+.camp-previa { display: grid; gap: 6px; }
+.camp-previa p { margin: 0; padding: 12px 14px; border-radius: 4px 14px 14px 14px; background: #DCF8C6; color: #111B21; white-space: pre-wrap; font-size: 0.9375rem; line-height: 1.45; }
+.camp-progresso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.camp-feito { font-weight: 600; color: var(--ok, #2e7d32); }
+.camp-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.camp-lista li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.camp-lista li.foi { opacity: 0.6; }
+.camp-nome { display: grid; flex: 1; min-width: 0; }
+.camp-ok { font-size: 0.8125rem; font-weight: 700; color: var(--ok, #2e7d32); }
+.camp-sair { border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.8125rem; text-decoration: underline; cursor: pointer; }
+@media (max-width: 520px) { .camp-lista li { flex-wrap: wrap; } .camp-sair { width: 100%; text-align: left; } }

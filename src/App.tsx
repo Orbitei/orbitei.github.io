@@ -8,6 +8,7 @@ const Categorias = lazy(() => import('./pages/Categorias'));
 const Precificacao = lazy(() => import('./pages/Precificacao'));
 const Importar = lazy(() => import('./pages/Importar'));
 const TrazerCardapio = lazy(() => import('./pages/TrazerCardapio'));
+const Campanhas = lazy(() => import('./pages/Campanhas'));
 const Exportar = lazy(() => import('./pages/Exportar'));
 const Orcamento = lazy(() => import('./pages/Orcamento'));
 const Vitrine = lazy(() => import('./pages/Vitrine'));
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="orcamento" element={<Orcamento />} />
         <Route path="importar" element={<Importar />} />
         <Route path="trazer-cardapio" element={<TrazerCardapio />} />
+        <Route path="campanhas" element={<Campanhas />} />
         <Route path="pdf" element={<Exportar aba="pdf" />} />
         <Route path="excel" element={<Exportar aba="excel" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
