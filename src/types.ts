@@ -806,6 +806,10 @@ export interface ConfigPostaAi {
 }
 
 export interface Settings {
+  /** tipo de negócio (src/core/segmentos.ts): arruma o menu e as palavras */
+  segmento?: string;
+  /** mostrar no menu todas as funções, mesmo as que o segmento esconde */
+  mostrarTudo?: boolean;
   /** automação (beta): webhook que recebe avisos de pedidos */
   integracoes?: import('./core/eventos').Integracoes;
   /** dados de restaurante que o Orbitei ainda não usa (vindos da importação do JottaV): adicionais, combos, bairros… */

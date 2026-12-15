@@ -22,6 +22,8 @@ export interface Acesso {
   termosVersao?: string;
   /** o dono pode desligar o acesso do suporte da Ominis (false = desligado; vazio = ligado) */
   suporte?: boolean;
+  /** funções que a equipe Orbitei ligou ou desligou nesta loja (por cima do segmento) */
+  funcoes?: Partial<Record<import('./segmentos').FuncaoId, boolean>>;
 }
 
 /** A Ominis entra nesta loja? (o dono pode desligar o suporte em Equipe) */

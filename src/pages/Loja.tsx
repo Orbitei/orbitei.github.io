@@ -1,6 +1,7 @@
 import { siteDoOrbitei } from '../nuvem/logosLojas';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../state/store';
+import { EscolherSegmento } from '../components/EscolherSegmento';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Field, Notice, PageHeader } from '../ui/ui';
 import { logoSrc } from '../ui/logo';
@@ -59,6 +60,7 @@ export default function Loja() {
     <div className="page">
       <PageHeader titulo="Minha loja" subtitulo="Estes dados identificam a sua loja nos documentos comerciais (PDF) e definem as cores do sistema." />
       <NomeNoOrbitei />
+      <EscolherSegmento />
 
       <div className="two-col">
         <section className="card">

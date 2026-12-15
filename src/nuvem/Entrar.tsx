@@ -3,6 +3,8 @@ import { useMarcaDaPorta } from './marcaPorta';
 import { problemaEmail, problemaSenha } from '../core/errosLogin';
 import type { Fase } from './NuvemProvider';
 import './entrar.css';
+import { useMarcaOrbitei } from './marcaOrbiteiNuvem';
+import { ehPadrao, varsEntrar } from '../core/marcaOrbitei';
 
 export const LOGO = `${import.meta.env.BASE_URL}inicio/img/logo-escuro.svg`;
 
@@ -134,8 +136,10 @@ export function Entrar(p: {
 
   // A tela de entrar é sempre do Orbitei (o lojista é cliente do Orbitei).
   // Pela porta de uma loja ({loja}/painel) só o texto diz em qual painel ele vai entrar; a cara da loja vem depois de entrar.
-  const estilo: CSSProperties | undefined = undefined;
-  const raiz = 'entrar';
+  // as cores do Orbitei podem ter sido trocadas na Administração
+  const [marcaOrb] = useMarcaOrbitei();
+  const estilo: CSSProperties | undefined = ehPadrao(marcaOrb) ? undefined : (varsEntrar(marcaOrb) as CSSProperties);
+  const raiz = ehPadrao(marcaOrb) ? 'entrar' : 'entrar entrar-da-loja';
   const marca = (
     <section className="entrar-marca" aria-label="Orbitei">
       <img src={LOGO} alt="Orbitei" className="entrar-logo" />

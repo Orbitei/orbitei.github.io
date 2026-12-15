@@ -365,6 +365,24 @@ export async function mudarSuporte(loja: string, ligado: boolean): Promise<void>
   await updateDoc(doc(db, 'acessos', loja), { suporte: ligado });
 }
 
+/** Administração: tipo de negócio da loja (fica nas configurações da loja). */
+export async function segmentoDaLoja(loja: string): Promise<string> {
+  const s = await getDoc(doc(db, 'lojas', loja));
+  return s.exists() ? String(((s.data() as { config?: { segmento?: string } }).config ?? {}).segmento ?? '') : '';
+}
+export async function mudarSegmento(loja: string, segmento: string): Promise<void> {
+  await updateDoc(doc(db, 'lojas', loja), { 'config.segmento': segmento || deleteField() });
+}
+/** Administração: funções ligadas ou desligadas nesta loja, por cima do segmento (só a equipe Orbitei grava). */
+export async function ajustarFuncoes(loja: string, funcoes: Record<string, boolean>): Promise<void> {
+  await updateDoc(doc(db, 'acessos', loja), { funcoes: Object.keys(funcoes).length ? funcoes : deleteField() });
+}
+
+/** Administração: cores do Orbitei (leitura pública; só a equipe Orbitei grava). */
+export function salvarMarcaOrbitei(m: object): Promise<void> {
+  return setDoc(doc(db, 'orbitei', 'marca'), limpo(m));
+}
+
 /** Espera todas as gravações deste aparelho chegarem ao servidor (sem internet, fica esperando). */
 export const esperarEnvios = () => waitForPendingWrites(db);
 

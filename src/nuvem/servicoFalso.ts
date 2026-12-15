@@ -361,6 +361,35 @@ export async function mudarSuporte(loja: string, ligado: boolean): Promise<void>
   localStorage.setItem(DB, JSON.stringify(d));
 }
 
+export async function segmentoDaLoja(loja: string): Promise<string> {
+  const r = ler()[`lojas/${loja}`] as { config?: { segmento?: string } } | undefined;
+  return r?.config?.segmento ?? '';
+}
+export async function mudarSegmento(loja: string, segmento: string): Promise<void> {
+  soOminis();
+  const d = ler();
+  const r = (d[`lojas/${loja}`] ?? {}) as { config?: Record<string, unknown> };
+  const config = { ...(r.config ?? {}) };
+  if (segmento) config.segmento = segmento;
+  else delete config.segmento;
+  d[`lojas/${loja}`] = { ...r, config } as unknown as Record<string, unknown>;
+  localStorage.setItem(DB, JSON.stringify(d));
+  avisar();
+}
+export async function ajustarFuncoes(loja: string, funcoes: Record<string, boolean>): Promise<void> {
+  soOminis();
+  const d = ler();
+  const a = acessoDe(d, loja);
+  if (!a) throw negado();
+  d[`acessos/${loja}`] = { ...a, funcoes } as unknown as Record<string, unknown>;
+  localStorage.setItem(DB, JSON.stringify(d));
+}
+
+export async function salvarMarcaOrbitei(m: object): Promise<void> {
+  soOminis();
+  localStorage.setItem('falso.marca', JSON.stringify(m));
+}
+
 /** Como o Firestore: gravações feitas sem internet ficam "pendentes" até a conexão voltar. */
 let presoSemInternet = false;
 if (typeof window !== 'undefined')
