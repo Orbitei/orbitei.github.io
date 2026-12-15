@@ -154,8 +154,8 @@ export const ESTILO_PANFLETO: EstiloArte = {
   camadas: [
     c('foto', 0, 0, 1, 0.27, { esmaecer: true }),
     c('logo', 0.34, 0.14, 0.32, 0.226, {}),
-    c('texto', 0.05, 0.385, 0.9, 0.13, { campo: 'livre', texto: 'Temperos frescos,\na granel', familia: 'elegante', tamanho: 0.085, cor: 'escuro' }),
-    c('texto', 0.05, 0.515, 0.9, 0.04, { campo: 'livre', texto: 'A partir de 100 g · Entrega na cidade', familia: 'simples', tamanho: 0.039, cor: 'escuro' }),
+    c('texto', 0.05, 0.385, 0.9, 0.13, { campo: 'livre', texto: '{frase}', familia: 'elegante', tamanho: 0.085, cor: 'escuro' }),
+    c('texto', 0.05, 0.515, 0.9, 0.04, { campo: 'livre', texto: '{entrega}', familia: 'simples', tamanho: 0.039, cor: 'escuro' }),
     c('forma', 0.064, 0.593, 0.872, 0.266, { cor: 'branco', raio: 0.03 }),
     c('qr', 0.09, 0.608, 0.33, 0.236, { qr: 'panfleto' }),
     c('texto', 0.45, 0.62, 0.5, 0.065, { campo: 'livre', texto: 'Aponte a câmera', familia: 'forte', tamanho: 0.064, cor: 'primaria', maiusculas: true }),
@@ -168,6 +168,60 @@ export const ESTILO_PANFLETO: EstiloArte = {
 };
 
 export const ESTILOS_PRONTOS: EstiloArte[] = [
+  {
+    id: 'degrade',
+    nome: 'Foto em degradê',
+    fundo: 'escuro',
+    camadas: [
+      c('foto', 0, 0, 1, 0.74, { esmaecer: true }),
+      c('logo', 0.06, 0.04, 0.13, 0.1),
+      c('texto', 0.07, 0.635, 0.86, 0.045, { campo: 'subtitulo', familia: 'simples', tamanho: 0.036, cor: 'destaque', alinhar: 'esquerda' }),
+      c('texto', 0.07, 0.685, 0.86, 0.16, { campo: 'titulo', familia: 'gorda', tamanho: 0.092, cor: 'branco', alinhar: 'esquerda' }),
+      c('selo', 0.07, 0.865, 0.36, 0.07, { campo: 'preco', familia: 'simples', tamanho: 0.045, cor: 'destaque', formaSelo: 'pilula' }),
+      c('texto', 0.46, 0.865, 0.47, 0.07, { campo: 'chamada', familia: 'simples', tamanho: 0.03, cor: 'creme', alinhar: 'direita', opacidade: 0.8 }),
+    ],
+  },
+  {
+    id: 'vitrine',
+    nome: 'Vitrine limpa',
+    fundo: 'creme',
+    camadas: [
+      c('foto', 0.06, 0.045, 0.88, 0.6, { mascara: 'arredondado' }),
+      c('selo', 0.62, 0.58, 0.28, 0.065, { campo: 'preco', familia: 'simples', tamanho: 0.04, cor: 'primaria', formaSelo: 'pilula' }),
+      c('texto', 0.06, 0.68, 0.88, 0.14, { campo: 'titulo', familia: 'gorda', tamanho: 0.085, cor: 'escuro', alinhar: 'esquerda' }),
+      c('texto', 0.06, 0.825, 0.7, 0.045, { campo: 'subtitulo', familia: 'simples', tamanho: 0.034, cor: 'escuro', alinhar: 'esquerda', opacidade: 0.75 }),
+      c('forma', 0.06, 0.89, 0.88, 0.002, { cor: 'escuro', opacidade: 0.2 }),
+      c('texto', 0.06, 0.905, 0.66, 0.05, { campo: 'chamada', familia: 'simples', tamanho: 0.03, cor: 'primaria', alinhar: 'esquerda' }),
+      c('logo', 0.82, 0.9, 0.12, 0.07, { mascara: 'retangulo', semFundo: true }),
+    ],
+  },
+  {
+    id: 'preco',
+    nome: 'Preço em destaque',
+    fundo: 'primaria',
+    camadas: [
+      c('logo', 0.06, 0.04, 0.13, 0.1),
+      c('texto', 0.06, 0.16, 0.88, 0.05, { campo: 'subtitulo', familia: 'simples', tamanho: 0.04, cor: 'creme', alinhar: 'esquerda', opacidade: 0.85 }),
+      c('texto', 0.06, 0.215, 0.88, 0.2, { campo: 'titulo', familia: 'gorda', tamanho: 0.1, cor: 'creme', alinhar: 'esquerda' }),
+      c('foto', 0.38, 0.4, 0.62, 0.52, { mascara: 'circulo' }),
+      c('selo', 0.06, 0.5, 0.42, 0.09, { campo: 'preco', familia: 'simples', tamanho: 0.06, cor: 'destaque', formaSelo: 'pilula' }),
+      c('texto', 0.06, 0.9, 0.6, 0.05, { campo: 'chamada', familia: 'simples', tamanho: 0.032, cor: 'creme', alinhar: 'esquerda' }),
+    ],
+  },
+  {
+    id: 'dividido',
+    nome: 'Dividido',
+    fundo: 'creme',
+    camadas: [
+      c('foto', 0.45, 0, 0.55, 1, { mascara: 'retangulo' }),
+      c('forma', 0, 0, 0.45, 1, { cor: 'primaria' }),
+      c('logo', 0.06, 0.05, 0.15, 0.11),
+      c('texto', 0.06, 0.4, 0.35, 0.05, { campo: 'subtitulo', familia: 'simples', tamanho: 0.032, cor: 'destaque', alinhar: 'esquerda' }),
+      c('texto', 0.06, 0.46, 0.35, 0.26, { campo: 'titulo', familia: 'gorda', tamanho: 0.075, cor: 'creme', alinhar: 'esquerda' }),
+      c('selo', 0.06, 0.75, 0.33, 0.065, { campo: 'preco', familia: 'simples', tamanho: 0.04, cor: 'destaque', formaSelo: 'pilula' }),
+      c('texto', 0.06, 0.88, 0.35, 0.07, { campo: 'chamada', familia: 'simples', tamanho: 0.028, cor: 'creme', alinhar: 'esquerda' }),
+    ],
+  },
   {
     id: 'pote',
     nome: 'Pote recortado',
@@ -308,6 +362,26 @@ export function novaCamada(tipo: CamadaArte['tipo'], extra: Partial<CamadaArte> 
   return { id: newId(), tipo, x: 0, y: 0, w: 0.5, h: 0.2, ...base[tipo], ...extra } as CamadaArte;
 }
 
+/** Põe a foto de fundo na arte toda: usa a foto que já existe (nunca duplica) e deixa os textos
+ *  que ficam direto sobre a foto em branco com sombra, para ler bem. */
+export function comFotoDeFundo(e: EstiloArte, escurecer = 0.5): EstiloArte {
+  const i = e.camadas.findIndex((x) => x.tipo === 'foto');
+  const base = i >= 0 ? e.camadas[i] : novaCamada('foto');
+  const { esmaecer: _e, ...sem } = base;
+  const fundo: CamadaArte = { ...sem, x: 0, y: 0, w: 1, h: 1, mascara: 'retangulo', escurecer, girar: undefined, opacidade: undefined };
+  const resto = e.camadas.filter((_, j) => j !== i);
+  const sobreCaixa = (t: CamadaArte, ate: number) => {
+    const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+    return resto.slice(0, ate).some((f) => f.tipo === 'forma' && (f.opacidade ?? 1) >= 0.5 && f.w > 0.05 && f.h > 0.03 && cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h);
+  };
+  const camadas = resto.map((t, j) => {
+    if ((t.tipo === 'texto' || t.tipo === 'enfeite') && !sobreCaixa(t, j) && t.cor !== 'branco' && t.cor !== 'creme') return { ...t, cor: 'branco' as CorArte, sombra: t.tipo === 'texto' ? true : t.sombra };
+    if (t.tipo === 'forma' && t.h < 0.01) return { ...t, cor: 'branco' as CorArte };
+    return t;
+  });
+  return { ...e, camadas: [fundo, ...camadas] };
+}
+
 // ----------------------------------------------------------------------- validação (backup / nuvem)
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -343,7 +417,7 @@ function camadaDe(v: unknown): CamadaArte | null {
   if (v.contorno === true) k.contorno = true;
   const kft = cor(v.fundoTexto);
   if (kft) k.fundoTexto = kft;
-  if (v.formaSelo === 'circulo' || v.formaSelo === 'estrela' || v.formaSelo === 'etiqueta') k.formaSelo = v.formaSelo;
+  if (v.formaSelo === 'circulo' || v.formaSelo === 'estrela' || v.formaSelo === 'etiqueta' || v.formaSelo === 'pilula') k.formaSelo = v.formaSelo;
   if (MASCARAS.includes(v.mascara as (typeof MASCARAS)[number])) k.mascara = v.mascara as CamadaArte['mascara'];
   if (typeof v.escurecer === 'number') k.escurecer = fr(v.escurecer, 0, 0, 0.8);
   if (typeof v.raio === 'number') k.raio = fr(v.raio, 0, 0, 1);

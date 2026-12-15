@@ -275,3 +275,11 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 ## Visual moderno para empório e carrossel de destaques (15/12/2026)
 - Novo estilo "Moderno (loja e empório)": o mesmo visual da hamburgueria, falando de catálogo, com venda por peso. Sem foto, entra a arte do pote na cor do produto (cartões, categorias e destaque).
 - Carrossel de destaques nos dois (ofertas, mais vendidos): passa sozinho a cada 5 s, para quando a pessoa mexe, respeita "reduzir movimento"; foto que some num degradê para dentro do cartão.
+
+## Posta Aí v2 (15/12/2026)
+- "Usar foto de fundo" reaproveita a foto da arte (não duplica mais) e deixa os textos soltos em branco com sombra.
+- Filtros de ideias: só aparecem os que têm ideias, com contagem; novo filtro "A loja"; aviso quando vazio.
+- Ideias por segmento: loja de comida não recebe ideias de tempero; datas com textos próprios; novas ideias com os produtos (destaque com foto e "Nosso cardápio").
+- Panfleto sem texto fixo da Temperei: usa {frase} (frase da loja) e {entrega}; frase do cupom some sem cupom.
+- 4 estilos novos: Foto em degradê, Vitrine limpa, Preço em destaque, Dividido; selo "pílula".
+- Produto marcado "acabou" não vira ideia. Sem emoji no lugar da foto.

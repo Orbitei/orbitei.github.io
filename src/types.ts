@@ -762,7 +762,7 @@ export interface CamadaArte {
   /** faixa colorida atrás de cada linha (como o texto dos stories) */
   fundoTexto?: CorArte;
   // selo
-  formaSelo?: 'circulo' | 'estrela' | 'etiqueta';
+  formaSelo?: 'circulo' | 'estrela' | 'etiqueta' | 'pilula';
   // foto
   mascara?: 'retangulo' | 'pote' | 'circulo' | 'arco' | 'arredondado';
   /** 0–0,7: escurece a foto para o texto aparecer */

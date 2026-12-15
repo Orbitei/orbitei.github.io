@@ -954,6 +954,8 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 .pa-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
 .pa-chip { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 0.875rem; cursor: pointer; }
 .pa-chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.pa-conta { margin-left: 4px; font-size: 0.75rem; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.pa-vazio { padding: 12px 4px; }
 .pa-lista { list-style: none; margin: 0; padding: 0 2px 0 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; flex: 1; }
 .pa-ideia { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
 .pa-ideia:hover { border-color: var(--primary); }

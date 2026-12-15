@@ -270,7 +270,10 @@ function selo(ctx: CanvasRenderingContext2D, c: CamadaArte, valor: string, b: Ca
   ctx.shadowOffsetY = W * 0.004;
   ctx.beginPath();
   const forma = c.formaSelo ?? 'circulo';
-  if (forma === 'estrela') {
+  if (forma === 'pilula') {
+    ctx.shadowColor = 'transparent';
+    ctx.roundRect(b.x, b.y, b.w, b.h, b.h / 2);
+  } else if (forma === 'estrela') {
     const pontas = 14;
     const rx = b.w / 2, ry = b.h / 2;
     for (let i = 0; i < pontas * 2; i++) {
@@ -301,7 +304,7 @@ function selo(ctx: CanvasRenderingContext2D, c: CamadaArte, valor: string, b: Ca
     ctx.fill();
   }
   ctx.restore();
-  const dentro = forma === 'etiqueta' ? { x: b.x + b.h * 0.42, y: b.y + b.h * 0.12, w: b.w - b.h * 0.5, h: b.h * 0.76 } : { x: b.x + b.w * 0.16, y: b.y + b.h * 0.2, w: b.w * 0.68, h: b.h * 0.6 };
+  const dentro = forma === 'pilula' ? { x: b.x + b.h * 0.4, y: b.y + b.h * 0.18, w: b.w - b.h * 0.8, h: b.h * 0.64 } : forma === 'etiqueta' ? { x: b.x + b.h * 0.42, y: b.y + b.h * 0.12, w: b.w - b.h * 0.5, h: b.h * 0.76 } : { x: b.x + b.w * 0.16, y: b.y + b.h * 0.2, w: b.w * 0.68, h: b.h * 0.6 };
   texto(ctx, { ...c, cor: c.cor === 'creme' || c.cor === 'branco' ? 'escuro' : 'creme', sombra: false, contorno: false, fundoTexto: undefined, alinhar: 'centro' }, valor, dentro, W, op);
 }
 
@@ -473,7 +476,7 @@ export function desenharArte(ctx: CanvasRenderingContext2D, estilo: EstiloArte, 
           ctx.font = `600 ${W * 0.035}px "DM Sans Variable", Arial, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('📷 Sua foto aqui', r.x + r.w / 2, r.y + r.h * 0.82);
+          ctx.fillText('Sua foto aqui', r.x + r.w / 2, r.y + r.h * 0.82);
         }
       }
       if (c.escurecer) {

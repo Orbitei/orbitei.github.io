@@ -12,7 +12,7 @@ import { cuponsDe, livresDoLote, loteDoPanfleto, paraImprimir } from '../core/cu
 import { vitrineDe } from '../core/vitrine';
 import { ANGULOS, TEMAS, entender, sugerirLegendas, type Sugestao, type Tema } from '../core/legendas';
 import { FORMATOS_IDEIA, TIPOS_IDEIA, frasesArriscadas, gerarIdeias, ideiaLivre, legendaCompleta, type Ideia } from '../core/postaai';
-import { CORES_ARTE, ENFEITES, ESTILOS_PRONTOS, FAMILIAS_ARTE, FORMATOS_ARTE, VARIACOES, corArte, novaCamada, type FormatoArte } from '../core/estilosArte';
+import { CORES_ARTE, ENFEITES, ESTILOS_PRONTOS, FAMILIAS_ARTE, FORMATOS_ARTE, VARIACOES, comFotoDeFundo, corArte, novaCamada, type FormatoArte } from '../core/estilosArte';
 import { AJUSTE_PADRAO, FILTROS_FOTO, arteEmImagem, camadaEm, folhaPanfletos, carregarImagem, carrosselEmImagens, desenharArte, garantirFontes, videoDasFotos, type AjusteFoto, type ConteudoArte, type OpcoesArte } from '../export/arte';
 import type { CamadaArte, ConfigPostaAi, EstiloArte, FonteSalva } from '../types';
 import '@fontsource-variable/caveat';
@@ -22,12 +22,13 @@ import '@fontsource-variable/dancing-script';
 import { SeletorLetra } from '../components/SeletorLetra';
 import { carregarLetras } from '../ui/letras';
 
-type Filtro = 'todas' | 'receitas' | 'ofertas' | 'sabia' | 'datas' | 'postadas';
+type Filtro = 'todas' | 'receitas' | 'ofertas' | 'sabia' | 'loja' | 'datas' | 'postadas';
 const FILTROS: { id: Filtro; rotulo: string; tipos?: Ideia['tipo'][] }[] = [
   { id: 'todas', rotulo: 'Todas' },
-  { id: 'receitas', rotulo: 'Receitas e mixes', tipos: ['receita', 'mix', 'lista'] },
-  { id: 'ofertas', rotulo: 'Ofertas e novidades', tipos: ['oferta', 'novidade', 'queridinho'] },
-  { id: 'sabia', rotulo: 'Dicas', tipos: ['sabia', 'loja'] },
+  { id: 'ofertas', rotulo: 'Produtos e ofertas', tipos: ['oferta', 'novidade', 'queridinho'] },
+  { id: 'receitas', rotulo: 'Receitas e listas', tipos: ['receita', 'mix', 'lista'] },
+  { id: 'sabia', rotulo: 'Dicas', tipos: ['sabia'] },
+  { id: 'loja', rotulo: 'A loja', tipos: ['loja'] },
   { id: 'datas', rotulo: 'Datas', tipos: ['data'] },
   { id: 'postadas', rotulo: 'Já postadas' },
 ];
@@ -75,13 +76,16 @@ export default function PostaAi() {
   // ---------------------------------------------------------------- ideias
   const ideias = useMemo(() => gerarIdeias({ produtos: lista.produtos, loja, config, hoje }), [lista.produtos, loja, config, hoje]);
   const [filtro, setFiltro] = useState<Filtro>('todas');
-  const visiveis = ideias.filter((i) => {
-    const postada = !!pa.postados?.[i.id];
-    if (filtro === 'postadas') return postada;
-    if (postada && filtro === 'todas') return false;
-    const f = FILTROS.find((x) => x.id === filtro);
-    return !f?.tipos || f.tipos.includes(i.tipo);
-  });
+  const doFiltro = (id: Filtro) =>
+    ideias.filter((i) => {
+      const postada = !!pa.postados?.[i.id];
+      if (id === 'postadas') return postada;
+      if (postada) return false;
+      const f = FILTROS.find((x) => x.id === id);
+      return !f?.tipos || f.tipos.includes(i.tipo);
+    });
+  const contagem = Object.fromEntries(FILTROS.map((f) => [f.id, doFiltro(f.id).length])) as Record<Filtro, number>;
+  const visiveis = doFiltro(contagem[filtro] || filtro === 'todas' ? filtro : 'todas');
   const [ideia, setIdeia] = useState<Ideia>(() => ideias.find((i) => !pa.postados?.[i.id]) ?? ideiaLivre());
   const [conteudo, setConteudo] = useState<ConteudoArte>(() => conteudoDe(ideia));
   const [legenda, setLegenda] = useState(() => legendaCompleta(ideia, loja, pa.cidade ?? '', insta));
@@ -477,12 +481,13 @@ export default function PostaAi() {
       <div className="pa-grade">
         <section className="card pa-ideias" aria-label="Ideias">
           <div className="pa-filtros" role="tablist" aria-label="Filtrar ideias">
-            {FILTROS.map((f) => (
+            {FILTROS.filter((f) => f.id === 'todas' || contagem[f.id] > 0).map((f) => (
               <button key={f.id} type="button" role="tab" aria-selected={filtro === f.id} className={`pa-chip ${filtro === f.id ? 'on' : ''}`} onClick={() => setFiltro(f.id)}>
-                {f.rotulo}
+                {f.rotulo} <span className="pa-conta">{contagem[f.id]}</span>
               </button>
             ))}
           </div>
+          {!visiveis.length && <p className="muted small pa-vazio">Nenhuma ideia por aqui ainda. Cadastre produtos com foto e preço para o Posta Aí sugerir posts, ou use “Criar arte livre”.</p>}
           <ul className="pa-lista">
             {visiveis.map((i) => (
               <li key={i.id}>
@@ -780,6 +785,7 @@ export default function PostaAi() {
                             <option value="estrela">Estrela</option>
                             <option value="circulo">Círculo</option>
                             <option value="etiqueta">Etiqueta</option>
+                            <option value="pilula">Pílula</option>
                           </select>
                         )}
                       </Field>
@@ -980,8 +986,7 @@ export default function PostaAi() {
                     variant="ghost"
                     icon="upload"
                     onClick={() => {
-                      const c = novaCamada('foto', { x: 0, y: 0, w: 1, h: 1, escurecer: 0.45 });
-                      editar((e) => ({ ...e, camadas: [c, ...e.camadas] }));
+                      editar((e) => comFotoDeFundo(e));
                       setModo('foto');
                       if (!fotos.length) document.querySelector<HTMLInputElement>('.pa-subir input[type=file]')?.click();
                     }}

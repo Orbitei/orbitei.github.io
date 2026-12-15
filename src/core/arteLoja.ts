@@ -38,6 +38,22 @@ export interface DadosArte {
   instagramUrl: string;
   whatsapp: string;
   whatsappUrl: string;
+  /** frase curta da loja (Página da loja) ou uma frase do segmento */
+  frase: string;
+  /** "Entrega na cidade · Retirada na loja" */
+  entrega: string;
+}
+
+/** Loja de comida (cardápio de restaurante) ou loja/empório. */
+export const ehComida = (loja: StoreInfo) => vitrineDe(loja).visual?.estilo === 'restaurante';
+
+function entregaTexto(loja: StoreInfo): string {
+  const e = vitrineDe(loja).entrega;
+  if (!e) return 'Entrega e retirada';
+  const p: string[] = [];
+  if (e.ativa) p.push(e.gratisAcima ? `Entrega grátis acima de R$ ${(e.gratisAcima / 100).toFixed(0)}` : 'Entrega na cidade');
+  if (e.retirada) p.push('Retirada na loja');
+  return p.join(' · ');
 }
 
 /** "08:00" → "8h", "08:30" → "8h30" */
@@ -121,6 +137,8 @@ function dadosSemCupom(loja: StoreInfo, cfg: ConfigOrcamento | null, baseSistema
     instagramUrl: insta ? `https://instagram.com/${insta.slice(1)}` : '',
     whatsapp: whats,
     whatsappUrl: w ? `https://wa.me/${w.length <= 11 ? '55' + w : w}` : '',
+    frase: (v.slogan ?? '').trim() || (loja.informacoes ?? '').trim().split('\n')[0].slice(0, 70) || (ehComida(loja) ? 'Feito na hora,\ndo nosso jeito' : 'Qualidade que\nvocê sente'),
+    entrega: entregaTexto(loja),
   };
 }
 
@@ -137,9 +155,12 @@ export const CAMPOS_LOJA: { chave: string; rotulo: string }[] = [
   { chave: '{cupom}', rotulo: 'Cupom do panfleto' },
   { chave: '{cupom_desconto}', rotulo: 'Desconto do cupom' },
   { chave: '{whatsapp}', rotulo: 'WhatsApp' },
+  { chave: '{frase}', rotulo: 'Frase da loja' },
+  { chave: '{entrega}', rotulo: 'Entrega e retirada' },
 ];
 
-/** Troca os campos entre chaves pelos dados da loja. Campo vazio some com a linha. */
+/** Troca os campos entre chaves pelos dados da loja. Campo vazio some com a linha;
+ *  se todos os campos do texto estão vazios, o texto inteiro some (ex.: a frase do cupom sem cupom). */
 export function preencher(texto: string, d: DadosArte | undefined): string {
   if (!d || !texto.includes('{')) return texto;
   const mapa: Record<string, string> = {
@@ -155,7 +176,11 @@ export function preencher(texto: string, d: DadosArte | undefined): string {
     cupom_desconto: d.cupomDesconto,
     instagram: d.instagram,
     whatsapp: d.whatsapp,
+    frase: d.frase,
+    entrega: d.entrega,
   };
+  const usados = [...texto.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]).filter((k) => k in mapa);
+  if (usados.length && usados.every((k) => !mapa[k])) return '';
   return texto
     .split('\n')
     .map((l) => {
