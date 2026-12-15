@@ -317,3 +317,4 @@ Veredito: **pronto para o JottaV** e **bonito o bastante para mostrar a um clien
 - Migração: src/config/ambiente.ts (domínio, site, contatos, DSN, banco), contrato do serviço testado (tests/contratoServico.test.ts) e docs/MIGRACAO.md (domínio, banco, automações, erros).
 - Automação (beta): Loja → Automação, webhook com eventos pedido.novo e pedido.situacao, assinatura HMAC-SHA256, botão de teste.
 - Saudação usa a parte do e-mail que parece nome ("Victor") quando a conta não tem nome.
+- Planos: divisão por jeito de trabalhar (Básico, Médio, Completo com automação); preço de fundador (desconto % e vagas, padrão 30% e 20) e plano anual (paga 10, leva 12), editáveis em Planos e pacotes → Regras; ficha da loja com 'Preço de fundador' e 'Cobrança por mês/ano'; pagamento anual marca 12 meses.
