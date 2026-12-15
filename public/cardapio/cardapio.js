@@ -678,15 +678,15 @@
     }, { passive: true });
     clearInterval(animBanner);
     var reduzir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (slides.length > 1 && !reduzir) {
+    if (slides.length > 1) {
       var parado = false;
       trilho.addEventListener('touchstart', function () { parado = true; }, { passive: true });
       animBanner = setInterval(function () {
         if (parado || !trilho.isConnected) return;
         var w = trilho.firstChild.getBoundingClientRect().width + 10;
         var i = Math.round(trilho.scrollLeft / w);
-        trilho.scrollTo({ left: ((i + 1) % slides.length) * w, behavior: 'smooth' });
-      }, 5000);
+        trilho.scrollTo({ left: ((i + 1) % slides.length) * w, behavior: reduzir ? 'auto' : 'smooth' });
+      }, reduzir ? 7000 : 5000);
     }
     return h('section', { class: 'banner' }, trilho, slides.length > 1 ? pontos : null);
   }
@@ -1857,8 +1857,9 @@
     car.addEventListener('pointerenter', function () { parado = true; });
     car.addEventListener('pointerleave', function () { parado = false; });
     marcar();
+    // com "reduzir movimento" ligado (comum no Windows e no modo economia), continua passando, só que sem deslizar e mais devagar
     var calmo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!calmo) heroR.t = setInterval(function () { if (!parado && document.contains(car) && !document.hidden) ir(atual + 1); else if (!document.contains(car)) clearInterval(heroR.t); }, 5000);
+    heroR.t = setInterval(function () { if (!parado && document.contains(car) && !document.hidden) ir(atual + 1, !calmo); else if (!document.contains(car)) clearInterval(heroR.t); }, calmo ? 7000 : 5000);
     return car;
   }
 
