@@ -1,21 +1,21 @@
 /* Tema: as cores vêm da logo e são sobrescritas em runtime por applyTheme() */
 :root {
-  --primary: #24392c;
+  --primary: #1f3326;
   --on-primary: #ffffff;
-  --primary-dark: #17231a;
+  --primary-dark: #141a16;
   --on-dark: #ffffff;
   --primary-soft: #e6ebe7;
   --accent: #d2702f;
-  --on-accent: #17231a;
+  --on-accent: #141a16;
   --accent-soft: #f8e6d8;
-  --paper: #efebe1;
-  --bg: #f6f4ee;
-  --bg-2: #faf8f3;
-  --card: #fffcf5;
-  --ink: #17231a;
+  --paper: #f7f6f2;
+  --bg: #f7f6f2;
+  --bg-2: #fbfbf9;
+  --card: #ffffff;
+  --ink: #141a16;
   --muted: #4b5448;
-  --line: #ddd8ca;
-  --line-2: #e9e5da;
+  --line: #e1e4de;
+  --line-2: #eceeea;
   --danger: #a3261a;
   --warn: #8a5a00;
   --warn-bg: #fbf0d5;
@@ -32,8 +32,9 @@
   --shadow-pop: 0 12px 32px rgba(23, 35, 26, 0.18);
   /* escala de espaço (4/8) */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
-  --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-head: 'Kanit', 'Arial Black', system-ui, sans-serif;
+  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-marca: 'Unbounded', 'Figtree', system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -1257,10 +1258,10 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 
 /* ------------------------------------------------------------ fix-paginas: marca, menu, Ominis, Equipe, Página da loja */
 /* "info" sai do azul: creme escuro com texto floresta (cores do Orbitei) */
-:root { --info: #24392C; --info-bg: #E4E0D4; }
-.notice-info { background: #E4E0D4; color: #17231A; }
-.chip-marca, .chip-info { background: #E4E0D4; color: #24392C; }
-.chip-accent { background: #E4E0D4; color: #24392C; }
+:root { --info: #1f3326; --info-bg: #e7ebe4; }
+.notice-info { background: #e7ebe4; color: #141a16; }
+.chip-marca, .chip-info { background: #e7ebe4; color: #1f3326; }
+.chip-accent { background: #e7ebe4; color: #1f3326; }
 
 /* logo do Orbitei no topo do menu */
 .brand-orbitei { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 10px; color: inherit; text-decoration: none; }
@@ -1290,19 +1291,19 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 /* paletas: 2 colunas, bolinhas em cima e nome embaixo, à esquerda */
 .en-paletas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .en-paletas button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; min-height: 64px; padding: 10px 12px; text-align: left; line-height: 1.25; }
-.en-paletas button.on { border: 2px solid #24392C; padding: 9px 11px; }
+.en-paletas button.on { border: 2px solid #1f3326; padding: 9px 11px; }
 
 /* Página da loja */
 .vit-padrao { display: flex; justify-content: flex-start; margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--line-2); }
-.vit-exemplo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #E4E0D4; font-size: 0.88rem; }
+.vit-exemplo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #e7ebe4; font-size: 0.88rem; }
 .vit-exemplo p { margin: 0; flex: 1 1 180px; }
 .vit-exemplo .btn { min-height: 44px; }
 
 /* Ominis: seletor de plano sem cor fora da marca; seleção com borda floresta */
-.omi-plano select.omi-plano-sel { border-color: var(--line); color: #24392C; background-color: var(--card); }
+.omi-plano select.omi-plano-sel { border-color: var(--line); color: #1f3326; background-color: var(--card); }
 .omi-plano select.omi-plano-warn { border-color: color-mix(in srgb, var(--warn) 45%, white); background-color: var(--warn-bg); color: var(--warn); }
-.omi-plano select:focus-visible { border-color: #24392C; }
-.omi-busca .chip-btn.on { border-color: #24392C; background: #E4E0D4; color: #24392C; }
+.omi-plano select:focus-visible { border-color: #1f3326; }
+.omi-busca .chip-btn.on { border-color: #1f3326; background: #e7ebe4; color: #1f3326; }
 .omi-nome .chip { align-self: flex-start; }
 @media (max-width: 860px) { .omi-kpis { display: none; } }
 
@@ -1311,11 +1312,11 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 
 /* Menu lateral: nome da loja abaixo da logo e "Trocar loja" (computador) */
 .sidebar-loja { display: flex; flex-direction: column; gap: 2px; padding: 0 6px; margin-top: -8px; }
-.sidebar-loja strong { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 15px; line-height: 1.3; color: #EFEBE1; overflow-wrap: anywhere; padding: 0 8px; }
-.sidebar-trocar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: #EFEBE1; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; align-self: flex-start; }
+.sidebar-loja strong { font-family: var(--font-body); font-weight: 600; font-size: 15px; line-height: 1.3; color: #f7f6f2; overflow-wrap: anywhere; padding: 0 8px; }
+.sidebar-trocar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: #f7f6f2; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; align-self: flex-start; }
 .sidebar-trocar:hover { background: rgba(255, 255, 255, 0.1); }
-.sidebar-trocar:focus-visible { outline: 2px solid #EFEBE1; outline-offset: 2px; }
-.savebox .btn-ghost-light.savebox-backup { color: #EFEBE1; border-color: rgba(239, 235, 225, 0.55); }
+.sidebar-trocar:focus-visible { outline: 2px solid #f7f6f2; outline-offset: 2px; }
+.savebox .btn-ghost-light.savebox-backup { color: #f7f6f2; border-color: rgba(239, 235, 225, 0.55); }
 @media (min-width: 861px) { .sidebar > .savebox .savebox-loja { display: none; } }
 @media (max-width: 860px) { .sidebar-loja { display: none; } }
 /* Menu do celular: rótulos numa linha só */
@@ -1410,7 +1411,7 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .troca-loja-logo { object-fit: cover; background: #fff; border: 1px solid var(--line); }
 
 /* abertura ao recarregar com a sessão guardada (sem piscar a tela de entrar) */
-.abrindo { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--bg, #f6f4ee); color: var(--ink); }
+.abrindo { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--bg, #f7f6f2); color: var(--ink); }
 .abrindo p { margin: 0; font-weight: 600; color: #5d6a60; }
 .abrindo-giro { width: 28px; height: 28px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--primary) 20%, transparent); border-top-color: var(--primary); animation: abrindo-giro 0.8s linear infinite; }
 @keyframes abrindo-giro { to { transform: rotate(360deg); } }

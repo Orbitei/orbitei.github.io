@@ -1,7 +1,7 @@
 /* Orbi: ajudante da Orbitei (site e painel). Leve: imagens de ~15 KB, animação só com CSS. */
-.orbi { --orbi-verde: #1F3326; --orbi-creme: #EFEBE1; --orbi-laranja: #D2702F; --orbi-tinta: #17231A;
+.orbi { --orbi-verde: #1F3326; --orbi-creme: #F7F6F2; --orbi-laranja: #D2702F; --orbi-tinta: #141A16;
   position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 70;
-  font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--orbi-tinta); }
+  font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--orbi-tinta); }
 .orbi[data-modo="painel"] { bottom: calc(16px + env(safe-area-inset-bottom)); }
 @media (max-width: 860px) { .orbi[data-modo="painel"] { bottom: calc(80px + env(safe-area-inset-bottom)); } }
 
