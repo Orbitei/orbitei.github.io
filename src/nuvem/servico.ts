@@ -38,6 +38,7 @@ import {
   getDoc,
   deleteDoc,
   getDocs,
+  getDocsFromCache,
   orderBy,
   limit,
   updateDoc,
@@ -146,19 +147,101 @@ export function ouvir(inicioVendas: string, cb: (p: Parte, servidor: boolean) =>
   const raiz = doc(db, 'lojas', LOJA_ID);
   const opt = { includeMetadataChanges: true };
   const mapa = <T>(docs: { id: string; data(): DocumentData }[], f: (d: DocumentData, id: string) => T) => new Map(docs.map((d) => [d.id, f(d.data(), d.id)]));
+  const diasDe = (docs: { id: string; data(): DocumentData }[]) => new Map(docs.filter((d) => d.data().v && Object.keys(d.data().v).length).map((d) => [d.id, d.data().v as Record<string, Venda>]));
+  const corte = corteVendasAoVivo(inicioVendas);
+  let recentes: Map<string, Record<string, Venda>> | null = null;
+  let arquivo: Map<string, Record<string, Venda>> | null = corte <= inicioVendas ? new Map() : null;
+  let doServidor = false;
+  let vivo = true;
+  // a tela só recebe as vendas quando as duas partes chegaram (senão pareceria que vendas antigas sumiram)
+  const emitirDias = () => {
+    if (!vivo || !recentes || !arquivo) return;
+    const todos = new Map(arquivo);
+    for (const [k] of todos) if (k >= corte) todos.delete(k);
+    for (const [k, v] of recentes) todos.set(k, v);
+    cb({ parte: 'dias', valor: todos }, doServidor);
+  };
+  if (!arquivo)
+    lerArquivoVendas(raiz, inicioVendas, corte, diasDe).then(
+      (a) => {
+        arquivo = a;
+        emitirDias();
+      },
+      (e) => vivo && erro(e instanceof Error ? e : new Error(String(e))),
+    );
   const subs = [
     onSnapshot(raiz, opt, (s) => cb({ parte: 'raiz', valor: s.exists() ? (s.data() as Raiz) : null }, !s.metadata.fromCache), erro),
     onSnapshot(doc(raiz, 'meta', 'loja'), opt, (s) => cb({ parte: 'loja', valor: s.exists() ? (s.data() as StoreInfo) : null }, !s.metadata.fromCache), erro),
     onSnapshot(collection(raiz, 'produtos'), opt, (s) => cb({ parte: 'produtos', valor: mapa(s.docs, (d, id) => ({ ...(d as Product), id })) }, !s.metadata.fromCache), erro),
+    // vendas: os últimos dias ao vivo; os mais antigos (que quase não mudam) vêm da cópia do aparelho
     onSnapshot(
-      query(collection(raiz, 'vendasDia'), where('dia', '>=', inicioVendas)),
+      query(collection(raiz, 'vendasDia'), where('dia', '>=', corte)),
       opt,
-      (s) => cb({ parte: 'dias', valor: new Map(s.docs.filter((d) => d.data().v && Object.keys(d.data().v).length).map((d) => [d.id, d.data().v as Record<string, Venda>])) }, !s.metadata.fromCache),
+      (s) => {
+        recentes = diasDe(s.docs);
+        doServidor = !s.metadata.fromCache;
+        emitirDias();
+      },
       erro,
     ),
     ...COLECOES.map((c) => onSnapshot(collection(raiz, c), opt, (s) => cb({ parte: c, valor: mapa(s.docs, (d, id) => ({ ...d, id })) }, !s.metadata.fromCache), erro)),
   ];
-  return () => subs.forEach((u) => u());
+  return () => {
+    vivo = false;
+    subs.forEach((u) => u());
+  };
+}
+
+/** Dias de venda que ficam ao vivo no painel (o resto vem da cópia guardada no aparelho). */
+export const DIAS_AO_VIVO = 45;
+export function corteVendasAoVivo(inicioVendas: string, hoje = new Date()): string {
+  const d = new Date(hoje);
+  d.setDate(d.getDate() - DIAS_AO_VIVO);
+  const c = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return c > inicioVendas ? c : inicioVendas;
+}
+
+/**
+ * Vendas antigas: primeiro da cópia do aparelho (sem custo). Busca na nuvem só na primeira vez neste aparelho
+ * ou uma vez por semana, para trazer alguma mudança feita em outro aparelho (ex.: venda antiga cancelada).
+ */
+async function lerArquivoVendas(
+  raiz: ReturnType<typeof doc>,
+  desde: string,
+  ate: string,
+  diasDe: (docs: { id: string; data(): DocumentData }[]) => Map<string, Record<string, Venda>>,
+): Promise<Map<string, Record<string, Venda>>> {
+  const q = query(collection(raiz, 'vendasDia'), where('dia', '>=', desde), where('dia', '<', ate));
+  const chave = `orbitei-arquivo-vendas:${LOJA_ID}`;
+  let ultima = 0;
+  try {
+    ultima = Number(localStorage.getItem(chave) || 0);
+  } catch {
+    /* sem armazenamento: busca na nuvem */
+  }
+  const semana = 7 * 864e5;
+  if (ultima && Date.now() - ultima < semana) {
+    try {
+      const c = await getDocsFromCache(q);
+      if (!c.empty) return diasDe(c.docs);
+    } catch {
+      /* cópia indisponível: busca na nuvem */
+    }
+  }
+  try {
+    const s = await getDocs(q);
+    try {
+      localStorage.setItem(chave, String(Date.now()));
+    } catch {
+      /* ignora */
+    }
+    return diasDe(s.docs);
+  } catch (e) {
+    // sem internet: usa o que tiver no aparelho
+    const c = await getDocsFromCache(q).catch(() => null);
+    if (c) return diasDe(c.docs);
+    throw e;
+  }
 }
 
 /** Troca os marcadores do modelo pelos do Firestore (incremento e apagar campo). */
