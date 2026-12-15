@@ -1,0 +1,20 @@
+# Pontos de lembrança
+
+Cada ponto é uma foto do projeto que funciona. Se uma melhoria estragar algo,
+voltamos para o último ponto bom.
+
+Para voltar o site a um ponto (exemplo Ponto 01):
+    git checkout main && git reset --hard ponto-01 && git push --force novo main
+(publica de novo em ~1 min). Os dados das lojas (Firebase) não mudam com isso.
+
+## Ponto 01 — 15/12/2026, 07:34
+Tudo no ar e conferido:
+- Temperei no link `temperei` (90 itens no catálogo; link antigo redireciona).
+- JottaV Burguer (`jottav-burguer`): 27 itens, combos por tamanho, adicionais, sugestões.
+- Botão Acabou/Chegou (produto "Em reposição"); Castanha de Caju na Chapa marcada.
+- "Esconder sem estoque" desligado na Temperei.
+- Página de entrada corrigida; /loja abre o cartão; /entrada abre a entrada.
+- Tela de abrir com a órbita girando.
+- Ficha técnica, editar venda, trocar de loja, calculadora e planilha de custos.
+- 569 testes passando.
+Ainda não feito: identidade visual nova, Sentry no código, e-mail de contato nos Termos.
