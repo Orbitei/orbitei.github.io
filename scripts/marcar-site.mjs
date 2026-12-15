@@ -3,7 +3,9 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const repo = process.env.GITHUB_REPOSITORY || '';
-let site = process.env.SITE_URL || (repo.includes('/') ? `https://${repo.split('/')[0].toLowerCase()}.github.io/${repo.split('/')[1]}/` : '');
+const [dono, nome] = repo.split('/');
+// repositório "dono.github.io" é o site da raiz (https://dono.github.io/); os outros ficam em /repositorio/
+let site = process.env.SITE_URL || (nome ? (nome.toLowerCase() === `${dono.toLowerCase()}.github.io` ? `https://${nome.toLowerCase()}/` : `https://${dono.toLowerCase()}.github.io/${nome}/`) : '');
 if (site && !site.endsWith('/')) site += '/';
 
 for (const arq of ['dist/cardapio/index.html', 'dist/loja/index.html', 'dist/inicio/index.html', 'dist/calculadora/index.html']) {

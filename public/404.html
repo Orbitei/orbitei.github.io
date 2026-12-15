@@ -26,7 +26,10 @@
         var LINK = /^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/;
 
         /** Raiz do site: no GitHub Pages de projeto (dono.github.io/repositorio/) é a 1ª parte; no domínio próprio, "/". */
+        // sites do GitHub Pages que ficam na raiz do endereço (organização orbitei → orbitei.github.io/)
+        var NA_RAIZ = ['orbitei.github.io'];
         function raizDo(pathname, host) {
+          if (NA_RAIZ.indexOf(String(host || '').toLowerCase()) >= 0) return '/';
           if (/\.github\.io$/i.test(host || '')) {
             var p = String(pathname || '').split('/').filter(Boolean);
             return p.length ? '/' + p[0] + '/' : '/';
