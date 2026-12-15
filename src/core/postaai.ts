@@ -62,6 +62,8 @@ export interface Modelo {
   tags: string[];
   roteiro?: string[];
   estilo: string;
+  /** só para lojas de comida (cardápio de restaurante) ou só para lojas/empórios; vazio = as duas */
+  segmento?: 'comida' | 'loja';
 }
 
 const CHAMADA = 'Peça pelo link da bio';
@@ -218,6 +220,7 @@ export const MODELOS_IDEIA: Modelo[] = [
   },
   {
     id: 'sabia-guardar',
+    segmento: 'loja',
     tipo: 'sabia',
     formato: 'carrossel',
     titulo: 'Como guardar seus temperos',
@@ -332,6 +335,7 @@ export const MODELOS_IDEIA: Modelo[] = [
   },
   {
     id: 'loja-bastidores',
+    segmento: 'loja',
     tipo: 'loja',
     formato: 'reel',
     titulo: 'Pesado e embalado aqui',
@@ -343,6 +347,7 @@ export const MODELOS_IDEIA: Modelo[] = [
   },
   {
     id: 'loja-apresentacao',
+    segmento: 'loja',
     tipo: 'loja',
     formato: 'post',
     titulo: 'Prazer, somos a {loja}',
@@ -353,6 +358,7 @@ export const MODELOS_IDEIA: Modelo[] = [
   },
   {
     id: 'loja-clientes',
+    segmento: 'loja',
     tipo: 'loja',
     formato: 'post',
     titulo: '"O que nossos clientes dizem"',
@@ -361,19 +367,65 @@ export const MODELOS_IDEIA: Modelo[] = [
     tags: ['#clientesatisfeito', '#pequenonegocio'],
     estilo: 'sabia',
   },
+  {
+    id: 'comida-bastidores',
+    segmento: 'comida',
+    tipo: 'loja',
+    formato: 'reel',
+    titulo: 'Saindo agora',
+    subtitulo: 'bastidores da cozinha',
+    legenda: 'Do fogo pra sua mesa: cada pedido sai daqui feito na hora 🔥\nPeça pelo link da bio!',
+    tags: ['#bastidores', '#feitonahora'],
+    roteiro: ['Ingredientes na bancada (2 s)', 'Preparo no fogo ou na chapa, close (3 s)', 'Montagem do prato ou lanche (3 s)', 'Embalando o pedido (2 s)', 'Pedido pronto + logo da loja (2 s)'],
+    estilo: 'degrade',
+  },
+  {
+    id: 'comida-apresentacao',
+    segmento: 'comida',
+    tipo: 'loja',
+    formato: 'post',
+    titulo: 'Prazer, somos a {loja}',
+    subtitulo: 'feito na hora, do nosso jeito',
+    legenda: 'Muito prazer! A {loja} nasceu para matar a sua fome com comida feita com capricho 😋\nPeça pelo link da bio{em_cidade}!',
+    tags: ['#delivery', '#comidaboa'],
+    estilo: 'vitrine',
+  },
+  {
+    id: 'comida-clientes',
+    segmento: 'comida',
+    tipo: 'loja',
+    formato: 'post',
+    titulo: '"O que nossos clientes dizem"',
+    subtitulo: 'use uma frase real de um cliente',
+    legenda: 'Nada deixa a gente mais feliz do que pedido aprovado 🥰\nObrigado pela confiança! Marque a gente quando pedir.',
+    tags: ['#clientesatisfeito', '#delivery'],
+    estilo: 'sabia',
+  },
+  {
+    id: 'comida-aberto',
+    segmento: 'comida',
+    tipo: 'loja',
+    formato: 'story',
+    titulo: 'Estamos abertos!',
+    subtitulo: 'o pedido chega quentinho',
+    chamada: 'Peça pelo link da bio',
+    legenda: 'Bateu a fome? Estamos abertos e o pedido sai na hora 🛵\nÉ só pedir pelo link da bio!',
+    tags: ['#delivery', '#abertoagora'],
+    estilo: 'preco',
+  },
 ];
 
 /** Datas que vendem. `quando` devolve a data (AAAA-MM-DD) no ano pedido. */
-export const DATAS: { id: string; nome: string; quando: (ano: number) => string; titulo: string; legenda: string; tags: string[] }[] = [
-  { id: 'carnaval', nome: 'Carnaval', quando: (a) => somaDias(pascoa(a), -47), titulo: 'Bloquinho de petiscos', legenda: 'Carnaval em casa também pede petisco bem temperado 🎉\nPipoca, batata e frango: a gente tem o tempero de cada um.', tags: ['#carnaval'] },
-  { id: 'pascoa', nome: 'Páscoa', quando: (a) => pascoa(a), titulo: 'Almoço de Páscoa', legenda: 'Peixe, bacalhau ou cordeiro? Para o almoço de Páscoa, tempero bom é metade da receita 🐟\nVem montar seu kit!', tags: ['#pascoa'] },
-  { id: 'maes', nome: 'Dia das Mães', quando: (a) => nDomingo(a, 5, 2), titulo: 'Presente com sabor', legenda: 'Para a mãe que ama cozinhar: um kit de temperos é presente que ela usa todo dia 💐\nMontamos do jeitinho que você quiser.', tags: ['#diadasmaes', '#presente'] },
-  { id: 'junina', nome: 'São João', quando: (a) => `${a}-06-24`, titulo: 'Arraiá de sabores', legenda: 'Canjica, pamonha, quentão: o São João tem cheiro de canela e cravo 🌽\nVem garantir os seus!', tags: ['#saojoao', '#festajunina'] },
-  { id: 'pais', nome: 'Dia dos Pais', quando: (a) => nDomingo(a, 8, 2), titulo: 'Kit churrasco do pai', legenda: 'O pai é o rei da churrasqueira? Presenteie com um kit de temperos para churrasco 🔥', tags: ['#diadospais', '#churrasco'] },
-  { id: 'cliente', nome: 'Dia do Cliente', quando: (a) => `${a}-09-15`, titulo: 'Obrigado por temperar com a gente', legenda: 'Hoje é Dia do Cliente e quem ganha o mimo é você 🤎\nPasse na loja e pergunte pela surpresa!', tags: ['#diadocliente'] },
-  { id: 'blackfriday', nome: 'Black Friday', quando: (a) => somaDias(nDia(a, 11, 4, 4), 1), titulo: 'Black Friday temperada', legenda: 'Black Friday chegou na {loja}! 🖤\nOfertas especiais por tempo limitado. Corre!', tags: ['#blackfriday', '#ofertas'] },
-  { id: 'natal', nome: 'Natal', quando: (a) => `${a}-12-25`, titulo: 'Ceia de Natal com sabor', legenda: 'A ceia de Natal pede tempero especial: peru, chester, farofa e arroz 🎄\nE kit de temperos é um presente lindo!', tags: ['#natal', '#ceiadenatal'] },
-  { id: 'anonovo', nome: 'Ano Novo', quando: (a) => `${a}-12-31`, titulo: 'Ano novo, sabores novos', legenda: 'Que o próximo ano venha cheio de sabor! ✨\nObrigado por fazer parte da nossa história.', tags: ['#anonovo'] },
+export const DATAS: { id: string; nome: string; quando: (ano: number) => string; titulo: string; legenda: string; tags: string[]; comida?: [string, string] }[] = [
+  { id: 'carnaval', nome: 'Carnaval', quando: (a) => somaDias(pascoa(a), -47), titulo: 'Bloquinho de petiscos', legenda: 'Carnaval em casa também pede petisco bem temperado 🎉\nPipoca, batata e frango: a gente tem o tempero de cada um.', tags: ['#carnaval'], comida: ['Petisco pro bloquinho', 'Carnaval pede comida boa e sem trabalho 🎉\nPeça a sua e curta a folia!'] },
+  { id: 'pascoa', nome: 'Páscoa', quando: (a) => pascoa(a), titulo: 'Almoço de Páscoa', legenda: 'Peixe, bacalhau ou cordeiro? Para o almoço de Páscoa, tempero bom é metade da receita 🐟\nVem montar seu kit!', tags: ['#pascoa'], comida: ['Almoço de Páscoa sem trabalho', 'Páscoa é pra ficar com a família, não na cozinha 🐣\nPeça pelo link da bio!'] },
+  { id: 'maes', nome: 'Dia das Mães', quando: (a) => nDomingo(a, 5, 2), titulo: 'Presente com sabor', legenda: 'Para a mãe que ama cozinhar: um kit de temperos é presente que ela usa todo dia 💐\nMontamos do jeitinho que você quiser.', tags: ['#diadasmaes', '#presente'], comida: ['Hoje a mãe não cozinha', 'Dia das Mães é dia de folga da cozinha 💐\nDeixa com a gente e peça pelo link da bio!'] },
+  { id: 'junina', nome: 'São João', quando: (a) => `${a}-06-24`, titulo: 'Arraiá de sabores', legenda: 'Canjica, pamonha, quentão: o São João tem cheiro de canela e cravo 🌽\nVem garantir os seus!', tags: ['#saojoao', '#festajunina'], comida: ['Arraiá de sabores', 'São João com comida boa é outra coisa 🌽\nPeça a sua pelo link da bio!'] },
+  { id: 'pais', nome: 'Dia dos Pais', quando: (a) => nDomingo(a, 8, 2), titulo: 'Kit churrasco do pai', legenda: 'O pai é o rei da churrasqueira? Presenteie com um kit de temperos para churrasco 🔥', tags: ['#diadospais', '#churrasco'], comida: ['O pai merece', 'Dia dos Pais pede aquele pedido caprichado 🔥\nPeça pelo link da bio!'] },
+  { id: 'cliente', nome: 'Dia do Cliente', quando: (a) => `${a}-09-15`, titulo: 'Obrigado por temperar com a gente', legenda: 'Hoje é Dia do Cliente e quem ganha o mimo é você 🤎\nPasse na loja e pergunte pela surpresa!', tags: ['#diadocliente'], comida: ['Obrigado por pedir com a gente', 'Hoje é Dia do Cliente e quem ganha o mimo é você 🤎\nPeça hoje e pergunte pela surpresa!'] },
+  { id: 'blackfriday', nome: 'Black Friday', quando: (a) => somaDias(nDia(a, 11, 4, 4), 1), titulo: 'Black Friday temperada', legenda: 'Black Friday chegou na {loja}! 🖤\nOfertas especiais por tempo limitado. Corre!', tags: ['#blackfriday', '#ofertas'], comida: ['Black Friday na {loja}', 'Black Friday chegou na {loja}! 🖤\nOfertas especiais por tempo limitado. Corre!'] },
+  { id: 'natal', nome: 'Natal', quando: (a) => `${a}-12-25`, titulo: 'Ceia de Natal com sabor', legenda: 'A ceia de Natal pede tempero especial: peru, chester, farofa e arroz 🎄\nE kit de temperos é um presente lindo!', tags: ['#natal', '#ceiadenatal'], comida: ['Natal com sabor', 'Neste Natal, deixa a cozinha com a gente 🎄\nFaça sua encomenda pelo link da bio!'] },
+  { id: 'anonovo', nome: 'Ano Novo', quando: (a) => `${a}-12-31`, titulo: 'Ano novo, sabores novos', legenda: 'Que o próximo ano venha cheio de sabor! ✨\nObrigado por fazer parte da nossa história.', tags: ['#anonovo'], comida: ['Ano novo, sabores novos', 'Que o próximo ano venha cheio de sabor! ✨\nObrigado por fazer parte da nossa história.'] },
 ];
 
 // ----------------------------------------------------------------------- datas
@@ -482,7 +534,9 @@ function precoTexto(p: Product, hoje: string): string {
 export function gerarIdeias({ produtos, loja, config, hoje }: DadosIdeias): Ideia[] {
   const cidade = config.postaAi?.cidade ?? '';
   const postados = config.postaAi?.postados ?? {};
-  const ativos = produtos.filter((p) => (p.venda ?? 0) > 0);
+  const ativos = produtos.filter((p) => (p.venda ?? 0) > 0 && !p.esgotado);
+  const comida = loja.vitrine?.visual?.estilo === 'restaurante';
+  const segOk = (s?: 'comida' | 'loja') => !s || s === (comida ? 'comida' : 'loja');
   const out: Ideia[] = [];
   const add = (i: Ideia) => out.push({ ...i, titulo: preencher(i.titulo, loja, cidade), legenda: preencher(i.legenda, loja, cidade) });
 
@@ -563,9 +617,45 @@ export function gerarIdeias({ produtos, loja, config, hoje }: DadosIdeias): Idei
       legenda: `O queridinho dos nossos clientes este mês: ${pTop.nome} 🏆\n${pTop.modoUso?.trim() || 'Já provou? Conta pra gente onde você usa!'}`,
       hashtags: ['#maisvendido'],
       motivo: 'Mais vendido dos últimos 30 dias',
-      estilo: 'card',
+      estilo: 'vitrine',
       produtoId: pTop.id,
       prioridade: 75,
+    });
+  }
+  const vitrine = ativos.filter((p) => p.id !== pTop?.id).sort((a, b) => Number(!!b.foto) - Number(!!a.foto));
+  for (const p of vitrine.slice(0, pTop ? 1 : 2)) {
+    add({
+      id: `destaque-${p.id}`,
+      tipo: 'queridinho',
+      formato: 'post',
+      titulo: p.nome,
+      subtitulo: comida ? 'Peça o seu hoje' : 'Destaque da loja',
+      chamada: CHAMADA,
+      itens: [],
+      preco: precoTexto(p, hoje),
+      legenda: comida ? `Bateu a fome? ${p.nome} sai na hora 😋\nPeça pelo link da bio!` : `${p.nome} chegou para facilitar o seu dia ✨\nPeça pelo link da bio!`,
+      hashtags: comida ? ['#delivery'] : ['#novidade'],
+      motivo: p.foto ? 'Produto com foto no catálogo' : 'Produto do catálogo',
+      estilo: 'degrade',
+      produtoId: p.id,
+      prioridade: 60,
+    });
+  }
+  if (ativos.length >= 3) {
+    const nomes = [...ativos].sort((a, b) => Number(!!b.foto) - Number(!!a.foto)).slice(0, 6).map((x) => x.nome);
+    add({
+      id: `cardapio-${hoje.slice(0, 7)}`,
+      tipo: 'lista',
+      formato: 'carrossel',
+      titulo: comida ? 'Nosso cardápio' : 'O que tem na loja',
+      subtitulo: comida ? 'qual vai ser hoje?' : 'arraste para ver',
+      chamada: CHAMADA,
+      itens: nomes,
+      legenda: `${comida ? 'Qual vai ser hoje?' : 'Já conhece tudo o que tem aqui?'} 👇\n${nomes.map((x) => `• ${x}`).join('\n')}\nPeça pelo link da bio!`,
+      hashtags: comida ? ['#cardapio', '#delivery'] : ['#catalogo'],
+      motivo: 'Feito com os produtos do catálogo',
+      estilo: 'lista',
+      prioridade: 50,
     });
   }
   const recentes = (config.lotes ?? []).filter((l) => l.aplicadoEm && diasEntre(l.aplicadoEm.slice(0, 10), hoje) <= 10);
@@ -593,7 +683,8 @@ export function gerarIdeias({ produtos, loja, config, hoje }: DadosIdeias): Idei
 
   // 3. datas especiais
   for (const d of proximasDatas(hoje)) {
-    const m = DATAS.find((x) => x.id === d.id)!;
+    const m0 = DATAS.find((x) => x.id === d.id)!;
+    const m = comida && m0.comida ? { ...m0, titulo: m0.comida[0], legenda: m0.comida[1] } : m0;
     add({
       id: `data-${d.id}-${d.data.slice(0, 4)}`,
       tipo: 'data',
@@ -611,7 +702,7 @@ export function gerarIdeias({ produtos, loja, config, hoje }: DadosIdeias): Idei
   }
 
   // 4. biblioteca: receitas, mixes, listas, dicas
-  for (const m of MODELOS_IDEIA) {
+  for (const m of MODELOS_IDEIA.filter((m) => segOk(m.segmento))) {
     const precisa = m.precisa ?? [];
     const achados = precisa.map((c) => achar(ativos, c));
     const tem = achados.filter(Boolean).length;

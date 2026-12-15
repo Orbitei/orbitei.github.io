@@ -30,3 +30,6 @@ Antes do piloto no catálogo do JottaV (identidade e limpeza já publicadas).
 
 ## Ponto 05 — 15/12/2026, 09:40
 Antes de levar a base para o catálogo do empório (Temperei). Piloto JottaV já publicado.
+
+## Ponto 06 (15/12/2026) — antes do Posta Aí v2
+Branch `ponto-06`. Restaurar: `git fetch novo && git reset --hard novo/ponto-06 && git push --force novo main`
