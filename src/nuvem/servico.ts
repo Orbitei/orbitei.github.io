@@ -326,6 +326,13 @@ export async function lerCopia(id: string): Promise<string | null> {
 export const apagarCopia = (id: string) => deleteDoc(doc(db, 'lojas', LOJA_ID, 'copias', id));
 
 /** Publica o catálogo que o cliente vê (só nome, categoria e preço; nunca custos). */
+/** Guarda a foto grande de um produto à parte (o catálogo lê quando a foto aparece). Devolve o nome. */
+export async function salvarFotoGrande(dados: string): Promise<string> {
+  const nome = `foto-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  await setDoc(doc(db, 'lojas', LOJA_ID, 'publico', nome), { d: dados, atualizado: new Date().toISOString() });
+  return nome;
+}
+
 export function publicarCardapio(json: string): Promise<void> {
   return setDoc(doc(db, 'lojas', LOJA_ID, 'publico', 'cardapio'), { json, atualizado: new Date().toISOString() });
 }

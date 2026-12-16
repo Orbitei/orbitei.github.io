@@ -425,7 +425,7 @@ html.rest { color-scheme: normal; }
 .r-topo { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 16px; }
 .r-faixa { align-self: stretch; margin: 0 -16px; height: 96px; background: var(--r-faixa); }
 .r-logo { display: grid; place-items: center; width: 116px; height: 116px; margin-top: -62px; border-radius: 50%; background: var(--r-papel); border: 5px solid var(--r-bg); overflow: hidden; text-decoration: none; }
-.r-logo-img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+.r-logo-img { width: 100%; height: 100%; object-fit: cover; padding: 0; border-radius: 50%; }
 .r-logo .logo-ini { font: 700 2.6rem var(--serif); color: var(--r-faixa); padding: 0; display: grid; place-items: center; }
 .r-nome { margin: 10px 0 2px; font-size: 2rem; line-height: 1.05; }
 .r-slogan { margin: 2px 0 0; font-size: 0.875rem; color: var(--r-texto2); max-width: 46ch; }
@@ -895,8 +895,10 @@ html[data-tema="claro"] .r-logo .logo-ini, html[data-tema="claro"] .cv-logo.logo
 .r-hero-trilho::-webkit-scrollbar { display: none; }
 .r-hero-car .r-hero { flex: 0 0 100%; scroll-snap-align: start; margin-top: 0; display: flex; align-items: center; min-height: 230px; max-height: none; overflow: hidden; isolation: isolate; }
 .r-hero-arte { position: absolute; top: 0; right: 0; bottom: 0; width: 60%; z-index: -1; display: flex; justify-content: flex-end; }
-.r-hero-arte img { height: 100%; width: auto; max-width: none; aspect-ratio: 1; object-fit: cover; display: block;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, #000 58%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, #000 58%); }
+.r-hero-arte img { height: 100%; width: auto; max-width: none; aspect-ratio: 1; object-fit: cover; display: block; }
+/* foto de verdade: inteira, por cima da cor, num quadro arredondado (sem degradê comendo a foto) */
+.r-hero-arte.foto { top: 16px; bottom: 16px; right: 16px; width: auto; align-items: center; }
+.r-hero-arte.foto img { height: 100%; max-height: min(260px, 34vw); border-radius: 18px; box-shadow: 0 10px 28px rgb(0 0 0 / .22); border: 3px solid rgb(255 255 255 / .85); }
 .r-hero-car .r-hero-tx { position: relative; max-width: 62%; }
 .r-hero-car .r-sem-foto .r-hero-tx { max-width: none; }
 .r-hero-ch { font-style: italic; }
@@ -919,3 +921,6 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
 .ultimo-tx strong { font-size: 1rem; }
 .ultimo-tx span { font-size: 0.875rem; opacity: 0.8; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ultimo .b { flex: none; width: auto; min-height: 44px; padding: 0 16px; white-space: nowrap; }
+/* destaque com foto: o texto fica ao lado da foto, sem passar por cima dela */
+.r-hero-car .r-hero:has(.r-hero-arte.foto) .r-hero-tx { max-width: calc(100% - min(260px, 34vw) - 20px); }
+.r-hero-car .r-hero:has(.r-hero-arte.foto) .r-hero-bt { white-space: normal; max-width: 100%; text-align: left; }

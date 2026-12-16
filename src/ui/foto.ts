@@ -1,5 +1,5 @@
-/** Foto do produto para o catálogo: quadrada, 120 px, JPEG leve (uns 5 KB). */
-export async function fotoProduto(file: File, lado = 120, quadrado = true): Promise<string> {
+/** Foto do produto para o catálogo: quadrada, 200 px, JPEG leve (uns 10 KB). A grande vem de fotoGrande(). */
+export async function fotoProduto(file: File, lado = 200, quadrado = true, formato: 'image/jpeg' | 'image/webp' = 'image/jpeg', q = 0.8): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -16,7 +16,8 @@ export async function fotoProduto(file: File, lado = 120, quadrado = true): Prom
       ctx.fillRect(0, 0, lado, lado);
       const m = Math.min(img.width, img.height); // recorta o centro
       ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, lado, lado);
-      return c.toDataURL('image/jpeg', 0.72);
+      const u = c.toDataURL(formato, q);
+      return u.startsWith(`data:${formato}`) ? u : c.toDataURL('image/jpeg', q);
     }
     const k = Math.min(1, lado / Math.max(img.width, img.height));
     c.width = Math.round(img.width * k);
@@ -28,3 +29,11 @@ export async function fotoProduto(file: File, lado = 120, quadrado = true): Prom
     URL.revokeObjectURL(url);
   }
 }
+
+/** Foto grande (quadrada, 640 px, WebP): nítida no destaque e nos cartões em tela retina; uns 40 KB. */
+export function fotoGrande(file: File): Promise<string> {
+  return fotoProduto(file, 640, true, 'image/webp', 0.82);
+}
+
+/** Nome válido de uma foto grande guardada na nuvem. */
+export const ehNomeFotoG = (n: unknown): n is string => typeof n === 'string' && /^foto-[a-z0-9]{6,40}$/.test(n);

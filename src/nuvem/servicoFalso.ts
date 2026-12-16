@@ -174,6 +174,14 @@ function aplicarNoBanco(ops: Op[]) {
 }
 
 /** Catálogo e página públicos: só dono e gerente publicam. */
+export async function salvarFotoGrande(dados: string): Promise<string> {
+  const nome = `foto-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const d = ler();
+  d[`lojas/${LOJA_ID}/publico/${nome}`] = { d: dados, atualizado: new Date().toISOString() };
+  localStorage.setItem(DB, JSON.stringify(d));
+  return nome;
+}
+
 export async function publicarCardapio(json: string) {
   if (!pode(papelAqui(), 'publicar')) throw negado();
   localStorage.setItem(chave('publico.cardapio'), json);

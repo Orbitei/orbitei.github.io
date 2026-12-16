@@ -187,6 +187,15 @@
       })
       .catch(function () { return daCopia() || { status: 0, dados: null }; });
   }
+  /** Foto grande de um produto (publico/foto-…): o data URL, ou '' se não existe. Uma leitura por foto. */
+  function lerFoto(cfg, loja, nome) {
+    var nuvem = nuvemDaLoja(cfg, loja);
+    if (!nuvem || !/^foto-[a-z0-9]{6,40}$/.test(nome || '')) return Promise.resolve('');
+    return fetch(nuvem.doc('publico/' + nome) + '&mask.fieldPaths=d')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { var v = d && d.fields && d.fields.d ? d.fields.d.stringValue || '' : ''; return /^data:image\/(webp|jpeg|png);base64,/.test(v) ? v : ''; })
+      .catch(function () { return ''; });
+  }
   /** localStorage quando existe; senão uma guarda que não guarda nada. */
   function armazem() {
     try { if (typeof localStorage !== 'undefined' && localStorage) return localStorage; } catch (e) { /* bloqueado */ }
@@ -607,6 +616,7 @@
     comLoja: comLoja,
     situacaoCatalogo: situacaoCatalogo,
     lerPublico: lerPublico,
+    lerFoto: lerFoto,
     urlWhatsapp: urlWhatsapp,
     pedidoNuvem: pedidoNuvem,
     LIMITE_ITENS: LIMITE_ITENS,
