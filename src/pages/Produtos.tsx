@@ -445,7 +445,7 @@ export default function Produtos() {
             </Empty>
           ) : (
             <>
-              <div className="table-card desktop-only">
+              <div className="table-card desktop-only prod-tabela">
                 <table className="table">
                   <thead>
                     <tr>
