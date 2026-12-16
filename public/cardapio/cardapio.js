@@ -2065,12 +2065,18 @@
   function conviteConta() {
     if (!contaLigada() || CONTA.user || lembraConta()) return null;
     try { if (localStorage.getItem(chaveConvite())) return null; } catch (e) { /* sem armazenamento: mostra */ }
+    var cv = dados.loja.conv; if (cv === 0) return null;
     var f = dados.loja.fid, temFid = f && f.n > 0 && f.p;
+    var compras = temFid ? f.n + (f.n === 1 ? ' compra' : ' compras') : '';
+    var titulo = (cv && cv.t) || (temFid ? 'Quer juntar carimbos?' : 'Quer pedir mais rápido na próxima?');
+    var corpo;
+    if (cv && cv.x) corpo = h('p', { text: cv.x.replace(/\{compras\}/g, compras || 'algumas compras').replace(/\{premio\}/g, temFid ? f.p : 'um prêmio') });
+    else corpo = temFid
+      ? h('p', null, 'Com a conta, seus próximos pedidos contam no cartão: a cada ', h('b', { text: compras }), ', você ganha ', h('b', { text: f.p }), '. Nome, WhatsApp e endereço ficam salvos.')
+      : h('p', { text: 'Com a conta, nome, WhatsApp e endereço já vêm preenchidos e você acompanha seus pedidos.' });
     var caixa = h('section', { class: 'convite', 'aria-label': 'Criar conta' },
-      h('h2', { text: temFid ? 'Quer juntar carimbos?' : 'Quer pedir mais rápido na próxima?' }),
-      temFid
-        ? h('p', null, 'Com a conta, seus próximos pedidos contam no cartão: a cada ', h('b', { text: f.n + (f.n === 1 ? ' compra' : ' compras') }), ', você ganha ', h('b', { text: f.p }), '. Nome, WhatsApp e endereço ficam salvos.')
-        : h('p', { text: 'Com a conta, nome, WhatsApp e endereço já vêm preenchidos e você acompanha seus pedidos.' }),
+      h('h2', { text: titulo }),
+      corpo,
       h('div', { class: 'convite-bts' },
         h('button', { class: 'b', type: 'button', onclick: function () { if (!folha.nome) folha.nome = form.nome; abrirEntrar('criar'); } }, 'Criar minha conta'),
         h('button', { class: 'b sec', type: 'button', onclick: function () { try { localStorage.setItem(chaveConvite(), '1'); } catch (e) { /* ok */ } caixa.remove(); } }, 'Agora não')));

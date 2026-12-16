@@ -109,6 +109,7 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
       : {}),
     ...(horariosDe(v.horarios) ? { horarios: horariosDe(v.horarios) } : {}),
     ...(pesosDe(v.pesos) ? { pesos: pesosDe(v.pesos) } : {}),
+    ...(conviteDe(v.convite) ? { convite: conviteDe(v.convite) } : {}),
     ...(v.mixes === false ? { mixes: false } : {}),
     ...(mixesCfgDe(v.mixesCfg) ? { mixesCfg: mixesCfgDe(v.mixesCfg) } : {}),
     ...(entradaDe(v.entrada) ? { entrada: entradaDe(v.entrada) } : {}),
@@ -116,6 +117,17 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     ...(kitsDe(v.kits).length ? { kits: kitsDe(v.kits) } : {}),
     ...(cuponsDe(v.cupons).length ? { cupons: cuponsDe(v.cupons) } : {}),
   };
+}
+
+/** Convite para criar conta: só guarda quando há texto próprio ou quando está desligado. */
+export function conviteDe(raw: unknown): Vitrine['convite'] | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const titulo = typeof r.titulo === 'string' ? r.titulo.slice(0, 60) : '';
+  const texto = typeof r.texto === 'string' ? r.texto.slice(0, 240) : '';
+  const desligado = r.desligado === true;
+  if (!titulo.trim() && !texto.trim() && !desligado) return undefined;
+  return { titulo, texto, ...(desligado ? { desligado: true } : {}) };
 }
 
 /** Só dígitos, com 55 na frente quando o número vier sem o código do Brasil. Número curto demais = ''. */
@@ -292,6 +304,8 @@ export interface CardapioArquivo {
     endereco?: string;
     /** cupons valendo hoje */
     cup?: CupomPublicado[];
+    /** convite para criar conta: t = título, x = texto ({premio} e {compras} trocados no cardápio); 0 = desligado */
+    conv?: { t: string; x: string } | 0;
     /** 0 = não sugerir acompanhamentos ao adicionar (restaurante) */
     sg?: 0;
   };
@@ -478,6 +492,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
         ...(extras.pix ? { pix: { k: extras.pix.chave, n: extras.pix.nome, c: extras.pix.cidade } } : {}),
         ...(loja.endereco?.trim() ? { endereco: loja.endereco.trim().slice(0, 200) } : {}),
         ...(cupPub.length ? { cup: cupPub } : {}),
+        ...(v.convite?.desligado ? { conv: 0 as const } : v.convite && (v.convite.titulo.trim() || v.convite.texto.trim()) ? { conv: { t: v.convite.titulo.trim(), x: v.convite.texto.trim() } } : {}),
         ...(restaurante && v.sugestoes === false ? { sg: 0 as const } : {}),
       },
       categorias,
