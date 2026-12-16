@@ -337,6 +337,11 @@ img.bola { box-shadow: 0 0 0 1px var(--line); }
 .fid-regra { margin: 0; font-size: 1rem; }
 .enviado { background: color-mix(in srgb, var(--ok) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .enviado p { margin: 0; }
+.convite { background: var(--card); border: 1px dashed color-mix(in srgb, var(--p) 55%, transparent); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.convite h2 { margin: 0; font-size: 1.05rem; }
+.convite p { margin: 0; }
+.convite-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+.convite-bts .b { flex: 1 1 160px; }
 .seg button.on { background: var(--d); color: var(--on-d); }
 .nav-qtd { background: var(--d); }
 a.b { text-decoration: none; }

@@ -1367,6 +1367,7 @@
       pg.appendChild(h('section', { class: 'enviado', role: 'status' },
         h('p', null, h('b', { text: 'Pedido enviado às ' + String(hr.getHours()).padStart(2, '0') + 'h' + String(hr.getMinutes()).padStart(2, '0') + '.' }), ' Se o WhatsApp não abriu, toque em “Enviar pedido” de novo.'),
         h('button', { class: 'b sec', type: 'button', onclick: novoPedido }, 'Fazer um pedido novo')));
+      var cv = conviteConta(); if (cv) pg.appendChild(cv);
     }
     function bloco(titulo, conteudo) { return h('section', { class: 'bloco' }, h('h2', { text: titulo }), conteudo); }
 
@@ -2056,6 +2057,25 @@
   var CONTA = { user: null, perfil: null, pedidos: null, carregando: false, erro: '' };
   var folha = { aberta: false, modo: 'entrar', erro: '', ok: '', tentou: false, enviando: false, nome: '', email: '', senha: '', volta: null };
   function contaLigada() { return !PREVIEW && !!NUVEM_LOJA && !!(window.ORBITEI && window.ORBITEI.chave); }
+  /**
+   * Depois do pedido enviado, convida (sem obrigar) a criar a conta: os dados que a pessoa acabou de digitar
+   * viram o perfil, e os próximos pedidos contam no cartão fidelidade. "Agora não" some com o convite nesta loja.
+   */
+  function chaveConvite() { return 'cardapio-convite-nao:' + (LOJA || location.pathname); }
+  function conviteConta() {
+    if (!contaLigada() || CONTA.user || lembraConta()) return null;
+    try { if (localStorage.getItem(chaveConvite())) return null; } catch (e) { /* sem armazenamento: mostra */ }
+    var f = dados.loja.fid, temFid = f && f.n > 0 && f.p;
+    var caixa = h('section', { class: 'convite', 'aria-label': 'Criar conta' },
+      h('h2', { text: temFid ? 'Quer juntar carimbos?' : 'Quer pedir mais rápido na próxima?' }),
+      temFid
+        ? h('p', null, 'Com a conta, seus próximos pedidos contam no cartão: a cada ', h('b', { text: f.n + (f.n === 1 ? ' compra' : ' compras') }), ', você ganha ', h('b', { text: f.p }), '. Nome, WhatsApp e endereço ficam salvos.')
+        : h('p', { text: 'Com a conta, nome, WhatsApp e endereço já vêm preenchidos e você acompanha seus pedidos.' }),
+      h('div', { class: 'convite-bts' },
+        h('button', { class: 'b', type: 'button', onclick: function () { if (!folha.nome) folha.nome = form.nome; abrirEntrar('criar'); } }, 'Criar minha conta'),
+        h('button', { class: 'b sec', type: 'button', onclick: function () { try { localStorage.setItem(chaveConvite(), '1'); } catch (e) { /* ok */ } caixa.remove(); } }, 'Agora não')));
+    return caixa;
+  }
   function lembraConta() { try { return localStorage.getItem(L.chaveConta(LOJA)) === '1'; } catch (e) { return false; } }
   function lembrar(sim) { try { if (sim) localStorage.setItem(L.chaveConta(LOJA), '1'); else localStorage.removeItem(L.chaveConta(LOJA)); } catch (e) { /* ignora */ } }
   var promessaConta = null;
