@@ -3,7 +3,7 @@ import { completarCustos, ranking } from '../src/core/relatorios';
 import type { Product, Venda } from '../src/types';
 
 const prod = (o: Partial<Product> & { id: string }): Product => ({ nome: o.id, categoria: 'Doces', unidade: 'un', custo: 2300, custosAdicionais: 0, venda: 3299, propQtd: 1, propUnidade: 'un', observacoes: '', ...o });
-const venda = (itens: Venda['itens'], cancelada = false): Venda => ({ id: 'v' + Math.random(), quando: '2026-12-05T12:00:00', itens, desconto: 0, total: itens.reduce((a, i) => a + i.total, 0), pagamento: 'pix', pagamentoLabel: 'Pix', taxa: 0, cliente: '', ...(cancelada ? { cancelada: true } : {}) });
+const venda = (itens: Venda['itens'], cancelada = false): Venda => ({ id: 'v' + Math.random(), quando: '2026-12-05T12:00:00', itens, desconto: 0, total: itens.reduce((a, i) => a + i.total, 0), pagamento: 'pix', pagamentoLabel: 'Pix', taxa: 0, cliente: '', ...(cancelada ? { cancelada: '2026-12-05T13:00:00' } : {}) });
 
 describe('custo das vendas feitas antes do custo cadastrado', () => {
   it('usa o custo de hoje do produto e conta os estimados', () => {
