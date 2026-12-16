@@ -1,36 +1,36 @@
 /* ------------------------------------------------------------ tela Entrar (desenho aprovado Entrar.dc) */
-.entrar { min-height: 100vh; min-height: 100dvh; display: flex; flex-wrap: wrap; background: #F7F6F2; color: #1F3326; font-family: Figtree, system-ui, sans-serif; }
+.entrar { min-height: 100vh; min-height: 100dvh; display: flex; flex-wrap: wrap; background: #EFEBE1; color: #1F3326; font-family: Poppins, system-ui, sans-serif; }
 .entrar-marca { flex: 1 1 420px; background: #1F3326; color: #F7F6F2; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: 360px; box-sizing: border-box; }
 .entrar-logo { height: 38px; width: auto; align-self: flex-start; }
 .entrar-chamada { display: flex; flex-direction: column; gap: 16px; }
-.entrar-chamada h1 { margin: 0; font-family: Unbounded, sans-serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1; font-size: 60px; color: #F7F6F2; }
+.entrar-chamada h1 { margin: 0; font-family: Kanit, sans-serif; font-weight: 700; letter-spacing: -0.01em; line-height: 1; font-size: 60px; color: #F7F6F2; }
 .entrar-chamada p { margin: 0; font-weight: 300; font-size: 19px; line-height: 29px; color: #E7EBE4; max-width: 420px; }
 .entrar-assina { font-size: 14px; color: #E7EBE4; }
 .entrar-lado { flex: 1 1 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 48px 24px; box-sizing: border-box; }
 .entrar-caixa { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
-.entrar-caixa h2 { margin: 0; font-family: Unbounded, sans-serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1; font-size: 40px; color: #1F3326; }
+.entrar-caixa h2 { margin: 0; font-family: Kanit, sans-serif; font-weight: 700; letter-spacing: -0.01em; line-height: 1; font-size: 40px; color: #1F3326; }
 .entrar-dica { margin: 0 0 8px; font-size: 16px; line-height: 24px; color: #4b5448; }
 /* botão principal: laranja da marca, texto tinta (o único laranja da tela) */
-.entrar-principal { min-height: 52px; border-radius: 999px; border: 0; background: #d2702f; color: #141A16; font: 600 17px Figtree, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; padding: 0 24px; width: 100%; }
+.entrar-principal { min-height: 52px; border-radius: 999px; border: 0; background: #d2702f; color: #141A16; font: 600 17px Poppins, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; padding: 0 24px; width: 100%; }
 .entrar-principal:hover:not(:disabled) { background: #c4601f; }
 .entrar-principal:disabled { opacity: 0.7; cursor: progress; }
 /* Google no padrão da marca dele: fundo claro, borda fina e o G colorido */
-.entrar-google { min-height: 52px; border-radius: 999px; border: 1px solid #D3D8D1; background: #FFFFFF; color: #141A16; font: 600 16px Figtree, sans-serif; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; padding: 0 24px; width: 100%; }
+.entrar-google { min-height: 52px; border-radius: 999px; border: 1px solid #D9D3C4; background: #FFFCF5; color: #141A16; font: 600 16px Poppins, sans-serif; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; padding: 0 24px; width: 100%; }
 .entrar-google:hover:not(:disabled) { background: #fff; border-color: #1F3326; }
 .entrar-google:disabled { opacity: 0.6; cursor: progress; }
-.entrar-secundario { min-height: 48px; border-radius: 999px; border: 1px solid #1F3326; background: transparent; color: #1F3326; font: 600 16px Figtree, sans-serif; cursor: pointer; width: 100%; }
+.entrar-secundario { min-height: 48px; border-radius: 999px; border: 1px solid #1F3326; background: transparent; color: #1F3326; font: 600 16px Poppins, sans-serif; cursor: pointer; width: 100%; }
 .entrar-secundario:hover:not(:disabled) { background: #E7EBE4; }
 .entrar-principal:focus-visible, .entrar-google:focus-visible, .entrar-secundario:focus-visible, .entrar-link:focus-visible, .entrar-ver:focus-visible { outline: 3px solid #1F3326; outline-offset: 3px; }
 .entrar-form { display: flex; flex-direction: column; gap: 14px; }
 .entrar-campo { display: flex; flex-direction: column; gap: 6px; }
 .entrar-campo-topo { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
 .entrar-campo label { font-size: 14px; font-weight: 600; color: #1F3326; }
-.entrar-campo input { min-height: 50px; border-radius: 14px; border: 1px solid #D3D8D1; background: #FFFFFF; padding: 0 16px; font: 400 16px Figtree, sans-serif; color: #141A16; box-sizing: border-box; width: 100%; }
+.entrar-campo input { min-height: 50px; border-radius: 14px; border: 1px solid #D9D3C4; background: #FFFCF5; padding: 0 16px; font: 400 16px Poppins, sans-serif; color: #141A16; box-sizing: border-box; width: 100%; }
 .entrar-campo input:focus { outline: none; border-color: #1F3326; box-shadow: 0 0 0 3px rgba(36, 57, 44, 0.18); }
 .entrar-campo input[aria-invalid='true'] { border-color: #b3261e; }
 .entrar-campo-erro { font-size: 13px; line-height: 18px; color: #b3261e; }
 .entrar-campo-dica { font-size: 13px; line-height: 18px; color: #5e665a; }
-.entrar-ver { border: 0; background: none; padding: 8px 4px; min-height: 36px; font: 600 13px Figtree, sans-serif; color: #1F3326; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.entrar-ver { border: 0; background: none; padding: 8px 4px; min-height: 36px; font: 600 13px Poppins, sans-serif; color: #1F3326; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .entrar-esqueci { align-self: flex-end; margin-top: -6px; font-size: 14px; }
 .entrar-ou { display: flex; align-items: center; gap: 14px; color: #5e665a; font-size: 14px; margin: 4px 0; }
 .entrar-ou::before, .entrar-ou::after { content: ''; flex: 1; height: 1px; background: #d6d0c2; }
@@ -77,7 +77,7 @@
 .entrar-da-loja .entrar-chamada h1, .entrar-da-loja .entrar-chamada p, .entrar-da-loja .entrar-assina { color: var(--em-texto); }
 .entrar-da-loja .entrar-chamada h1 { overflow-wrap: anywhere; }
 .entrar-logo-loja { width: 96px; height: 96px; border-radius: 20px; object-fit: contain; background: #FFFFFF; align-self: flex-start; }
-.entrar-logo-vazio { display: grid; place-items: center; font: 600 44px Unbounded, sans-serif; color: var(--em-tinta); }
+.entrar-logo-vazio { display: grid; place-items: center; font: 700 44px Kanit, sans-serif; color: var(--em-tinta); }
 .entrar-da-loja .entrar-principal { background: var(--em-botao); color: var(--em-botao-texto); }
 .entrar-da-loja .entrar-principal:hover:not(:disabled) { background: var(--em-botao); box-shadow: inset 0 0 0 2px var(--em-botao-texto); }
 .entrar-da-loja .entrar-caixa h2, .entrar-da-loja .entrar-campo label, .entrar-da-loja .entrar-link, .entrar-da-loja .entrar-ver { color: var(--em-tinta); }

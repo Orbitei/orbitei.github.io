@@ -23,7 +23,7 @@ export function logoInicial(loja: Pick<StoreInfo, 'nomeFantasia' | 'cores'>): st
       g.arc(256, 256, 256, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = cor;
-      g.font = '700 280px "Figtree", "DM Sans Variable", Arial, sans-serif';
+      g.font = '700 280px "Kanit", "Poppins", Arial, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(letra, 256, 270);

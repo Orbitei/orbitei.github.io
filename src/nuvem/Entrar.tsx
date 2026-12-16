@@ -144,11 +144,13 @@ export function Entrar(p: {
     <section className="entrar-marca" aria-label="Orbitei">
       <img src={LOGO} alt="Orbitei" className="entrar-logo" />
       <div className="entrar-chamada">
-        <h1>Sua loja em órbita.</h1>
+        <h1>{modo === 'criar' ? 'Sua loja em órbita.' : 'Bem-vindo de volta à órbita.'}</h1>
         <p>
           {daLoja
             ? `Entre para abrir o painel de ${daLoja.nome}. Use a conta que o dono da loja cadastrou na equipe.`
-            : 'Catálogo, pedidos e vendas da sua loja num lugar só. Entre na sua conta ou crie a primeira em um minuto.'}
+            : modo === 'criar'
+              ? 'Catálogo, pedidos e vendas da sua loja num lugar só. Crie a conta e a sua loja fica pronta em um minuto.'
+              : 'Entre e a sua loja abre sozinha, no jeito dela: restaurante, loja ou empório.'}
         </p>
       </div>
       <span className="entrar-assina">Um sistema Orbitei</span>
@@ -198,7 +200,7 @@ export function Entrar(p: {
   const titulo = modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Criar conta' : 'Criar senha nova';
   const dica =
     modo === 'entrar'
-      ? 'Use o e-mail e a senha da sua conta, ou entre com o Google.'
+      ? 'Com a conta do Google ou com o e-mail e a senha.'
       : modo === 'criar'
         ? 'Depois de criar a conta, você cadastra a sua loja.'
         : 'Escreva o e-mail da sua conta. Mandamos um link para criar a senha nova.';
@@ -225,6 +227,17 @@ export function Entrar(p: {
             <p role="status" className="entrar-ok">
               Abrindo a sua loja…
             </p>
+          )}
+          {modo !== 'esqueci' && p.fase !== 'erro' && (
+            <>
+              <button type="button" className="entrar-google" onClick={p.entrar} disabled={ocupado}>
+                <LogoGoogle />
+                Entrar com o Google
+              </button>
+              <div className="entrar-ou" role="separator">
+                <span>ou com e-mail</span>
+              </div>
+            </>
           )}
           {p.fase === 'erro' ? (
             <button type="button" className="entrar-principal" onClick={p.tentarDeNovo}>
@@ -280,17 +293,6 @@ export function Entrar(p: {
             </form>
           )}
 
-          {modo !== 'esqueci' && p.fase !== 'erro' && (
-            <>
-              <div className="entrar-ou" role="separator">
-                <span>ou</span>
-              </div>
-              <button type="button" className="entrar-google" onClick={p.entrar} disabled={ocupado}>
-                <LogoGoogle />
-                Continuar com o Google
-              </button>
-            </>
-          )}
 
           <p className="entrar-criar">
             {modo === 'entrar' ? (

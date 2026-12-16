@@ -1867,10 +1867,14 @@
   function fidR() {
     var f = dados.loja.fid; if (!f || !(f.n > 0) || !f.p) return null;
     var n = Math.min(f.n, 12);
-    var selos = h('div', { class: 'r-fid-selos', 'aria-hidden': 'true' });
-    for (var i = 0; i < n; i++) selos.appendChild(i === n - 1 ? h('i', { class: 'premio' }, icone('check', 14)) : h('i'));
+    // quem entrou na conta do catálogo vê o próprio progresso (pedidos entregues); os outros veem a regra
+    if (contaLigada() && CONTA.user && CONTA.user.verificado && !CONTA.pedidos && !CONTA.carregando) carregarPedidos();
+    var cb = CONTA.pedidos && f.n <= 12 ? L.carimbos(CONTA.pedidos, f) : null;
+    var selos = h('div', { class: 'r-fid-selos', role: cb ? 'img' : null, 'aria-hidden': cb ? null : 'true', 'aria-label': cb ? cb.marcados + ' de ' + cb.n + ' compras no cartão' : null });
+    for (var i = 0; i < n; i++) selos.appendChild(i === n - 1 ? h('i', { class: 'premio' + (cb && i < cb.marcados ? ' on' : '') }, icone('check', 14)) : h('i', { class: cb && i < cb.marcados ? 'on' : '' }));
+    var titulo = !cb ? 'Cartão fidelidade' : cb.faltam === 1 ? 'Falta 1 para o seu prêmio' : 'Faltam ' + cb.faltam + ' para o seu prêmio';
     return h('section', { class: 'r-fid', 'aria-label': 'Cartão fidelidade' },
-      h('h2', { text: 'Cartão fidelidade' }),
+      h('h2', { text: titulo }),
       h('p', null, 'A cada ', h('b', { text: f.n + (f.n === 1 ? ' compra' : ' compras') }), f.m > 0 ? ' a partir de ' + L.brl(f.m) : '', ', você ganha ', h('b', { text: f.p }), '.'),
       selos,
       h('a', { class: 'r-fid-link', href: '#/fidelidade' }, 'Como funciona'));
@@ -2126,7 +2130,7 @@
     api('POST', NUVEM_LOJA.consulta, L.consultaPedidos(u.uid)).then(function (r) {
       if (CONTA.user && CONTA.user.uid === u.uid) CONTA.pedidos = L.pedidosDaConsulta(r || []);
     }, function () { CONTA.erro = 'Não deu para abrir seus pedidos agora. Confira a internet e tente de novo.'; })
-      .then(function () { CONTA.carregando = false; if (rota().tela === 'conta') desenhar(true); });
+      .then(function () { CONTA.carregando = false; var t = rota().tela; if (t === 'conta' || (t === 'inicio' && REST)) desenhar(true); });
   }
 
   /** Botão do topo: "Entrar" para quem está sem conta, "Minha conta" para quem entrou. */

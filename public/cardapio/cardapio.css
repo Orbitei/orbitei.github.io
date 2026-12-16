@@ -490,6 +490,8 @@ html.rest { color-scheme: normal; }
 .r-fid-selos { display: flex; flex-wrap: wrap; gap: 6px; }
 .r-fid-selos i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid currentColor; }
 .r-fid-selos i.premio { background: currentColor; }
+.r-fid-selos i.on { background: currentColor; }
+.r-fid-selos i.premio.on { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 35%, transparent); }
 .r-fid-selos i.premio svg { color: var(--r-dest); }
 .r-fid-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; color: inherit; font-weight: 600; font-size: 0.875rem; text-underline-offset: 3px; }
 
