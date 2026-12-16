@@ -35,8 +35,10 @@ export interface Product {
   esgotado?: boolean;
   /** informação nutricional por 100 g (opcional; só para o rótulo) */
   nutricao?: InfoNutricional | null;
-  /** foto pequena para o catálogo (data URL, ~120 px) */
+  /** foto pequena para o catálogo (data URL, ~200 px; as antigas têm 120 px) */
   foto?: string;
+  /** foto grande e nítida, guardada à parte na nuvem (lojas/{loja}/publico/{fotoG}); o catálogo troca a pequena por ela */
+  fotoG?: string;
   /** cor da bolinha no catálogo quando não há foto (hex); sem ela, o catálogo escolhe pelo nome */
   cor?: string;
   /** rótulo: glúten (obrigatório no rótulo de alimento embalado) */

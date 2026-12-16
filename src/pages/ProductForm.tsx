@@ -1,6 +1,7 @@
 import { sugerirChamada } from '../core/combosCardapio';
 import { useMemo, useRef, useState } from 'react';
-import { fotoProduto } from '../ui/foto';
+import { fotoGrande, fotoProduto } from '../ui/foto';
+import { useNuvem } from '../nuvem/NuvemProvider';
 import type { Product } from '../types';
 import { useApp } from '../state/store';
 import { Button, Field, MoneyInput, Modal, NumberInput, Notice } from '../ui/ui';
@@ -65,6 +66,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
   });
 
   const set = (patch: Partial<Product>) => setD((prev) => ({ ...prev, ...patch }));
+  const nuvem = useNuvem();
   const variarChamada = useRef(0);
 
   const unidade = unSel === OUTRA ? unOutra.trim() : unSel;
@@ -440,15 +442,25 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
                     e.target.value = '';
                     if (!f) return;
                     try {
-                      set({ foto: await fotoProduto(f) });
+                      set({ foto: await fotoProduto(f), fotoG: undefined });
                     } catch {
                       setErroFoto('Não consegui ler esta imagem. Tente outra (JPG ou PNG).');
+                      return;
+                    }
+                    // a grande sobe à parte; sem internet (ou sem permissão), fica só a pequena
+                    if (nuvem.fase === 'conectado' && nuvem.servico) {
+                      try {
+                        const nome = await nuvem.servico.salvarFotoGrande(await fotoGrande(f));
+                        set({ fotoG: nome });
+                      } catch {
+                        /* fica a pequena */
+                      }
                     }
                   }}
                 />
               </label>
               {d.foto && (
-                <Button variant="ghost" onClick={() => set({ foto: undefined })}>
+                <Button variant="ghost" onClick={() => set({ foto: undefined, fotoG: undefined })}>
                   Tirar foto
                 </Button>
               )}

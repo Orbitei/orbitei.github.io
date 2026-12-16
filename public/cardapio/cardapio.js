@@ -45,6 +45,7 @@
       else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
       else if (k === 'text') el.textContent = attrs[k];
       else if (k === 'src' && typeof attrs[k] === 'string' && attrs[k].indexOf('pote:') === 0) imgPote(el, attrs[k].slice(5));
+      else if (k === 'src' && typeof attrs[k] === 'string' && FOTOG[attrs[k]]) { el.setAttribute('src', attrs[k]); imgFotoG(el, FOTOG[attrs[k]]); }
       else el.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
     }
     for (var i = 2; i < arguments.length; i++) {
@@ -124,6 +125,7 @@
     var un = !(it.pk > 0) && it.pu > 0 && typeof it.ud === 'string' && it.ud ? { pu: it.pu, ud: it.ud.slice(0, 40) } : null;
     return { chave: it.i ? 'i:' + it.i : cat + '|' + it.n, cat: cat, i: it.i, n: it.n, pk: un ? 0 : it.pk, pu: un ? un.pu : 0, ud: un ? un.ud : '', pa: it.pa, s: it.s,
       f: /^data:image\/(jpeg|png|webp);base64,/.test(it.f || '') ? it.f : null,
+      fg: /^foto-[a-z0-9]{6,40}$/.test(it.fg || '') ? it.fg : '',
       u: it.u, ig: it.ig, gl: it.gl, al: it.al, mv: it.mv, j: Array.isArray(it.j) ? it.j : [],
       c: /^#[0-9a-f]{6}$/i.test(it.c || '') ? it.c : null,
       ch: typeof it.ch === 'string' ? it.ch.slice(0, 80) : '', ua: it.ua === 1, gi: typeof it.gi === 'string' ? it.gi : '', eg: it.eg === 1 };
@@ -132,6 +134,7 @@
     mapa = {};
     dados.categorias.forEach(function (cat) { cat.itens.forEach(function (it) {
       var x = item(cat.nome, it);
+      if (x.f && x.fg) FOTOG[x.f] = x.fg;
       if (!(x.pk > 0) && !(x.pu > 0)) return;
       if (!mapa[x.chave] || DESTAQUES[mapa[x.chave].cat]) mapa[x.chave] = x; // guarda a categoria "de verdade"
     }); });
@@ -338,6 +341,48 @@
    * chega perto da tela, um pouco por vez. Os prontos ficam guardados no aparelho (IndexedDB) para a próxima visita.
    * O tamanho segue a tela (retina = 2×), então não fica borrado.
    */
+  /**
+   * Fotos nítidas: no catálogo vem a pequena (rápida); quando a foto chega perto da tela, entra a grande,
+   * lida à parte na nuvem uma vez e guardada no aparelho (o nome muda a cada foto nova, então nunca fica velha).
+   */
+  var FOTOG = {}, fotosG = {}, esperaFoto = {};
+  var olhoFotos = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { olhoFotos.unobserve(e.target); pedirFotoG(e.target.getAttribute('data-fg')); } });
+  }, { rootMargin: '400px' }) : null;
+  function imgFotoG(el, nome) {
+    if (fotosG[nome]) return el.setAttribute('src', fotosG[nome]);
+    el.setAttribute('data-fg', nome);
+    (esperaFoto[nome] = esperaFoto[nome] || []).push(el);
+    if (olhoFotos) olhoFotos.observe(el); else pedirFotoG(nome);
+  }
+  var pedidasG = {};
+  function pedirFotoG(nome) {
+    if (!nome || pedidasG[nome]) return;
+    pedidasG[nome] = 1;
+    var pronto = function (url) {
+      if (!url) return;
+      fotosG[nome] = url;
+      (esperaFoto[nome] || []).forEach(function (el) {
+        var im = new Image(); im.onload = function () { el.setAttribute('src', url); }; im.src = url;
+      });
+      delete esperaFoto[nome];
+    };
+    bancoArtes(function (db) {
+      var daNuvem = function () {
+        if (DEMO || !L.lerFoto) return;
+        L.lerFoto(window.ORBITEI, LOJA, nome).then(function (url) {
+          pronto(url);
+          if (url && db) try { db.transaction('fotos', 'readwrite').objectStore('fotos').put(url, nome); } catch (e) { /* sem espaço */ }
+        });
+      };
+      if (!db) return daNuvem();
+      try {
+        var r = db.transaction('fotos').objectStore('fotos').get(nome);
+        r.onsuccess = function () { if (r.result) pronto(r.result); else daNuvem(); };
+        r.onerror = daNuvem;
+      } catch (e) { daNuvem(); }
+    });
+  }
   var DPR = Math.min(2, window.devicePixelRatio || 1), VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   var VERSAO_ARTE = 'v2';
   var potesPedidos = {}, filaPotes = [], esperando = {}, potesGuardados = null, potesCarregando = null;
@@ -348,8 +393,11 @@
   }
   function bancoArtes(cb) {
     try {
-      var r = indexedDB.open('orbitei-artes', 1);
-      r.onupgradeneeded = function () { r.result.createObjectStore('potes'); };
+      var r = indexedDB.open('orbitei-artes', 2);
+      r.onupgradeneeded = function () {
+        if (!r.result.objectStoreNames.contains('potes')) r.result.createObjectStore('potes');
+        if (!r.result.objectStoreNames.contains('fotos')) r.result.createObjectStore('fotos');
+      };
       r.onsuccess = function () { cb(r.result); };
       r.onerror = function () { cb(null); };
     } catch (e) { cb(null); }
@@ -1905,7 +1953,7 @@
       : h('a', { class: 'r-hero-bt', href: '#/p/' + encodeURIComponent(it.chave) }, 'Escolher · ' + por100(it.pk) + ' / 100 g');
     var src = it.f || (!COMIDA && (it.pk || it.pu) ? poteURL(corDe(it), 480, 'transparente', tipoDe(it.n, it.cat)) : '');
     return h('article', { class: 'r-hero' + (src ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + it.n },
-      src ? h('div', { class: 'r-hero-arte', 'aria-hidden': 'true' }, h('img', { src: src, alt: '', loading: n > 1 ? 'lazy' : null })) : null,
+      src ? h('div', { class: 'r-hero-arte' + (it.f ? ' foto' : ''), 'aria-hidden': 'true' }, h('img', { src: src, alt: '', loading: n > 1 ? 'lazy' : null })) : null,
       h('div', { class: 'r-hero-tx' },
         h('span', { class: 'r-hero-selo', text: it.s || (it.pa ? 'Oferta' : it.mv ? (COMIDA ? 'Mais pedido' : 'Mais vendido') : 'Destaque') }),
         h('h2', { class: 'r-hero-nome' }, h('a', { href: '#/p/' + encodeURIComponent(it.chave), text: it.n })),

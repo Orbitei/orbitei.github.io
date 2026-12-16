@@ -1,3 +1,4 @@
+import { ehNomeFotoG } from '../ui/foto';
 import { lerGrupos } from './combosCardapio';
 import { LOJA_ID } from './lojaAtual';
 import type { AjusteMix, BotaoCartao, ConfigFidelidade, VisualCardapio, EntregaCardapio, HorarioDia, ListState, Product, StoreInfo, TipoBotao, Vitrine, Venda, Lote, ExtrasRestaurante } from '../types';
@@ -201,6 +202,8 @@ export interface ItemCardapio {
   s?: string;
   /** foto pequena (data URL) */
   f?: string;
+  /** nome da foto grande (publico/{fg}); o catálogo troca a pequena por ela quando aparece */
+  fg?: string;
   /** modo de usar / combina com */
   u?: string;
   /** ingredientes */
@@ -392,6 +395,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
       if (fotos + produto.foto.length <= LIMITE_FOTOS) {
         item.f = produto.foto;
         fotos += produto.foto.length;
+        if (ehNomeFotoG(produto.fotoG)) item.fg = produto.fotoG;
       } else semFoto++;
     }
     porCat.get(cat)!.push(item);
