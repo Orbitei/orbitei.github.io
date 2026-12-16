@@ -22,7 +22,7 @@ export const CORES: { cor: Cor; rotulo: string }[] = [
 export function marcasDe(p: Product, sugerido: number | null, verCusto = true): Marcas {
   const m: Marcas = {};
   if (p.esgotado || (p.estoque != null && p.estoque <= 0)) {
-    const motivo = p.esgotado ? 'Marcado como acabou' : 'Estoque zerado';
+    const motivo = p.estoque != null && p.estoque < 0 ? 'Estoque negativo: vendeu mais do que estava lançado. Confira e ajuste' : p.esgotado ? 'Marcado como acabou' : 'Estoque zerado';
     m.nome = { cor: 'acabou', motivo };
     if (p.estoque != null) m.estoque = { cor: 'acabou', motivo };
   }

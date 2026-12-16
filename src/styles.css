@@ -1569,3 +1569,9 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .mt-chip mark { color: var(--ink); font-weight: 600; }
 .mt-chip:hover { border-color: var(--line); }
 .mt-chip.on { border-color: var(--ink); color: var(--ink); }
+
+/* Produtos: com muitas colunas a tabela rola para o lado; as ações (editar, copiar, apagar) ficam sempre à vista */
+.prod-tabela .table .c-actions { position: sticky; right: 0; z-index: 1; background: var(--card); box-shadow: -10px 0 10px -10px rgb(0 0 0 / .18); }
+.prod-tabela .table thead .c-actions { background: var(--paper); z-index: 2; }
+.prod-tabela .table tbody tr:hover .c-actions { background: var(--bg-2); }
+.prod-tabela .table tr.selected .c-actions { background: color-mix(in srgb, var(--accent-soft) 70%, white); }

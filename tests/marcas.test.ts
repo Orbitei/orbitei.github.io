@@ -30,3 +30,9 @@ describe('marca-texto dos produtos', () => {
     expect([...coresDe(marcasDe(p({ estoque: 0, custo: null }), null))].sort()).toEqual(['acabou', 'corrigir']);
   });
 });
+
+describe('estoque negativo', () => {
+  it('explica que vendeu mais do que estava lançado', () => {
+    expect(marcasDe(p({ estoque: -0.06 }), null).estoque?.motivo).toMatch(/negativo/);
+  });
+});
