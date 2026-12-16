@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../types';
 import { useApp } from '../state/store';
@@ -15,6 +15,18 @@ import { ProductForm } from './ProductForm';
 import { Notice } from '../ui/ui';
 import { usePapel } from '../nuvem/NuvemProvider';
 import { pode } from '../core/permissoes';
+import { CORES, coresDe, marcasDe, type Cor, type Marca } from '../core/marcas';
+
+/** Marca-texto neon: só o campo com problema, e o motivo ao passar o mouse (e para leitor de tela). */
+function M({ m, children }: { m?: Marca; children: ReactNode }) {
+  if (!m) return <>{children}</>;
+  return (
+    <mark className={`mt mt-${m.cor}`} title={m.motivo}>
+      {children}
+      <span className="sr-only"> ({m.motivo})</span>
+    </mark>
+  );
+}
 
 type ColKey = 'categoria' | 'unidade' | 'custo' | 'venda' | 'sugerido' | 'prop' | 'estoque' | 'obs';
 const COLS: { k: ColKey; label: string }[] = [
@@ -33,7 +45,7 @@ function blank(): Product {
   return { id: newId(), nome: '', categoria: '', unidade: 'kg', custo: null, custosAdicionais: 0, venda: null, propQtd: dp?.qtd ?? null, propUnidade: dp?.unidade ?? null, observacoes: '' };
 }
 
-function InlineMoney({ value, onCommit, label, strong = false }: { value: number | null; onCommit: (v: number | null) => void; label: string; strong?: boolean }) {
+function InlineMoney({ value, onCommit, label, strong = false, marca }: { value: number | null; onCommit: (v: number | null) => void; label: string; strong?: boolean; marca?: Marca }) {
   const [edit, setEdit] = useState(false);
   const [text, setText] = useState('');
   const done = useRef(false);
@@ -43,14 +55,14 @@ function InlineMoney({ value, onCommit, label, strong = false }: { value: number
         type="button"
         className={`inline-edit ${strong ? 'strong' : ''}`}
         aria-label={`Editar ${label}`}
-        title="Clique para editar"
+        title={marca ? `${marca.motivo}. Clique para editar` : 'Clique para editar'}
         onClick={() => {
           done.current = false;
           setText(value == null ? '' : (value / 100).toFixed(2).replace('.', ','));
           setEdit(true);
         }}
       >
-        {formatBRL(value)}
+        <M m={marca}>{formatBRL(value)}</M>
       </button>
     );
   const commit = () => {
@@ -101,15 +113,22 @@ export default function Produtos() {
   const [catLote, setCatLote] = useState('');
   const [balcao, setBalcao] = useState(false);
 
-  const filtrados = useMemo(() => {
-    const nq = norm(q);
-    return produtos.filter((p) => (!nq || norm(p.nome).includes(nq)) && (cat === 'todas' || (cat === '__sem' ? !p.categoria : p.categoria === cat)));
-  }, [produtos, q, cat]);
-  const ordenados = useMemo(() => sortProducts(filtrados, sort), [filtrados, sort]);
-  const grupos = useMemo(() => (sort === 'categoria' ? groupByCategory(ordenados) : [{ categoria: null as string | null, itens: ordenados }]), [ordenados, sort]);
-
   // preço sugerido de cada produto, com as premissas atuais (só leitura: não altera nada)
   const sugeridos = useMemo(() => new Map(produtos.map((p) => [p.id, suggestedCents(p, state.config)])), [produtos, state.config]);
+  const marcas = useMemo(() => new Map(produtos.map((p) => [p.id, marcasDe(p, sugeridos.get(p.id) ?? null, verCusto)])), [produtos, sugeridos, verCusto]);
+  const contagem = useMemo(() => {
+    const c: Record<Cor, number> = { acabou: 0, corrigir: 0, atencao: 0 };
+    for (const m of marcas.values()) for (const k of coresDe(m)) c[k]++;
+    return c;
+  }, [marcas]);
+  const [soCor, setSoCor] = useState<Cor | null>(null);
+
+  const filtrados = useMemo(() => {
+    const nq = norm(q);
+    return produtos.filter((p) => (!nq || norm(p.nome).includes(nq)) && (cat === 'todas' || (cat === '__sem' ? !p.categoria : p.categoria === cat)) && (!soCor || coresDe(marcas.get(p.id) ?? {}).has(soCor)));
+  }, [produtos, q, cat, soCor, marcas]);
+  const ordenados = useMemo(() => sortProducts(filtrados, sort), [filtrados, sort]);
+  const grupos = useMemo(() => (sort === 'categoria' ? groupByCategory(ordenados) : [{ categoria: null as string | null, itens: ordenados }]), [ordenados, sort]);
 
   // indicadores comerciais (só leitura): margem real = (venda − custo) ÷ venda
   const indicadores = useMemo(() => {
@@ -314,6 +333,16 @@ export default function Produtos() {
               }]),
             ]}
           />
+          {(contagem.acabou + contagem.corrigir + contagem.atencao > 0) && (
+            <div className="mt-filtro" role="group" aria-label="Mostrar só os produtos marcados">
+              {CORES.filter((c) => contagem[c.cor] > 0).map((c) => (
+                <button key={c.cor} type="button" className={`mt-chip${soCor === c.cor ? ' on' : ''}`} aria-pressed={soCor === c.cor} onClick={() => setSoCor(soCor === c.cor ? null : c.cor)}>
+                  <mark className={`mt mt-${c.cor}`}>{c.rotulo}</mark> {contagem[c.cor]}
+                </button>
+              ))}
+              {soCor && <button type="button" className="link-btn" onClick={() => setSoCor(null)}>Mostrar todos</button>}
+            </div>
+          )}
           <div className="toolbar">
             <label className="search">
               <Icon name="search" />
@@ -462,22 +491,22 @@ export default function Produtos() {
                             {editar && <td className="c-check">
                               <input type="checkbox" aria-label={`Selecionar ${p.nome}`} checked={sel.has(p.id)} onChange={() => toggle(p.id)} />
                             </td>}
-                            <td className="strong">{p.nome}{p.esgotado && <span className="repo-chip">Em reposição</span>}</td>
-                            {colOn('categoria') && <td>{p.categoria ? <span title={p.categoria}><Chip>{p.categoria}</Chip></span> : <span className="muted">—</span>}</td>}
+                            <td className="strong"><M m={marcas.get(p.id)?.nome}>{p.nome}</M>{p.esgotado && <span className="repo-chip">Em reposição</span>}</td>
+                            {colOn('categoria') && <td>{p.categoria ? <span title={p.categoria}><Chip>{p.categoria}</Chip></span> : <M m={marcas.get(p.id)?.categoria}><span className="muted">sem categoria</span></M>}</td>}
                             {colOn('unidade') && <td className="muted nowrap">{p.unidade}</td>}
                             {colOn('custo') && (
                               <td className="num muted">
-                                <InlineMoney value={p.custo} label={`custo de ${p.nome}`} onCommit={(v) => act.campo(p.id, 'custo', v)} />
+                                <InlineMoney value={p.custo} marca={marcas.get(p.id)?.custo} label={`custo de ${p.nome}`} onCommit={(v) => act.campo(p.id, 'custo', v)} />
                               </td>
                             )}
                             {colOn('venda') && (
                               <td className="num">
-                                {editar ? <InlineMoney strong value={p.venda} label={`preço de venda de ${p.nome}`} onCommit={(v) => act.campo(p.id, 'venda', v)} /> : <strong>{formatBRL(p.venda)}</strong>}
+                                {editar ? <InlineMoney strong value={p.venda} marca={marcas.get(p.id)?.venda} label={`preço de venda de ${p.nome}`} onCommit={(v) => act.campo(p.id, 'venda', v)} /> : <strong><M m={marcas.get(p.id)?.venda}>{formatBRL(p.venda)}</M></strong>}
                               </td>
                             )}
                             {colOn('sugerido') && <td className="num">{renderSugerido(p)}</td>}
                             {colOn('prop') && <td className="num">{renderProp(p)}</td>}
-                            {colOn('estoque') && <td className="num muted">{p.estoque != null ? `${String(p.estoque).replace('.', ',')} ${p.unidade}` : '—'}</td>}
+                            {colOn('estoque') && <td className="num muted">{p.estoque != null ? <M m={marcas.get(p.id)?.estoque}>{`${String(p.estoque).replace('.', ',')} ${p.unidade}`}</M> : '—'}</td>}
                             {colOn('obs') && <td className="obs">{p.observacoes || <span className="muted">—</span>}</td>}
                             <td className="c-actions">{acoesRow(p)}</td>
                           </tr>
@@ -497,8 +526,8 @@ export default function Produtos() {
                         <div className="pcard-top">
                           {editar ? <label className="check">
                             <input type="checkbox" checked={sel.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Selecionar ${p.nome}`} />
-                            <strong>{p.nome}</strong>{p.esgotado && <span className="repo-chip">Em reposição</span>}
-                          </label> : <strong>{p.nome}</strong>}
+                            <strong><M m={marcas.get(p.id)?.nome}>{p.nome}</M></strong>{p.esgotado && <span className="repo-chip">Em reposição</span>}
+                          </label> : <strong><M m={marcas.get(p.id)?.nome}>{p.nome}</M></strong>}
                           {acoesRow(p)}
                         </div>
                         <div className="pcard-meta">
@@ -508,11 +537,11 @@ export default function Produtos() {
                         <dl className="pcard-prices">
                           {verCusto && <div>
                             <dt>Custo</dt>
-                            <dd>{formatBRL(p.custo)}</dd>
+                            <dd><M m={marcas.get(p.id)?.custo}>{formatBRL(p.custo)}</M></dd>
                           </div>}
                           <div>
                             <dt>Venda</dt>
-                            <dd className="strong">{formatBRL(p.venda)}</dd>
+                            <dd className="strong"><M m={marcas.get(p.id)?.venda}>{formatBRL(p.venda)}</M></dd>
                           </div>
                           {verCusto && <div>
                             <dt>Sugerido</dt>

@@ -259,7 +259,8 @@ legend { font-size: 0.875rem; font-weight: 700; padding: 0 6px; color: var(--mut
 .cards { display: flex; flex-direction: column; gap: 12px; }
 .group-title { margin-top: 8px; color: var(--accent); }
 .pcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
-.pcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pcard-top > :first-child { min-width: 0; flex: 1 1 140px; }
 .pcard-meta { display: flex; gap: 10px; align-items: center; font-size: 0.875rem; }
 .pcard-prices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
 .pcard-prices dt { font-size: 0.8125rem; color: var(--muted); }
@@ -1555,3 +1556,16 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .camp-ok { font-size: 0.8125rem; font-weight: 700; color: var(--ok, #2e7d32); }
 .camp-sair { border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.8125rem; text-decoration: underline; cursor: pointer; }
 @media (max-width: 520px) { .camp-lista li { flex-wrap: wrap; } .camp-sair { width: 100%; text-align: left; } }
+
+/* marca-texto neon dos produtos: traço translúcido na metade de baixo do texto */
+.mt { --neon: 255 31 75; color: inherit; background: linear-gradient(transparent 50%, rgb(var(--neon) / .30) 50%, rgb(var(--neon) / .30) 90%, transparent 90%); padding: 0 .2em; margin: 0 -.2em; border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.mt-acabou { --neon: 255 31 75; }
+.mt-corrigir { --neon: 255 138 0; background: linear-gradient(transparent 50%, rgb(var(--neon) / .4) 50%, rgb(var(--neon) / .4) 90%, transparent 90%); }
+.mt-atencao { --neon: 230 255 0; }
+.mt-atencao { background: linear-gradient(transparent 50%, rgb(var(--neon) / .55) 50%, rgb(var(--neon) / .55) 90%, transparent 90%); }
+.mt .inline-edit { background: transparent; }
+.mt-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 4px 0 10px; font-size: .9rem; }
+.mt-chip { border: 1px solid transparent; background: none; font: inherit; color: var(--muted); padding: 4px 8px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+.mt-chip mark { color: var(--ink); font-weight: 600; }
+.mt-chip:hover { border-color: var(--line); }
+.mt-chip.on { border-color: var(--ink); color: var(--ink); }
