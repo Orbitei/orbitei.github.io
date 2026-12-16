@@ -49,6 +49,9 @@ export default function Vitrine() {
   const v = vitrineDe(loja);
   const set = (patch: Partial<VitrineCfg>) => act.loja({ vitrine: { ...v, ...patch } });
   const entrega = v.entrega ?? ENTREGA_PADRAO;
+  const conv = v.convite ?? { titulo: '', texto: '' };
+  const fidCfg = state.config.fidelidade;
+  const temFid = !!(fidCfg?.ativo && fidCfg.compras > 0 && fidCfg.premio.trim());
   const pagamentos = v.pagamentos ?? PAGAMENTOS_PADRAO;
   const pesos = v.pesos ?? PESOS_PADRAO;
   const temPix = !!dadosPix(cfgOrcamento(state.config.orcamentoCfg));
@@ -403,6 +406,29 @@ export default function Vitrine() {
             <p className="muted small">
               A lista do pedido vai em bloco de código (letra de máquina), com produto, gramas e valor, junto do jeito de receber e de pagar que o cliente escolheu.
             </p>
+          </section>
+
+          <section className="card">
+            <h2>Convite para criar conta</h2>
+            <p className="muted small">Aparece para o cliente sem conta logo depois que ele envia o pedido. Quem toca em “Agora não” não vê de novo.</p>
+            <label className="check">
+              <input type="checkbox" checked={!conv.desligado} onChange={(e) => set({ convite: { ...conv, desligado: !e.target.checked } })} /> Mostrar o convite depois do pedido
+            </label>
+            {!conv.desligado && (
+              <div className="form-grid">
+                <Field label="Título" className="span-2" hint="Vazio = usa o texto padrão.">
+                  {(id) => <input id={id} value={conv.titulo} maxLength={60} placeholder={temFid ? 'Quer juntar carimbos?' : 'Quer pedir mais rápido na próxima?'} onChange={(e) => set({ convite: { ...conv, titulo: e.target.value } })} />}
+                </Field>
+                <Field label="Texto" className="span-2" hint={temFid ? '{compras} e {premio} viram as compras e o prêmio do seu cartão fidelidade.' : 'Vazio = usa o texto padrão.'}>
+                  {(id) => <textarea id={id} rows={3} maxLength={240} value={conv.texto} placeholder={temFid ? 'Com a conta, seus próximos pedidos contam no cartão: a cada {compras}, você ganha {premio}. Nome, WhatsApp e endereço ficam salvos.' : 'Com a conta, nome, WhatsApp e endereço já vêm preenchidos e você acompanha seus pedidos.'} onChange={(e) => set({ convite: { ...conv, texto: e.target.value } })} />}
+                </Field>
+              </div>
+            )}
+            {(conv.titulo || conv.texto) && (
+              <div className="row-gap">
+                <Button variant="ghost" onClick={() => set({ convite: { titulo: '', texto: '', ...(conv.desligado ? { desligado: true } : {}) } })}>Restaurar texto padrão</Button>
+              </div>
+            )}
           </section>
 
           <section className="card">

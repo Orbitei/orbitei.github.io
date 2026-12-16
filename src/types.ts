@@ -210,6 +210,8 @@ export interface Vitrine {
   horarios?: HorarioDia[];
   /** atalhos de peso nos produtos, em gramas (sem isto: 50, 100, 250 e 500) */
   pesos?: number[];
+  /** convite para criar conta, depois do pedido enviado (vazio = texto padrão; desligado = não aparece) */
+  convite?: { titulo: string; texto: string; desligado?: boolean };
   /** mostra os mixes prontos no catálogo (padrão: sim) */
   mixes?: boolean;
   /** ajustes de cada mix automático, pela id da receita: esconder, nome, descrição e gramas */
