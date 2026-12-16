@@ -1,3 +1,4 @@
+import { recarregarUmaVez } from './ui/lazyNovo';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
@@ -24,6 +25,11 @@ import { PedidosProvider } from './nuvem/PedidosProvider';
 // links dos e-mails de conta (senha nova, confirmar e-mail) abrem uma tela própria, antes do sistema
 const q = new URLSearchParams(location.search);
 const acao = q.get('mode') && q.get('oobCode') ? { modo: q.get('mode')!, codigo: q.get('oobCode')! } : null;
+
+// site atualizado com a tela aberta: o Vite avisa que um pedaço sumiu; recarrega uma vez em vez de mostrar erro
+window.addEventListener('vite:preloadError', (ev) => {
+  if (recarregarUmaVez()) ev.preventDefault();
+});
 
 createRoot(document.getElementById('root')!).render(
   acao ? (
