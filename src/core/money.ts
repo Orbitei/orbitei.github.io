@@ -24,7 +24,8 @@ export function formatPlain(cents: number): string {
 /** 123456 -> "R$ 1.234,56" */
 export function formatBRL(cents: number | null | undefined): string {
   if (cents == null) return '—';
-  return `R$ ${formatPlain(cents)}`;
+  // negativo com o sinal na frente: "−R$ 583,02" (e não "R$ -583,02")
+  return cents < 0 ? `−R$ ${formatPlain(-cents)}` : `R$ ${formatPlain(cents)}`;
 }
 
 /** Percentual em pontos: 12.5 -> "12,5 %" */

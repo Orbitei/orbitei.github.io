@@ -134,6 +134,36 @@ export interface LinhaRanking {
   qtd: number;
   unidade: string;
   vendas: number;
+  /** algum item vendido sem custo (nem na venda nem no produto hoje): o lucro aparece cheio */
+  semCusto?: boolean;
+}
+
+/**
+ * Vendas feitas antes de o custo ser cadastrado ficaram com o custo vazio, e o lucro delas saía 100%.
+ * Aqui esses itens recebem o custo de hoje do produto (estimativa). Os que nem hoje têm custo continuam vazios.
+ */
+export function completarCustos(vendas: Venda[], produtos: Product[]): { vendas: Venda[]; estimados: number; semCusto: number } {
+  const porId = new Map(produtos.map((p) => [p.id, p]));
+  let estimados = 0;
+  const sem = new Set<string>();
+  const novas = vendas.map((v) => {
+    if (v.cancelada || !v.itens.some((i) => i.custo == null)) return v;
+    return {
+      ...v,
+      itens: v.itens.map((i) => {
+        if (i.custo != null) return i;
+        const p = porId.get(i.produtoId);
+        const q = p && p.custo != null ? qtdNoProduto(p, i.qtd, i.unidade) : null;
+        if (!p || p.custo == null || q == null) {
+          sem.add(i.produtoId);
+          return i;
+        }
+        estimados++;
+        return { ...i, custo: Math.round(q.toNumber() * p.custo) };
+      }),
+    };
+  });
+  return { vendas: novas, estimados, semCusto: sem.size };
 }
 
 export function ranking(vendas: Venda[], produtos: Product[]): { produtos: LinhaRanking[]; categorias: LinhaRanking[] } {
@@ -159,6 +189,7 @@ export function ranking(vendas: Venda[], produtos: Product[]): { produtos: Linha
       };
       x.total += i.total;
       x.custo += i.custo ?? 0;
+      if (i.custo == null) x.semCusto = true;
       if (peso) x.qtd += convertQty(i.qtd, i.unidade, 'kg')?.toNumber() ?? 0;
       else x.qtd += p ? qtdNoProduto(p, i.qtd, i.unidade)?.toNumber() ?? i.qtd : i.qtd;
       if (!vistos.has(i.produtoId)) x.vendas++;
@@ -173,6 +204,7 @@ export function ranking(vendas: Venda[], produtos: Product[]): { produtos: Linha
     const c = cats.get(x.categoria) ?? { chave: x.categoria, nome: x.categoria, categoria: x.categoria, total: 0, custo: 0, lucro: 0, margem: null, qtd: 0, unidade: 'kg', vendas: 0 };
     c.total += x.total;
     c.custo += x.custo;
+    if (x.semCusto) c.semCusto = true;
     if (x.unidade === 'kg') c.qtd += x.qtd;
     c.vendas += x.vendas;
     cats.set(x.categoria, c);

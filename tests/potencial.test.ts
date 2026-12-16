@@ -44,3 +44,13 @@ describe('potencial do estoque', () => {
     expect(taxaMedia([venda(1, 10000, 300), venda(2, 10000, 100), venda(200, 10000, 5000)], cfg(), hoje)).toBe(2);
   });
 });
+
+describe('potencial: ritmo da loja toda', () => {
+  it('o tempo para vender usa o faturamento da loja, mesmo com o mais vendido zerado', () => {
+    const vs = [venda(3, 30000, 0, [{ produtoId: 'zerado', nome: 'z', qtd: 3000, unidade: 'g', total: 30000, custo: 12000 }])];
+    const r = potencialEstoque([prod({ id: 'a', estoque: 6 }), prod({ id: 'zerado', estoque: 0 })], vs, cfg({ custosFixos: [{ id: 'f', descricao: 'x', valor: 3000 }] }), { vende: 100, desconto: 0, forma: 'pix' }, hoje);
+    // loja vende R$ 1.000/dia; estoque rende R$ 600 → 60 dias, e não "sem ritmo"
+    expect(r.dias).toBe(60);
+    expect(r.despesasFixas).toBe(6000);
+  });
+});
