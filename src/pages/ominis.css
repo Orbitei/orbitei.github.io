@@ -347,3 +347,15 @@ input[type=color] { width: 48px; height: 40px; padding: 2px; border-radius: 10px
 .om-lado { min-width: 0; }
 .om-lado-fim { min-width: 0; }
 .om-lado-fim > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+/* excluir loja: discreto fechado, claro aberto */
+.om-excluir { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--om-linha, #d9d3c4); }
+.om-excluir-abrir { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; font: inherit; font-size: .875rem; color: #a3332a; cursor: pointer; padding: 6px 0; min-height: 32px; }
+.om-excluir-abrir:hover { text-decoration: underline; }
+.om-excluir.aberto { border: 1px solid #e6b8b2; border-radius: 12px; padding: 14px 16px; background: #fdf3f1; }
+.om-excluir h3 { margin: 0 0 6px; font-size: 1rem; color: #7a1f17; }
+.om-excluir p { margin: 0 0 10px; }
+.om-excluir-campo { display: flex; flex-direction: column; gap: 6px; max-width: 420px; margin-bottom: 8px; }
+.om-excluir-campo input { min-height: 40px; }
+.om-excluir-erro { color: #a3332a; font-size: .875rem; }
+.om-excluir-bts { display: flex; gap: 8px; flex-wrap: wrap; }
