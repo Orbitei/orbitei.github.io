@@ -1,3 +1,4 @@
+import { reportar } from '../monitor/erros';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp, type AppState } from '../state/store';
 import { montarCardapio } from '../core/vitrine';
@@ -514,8 +515,16 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     ir('carregando');
     iniciar()
       .then((s) => s.entrar())
-      .catch(() => {
-        setErro('Não foi possível entrar. Confira a internet e tente de novo.');
+      .catch((e: unknown) => {
+        const code = String((e as { code?: string })?.code ?? '');
+        reportar(e, { onde: 'entrar-google', code });
+        setErro(
+          code === 'auth/unauthorized-domain'
+            ? 'Este endereço ainda não está liberado para entrar com o Google. Avise o suporte do Orbitei.'
+            : code === 'auth/network-request-failed'
+              ? 'Não foi possível entrar. Confira a internet e tente de novo.'
+              : `Não foi possível entrar com o Google${code ? ` (${code.replace('auth/', '')})` : ''}. Tente de novo ou entre com e-mail e senha.`,
+        );
         ir('desligado');
       })
       .finally(() => {
