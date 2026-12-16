@@ -278,6 +278,25 @@ export async function mudarPlano(loja: string, plano: Acesso['plano']): Promise<
   localStorage.setItem(DB, JSON.stringify(d));
 }
 
+export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', ...COLECOES] as const;
+export type DocDaLoja = { caminho: string; dados: Record<string, unknown> };
+export async function copiaDaLoja(loja: string): Promise<DocDaLoja[]> {
+  if (!ehOminis(usuario()?.email ?? '')) throw negado();
+  const d = ler();
+  return Object.entries(d)
+    .filter(([k]) => k === `acessos/${loja}` || k === `lojas/${loja}` || k.startsWith(`lojas/${loja}/`) || k === `ominisFichas/${loja}`)
+    .map(([caminho, dados]) => ({ caminho, dados }));
+}
+export async function excluirLoja(loja: string, docs: DocDaLoja[], progresso?: (feitos: number, total: number) => void): Promise<void> {
+  if (!ehOminis(usuario()?.email ?? '')) throw negado();
+  const d = ler();
+  for (const x of docs) delete d[x.caminho];
+  delete d[`acessos/${loja}`];
+  localStorage.setItem(DB, JSON.stringify(d));
+  progresso?.(docs.length, docs.length);
+  avisar();
+}
+
 /** Muda o nome da loja em acessos (só o dono ou a Ominis; até 60 letras). */
 export async function renomearLoja(loja: string, nome: string): Promise<void> {
   const d = ler();

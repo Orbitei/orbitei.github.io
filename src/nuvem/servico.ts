@@ -372,6 +372,53 @@ export async function mudarPlano(loja: string, plano: Acesso['plano']): Promise<
   await updateDoc(doc(db, 'acessos', loja), { plano });
 }
 
+/** Partes de cada loja no banco (para a cópia e para excluir a loja inteira). */
+export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', ...COLECOES] as const;
+export type DocDaLoja = { caminho: string; dados: Record<string, unknown> };
+
+/** Lê tudo da loja (Ominis, com o suporte ligado pela loja): vira o arquivo de cópia antes de excluir. */
+export async function copiaDaLoja(loja: string): Promise<DocDaLoja[]> {
+  const docs: DocDaLoja[] = [];
+  const acesso = await getDoc(doc(db, 'acessos', loja));
+  if (acesso.exists()) docs.push({ caminho: `acessos/${loja}`, dados: acesso.data() });
+  const raizLoja = await getDoc(doc(db, 'lojas', loja));
+  if (raizLoja.exists()) docs.push({ caminho: `lojas/${loja}`, dados: raizLoja.data() });
+  for (const parte of PARTES_DA_LOJA) {
+    const s = await getDocs(collection(db, 'lojas', loja, parte));
+    s.forEach((d) => docs.push({ caminho: `lojas/${loja}/${parte}/${d.id}`, dados: d.data() }));
+  }
+  const ficha = await getDoc(doc(db, 'ominisFichas', loja));
+  if (ficha.exists()) docs.push({ caminho: `ominisFichas/${loja}`, dados: ficha.data() });
+  return docs;
+}
+
+/**
+ * Exclui a loja inteira: as partes primeiro, a raiz e a ficha depois, e o acesso por último
+ * (se algo falhar no meio, a loja continua aparecendo e dá para tentar de novo).
+ */
+export async function excluirLoja(loja: string, docs: DocDaLoja[], progresso?: (feitos: number, total: number) => void): Promise<void> {
+  const ordem = [
+    ...docs.filter((d) => d.caminho.split('/').length > 2),
+    ...docs.filter((d) => d.caminho === `lojas/${loja}` || d.caminho === `ominisFichas/${loja}`),
+  ];
+  let feitos = 0;
+  for (let i = 0; i < ordem.length; i += 400) {
+    const parte = ordem.slice(i, i + 400);
+    try {
+      const b = writeBatch(db);
+      for (const d of parte) b.delete(doc(db, d.caminho));
+      await b.commit();
+    } catch {
+      // lote recusado (limite das regras): apaga um por um
+      for (const d of parte) await deleteDoc(doc(db, d.caminho));
+    }
+    feitos += Math.min(400, ordem.length - i);
+    progresso?.(feitos, ordem.length + 1);
+  }
+  await deleteDoc(doc(db, 'acessos', loja));
+  progresso?.(ordem.length + 1, ordem.length + 1);
+}
+
 /** Muda o nome da loja em acessos (as regras só deixam o dono e a Ominis; até 60 letras). */
 export async function renomearLoja(loja: string, nome: string): Promise<void> {
   await updateDoc(doc(db, 'acessos', loja), { nome: nome.trim().slice(0, 60) });

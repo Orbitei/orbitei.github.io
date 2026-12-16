@@ -82,6 +82,7 @@ interface Ctx {
   mudarSituacao: (l: Acesso, p: Plano) => void;
   entrar: (l: Acesso) => void;
   pagar: (l: Acesso) => void;
+  lojaExcluida: (id: string) => void;
 }
 
 /** Painel da Ominis: o Orbitei por dentro. Menu próprio, sem as telas das lojas. Só a equipe Ominis vê. */
@@ -265,7 +266,7 @@ export default function Ominis() {
   }
 
   if (!servico) return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
-  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom), fichas, cobrar, segmentos, mudouSegmento: (id, sg, fn) => { setSegmentos((x) => ({ ...x, [id]: sg })); setLojas((ls) => (ls ?? []).map((l) => (l.id === id ? { ...l, funcoes: fn } : l))); } };
+  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom), fichas, cobrar, segmentos, lojaExcluida: (id) => setLojas((ls) => (ls ?? []).filter((l) => l.id !== id)), mudouSegmento: (id, sg, fn) => { setSegmentos((x) => ({ ...x, [id]: sg })); setLojas((ls) => (ls ?? []).map((l) => (l.id === id ? { ...l, funcoes: fn } : l))); } };
   const partes = (nome || email.split('@')[0]).split(/[\s._-]+/).filter(Boolean);
   const primeiro = partes.find((x) => x.length > 2) ?? partes[0] ?? '';
   const Primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
@@ -629,6 +630,75 @@ function Anel({ pct }: { pct: number | null }) {
 
 // ----------------------------------------------------------------------- lojas
 
+/**
+ * Excluir uma loja para sempre (ex.: loja duplicada). Baixa antes uma cópia com tudo dela no computador,
+ * e só exclui depois de digitar o link da loja. A loja aberta agora não pode ser excluída.
+ */
+function ExcluirLoja({ loja, ctx }: { loja: Acesso; ctx: Ctx }) {
+  const [aberto, setAberto] = useState(false);
+  const [texto, setTexto] = useState('');
+  const [tentou, setTentou] = useState(false);
+  const [andamento, setAndamento] = useState('');
+  const confere = texto.trim().toLowerCase() === loja.id;
+  const abertaAgora = ctx.aberta === loja.id;
+  async function excluir() {
+    setTentou(true);
+    if (!confere || andamento) return;
+    try {
+      setAndamento('Lendo tudo da loja para a cópia…');
+      const docs = await ctx.servico.copiaDaLoja(loja.id);
+      downloadBlob(new Blob([JSON.stringify({ loja: loja.id, nome: loja.nome, quando: new Date().toISOString(), docs }, null, 1)], { type: 'application/json' }), `copia-${loja.id}-${ctx.hoje}.json`, 'application/json');
+      await ctx.servico.excluirLoja(loja.id, docs, (feitos, total) => setAndamento(`Excluindo… ${feitos} de ${total}`));
+      ctx.avisar(`${loja.nome} foi excluída. A cópia ficou nos seus downloads.`);
+      ctx.lojaExcluida(loja.id);
+    } catch (e) {
+      const code = String((e as { code?: string })?.code ?? '');
+      setAndamento('');
+      ctx.avisar(code === 'permission-denied' ? `${loja.nome} desligou o acesso do suporte: só dá para excluir com o acesso ligado.` : `Não foi possível excluir ${loja.nome}. Confira a internet e tente de novo; o que já saiu não volta, mas a loja continua na lista para terminar.`, 'erro');
+    }
+  }
+  if (!aberto)
+    return (
+      <div className="om-excluir">
+        <button type="button" className="om-excluir-abrir" onClick={() => setAberto(true)}>
+          <Icon name="trash" /> Excluir loja…
+        </button>
+      </div>
+    );
+  return (
+    <div className="om-excluir aberto" role="group" aria-label={`Excluir ${loja.nome}`}>
+      <h3>Excluir {loja.nome} para sempre</h3>
+      {abertaAgora ? (
+        <p>Esta é a loja aberta agora. Troque de loja antes de excluir.</p>
+      ) : !suporteLigado(loja) ? (
+        <p>{loja.nome} desligou o acesso do suporte em Equipe. Só dá para excluir com o acesso ligado.</p>
+      ) : (
+        <>
+          <p>
+            Saem produtos, vendas, clientes, pedidos, catálogo e a equipe perde o acesso. O link <strong>{loja.id}</strong> fica livre de novo. Antes de excluir, o Orbitei baixa uma cópia com tudo dela no seu computador.
+          </p>
+          <label className="om-excluir-campo">
+            Para confirmar, digite o link da loja: <strong>{loja.id}</strong>
+            <input value={texto} onChange={(e) => { setTexto(e.target.value); setTentou(false); }} autoCapitalize="none" autoComplete="off" spellCheck={false} disabled={!!andamento} />
+          </label>
+          {tentou && !confere && <p className="om-excluir-erro" role="alert">O link digitado não confere. Digite exatamente {loja.id}.</p>}
+          {andamento && <p role="status">{andamento}</p>}
+        </>
+      )}
+      <div className="om-excluir-bts">
+        {!abertaAgora && suporteLigado(loja) && (
+          <Button variant="danger" icon="trash" onClick={() => void excluir()} disabled={!!andamento}>
+            Baixar cópia e excluir
+          </Button>
+        )}
+        <Button variant="secondary" onClick={() => { setAberto(false); setTexto(''); setTentou(false); }} disabled={!!andamento}>
+          Cancelar
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function Lojas({ ctx }: { ctx: Ctx }) {
   const { lojas, cat, hoje } = ctx;
   const [busca, setBusca] = useState('');
@@ -780,6 +850,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     ) : (
                       <FichaEditor key={f.atualizado ?? 'nova'} ficha={f} cat={cat} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} fundadores={fundadoresUsados(Object.values(ctx.fichas).filter((x) => x.loja !== l.id))} />
                     )}
+                    <ExcluirLoja key={`x-${l.id}`} loja={l} ctx={ctx} />
                   </div>
                 )}
               </div>
