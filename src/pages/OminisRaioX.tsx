@@ -66,7 +66,7 @@ export function RaioXLoja({ loja, servico, hoje, ultimo, produtos, avisar }: { l
         <div className="om-mini destaque">
           <span>Vendeu em 30 dias</span>
           <strong>{reais(d.faturamento)}</strong>
-          {delta != null && <b className={delta >= 0 ? 'sobe' : 'desce'}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)}% sobre os 30 dias antes</b>}
+          {delta != null && <b className={delta >= 0 ? 'sobe' : 'desce'}>{delta >= 0 ? '▲' : '▼'} {delta >= 200 && d.faturamentoAntes > 0 ? `${String(Math.round((d.faturamento / d.faturamentoAntes) * 10) / 10).replace('.', ',')}×` : `${Math.abs(delta)}%`} sobre os 30 dias antes</b>}
         </div>
         <div className="om-mini">
           <span>Vendas</span>
