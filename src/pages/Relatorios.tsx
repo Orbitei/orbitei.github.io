@@ -13,7 +13,7 @@ import { formatBRL } from '../core/money';
 import { CENARIO_PADRAO, potencialEstoque, type Cenario } from '../core/potencial';
 import { paymentOptions } from '../core/pricing';
 import CodigosBalanca from '../components/CodigosBalanca';
-import { compras, curvaABC, estoque, noPeriodo, painel, periodoAnterior, periodoDe, ranking, resultado, variacao, type Atalho, type ClasseABC, type LinhaRanking, type Periodo } from '../core/relatorios';
+import { completarCustos, compras, curvaABC, mesInteiro, estoque, noPeriodo, painel, periodoAnterior, periodoDe, ranking, resultado, variacao, type Atalho, type ClasseABC, type LinhaRanking, type Periodo } from '../core/relatorios';
 
 type Aba = 'painel' | 'vendas' | 'resultado' | 'estoque' | 'potencial' | 'compras' | 'alteracoes' | 'codigos';
 const ATALHOS: { id: Atalho; rotulo: string }[] = [
@@ -28,12 +28,31 @@ const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const br = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
 const brLongo = (iso: string) => iso.split('-').reverse().join('/');
 const num = (n: number, casas = 3) => n.toLocaleString('pt-BR', { maximumFractionDigits: casas });
-const reais = (c: number) => (Math.abs(c) >= 100000 ? `R$ ${num(Math.round(c / 100), 0)}` : formatBRL(c));
+const reais = (c: number) => (Math.abs(c) >= 100000 ? `${c < 0 ? '−' : ''}R$ ${num(Math.round(Math.abs(c) / 100), 0)}` : formatBRL(c));
+
+/** Avisa quando o lucro usa custo estimado ou quando há produto vendido sem custo nenhum. */
+function AvisoCusto({ estimados, semCusto }: { estimados: number; semCusto: number }) {
+  if (!estimados && !semCusto) return null;
+  return (
+    <Notice tone={semCusto ? 'warn' : 'info'}>
+      {estimados > 0 && <>{estimados} item(ns) foram vendidos antes de o custo ser cadastrado: o lucro deles usa o custo de hoje. </>}
+      {semCusto > 0 && (
+        <>
+          {semCusto} produto(s) vendidos ainda estão sem custo, e o lucro deles aparece cheio. <Link to="/produtos">Preencha o custo em Produtos</Link>.
+        </>
+      )}
+    </Notice>
+  );
+}
 
 function Variacao({ agora, antes, inverter = false }: { agora: number; antes: number; inverter?: boolean }) {
   const v = variacao(agora, antes);
   if (v == null) return <>sem comparação</>;
   const bom = inverter ? v < 0 : v > 0;
+  // base pequena demais (ex.: loja começando): "21×" lê melhor que "▲ 1989,3%"
+  if (v >= 200 && antes > 0) {
+    return <span className={bom ? 'rel-sobe' : 'rel-desce'}>▲ {String(Math.round((agora / antes) * 10) / 10).replace('.', ',')}×</span>;
+  }
   return (
     <span className={v === 0 ? '' : bom ? 'rel-sobe' : 'rel-desce'}>
       {v > 0 ? '▲' : v < 0 ? '▼' : '='} {String(Math.abs(v)).replace('.', ',')}%
@@ -46,7 +65,9 @@ export default function Relatorios() {
   const { state, act } = useApp();
   const { toast } = useFeedback();
   const { lista, config } = state;
-  const vendas = config.vendas ?? [];
+  // vendas de antes do custo cadastrado entram com o custo de hoje (senão o lucro delas sai 100%)
+  const comp = useMemo(() => completarCustos(config.vendas ?? [], lista.produtos), [config.vendas, lista.produtos]);
+  const vendas = comp.vendas;
   const [aba, setAba] = useState<Aba>('painel');
   const [atalho, setAtalho] = useState<Atalho | null>('mes');
   const [periodo, setPeriodo] = useState<Periodo>(() => periodoDe('mes'));
@@ -145,6 +166,7 @@ export default function Relatorios() {
               { rotulo: 'Lucro bruto', valor: formatBRL(r.lucroBruto), nota: 'Vendas − custo dos produtos − taxas', tom: r.lucroBruto > 0 ? 'ok' : r.vendas ? 'warn' : 'neutro' },
             ]}
           />
+          <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} />
           {semVendas ? (
             <Empty icon="cart" titulo="Nenhuma venda neste período">As vendas feitas no PDV aparecem aqui. Escolha outro período ou registre vendas.</Empty>
           ) : (
@@ -180,6 +202,7 @@ export default function Relatorios() {
           <Empty icon="cart" titulo="Nenhuma venda neste período" />
         ) : (
           <>
+            <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} />
             <section className="card">
               <div className="card-head">
                 <h2>Produtos</h2>
@@ -255,6 +278,7 @@ export default function Relatorios() {
 
       {aba === 'resultado' && (
         <>
+          <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} />
           {config.custosFixos.length === 0 && (
             <Notice tone="warn">
               Nenhuma despesa fixa cadastrada (aluguel, luz, internet…). Sem elas o lucro fica maior do que é. Cadastre em <Link to="/precificacao">Precificação</Link>.
@@ -264,7 +288,7 @@ export default function Relatorios() {
             <h2>Resultado {res.fracaoMes === 1 ? 'do mês' : 'do período'}</h2>
             <p className="muted small">
               {brLongo(periodo.de)} a {brLongo(periodo.ate)}.{' '}
-              {res.fracaoMes === 1 ? 'Despesas fixas e pró-labore entram com o valor do mês inteiro.' : `Despesas fixas e pró-labore entram proporcionais a ${num(res.fracaoMes * 30, 0)} dias.`}
+              {res.fracaoMes === 1 && !mesInteiro(periodo) ? 'O mês ainda não acabou: as despesas fixas e o pró-labore do mês inteiro já estão na conta, então o resultado melhora a cada venda até o fim do mês.' : res.fracaoMes === 1 ? 'Despesas fixas e pró-labore entram com o valor do mês inteiro.' : `Despesas fixas e pró-labore entram proporcionais a ${num(res.fracaoMes * 30, 0)} dias.`}
             </p>
             <dl className="rel-dre">
               <div>
@@ -403,7 +427,7 @@ export default function Relatorios() {
                   { rotulo: 'Lucro bruto', valor: reais(pot.lucroBruto), nota: pot.margemBruta != null ? `${String(pot.margemBruta).replace('.', ',')}% do faturamento` : undefined, tom: pot.lucroBruto > 0 ? 'ok' : 'warn' },
                   { rotulo: 'Lucro líquido', valor: reais(pot.lucroLiquido), nota: pot.margemLiquida != null ? `${String(pot.margemLiquida).replace('.', ',')}% do faturamento` : undefined, tom: pot.lucroLiquido > 0 ? 'ok' : 'warn' },
                   { rotulo: 'Retorno', valor: pot.retorno != null ? `${num(pot.retorno * 100, 0)}%` : '—', nota: pot.retorno != null ? `Cada R$ 1,00 investido rende ${formatBRL(Math.round(pot.retorno * 100))} de lucro líquido` : undefined },
-                  { rotulo: 'Tempo para vender', valor: pot.dias != null ? `${pot.dias} dias` : '—', nota: pot.dias != null ? 'No ritmo das vendas dos últimos 30 dias' : 'Sem vendas recentes destes produtos' },
+                  { rotulo: 'Tempo para vender', valor: pot.dias != null ? `${pot.dias} dias` : '—', nota: pot.dias != null ? 'No ritmo de vendas da loja nos últimos 30 dias' : 'Sem vendas nos últimos 30 dias' },
                 ]}
               />
               <section className="card">
@@ -833,7 +857,7 @@ function TabelaRanking({ linhas, comCategoria = false, abc }: { linhas: LinhaRan
               <td className="num">{l.qtd ? `${num(l.qtd)} ${l.unidade}` : '—'}</td>
               <td className="num">{formatBRL(l.total)}</td>
               <td className="num">{formatBRL(l.lucro)}</td>
-              <td className="num">{l.margem != null ? `${String(l.margem).replace('.', ',')}%` : '—'}</td>
+              <td className="num">{l.semCusto ? <span className="muted">sem custo</span> : l.margem != null ? `${String(l.margem).replace('.', ',')}%` : '—'}</td>
             </tr>
           ))}
         </tbody>

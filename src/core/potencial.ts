@@ -142,8 +142,9 @@ export function potencialEstoque(produtos: Product[], vendas: Venda[], s: Settin
     else variaveis += v.valor * itensEstimados;
   }
 
-  // tempo para vender tudo: faturamento do cenário ÷ faturamento por dia dos últimos 30 dias (dos produtos em estoque)
-  const ritmoDia = linhas.reduce((a, l) => a + ((vendido30.get(l.produto.id) ?? 0) / 30) * (l.produto.venda ?? 0), 0);
+  // tempo para vender tudo: faturamento do cenário ÷ faturamento por dia da loja nos últimos 30 dias.
+  // (Só com o ritmo dos produtos em estoque, quem mais vende e está zerado sumia da conta e o tempo ia a meses.)
+  const ritmoDia = valorItens30 / 30;
   const dias = ritmoDia > 0 && faturamento > 0 ? Math.ceil(faturamento / ritmoDia) : null;
   const meses = (dias ?? 30) / 30;
   const despesasFixas = Math.round(s.custosFixos.reduce((a, x) => a + x.valor, 0) * meses);
