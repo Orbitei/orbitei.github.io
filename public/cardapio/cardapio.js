@@ -15,7 +15,7 @@
   var dados = null;
   var carrinho = {}; // chave "i:<id>" -> gramas
   var form = { nome: '', telefone: '', endereco: '', obs: '', modo: '', pagamento: '', troco: '', cupom: '', enviadoEm: 0 };
-  var ui = { busca: '', peso: {}, erro: '', tentou: false, outro: '', cat: '', cupomTxt: '', cupomErro: '', qtdUn: {} };
+  var ui = { abertas: {}, busca: '', peso: {}, erro: '', tentou: false, outro: '', cat: '', cupomTxt: '', cupomErro: '', qtdUn: {} };
 
   // ---------- guarda o pedido neste aparelho por 3 dias (volta igual se o cliente sair e voltar) ----------
   var GUARDA = 'cardapio-pedido', VALIDADE = 3 * 864e5, ENVIADO_VALE = 2 * 36e5;
@@ -2045,6 +2045,7 @@
       var com = sc.its.filter(function (x) { return x.f; })[0];
       var pote = !com && !COMIDA ? sc.its.filter(function (x) { return x.pk || x.pu; })[0] : null;
       var b = h('button', { class: 'r-cat' + (i === 0 ? ' on' : ''), type: 'button', onclick: function () {
+        if (!COMIDA && !ui.abertas[sc.id]) { ui.abertas[sc.id] = true; desenharConteudo(true); }
         marcar(sc.id); var alvo = document.getElementById(sc.id); if (alvo) alvo.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       } }, com ? h('img', { class: 'r-cat-bola', src: com.f, alt: '' }) : pote ? h('img', { class: 'r-cat-bola', src: poteURL(corDe(pote), 160, null, tipoDe(pote.n, pote.cat)), alt: '' }) : h('span', { class: 'r-cat-bola', 'aria-hidden': 'true', text: sc.nome.trim().charAt(0).toUpperCase() }), h('span', { class: 'r-cat-nome', text: sc.nome }));
       botoes[sc.id] = b; nav.appendChild(b);
@@ -2054,9 +2055,20 @@
     secs.forEach(function (sc, i) {
       var kitsTx = sc.kits && !kits.some(function (kt) { return kt.f; });
       var corpo = h('div', { class: sc.lista || sc.texto ? 'r-lista' + (sc.texto || kitsTx ? ' r-lista-tx' : '') : 'r-grade' });
+      // empório e loja têm muitas categorias: a vitrine mostra um pouco de cada (como o cardápio do restaurante)
+      // e "Ver todos" abre o resto ali mesmo. Restaurante mostra tudo, como sempre.
+      // a primeira (Mais vendidos) em grade de 4; as outras numa fileira que corre para o lado (até 8)
+      var fileira = !COMIDA && !sc.kits && !ui.abertas[sc.id] && i > 0 && !(sc.lista || sc.texto);
+      var lim = COMIDA || sc.kits || ui.abertas[sc.id] ? Infinity : sc.lista || sc.texto ? 5 : fileira ? 8 : 4;
+      if (fileira && sc.its.length > 2) corpo.className = 'r-grade r-fileira';
+      var its = sc.its.slice(0, lim), resto = sc.its.length - its.length;
       if (sc.kits) kits.forEach(function (kt) { corpo.appendChild(linhaKitR(kt, kitsTx)); });
-      else sc.its.forEach(function (it) { corpo.appendChild(it.grupo ? linhaGrupoR(it.grupo, sc.texto) : sc.lista || sc.texto ? linhaR(it, sc.texto) : cartaoR(it)); });
-      main.appendChild(h('section', { class: 'r-secao', id: sc.id, 'aria-label': sc.nome }, h('h2', { class: 'r-tit', text: sc.nome }), corpo));
+      else its.forEach(function (it) { corpo.appendChild(it.grupo ? linhaGrupoR(it.grupo, sc.texto) : sc.lista || sc.texto ? linhaR(it, sc.texto) : cartaoR(it)); });
+      var cab = h('div', { class: 'r-tit-linha' }, h('h2', { class: 'r-tit', text: sc.nome }),
+        resto > 0 ? h('button', { class: 'r-ver-todos', type: 'button', 'aria-label': 'Ver todos os ' + sc.its.length + ' de ' + sc.nome, onclick: function () { ui.abertas[sc.id] = true; desenharConteudo(true); } }, 'Ver todos (' + sc.its.length + ')') : null);
+      var sec = h('section', { class: 'r-secao', id: sc.id, 'aria-label': sc.nome }, cab, corpo);
+      if (resto > 0 && corpo.className.indexOf('r-fileira') < 0) sec.appendChild(h('button', { class: 'r-ver-mais', type: 'button', onclick: function () { ui.abertas[sc.id] = true; desenharConteudo(true); } }, 'Ver mais ' + resto + (resto === 1 ? ' produto' : ' produtos') + ' de ' + sc.nome));
+      main.appendChild(sec);
       if (i === 0 && fid) main.appendChild(fid);
     });
     if (secs.length > 1 && window.IntersectionObserver) {

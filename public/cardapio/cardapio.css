@@ -924,3 +924,14 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
 /* destaque com foto: o texto fica ao lado da foto, sem passar por cima dela */
 .r-hero-car .r-hero:has(.r-hero-arte.foto) .r-hero-tx { max-width: calc(100% - min(260px, 34vw) - 20px); }
 .r-hero-car .r-hero:has(.r-hero-arte.foto) .r-hero-bt { white-space: normal; max-width: 100%; text-align: left; }
+
+/* vitrine do empório: um pouco de cada categoria, com "Ver todos" */
+.r-tit-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.r-tit-linha .r-tit { min-width: 0; }
+.r-ver-todos { flex: none; border: 0; background: none; padding: 8px 4px; min-height: 40px; font: 600 .9rem var(--sans); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.r-ver-mais { display: block; width: 100%; margin-top: 12px; min-height: 44px; border-radius: 999px; border: 1.5px solid currentColor; background: transparent; color: inherit; font: 600 .9rem var(--sans); cursor: pointer; opacity: .85; }
+.r-ver-mais:hover, .r-ver-todos:hover { opacity: 1; }
+.r-grade.r-fileira { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 44%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; margin-right: -16px; padding-right: 16px; }
+.r-grade.r-fileira::-webkit-scrollbar { display: none; }
+.r-grade.r-fileira > * { scroll-snap-align: start; }
+@media (min-width: 720px) { .r-grade.r-fileira { grid-auto-columns: calc((100% - 3 * 16px) / 4.3); margin-right: 0; padding-right: 0; } }
