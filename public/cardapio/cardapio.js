@@ -44,6 +44,7 @@
       if (k === 'class') el.className = attrs[k];
       else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
       else if (k === 'text') el.textContent = attrs[k];
+      else if (k === 'src' && typeof attrs[k] === 'string' && attrs[k].indexOf('pote:') === 0) imgPote(el, attrs[k].slice(5));
       else el.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
     }
     for (var i = 2; i < arguments.length; i++) {
@@ -331,9 +332,82 @@
     return (cacheTigela[chave] = c.toDataURL('image/png'));
   }
 
+  /**
+   * Desenhos sem travar a página: cada desenho tem milhares de grãos, e desenhar todos de uma vez
+   * prendia o cardápio por vários segundos. Agora a <img> nasce vazia e o desenho entra quando ela
+   * chega perto da tela, um pouco por vez. Os prontos ficam guardados no aparelho (IndexedDB) para a próxima visita.
+   * O tamanho segue a tela (retina = 2×), então não fica borrado.
+   */
+  var DPR = Math.min(2, window.devicePixelRatio || 1), VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  var VERSAO_ARTE = 'v2';
+  var potesPedidos = {}, filaPotes = [], esperando = {}, potesGuardados = null, potesCarregando = null;
+  function codificar(c, fundoFixo) {
+    if (fundoFixo === 'transparente') return c.toDataURL('image/png');
+    var w = c.toDataURL('image/webp', 0.9);
+    return w.indexOf('data:image/webp') === 0 ? w : c.toDataURL('image/jpeg', 0.9);
+  }
+  function bancoArtes(cb) {
+    try {
+      var r = indexedDB.open('orbitei-artes', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('potes'); };
+      r.onsuccess = function () { cb(r.result); };
+      r.onerror = function () { cb(null); };
+    } catch (e) { cb(null); }
+  }
+  function carregarGuardados(pronto) {
+    if (potesGuardados) return pronto();
+    if (potesCarregando) return potesCarregando.push(pronto);
+    potesCarregando = [pronto];
+    var fim = function (m) { potesGuardados = m || {}; var l = potesCarregando; potesCarregando = null; l.forEach(function (f) { f(); }); };
+    bancoArtes(function (db) {
+      if (!db) return fim({});
+      try {
+        var m = {}, st = db.transaction('potes').objectStore('potes'), cur = st.openCursor();
+        cur.onsuccess = function () { var c = cur.result; if (c) { m[c.key] = c.value; c.continue(); } else fim(m); };
+        cur.onerror = function () { fim({}); };
+      } catch (e) { fim({}); }
+    });
+  }
+  function guardarPote(chave, url) {
+    bancoArtes(function (db) { try { if (db) db.transaction('potes', 'readwrite').objectStore('potes').put(url, chave); } catch (e) { /* sem espaço: só não guarda */ } });
+  }
+  /** Devolve o desenho pronto, ou uma marca "pote:chave" que o h() troca pela imagem quando ela aparece. */
+  function poteURL(tom, px, fundoFixo, tipo) {
+    var real = Math.min(720, Math.round(px * DPR));
+    var chave = VERSAO_ARTE + '|' + tom + '|' + real + '|' + (fundoFixo || getComputedStyle(document.documentElement).getPropertyValue('--f').trim()) + '|' + (tipo || '');
+    var pronta = cachePote[chave] || (potesGuardados && potesGuardados[chave]);
+    if (pronta) return (cachePote[chave] = pronta);
+    potesPedidos[chave] = [tom, real, fundoFixo, tipo];
+    return 'pote:' + chave;
+  }
+  var olhoPotes = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { olhoPotes.unobserve(e.target); pedirPote(e.target.getAttribute('data-pote')); } });
+  }, { rootMargin: '300px' }) : null;
+  function imgPote(el, chave) {
+    el.setAttribute('src', VAZIO);
+    el.setAttribute('data-pote', chave);
+    (esperando[chave] = esperando[chave] || []).push(el);
+    if (olhoPotes) olhoPotes.observe(el); else pedirPote(chave);
+  }
+  function pedirPote(chave) {
+    if (filaPotes.indexOf(chave) < 0) filaPotes.push(chave);
+    if (filaPotes.length === 1) carregarGuardados(function () { setTimeout(rodarFila, 0); });
+  }
+  function rodarFila() {
+    var t0 = Date.now();
+    while (filaPotes.length && Date.now() - t0 < 12) {
+      var chave = filaPotes.shift(), a = potesPedidos[chave], url = cachePote[chave] || potesGuardados[chave];
+      if (!url && a) { url = desenharPote(a[0], a[1], a[2], a[3]); cachePote[chave] = url; guardarPote(chave, url); }
+      cachePote[chave] = url;
+      (esperando[chave] || []).forEach(function (el) { if (url) el.setAttribute('src', url); });
+      delete esperando[chave];
+    }
+    if (filaPotes.length) setTimeout(rodarFila, 16);
+  }
+
   /** Tigela de madeira em 3/4 com o tempero amontoado (desenho realista, sem foto). */
   var cachePote = {};
-  function poteURL(tom, px, fundoFixo, tipo) {
+  function desenharPote(tom, px, fundoFixo, tipo) {
     var chave = tom + '|' + px + '|' + (fundoFixo || '') + '|' + (tipo || '');
     if (cachePote[chave]) return cachePote[chave];
     var c = document.createElement('canvas'); c.width = px; c.height = px;
@@ -344,7 +418,7 @@
     }
     function mh(a, b, t) { var p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map(function (s) { var u = (p >> s) & 255, v = (q >> s) & 255; return Math.round(u + (v - u) * t).toString(16).padStart(2, '0'); }).join(''); }
     var seed = 7; function r() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-    if (tipo === 'mel' || tipo === 'molho' || tipo === 'garrafa') return (cachePote[chave] = frasco(c, x, tom, px, tipo, mh));
+    if (tipo === 'mel' || tipo === 'molho' || tipo === 'garrafa') return (cachePote[chave] = frasco(c, x, tom, px, tipo, mh, fundoFixo));
     var cx = px / 2, topo = px * 0.50, rx = px * 0.40, ry = rx * 0.30, fundoY = px * 0.86;
     // sombra no balcão
     var sg = x.createRadialGradient(cx, fundoY, 0, cx, fundoY, rx * 1.15);
@@ -425,11 +499,11 @@
     x.strokeStyle = 'rgba(205,150,95,.9)'; x.lineWidth = Math.max(1, px / 70); x.beginPath(); x.ellipse(cx, topo, rx * .985, ry * .95, 0, 0.08, Math.PI - 0.08); x.stroke();
     // grãos soltos no balcão
     for (var k = 0; k < Math.round(px / 14); k++) { var a = r() * 6.28, d = rx * (1.02 + r() * .25); x.fillStyle = pal[Math.floor(r() * 3)]; x.beginPath(); x.arc(cx + Math.cos(a) * d, fundoY - px * .02 + Math.sin(a) * ry * .55, Math.max(.8, px / 220) * (1 + r()), 0, 6.28); x.fill(); }
-    return (cachePote[chave] = c.toDataURL('image/png'));
+    return (cachePote[chave] = codificar(c, fundoFixo));
   }
 
   /** Frasco de molho, pote de mel ou garrafa (vidro com o líquido na cor do produto). */
-  function frasco(c, x, tom, px, tipo, mh) {
+  function frasco(c, x, tom, px, tipo, mh, fundoFixo) {
     var cx = px / 2, base = px * .88;
     var sg = x.createRadialGradient(cx, base, 0, cx, base, px * .32);
     sg.addColorStop(0, 'rgba(40,25,15,.35)'); sg.addColorStop(1, 'rgba(40,25,15,0)');
@@ -474,7 +548,7 @@
       // brilho do vidro
       x.fillStyle = 'rgba(255,255,255,.45)'; rr(cx - bw / 2 + px * .025, topoCorpo + px * .04, px * .022, (base - topoCorpo) * .75, px * .01); x.fill();
     }
-    return c.toDataURL('image/png');
+    return codificar(c, fundoFixo);
   }
 
   /** Como desenhar cada produto: frasco, pote de mel, garrafa, castanhas, amendoins, folhas, doces, grãos ou pó. */
@@ -1829,7 +1903,7 @@
     var bt = it.eg ? repo(it, 'r') : porUn(it)
       ? h('button', { class: 'r-hero-bt', type: 'button', onclick: function () { add(it.chave, 1); desenharConteudo(true); desenharBarra(); sugerirApos(it); } }, 'Adicionar · ' + L.brl(it.pu))
       : h('a', { class: 'r-hero-bt', href: '#/p/' + encodeURIComponent(it.chave) }, 'Escolher · ' + por100(it.pk) + ' / 100 g');
-    var src = it.f || (!COMIDA && (it.pk || it.pu) ? poteURL(corDe(it), 480, null, tipoDe(it.n, it.cat)) : '');
+    var src = it.f || (!COMIDA && (it.pk || it.pu) ? poteURL(corDe(it), 480, 'transparente', tipoDe(it.n, it.cat)) : '');
     return h('article', { class: 'r-hero' + (src ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + it.n },
       src ? h('div', { class: 'r-hero-arte', 'aria-hidden': 'true' }, h('img', { src: src, alt: '', loading: n > 1 ? 'lazy' : null })) : null,
       h('div', { class: 'r-hero-tx' },
