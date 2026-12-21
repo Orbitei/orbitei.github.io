@@ -26,6 +26,8 @@ export function marcasDe(p: Product, sugerido: number | null, verCusto = true): 
     m.nome = { cor: 'acabou', motivo };
     if (p.estoque != null) m.estoque = { cor: 'acabou', motivo };
   }
+  // foto do jeito antigo (só a pequena, 120 px): fica borrada no catálogo; colocar de novo resolve
+  if (p.foto && !p.fotoG && !m.nome) m.nome = { cor: 'atencao', motivo: 'Foto antiga em baixa qualidade: coloque a foto de novo para ficar nítida' };
   if (!p.categoria?.trim()) m.categoria = { cor: 'corrigir', motivo: 'Sem categoria' };
   if (p.venda == null || p.venda <= 0) m.venda = { cor: 'corrigir', motivo: 'Sem preço de venda' };
   if (verCusto) {
