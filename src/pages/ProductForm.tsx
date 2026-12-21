@@ -466,6 +466,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
               )}
             </div>
             {erroFoto && <span className="field-error">{erroFoto}</span>}
+            {d.foto && !d.fotoG && !erroFoto && <small className="muted">Esta foto foi salva do jeito antigo, pequena, e fica borrada no catálogo. Toque em “Trocar foto” e escolha a mesma foto de novo para ela ficar nítida.</small>}
           </div>
           <Field label="O que vem (descrição no catálogo)" hint="Ex.: Pão, 2 carnes de 120 g, requeijão e bacon. No catálogo vira a lista “O que vem”.">
             {(id) => <textarea id={id} rows={2} maxLength={300} value={d.ingredientes ?? ''} onChange={(e) => set({ ingredientes: e.target.value })} />}

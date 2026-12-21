@@ -36,3 +36,10 @@ describe('estoque negativo', () => {
     expect(marcasDe(p({ estoque: -0.06 }), null).estoque?.motivo).toMatch(/negativo/);
   });
 });
+
+describe('foto antiga', () => {
+  it('marca em amarelo quem só tem a foto pequena', () => {
+    expect(marcasDe(p({ foto: 'data:image/jpeg;base64,x' }), null).nome?.cor).toBe('atencao');
+    expect(marcasDe(p({ foto: 'data:image/jpeg;base64,x', fotoG: 'foto-abcdef12' }), null).nome).toBeUndefined();
+  });
+});
