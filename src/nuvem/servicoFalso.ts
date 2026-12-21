@@ -174,6 +174,12 @@ function aplicarNoBanco(ops: Op[]) {
 }
 
 /** Catálogo e página públicos: só dono e gerente publicam. */
+export class VersaoVelha extends Error {
+  constructor() {
+    super('versao-velha');
+  }
+}
+
 export async function salvarFotoGrande(dados: string): Promise<string> {
   const nome = `foto-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   const d = ler();

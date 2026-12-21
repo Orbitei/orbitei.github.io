@@ -489,6 +489,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       svc.current?.publicarCardapio(JSON.stringify(arquivo)).catch((e) => {
         // papel sem permissão de publicar: não trava nada (vendas seguem); só não publica
         if (ehRecusa(e)) return;
+        // este aparelho está com versão velha e outro já publicou com a nova: atualiza em vez de apagar o novo
+        if ((e as Error)?.message === 'versao-velha') return void location.reload();
         ultimoCardapio.current = '';
         falhar(e);
       });
@@ -505,6 +507,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       ultimaEntrada.current = json;
       svc.current?.publicarEntrada(json).catch((e) => {
         if (ehRecusa(e)) return;
+        if ((e as Error)?.message === 'versao-velha') return void location.reload();
         ultimaEntrada.current = '';
         falhar(e);
       });

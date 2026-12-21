@@ -37,11 +37,28 @@ function nuvemPublica(env: Record<string, string>) {
   };
 }
 
+/** Versão deste build (ordena como texto). Vai no código (__VERSAO__) e em dist/versao.json, para aparelho com versão velha saber que precisa atualizar. */
+const VERSAO = Date.now().toString(36).padStart(9, '0');
+function versaoDoSite() {
+  let saida = resolve(__dirname, 'dist');
+  return {
+    name: 'versao-do-site',
+    apply: 'build' as const,
+    configResolved(c: { root: string; build: { outDir: string } }) {
+      saida = resolve(c.root, c.build.outDir);
+    },
+    closeBundle() {
+      writeFileSync(resolve(saida, 'versao.json'), JSON.stringify({ v: VERSAO }));
+    },
+  };
+}
+
 // base './' faz o site funcionar em qualquer endereço do GitHub Pages
 // (usuario.github.io/repositorio/) sem precisar configurar o nome do repositório.
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), versaoNoCardapio(), nuvemPublica({ ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env } as Record<string, string>)],
+  define: { __VERSAO__: JSON.stringify(mode === 'production' ? VERSAO : 'dev') },
+  plugins: [react(), versaoNoCardapio(), versaoDoSite(), nuvemPublica({ ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env } as Record<string, string>)],
   build: { chunkSizeWarningLimit: 2000 },
   test: { environment: 'node', include: ['tests/**/*.test.ts'] },
 }));
