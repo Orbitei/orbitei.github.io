@@ -1575,3 +1575,6 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .prod-tabela .table thead .c-actions { background: var(--paper); z-index: 2; }
 .prod-tabela .table tbody tr:hover .c-actions { background: var(--bg-2); }
 .prod-tabela .table tr.selected .c-actions { background: color-mix(in srgb, var(--accent-soft) 70%, white); }
+
+/* suporte do Orbitei dentro de uma loja: lembrete discreto no topo */
+.aviso-suporte { margin: 0; padding: 8px 16px; font-size: .85rem; background: #FFF4D6; color: #5A4500; border-bottom: 1px solid #F0DFA8; }

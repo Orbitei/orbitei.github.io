@@ -288,8 +288,8 @@ export default function Vitrine() {
             <p className="muted small">A cor da bolinha de cada produto (quando ele não tem foto) se escolhe no cadastro do produto, em “Catálogo e promoção”.</p>
             {v.visual && (
               <div className="vit-padrao">
-                <Button variant="secondary" icon="undo" onClick={() => set({ visual: undefined })}>
-                  Voltar à aparência padrão
+                <Button variant="secondary" icon="undo" onClick={() => set({ visual: visual.estilo || visual.tema ? { ...(visual.estilo ? { estilo: visual.estilo } : {}), ...(visual.tema ? { tema: visual.tema } : {}) } : undefined })}>
+                  Voltar às cores e letras padrão
                 </Button>
               </div>
             )}

@@ -229,7 +229,9 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       setRecusa({ papel, partes: [...new Set(recusadas.map(oQueE))], vendas: 0 });
     }
     if (!ops.length) return;
-    const regs = registrosDe(base.current, permitido, nomeDe(emailRef.current, nomeRef.current));
+    // quem é do suporte Orbitei (e não da equipe da loja) aparece assim nas Alterações, para a loja saber
+    const deFora = !!lojaRef.current && ehOminis(emailRef.current) && !lojaRef.current.equipe.includes(emailRef.current.toLowerCase());
+    const regs = registrosDe(base.current, permitido, nomeDe(emailRef.current, nomeRef.current) + (deFora ? ' (suporte Orbitei)' : ''));
     if (regs.length) s.registrar(regs).catch(() => undefined);
     const antes = base.current;
     base.current = permitido;
