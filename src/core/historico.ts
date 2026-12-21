@@ -40,7 +40,7 @@ export function registrosDe(antes: Nuvem, agora: Nuvem, por: string, quando = ne
     if (a.nome !== p.nome) r('Nome mudou', `${a.nome} → ${p.nome}`);
     if (a.venda !== p.venda) r('Preço mudou', `${p.nome}: ${brl(a.venda)} → ${brl(p.venda)}/${p.unidade}`);
     if (a.custo !== p.custo && !lotesNovos.length) r('Custo mudou', `${p.nome}: ${brl(a.custo)} → ${brl(p.custo)}/${p.unidade}`);
-    if ((a.estoque ?? null) !== (p.estoque ?? null) && !mexeuEstoquePorOutroMotivo) r('Estoque ajustado', `${p.nome}: ${n3(a.estoque)} → ${n3(p.estoque)} ${p.unidade}`);
+    if (n3(a.estoque) !== n3(p.estoque) && !mexeuEstoquePorOutroMotivo) r('Estoque ajustado', `${p.nome}: ${n3(a.estoque)} → ${n3(p.estoque)} ${p.unidade}`);
   }
   for (const [id, a] of antes.produtos) if (!agora.produtos.has(id)) r('Produto excluído', a.nome);
   // muitos itens de uma vez (importação, lista nova): resume em uma linha

@@ -1,3 +1,4 @@
+import { VERSAO } from '../versao';
 /**
  * Ligação com o Firebase (login Google + banco Firestore).
  * Este arquivo só é baixado quando alguém entra na nuvem: quem não usa não paga o peso dele.
@@ -333,13 +334,33 @@ export async function salvarFotoGrande(dados: string): Promise<string> {
   return nome;
 }
 
+/** Erro de quando este aparelho está com uma versão velha e outro já publicou com uma mais nova. */
+export class VersaoVelha extends Error {
+  constructor() {
+    super('versao-velha');
+  }
+}
+/**
+ * Publica sem deixar versão velha (aba aberta há dias) apagar o que uma versão nova publicou:
+ * se o documento foi gravado por uma versão mais nova, não grava e avisa para atualizar.
+ */
+async function publicarPublico(nome: 'cardapio' | 'entrada', json: string): Promise<void> {
+  const ref = doc(db, 'lojas', LOJA_ID, 'publico', nome);
+  if (VERSAO !== 'dev') {
+    const atual = await getDoc(ref).catch(() => null);
+    const ver = atual?.exists() ? (atual.data().ver as unknown) : undefined;
+    if (typeof ver === 'string' && ver > VERSAO) throw new VersaoVelha();
+  }
+  await setDoc(ref, { json, atualizado: new Date().toISOString(), ver: VERSAO });
+}
+
 export function publicarCardapio(json: string): Promise<void> {
-  return setDoc(doc(db, 'lojas', LOJA_ID, 'publico', 'cardapio'), { json, atualizado: new Date().toISOString() });
+  return publicarPublico('cardapio', json);
 }
 
 /** Publica a página de entrada da loja (textos, cores e fotos escolhidas para o público). */
 export function publicarEntrada(json: string): Promise<void> {
-  return setDoc(doc(db, 'lojas', LOJA_ID, 'publico', 'entrada'), { json, atualizado: new Date().toISOString() });
+  return publicarPublico('entrada', json);
 }
 
 /** Lojas em que a pessoa pode entrar. A Ominis vê todas. */

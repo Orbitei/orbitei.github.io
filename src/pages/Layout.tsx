@@ -1,3 +1,4 @@
+import { VersaoNova } from '../ui/VersaoNova';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Suspense, useEffect, useState } from 'react';
 import { useApp } from '../state/store';
@@ -225,6 +226,7 @@ export default function Layout() {
       </aside>
       <main className="main" id="conteudo">
         <AvisoGeralBar />
+        <VersaoNova />
         {nuvem.loja && ehOminis(nuvem.email) && !nuvem.loja.equipe.includes(nuvem.email.toLowerCase()) && (
           <p className="aviso-suporte" role="status">
             Você está em <strong>{nuvem.loja.nome}</strong> como suporte do Orbitei. Tudo o que mudar aqui aparece nas Alterações da loja como “suporte Orbitei”.
