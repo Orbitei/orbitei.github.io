@@ -225,6 +225,11 @@ export default function Layout() {
       </aside>
       <main className="main" id="conteudo">
         <AvisoGeralBar />
+        {nuvem.loja && ehOminis(nuvem.email) && !nuvem.loja.equipe.includes(nuvem.email.toLowerCase()) && (
+          <p className="aviso-suporte" role="status">
+            Você está em <strong>{nuvem.loja.nome}</strong> como suporte do Orbitei. Tudo o que mudar aqui aparece nas Alterações da loja como “suporte Orbitei”.
+          </p>
+        )}
         <Suspense fallback={<div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>}>
           {proibida ? (
             <div className="page narrow">

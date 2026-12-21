@@ -53,3 +53,18 @@ describe('ficha técnica', () => {
     expect(lerFichas({ insumos: [{ id: 1 }], fichas: 'x' })).toEqual({ insumos: [], fichas: [], taxa: 0, meta: 35 });
   });
 });
+
+describe('ficha: a compra rende N lanches e embalagens', () => {
+  it('maionese de 1 kg por R$ 22 que rende 40 lanches custa R$ 0,55 por lanche', () => {
+    const ft = { insumos: [{ id: 'm', nome: 'Maionese', qtd: 1, unidade: 'kg' as const, preco: 2200 }, { id: 'cx', nome: 'Caixa', qtd: 100, unidade: 'un' as const, preco: 4500, embalagem: true }], fichas: [{ produtoId: 'x', itens: [{ tipo: 'insumo' as const, id: 'm', qtd: 100, unidade: 'g' as const, rende: 40 }, { tipo: 'insumo' as const, id: 'cx', qtd: 1, unidade: 'un' as const }] }] };
+    const r = calcularFicha('x', ft, [{ id: 'x', nome: 'X', categoria: '', unidade: 'un', custo: null, custosAdicionais: 0, venda: 2000, propQtd: null, propUnidade: null, observacoes: '' }]);
+    expect(r.linhas[0].custo).toBe(55);
+    expect(r.linhas[1].custo).toBe(45);
+    expect(r.custo).toBe(100);
+  });
+  it('lerFichas guarda rende e embalagem', () => {
+    const f = lerFichas({ insumos: [{ id: 'c', nome: 'Caixa', qtd: 100, unidade: 'un', preco: 4500, embalagem: true }], fichas: [{ produtoId: 'x', itens: [{ tipo: 'insumo', id: 'c', qtd: 1, unidade: 'un', rende: 40 }] }] })!;
+    expect(f.insumos[0].embalagem).toBe(true);
+    expect(f.fichas[0].itens[0].rende).toBe(40);
+  });
+});

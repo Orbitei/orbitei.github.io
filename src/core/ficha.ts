@@ -20,6 +20,8 @@ export interface Insumo {
   preco: number;
   /** perda no preparo, em % (ex.: carne que encolhe, casca, sobra): encarece o que é usado */
   perda?: number;
+  /** embalagem ou descartável (caixa, sacola, sachê, guardanapo): aparece à parte na lista */
+  embalagem?: boolean;
 }
 
 /** Uma linha da receita: um ingrediente ou outro produto da loja (ex.: o hambúrguer dentro do combo). */
@@ -28,6 +30,8 @@ export interface ItemFicha {
   id: string;
   qtd: number;
   unidade: UnidadeFicha;
+  /** "a compra inteira dá para N": em vez de pesar, divide a compra (ex.: 1 kg de maionese rende 40 lanches) */
+  rende?: number;
 }
 
 export interface Ficha {
@@ -117,6 +121,12 @@ export function calcularFicha(produtoId: string, ft: FichasTecnicas, produtos: P
         continue;
       }
       const b = custoBase(ins);
+      if (item.rende && item.rende > 0) {
+        // a compra dividida pelo que rende; a perda já está no "rende"
+        const ok = ins.preco > 0 && ins.qtd > 0;
+        linhas.push({ item, nome: ins.nome, custo: ok ? Math.round((ins.preco / item.rende) * 100) / 100 : null, ...(ok ? {} : { problema: 'Falta o preço ou a quantidade da compra.' }) });
+        continue;
+      }
       const compat = BASE[ins.unidade].base === BASE[item.unidade].base;
       linhas.push({
         item,
@@ -174,8 +184,13 @@ export function situacao(r: ResultadoFicha, meta = 35): 'sem' | 'falta' | 'bom' 
   return r.cmv <= meta + 10 ? 'atencao' : 'ruim';
 }
 
-export function novoInsumo(nome = ''): Insumo {
-  return { id: newId(), nome, qtd: 1, unidade: 'kg', preco: 0 };
+export function novoInsumo(nome = '', embalagem = false): Insumo {
+  return embalagem ? { id: newId(), nome, qtd: 100, unidade: 'un', preco: 0, embalagem: true } : { id: newId(), nome, qtd: 1, unidade: 'kg', preco: 0 };
+}
+
+/** "1 kg", "100 un", "500 ml": a compra escrita do jeito que se fala. */
+export function textoCompra(i: Pick<Insumo, 'qtd' | 'unidade'>): string {
+  return `${String(i.qtd).replace('.', ',')} ${i.unidade}`;
 }
 
 /** Lê o que veio da nuvem ou do backup, descartando o que não serve. */
@@ -189,7 +204,7 @@ export function lerFichas(raw: unknown): FichasTecnicas | undefined {
         if (!x || typeof x !== 'object') return [];
         const i = x as Record<string, unknown>;
         if (typeof i.id !== 'string' || typeof i.nome !== 'string') return [];
-        return [{ id: i.id, nome: i.nome.slice(0, 80), qtd: Math.max(0, n(i.qtd, 1)), unidade: un(i.unidade), preco: Math.max(0, Math.round(n(i.preco))), ...(n(i.perda) > 0 ? { perda: Math.min(95, n(i.perda)) } : {}) }];
+        return [{ id: i.id, nome: i.nome.slice(0, 80), qtd: Math.max(0, n(i.qtd, 1)), unidade: un(i.unidade), preco: Math.max(0, Math.round(n(i.preco))), ...(n(i.perda) > 0 ? { perda: Math.min(95, n(i.perda)) } : {}), ...(i.embalagem === true ? { embalagem: true } : {}) }];
       })
     : [];
   const fichas: Ficha[] = Array.isArray(r.fichas)
@@ -201,7 +216,7 @@ export function lerFichas(raw: unknown): FichasTecnicas | undefined {
           ? f.itens.flatMap((y) => {
               const it = y as Record<string, unknown>;
               if (!it || typeof it.id !== 'string' || (it.tipo !== 'insumo' && it.tipo !== 'produto')) return [];
-              return [{ tipo: it.tipo, id: it.id, qtd: Math.max(0, n(it.qtd)), unidade: un(it.unidade) }];
+              return [{ tipo: it.tipo, id: it.id, qtd: Math.max(0, n(it.qtd)), unidade: un(it.unidade), ...(n(it.rende) > 0 ? { rende: Math.min(100000, n(it.rende)) } : {}) }];
             })
           : [];
         return [{ produtoId: f.produtoId, itens, ...(n(f.outros) > 0 ? { outros: Math.round(n(f.outros)) } : {}) }];

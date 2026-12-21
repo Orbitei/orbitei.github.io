@@ -16,6 +16,7 @@ import {
   type Ficha,
   type FichasTecnicas,
   type Insumo,
+  textoCompra,
   type ItemFicha,
   type ResultadoFicha,
   type UnidadeFicha,
@@ -175,66 +176,78 @@ function Ingredientes({ ft, salvar, confirmar, produtos }: { ft: FichasTecnicas;
     <section className="ficha-ingredientes">
       <p className="muted">Escreva como você compra: a quantidade que vem e quanto paga. O sistema faz a conta do custo por quilo, litro ou unidade. Use a perda para o que encolhe ou sobra no preparo (ex.: carne, batata).</p>
       {ft.insumos.length === 0 ? (
-        <Empty titulo="Nenhum ingrediente ainda" acoes={<Button icon="plus" onClick={() => salvar((f) => ({ ...f, insumos: [...f.insumos, novoInsumo()] }))}>Adicionar ingrediente</Button>}>
-          Exemplos: pão (12 un por R$ 18,00), carne moída (1 kg por R$ 42,00), muçarela (500 g por R$ 20,00).
+        <Empty titulo="Nenhum ingrediente ainda" acoes={<><Button icon="plus" onClick={() => salvar((f) => ({ ...f, insumos: [...f.insumos, novoInsumo()] }))}>Adicionar ingrediente</Button><Button icon="plus" variant="secondary" onClick={() => salvar((f) => ({ ...f, insumos: [...f.insumos, novoInsumo('', true)] }))}>Adicionar embalagem</Button></>}>
+          Exemplos: pão (12 un por R$ 18,00), carne moída (1 kg por R$ 42,00), maionese (1 kg por R$ 22,00). Embalagens: caixa de hambúrguer (100 un por R$ 45,00), sacola (500 un por R$ 30,00).
         </Empty>
       ) : (
         <>
-          <div className="table-scroll">
-            <table className="table ficha-ing">
-              <thead>
-                <tr>
-                  <th>Ingrediente</th>
-                  <th>Compra</th>
-                  <th className="num">Paguei</th>
-                  <th className="num">Perda</th>
-                  <th className="num">Custo</th>
-                  <th aria-label="Apagar" />
-                </tr>
-              </thead>
-              <tbody>
-                {ft.insumos.map((x) => {
-                  const pu = precoPorUnidade(x);
-                  const em = usadoEm(x.id);
-                  return (
-                    <tr key={x.id}>
-                      <td>
-                        <input className="ficha-ing-nome" aria-label="Nome do ingrediente" placeholder="Ex.: Pão de hambúrguer" value={x.nome} onChange={(e) => mudar(x.id, { nome: e.target.value })} />
-                        {em.length > 0 && <small className="muted">Em {em.length} produto{em.length === 1 ? '' : 's'}</small>}
-                      </td>
-                      <td>
-                        <span className="ficha-qtd">
-                          <NumberInput ariaLabel={`Quantidade comprada de ${x.nome}`} value={x.qtd} min={0} onChange={(v) => mudar(x.id, { qtd: v })} />
-                          <select aria-label={`Unidade de ${x.nome}`} value={x.unidade} onChange={(e) => mudar(x.id, { unidade: e.target.value as UnidadeFicha })}>
-                            {UNIDADES_FICHA.map((u) => (
-                              <option key={u} value={u}>
-                                {u}
-                              </option>
-                            ))}
-                          </select>
-                        </span>
-                      </td>
-                      <td className="num">
-                        <MoneyInput ariaLabel={`Quanto pagou por ${x.nome}`} value={x.preco || null} onChange={(v) => mudar(x.id, { preco: v ?? 0 })} />
-                      </td>
-                      <td className="num">
-                        <NumberInput ariaLabel={`Perda de ${x.nome}`} value={x.perda ?? 0} suffix="%" min={0} max={95} onChange={(v) => mudar(x.id, { perda: v })} />
-                      </td>
-                      <td className="num strong nowrap">{pu ? `${formatBRL(Math.round(pu.valor))}/${pu.unidade}` : '—'}</td>
-                      <td>
-                        <button type="button" className="icon-btn danger" aria-label={`Apagar ${x.nome || 'ingrediente'}`} onClick={() => apagar(x)}>
-                          <Icon name="trash" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <Button icon="plus" variant="secondary" onClick={() => salvar((f) => ({ ...f, insumos: [...f.insumos, novoInsumo()] }))}>
-            Adicionar ingrediente
-          </Button>
+          {([false, true] as const).map((emb) => {
+            const lista = ft.insumos.filter((x) => !!x.embalagem === emb);
+            return (
+              <div key={String(emb)} className="ficha-grupo">
+                <h3>{emb ? 'Embalagens e descartáveis' : 'Ingredientes'}</h3>
+                {lista.length === 0 ? (
+                  <p className="muted small">{emb ? 'Caixa, sacola, sachê, guardanapo, pote… Cadastre como compra (ex.: 100 un por R$ 45,00) e ponha na receita.' : 'Nenhum ingrediente ainda.'}</p>
+                ) : (
+                  <div className="table-scroll">
+                    <table className="table ficha-ing">
+                      <thead>
+                        <tr>
+                          <th>{emb ? 'Embalagem' : 'Ingrediente'}</th>
+                          <th>Compra</th>
+                          <th className="num">Paguei</th>
+                          <th className="num">{emb ? '' : 'Perda'}</th>
+                          <th className="num">Custo</th>
+                          <th aria-label="Apagar" />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {lista.map((x) => {
+                          const pu = precoPorUnidade(x);
+                          const em = usadoEm(x.id);
+                          return (
+                            <tr key={x.id}>
+                              <td>
+                                <input className="ficha-ing-nome" aria-label={emb ? 'Nome da embalagem' : 'Nome do ingrediente'} placeholder={emb ? 'Ex.: Caixa de hambúrguer' : 'Ex.: Pão de hambúrguer'} value={x.nome} onChange={(e) => mudar(x.id, { nome: e.target.value })} />
+                                {em.length > 0 && <small className="muted">Em {em.length} produto{em.length === 1 ? '' : 's'}</small>}
+                              </td>
+                              <td>
+                                <span className="ficha-qtd">
+                                  <NumberInput ariaLabel={`Quantidade comprada de ${x.nome}`} value={x.qtd} min={0} onChange={(v) => mudar(x.id, { qtd: v })} />
+                                  <select aria-label={`Unidade de ${x.nome}`} value={x.unidade} onChange={(e) => mudar(x.id, { unidade: e.target.value as UnidadeFicha })}>
+                                    {UNIDADES_FICHA.map((u) => (
+                                      <option key={u} value={u}>
+                                        {u}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </span>
+                              </td>
+                              <td className="num">
+                                <MoneyInput ariaLabel={`Quanto pagou por ${x.nome}`} value={x.preco || null} onChange={(v) => mudar(x.id, { preco: v ?? 0 })} />
+                              </td>
+                              <td className="num">
+                                {!emb && <NumberInput ariaLabel={`Perda de ${x.nome}`} value={x.perda ?? 0} suffix="%" min={0} max={95} onChange={(v) => mudar(x.id, { perda: v })} />}
+                              </td>
+                              <td className="num strong nowrap">{pu ? `${formatBRL(Math.round(pu.valor))}/${pu.unidade}` : '—'}</td>
+                              <td>
+                                <button type="button" className="icon-btn danger" aria-label={`Apagar ${x.nome || (emb ? 'embalagem' : 'ingrediente')}`} onClick={() => apagar(x)}>
+                                  <Icon name="trash" />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <Button icon="plus" variant="secondary" onClick={() => salvar((f) => ({ ...f, insumos: [...f.insumos, novoInsumo('', emb)] }))}>
+                  {emb ? 'Adicionar embalagem' : 'Adicionar ingrediente'}
+                </Button>
+              </div>
+            );
+          })}
         </>
       )}
     </section>
@@ -250,14 +263,18 @@ function Editor({ produto, ficha, r, ft, produtos, salvar, meta }: { produto: Pr
       const atual = f.fichas.find((x) => x.produtoId === produto.id) ?? { produtoId: produto.id, itens: [] };
       return { ...f, fichas: [...f.fichas.filter((x) => x.produtoId !== produto.id), fn(atual)] };
     });
-  const mudarItem = (i: number, patch: Partial<ItemFicha>) => mudarFicha((f) => ({ ...f, itens: f.itens.map((x, k) => (k === i ? { ...x, ...patch } : x)) }));
+  // sem chaves undefined (a nuvem não aceita): tirar o "rende" apaga a chave
+  const mudarItem = (i: number, patch: Partial<ItemFicha>) =>
+    mudarFicha((f) => ({ ...f, itens: f.itens.map((x, k) => (k === i ? (Object.fromEntries(Object.entries({ ...x, ...patch }).filter(([, v]) => v !== undefined)) as unknown as ItemFicha) : x)) }));
   const tirar = (i: number) => mudarFicha((f) => ({ ...f, itens: f.itens.filter((_, k) => k !== i) }));
   const adicionar = (valor: string) => {
     if (!valor) return;
     const [tipo, id] = valor.split(':') as ['insumo' | 'produto', string];
     const ins = ft.insumos.find((x) => x.id === id);
     const unidade: UnidadeFicha = tipo === 'produto' ? 'un' : ins?.unidade === 'kg' ? 'g' : ins?.unidade === 'L' ? 'ml' : (ins?.unidade ?? 'un');
-    mudarFicha((f) => ({ ...f, itens: [...f.itens, { tipo, id, qtd: unidade === 'un' ? 1 : 100, unidade }] }));
+    // molho, maionese, óleo…: comprado em kg/L, o mais fácil é dizer quantos lanches a compra rende
+    const rende = tipo === 'insumo' && !ins?.embalagem && unidade !== 'un' ? 40 : undefined;
+    mudarFicha((f) => ({ ...f, itens: [...f.itens, { tipo, id, qtd: unidade === 'un' ? 1 : 100, unidade, ...(rende ? { rende } : {}) }] }));
   };
   const outrosProdutos = produtos.filter((x) => x.id !== produto.id).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   return (
@@ -288,16 +305,32 @@ function Editor({ produto, ficha, r, ft, produtos, salvar, meta }: { produto: Pr
                       {l?.problema && <small className="ficha-problema">{l.problema}</small>}
                     </td>
                     <td className="num">
-                      <span className="ficha-qtd">
-                        <NumberInput ariaLabel={`Quantidade de ${l?.nome}`} value={it.qtd} min={0} onChange={(v) => mudarItem(i, { qtd: v })} />
-                        <select aria-label={`Unidade de ${l?.nome}`} value={it.unidade} onChange={(e) => mudarItem(i, { unidade: e.target.value as UnidadeFicha })}>
-                          {unidades.map((u) => (
-                            <option key={u} value={u}>
-                              {u}
-                            </option>
-                          ))}
-                        </select>
-                      </span>
+                      {it.rende ? (
+                        <span className="ficha-qtd ficha-rende">
+                          <span className="muted small">{ins ? textoCompra(ins) : 'A compra'} dá para</span>
+                          <NumberInput ariaLabel={`Quantos ${produto.nome} a compra de ${l?.nome} rende`} value={it.rende} min={1} onChange={(v) => mudarItem(i, { rende: v && v > 0 ? v : 1 })} />
+                          <select aria-label={`Como medir ${l?.nome}`} value="rende" onChange={(e) => mudarItem(i, { rende: undefined, unidade: e.target.value as UnidadeFicha })}>
+                            <option value="rende">lanches</option>
+                            {unidades.map((u) => (
+                              <option key={u} value={u}>
+                                medir em {u}
+                              </option>
+                            ))}
+                          </select>
+                        </span>
+                      ) : (
+                        <span className="ficha-qtd">
+                          <NumberInput ariaLabel={`Quantidade de ${l?.nome}`} value={it.qtd} min={0} onChange={(v) => mudarItem(i, { qtd: v })} />
+                          <select aria-label={`Unidade de ${l?.nome}`} value={it.unidade} onChange={(e) => (e.target.value === 'rende' ? mudarItem(i, { rende: 40 }) : mudarItem(i, { unidade: e.target.value as UnidadeFicha }))}>
+                            {unidades.map((u) => (
+                              <option key={u} value={u}>
+                                {u}
+                              </option>
+                            ))}
+                            {it.tipo === 'insumo' && <option value="rende">a compra rende…</option>}
+                          </select>
+                        </span>
+                      )}
                     </td>
                     <td className="num strong">{l?.custo != null ? formatBRL(Math.round(l.custo)) : '—'}</td>
                     <td>
@@ -314,15 +347,18 @@ function Editor({ produto, ficha, r, ft, produtos, salvar, meta }: { produto: Pr
         <div className="ficha-add">
           <select aria-label="Adicionar à receita" value="" onChange={(e) => adicionar(e.target.value)}>
             <option value="">+ Adicionar ingrediente ou produto…</option>
-            {ft.insumos.length > 0 && (
-              <optgroup label="Ingredientes">
-                {[...ft.insumos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((x) => (
-                  <option key={x.id} value={`insumo:${x.id}`}>
-                    {x.nome}
-                  </option>
-                ))}
-              </optgroup>
-            )}
+            {([false, true] as const).map((emb) => {
+              const l = ft.insumos.filter((x) => !!x.embalagem === emb).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+              return l.length ? (
+                <optgroup key={String(emb)} label={emb ? 'Embalagens' : 'Ingredientes'}>
+                  {l.map((x) => (
+                    <option key={x.id} value={`insumo:${x.id}`}>
+                      {x.nome || (emb ? 'Embalagem sem nome' : 'Ingrediente sem nome')}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null;
+            })}
             <optgroup label="Produtos da loja (para combos)">
               {outrosProdutos.map((x) => (
                 <option key={x.id} value={`produto:${x.id}`}>
@@ -331,7 +367,7 @@ function Editor({ produto, ficha, r, ft, produtos, salvar, meta }: { produto: Pr
               ))}
             </optgroup>
           </select>
-          <Field label="Embalagem e outros (por unidade)">
+          <Field label="Outros custos por unidade" hint="O que não está nas listas (ex.: gás, sachês avulsos). Embalagens: cadastre acima e ponha na receita.">
             {(id) => <MoneyInput id={id} value={ficha?.outros ?? null} onChange={(v) => mudarFicha((f) => ({ ...f, outros: v ?? 0 }))} />}
           </Field>
         </div>
