@@ -27,6 +27,7 @@ const PostaAi = lazyNovo(() => import('./pages/PostaAi'));
 const Equipe = lazyNovo(() => import('./pages/Equipe'));
 const Ominis = lazyNovo(() => import('./pages/Ominis'));
 const FichaTecnica = lazyNovo(() => import('./pages/FichaTecnica'));
+const Adicionais = lazyNovo(() => import('./pages/Adicionais'));
 const Integracoes = lazyNovo(() => import('./pages/Integracoes'));
 
 export default function App() {
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="categorias" element={<Categorias />} />
         <Route path="precificacao" element={<Precificacao />} />
         <Route path="ficha" element={<FichaTecnica />} />
+        <Route path="adicionais" element={<Adicionais />} />
         <Route path="automacao" element={<Integracoes />} />
         <Route path="orcamento" element={<Orcamento />} />
         <Route path="importar" element={<Importar />} />

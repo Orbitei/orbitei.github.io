@@ -495,7 +495,7 @@ export interface VendaPausada {
   cliente: string;
   clienteId?: string;
   /** extra = o que o cliente acrescentou no catálogo ("Bacon, Cheddar"), vai escrito na venda */
-  linhas: { produtoId: string; qtd: number; unidade: string; total?: number; desconto?: string; extra?: string }[];
+  linhas: { produtoId: string; qtd: number; unidade: string; total?: number; desconto?: string; extra?: string; adCusto?: number }[];
   /** desconto na venda inteira, em centavos (ex.: cupom do catálogo) */
   desconto?: number;
 }
@@ -937,6 +937,10 @@ export interface AdicionalRestaurante {
   max: number;
   ativo: boolean;
   disponivel: boolean;
+  /** ingrediente da Ficha técnica que ele usa e quanto (para saber o custo) */
+  insumoId?: string;
+  qtd?: number;
+  unidade?: import('./core/ficha').UnidadeFicha;
 }
 
 /** Opções de montagem de um produto: grupos, "retirar ingrediente" e se aceita os adicionais. */
@@ -945,6 +949,8 @@ export interface OpcoesItemRestaurante {
   grupos: GrupoRestaurante[];
   remover: string[];
   usaAdicionais: boolean;
+  /** só estes adicionais (ids); sem isto = todos os da loja */
+  adicionais?: string[];
 }
 
 /** Combo pronto (produto com preço próprio) e o que vem nele, lido da descrição. */
@@ -1012,7 +1018,8 @@ export interface FotoRestaurante {
 }
 
 export interface ExtrasRestaurante {
-  origem: 'jottav';
+  /** jottav = veio da importação; orbitei = criado aqui (ex.: adicionais cadastrados no painel) */
+  origem: 'jottav' | 'orbitei';
   /** ISO */
   importadoEm: string;
   adicionais: AdicionalRestaurante[];

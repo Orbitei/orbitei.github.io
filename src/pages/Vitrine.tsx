@@ -295,7 +295,7 @@ export default function Vitrine() {
             )}
           </section>
 
-          {restaurante && <CardapioVendaMais v={v} set={set} />}
+          {(restaurante || visual.estilo === 'vitrine') && <CardapioVendaMais v={v} set={set} />}
 
           <section className="card">
             <h2>Cartão de visita e links</h2>

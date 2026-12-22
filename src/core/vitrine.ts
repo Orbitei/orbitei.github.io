@@ -221,7 +221,7 @@ export interface ItemCardapio {
   /** frase curta que chama o cliente */
   ch?: string;
   /** restaurante: aceita os adicionais da loja */
-  ua?: 1;
+  ua?: 1 | string[];
   /** faz parte do grupo (aparece só dentro do cartão do grupo) */
   gi?: string;
   /** em reposição: aparece, mas não entra no pedido */
@@ -354,7 +354,15 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   const porId = new Map<string, ItemCardapio>();
   const rest = extras.restaurante;
   const adPub: AdicionalPublicado[] = (rest?.adicionais ?? []).filter((a) => a.ativo && a.disponivel && a.preco >= 0 && a.nome.trim()).map((a) => ({ i: a.id, n: a.nome.trim().slice(0, 40), p: a.preco, m: Math.max(1, Math.min(10, a.max || 1)) }));
-  const usaAdicionais = new Set(adPub.length ? (rest?.opcoes ?? []).filter((o) => o.usaAdicionais).map((o) => o.produtoId) : []);
+  // produto → 1 (todos os adicionais) ou a lista dos que ele aceita
+  const usaAdicionais = new Map<string, 1 | string[]>();
+  if (adPub.length)
+    for (const o of rest?.opcoes ?? []) {
+      if (!o.usaAdicionais) continue;
+      const ids = o.adicionais?.filter((id) => adPub.some((a) => a.i === id));
+      if (!o.adicionais) usaAdicionais.set(o.produtoId, 1);
+      else if (ids?.length) usaAdicionais.set(o.produtoId, ids);
+    }
   for (const produto of lista.produtos) {
     const p = comPromo(produto, hoje);
     if (ocultos.has(p.id)) {
@@ -389,7 +397,8 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
     if (p.alergenicos?.trim()) item.al = p.alergenicos.trim().slice(0, 200);
     if (corHex(p.cor)) item.c = corHex(p.cor);
     if (p.chamada?.trim()) item.ch = p.chamada.trim().slice(0, 80);
-    if (usaAdicionais.has(p.id)) item.ua = 1;
+    const ua = usaAdicionais.get(p.id);
+    if (ua) item.ua = ua;
     if (produto.esgotado) item.eg = 1;
     if (produto.foto) {
       if (fotos + produto.foto.length <= LIMITE_FOTOS) {
@@ -502,8 +511,9 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
       categorias,
       ...(mixes.length ? { mixes } : {}),
       ...(kitsPub.length ? { kits: kitsPub } : {}),
-      ...(restaurante && grPub.length ? { gr: grPub } : {}),
-      ...(restaurante && adPub.length && usaAdicionais.size ? { ad: adPub } : {}),
+      ...(cartoes && grPub.length ? { gr: grPub } : {}),
+      // adicionais valem em qualquer visual (o cliente escolhe ao abrir o produto)
+      ...(adPub.length && usaAdicionais.size ? { ad: adPub } : {}),
     },
     fora,
     total: porId.size,

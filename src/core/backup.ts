@@ -297,7 +297,7 @@ function lerConfig(raw: unknown): Settings {
   const fichas = lerFichas(raw.fichas);
   if (fichas && (fichas.insumos.length || fichas.fichas.length)) cfg.fichas = fichas;
   // extras de restaurante da importação do JottaV (gravados por este sistema)
-  if (isObj(raw.restaurante) && raw.restaurante.origem === 'jottav') cfg.restaurante = raw.restaurante as unknown as Settings['restaurante'];
+  if (isObj(raw.restaurante) && (raw.restaurante.origem === 'jottav' || raw.restaurante.origem === 'orbitei')) cfg.restaurante = raw.restaurante as unknown as Settings['restaurante'];
   // forma de pagamento que não existe mais (ex.: parcela removida) volta para o crédito à vista
   if (!paymentOptions(cfg).some((p) => p.id === cfg.pagamentoBase)) cfg.pagamentoBase = 'credito_vista';
   return cfg;
