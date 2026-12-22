@@ -199,9 +199,12 @@ service cloud.firestore {
           && request.resource.data.v.diff(resource.data.v).removedKeys().size() == 0
           && soAcrescentaOuCancela();
       }
-      // caixa: clientes, contas a receber e caixa do dia (cria e altera; apagar é de dono e gerente)
+      // caixa: clientes, contas a receber (fiado) e caixa do dia (cria e altera; apagar é de dono e gerente).
+      // Contas a pagar da loja ficam só com dono e gerente.
       match /{col}/{id} {
-        allow create, update: if membro(loja) && col in ['clientes', 'contas', 'caixas'];
+        allow create, update: if membro(loja) && (col in ['clientes', 'caixas']
+          || (col == 'contas' && request.resource.data.get('tipo', '') == 'receber'
+              && (resource == null || resource.data.get('tipo', '') == 'receber')));
       }
       // histórico de alterações: toda a equipe acrescenta; ninguém da equipe muda o que já foi escrito
       match /historico/{id} {
