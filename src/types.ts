@@ -216,6 +216,8 @@ export interface Vitrine {
   horarios?: HorarioDia[];
   /** atalhos de peso nos produtos, em gramas (sem isto: 50, 100, 250 e 500) */
   pesos?: number[];
+  /** "Novidade da casa": área que a loja liga só quando lança algo (não é promoção: sem preço riscado) */
+  novidade?: { ativo: boolean; titulo: string; texto: string; produtos: string[]; ate?: string };
   /** convite para criar conta, depois do pedido enviado (vazio = texto padrão; desligado = não aparece) */
   convite?: { titulo: string; texto: string; desligado?: boolean };
   /** mostra os mixes prontos no catálogo (padrão: sim) */

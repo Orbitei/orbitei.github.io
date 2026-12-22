@@ -1,3 +1,4 @@
+import { NovidadeCasa } from '../components/NovidadeCasa';
 import { CardapioVendaMais } from '../components/CardapioVendaMais';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
@@ -294,6 +295,8 @@ export default function Vitrine() {
               </div>
             )}
           </section>
+
+          <NovidadeCasa v={v} set={set} />
 
           {(restaurante || visual.estilo === 'vitrine') && <CardapioVendaMais v={v} set={set} />}
 
