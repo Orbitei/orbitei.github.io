@@ -59,25 +59,51 @@ export function lerDescricao(texto: string | undefined): ParteDescricao[] {
 const singular = (s: string) => s.replace(/(oes|aes)$/, 'ao').replace(/(ns)$/, 'm').replace(/s$/, '');
 const palavras = (s: string) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !VAZIAS.test(w)).map(singular);
 
-export type Casamento = { estado: 'ligado'; insumo: Insumo } | { estado: 'parecido'; insumo: Insumo } | { estado: 'novo' };
+/** O que a parte da descrição é: um ingrediente da Ficha ou outro produto da loja (num combo: o lanche, a batata, o refri). */
+export type Alvo = { tipo: 'insumo'; insumo: Insumo; nome: string } | { tipo: 'produto'; produto: Pick<Product, 'id' | 'nome'>; nome: string };
+export type Casamento = { estado: 'ligado'; alvo: Alvo } | { estado: 'parecido'; alvo: Alvo } | { estado: 'novo' };
 
-/** Procura o ingrediente: nome igual = ligado; palavras em comum = parecido; nada = novo. */
-export function casar(parte: ParteDescricao, insumos: Insumo[]): Casamento {
+const alvoInsumo = (i: Insumo): Alvo => ({ tipo: 'insumo', insumo: i, nome: i.nome });
+const alvoProduto = (p: Pick<Product, 'id' | 'nome'>): Alvo => ({ tipo: 'produto', produto: p, nome: p.nome });
+
+function nota(parte: string, nome: string): number {
+  const n = singular(norm(parte));
+  const pw = palavras(parte);
+  const iw = palavras(nome);
+  if (!iw.length || !pw.length) return 0;
+  const comum = pw.filter((w) => iw.includes(w)).length;
+  const comeca = norm(nome).startsWith(n) || n.startsWith(norm(nome));
+  return comum || comeca ? comum / Math.max(pw.length, iw.length) + (comeca ? 0.5 : 0) : 0;
+}
+
+/**
+ * Procura o que é: nome igual = ligado; palavras em comum = parecido; nada = novo.
+ * Combo (ou quando a parte é o nome de outro produto): procura primeiro nos produtos da loja.
+ */
+export function casar(parte: ParteDescricao, insumos: Insumo[], produtos: Pick<Product, 'id' | 'nome'>[] = [], ehCombo = false): Casamento {
   const n = singular(norm(parte.nome));
   const comida = insumos.filter((i) => !i.embalagem);
-  const igual = comida.find((i) => singular(norm(i.nome)) === n);
-  if (igual) return { estado: 'ligado', insumo: igual };
-  const pw = palavras(parte.nome);
-  let melhor: { i: Insumo; nota: number } | null = null;
+  const prodIgual = produtos.find((p) => singular(norm(p.nome)) === n);
+  const insIgual = comida.find((i) => singular(norm(i.nome)) === n);
+  if (ehCombo && prodIgual) return { estado: 'ligado', alvo: alvoProduto(prodIgual) };
+  if (insIgual) return { estado: 'ligado', alvo: alvoInsumo(insIgual) };
+  if (prodIgual) return { estado: 'ligado', alvo: alvoProduto(prodIgual) };
+  let melhor: { a: Alvo; nota: number } | null = null;
   for (const i of comida) {
-    const iw = palavras(i.nome);
-    if (!iw.length || !pw.length) continue;
-    const comum = pw.filter((w) => iw.includes(w)).length;
-    const comeca = norm(i.nome).startsWith(n) || n.startsWith(norm(i.nome));
-    const nota = comum / Math.max(pw.length, iw.length) + (comeca ? 0.5 : 0);
-    if ((comum > 0 || comeca) && (!melhor || nota > melhor.nota)) melhor = { i, nota };
+    const x = nota(parte.nome, i.nome);
+    if (x > 0 && (!melhor || x > melhor.nota)) melhor = { a: alvoInsumo(i), nota: x };
   }
-  return melhor && melhor.nota >= 0.34 ? { estado: 'parecido', insumo: melhor.i } : { estado: 'novo' };
+  for (const p of produtos) {
+    const x = nota(parte.nome, p.nome) + (ehCombo ? 0.2 : 0);
+    if (x > 0.2 && (!melhor || x > melhor.nota)) melhor = { a: alvoProduto(p), nota: x };
+  }
+  return melhor && melhor.nota >= 0.34 ? { estado: 'parecido', alvo: melhor.a } : { estado: 'novo' };
+}
+
+/** Item da receita para o alvo (produto = 1 un, ou a quantidade escrita, ex.: "2 Smash"). */
+export function itemDoAlvo(alvo: Alvo, parte: ParteDescricao, ft: FichasTecnicas): ItemFicha {
+  if (alvo.tipo === 'produto') return { tipo: 'produto', id: alvo.produto.id, qtd: parte.qtd && parte.unidade === 'un' ? parte.qtd : 1, unidade: 'un' };
+  return itemPara(alvo.insumo, parte, ft);
 }
 
 /** Quanto pôr na receita: o que está escrito; senão o que já se usa desse ingrediente em outro produto; senão um padrão. */
@@ -101,12 +127,16 @@ export interface LeituraProduto {
   naReceita: boolean;
 }
 
-export function lerProduto(p: Pick<Product, 'id' | 'ingredientes'>, ft: FichasTecnicas): LeituraProduto[] {
+export const ehComboNome = (p: Pick<Product, 'nome' | 'categoria'>) => /combo|kit|promo/i.test(`${p.categoria} ${p.nome}`);
+
+export function lerProduto(p: Pick<Product, 'id' | 'ingredientes' | 'nome' | 'categoria'>, ft: FichasTecnicas, produtos: Pick<Product, 'id' | 'nome'>[] = []): LeituraProduto[] {
   const ficha = ft.fichas.find((f) => f.produtoId === p.id);
-  const ids = new Set((ficha?.itens ?? []).filter((i) => i.tipo === 'insumo').map((i) => i.id));
+  const ids = new Set((ficha?.itens ?? []).map((i) => `${i.tipo}:${i.id}`));
+  const outros = produtos.filter((x) => x.id !== p.id);
   return lerDescricao(p.ingredientes).map((parte) => {
-    const casa = casar(parte, ft.insumos);
-    return { parte, casa, naReceita: casa.estado !== 'novo' && ids.has(casa.insumo.id) };
+    const casa = casar(parte, ft.insumos, outros, ehComboNome(p));
+    const chave = casa.estado === 'novo' ? '' : casa.alvo.tipo === 'insumo' ? `insumo:${casa.alvo.insumo.id}` : `produto:${casa.alvo.produto.id}`;
+    return { parte, casa, naReceita: !!chave && ids.has(chave) };
   });
 }
 
@@ -120,14 +150,14 @@ export function porNaReceita(ft: FichasTecnicas, produtoId: string, itens: ItemF
 }
 
 /** Em todos os produtos com descrição: liga só o que bate certinho com um ingrediente. Devolve quantos itens pôs. */
-export function ligarCertinhos(ft: FichasTecnicas, produtos: Pick<Product, 'id' | 'ingredientes'>[]): { ft: FichasTecnicas; itens: number; produtos: number } {
+export function ligarCertinhos(ft: FichasTecnicas, produtos: Pick<Product, 'id' | 'ingredientes' | 'nome' | 'categoria'>[]): { ft: FichasTecnicas; itens: number; produtos: number } {
   let out = ft;
   let itens = 0;
   let prods = 0;
   for (const p of produtos) {
-    const novos = lerProduto(p, out)
+    const novos = lerProduto(p, out, produtos)
       .filter((l) => l.casa.estado === 'ligado' && !l.naReceita)
-      .map((l) => itemPara((l.casa as { insumo: Insumo }).insumo, l.parte, out));
+      .map((l) => itemDoAlvo((l.casa as { alvo: Alvo }).alvo, l.parte, out));
     if (!novos.length) continue;
     out = porNaReceita(out, p.id, novos);
     itens += novos.length;

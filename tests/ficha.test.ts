@@ -68,3 +68,25 @@ describe('ficha: a compra rende N lanches e embalagens', () => {
     expect(f.fichas[0].itens[0].rende).toBe(40);
   });
 });
+
+describe('custo do produto vem da ficha', () => {
+  it('receita completa muda o custo; combo usa o custo do lanche', async () => {
+    const { custosDasFichas } = await import('../src/core/ficha');
+    const base = { categoria: 'x', unidade: 'un', custosAdicionais: 0, propQtd: null, propUnidade: null, observacoes: '' };
+    const produtos = [
+      { ...base, id: 'l', nome: 'Lanche', custo: null, venda: 2000 },
+      { ...base, id: 'c', nome: 'Combo', custo: null, venda: 3000 },
+      { ...base, id: 'r', nome: 'Refri', custo: 400, venda: 700 },
+    ];
+    const ft = {
+      insumos: [{ id: 'p', nome: 'Pão', qtd: 10, unidade: 'un' as const, preco: 1000 }],
+      fichas: [
+        { produtoId: 'c', itens: [{ tipo: 'produto' as const, id: 'l', qtd: 1, unidade: 'un' as const }, { tipo: 'produto' as const, id: 'r', qtd: 1, unidade: 'un' as const }] },
+        { produtoId: 'l', itens: [{ tipo: 'insumo' as const, id: 'p', qtd: 2, unidade: 'un' as const }] },
+      ],
+    };
+    const r = custosDasFichas(ft, produtos);
+    expect(r).toEqual(expect.arrayContaining([{ id: 'l', custo: 200 }, { id: 'c', custo: 600 }]));
+    expect(custosDasFichas(ft, produtos.map((p) => ({ ...p, custo: p.id === 'l' ? 200 : p.id === 'c' ? 600 : p.custo })))).toEqual([]);
+  });
+});

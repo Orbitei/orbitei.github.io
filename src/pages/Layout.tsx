@@ -2,6 +2,7 @@ import { VersaoNova } from '../ui/VersaoNova';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Suspense, useEffect, useState } from 'react';
 import { useApp } from '../state/store';
+import { custosDasFichas } from '../core/ficha';
 import { Icon } from '../ui/icons';
 import { AvisoGeralBar } from '../components/AvisoGeralBar';
 import { lojaDoErro } from '../monitor/erros';
@@ -92,7 +93,7 @@ function telaProibida(papel: Papel, caminho: string): boolean {
 }
 
 export default function Layout() {
-  const { state } = useApp();
+  const { state, act } = useApp();
   const save = useSaveExcel();
   const backup = useSaveBackup();
   const { pathname } = useLocation();
@@ -145,6 +146,19 @@ export default function Layout() {
     itens: g.itens.filter((n) => (!n.acao || pode(papel, n.acao)) && rotaVisivel(n.to, ligadas)).map((n) => (n.to === '/kits' && nomeKits ? { ...n, label: nomeKits } : n)),
   })).filter((g) => g.itens.length);
   const proibida = telaProibida(papel, pathname);
+  // o custo de quem tem receita completa vem da Ficha técnica (Produtos, PDV e relatórios usam o mesmo número)
+  const mudaCusto = pode(papel, 'custos') && pode(papel, 'produtos');
+  useEffect(() => {
+    if (!mudaCusto) return;
+    const t = setTimeout(() => {
+      const mud = custosDasFichas(state.config.fichas, state.lista.produtos);
+      if (!mud.length) return;
+      const m = new Map(mud.map((x) => [x.id, x.custo]));
+      act.produtos(state.lista.produtos.map((p) => (m.has(p.id) ? { ...p, custo: m.get(p.id)! } : p)));
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.config.fichas, state.lista.produtos, mudaCusto]);
   const { novos } = usePedidos();
   const hoje = diaLocal(new Date());
   const vencidas = (state.config.contas ?? []).filter((c) => c.tipo === 'pagar' && saldo(c) > 0 && c.vencimento <= hoje).length;
