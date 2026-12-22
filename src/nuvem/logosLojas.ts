@@ -16,8 +16,10 @@ export function logoDe(loja: string): Promise<string | null> {
     p = (async () => {
       const s = import.meta.env.VITE_NUVEM_FALSA ? await import('./servicoFalso') : await import('./servico');
       let logo: string | null = null;
+      // primeiro a marca pequena (publico/marca); loja que ainda não publicou: a logo do catálogo
       try {
-        logo = marcaDoCardapio(await s.lerCardapioPublico(loja))?.logo ?? null;
+        const m = marcaDoCardapio(await s.lerMarcaPublica(loja));
+        logo = m ? m.logo : marcaDoCardapio(await s.lerCardapioPublico(loja))?.logo ?? null;
       } catch {
         logo = null;
       }

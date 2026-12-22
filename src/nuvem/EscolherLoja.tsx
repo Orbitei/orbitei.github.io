@@ -46,7 +46,7 @@ export function EscolherLoja(p: {
   /** só a Ominis: vai para o painel da Ominis */
   abrirPainel?: () => void;
 }) {
-  const logos = useLogosLojas(p.lojas.filter((l) => l.id !== p.aberta).map((l) => l.id), p.aberto && !p.cadastro && !p.ominis);
+  const logos = useLogosLojas(p.lojas.filter((l) => l.id !== p.aberta).map((l) => l.id), p.aberto && !p.cadastro);
   const [nome, setNome] = useState('');
   const [link, setLink] = useState('');
   const [mexeuLink, setMexeuLink] = useState(false);

@@ -41,7 +41,14 @@ import { downloadBlob } from '../ui/ui';
 import { saude } from '../core/raioX';
 import { AMBIENTE } from '../config/ambiente';
 import { QuadroLembretes } from './OminisLembretes';
+import { useLogosLojas } from '../nuvem/logosLojas';
 import './ominis.css';
+
+/** Logo da loja (do catálogo público); sem logo publicada: a inicial. */
+function IniLoja({ id, nome }: { id: string; nome: string }) {
+  const logo = useLogosLojas([id]).get(id);
+  return logo ? <img className="om-ini om-ini-logo" src={logo} alt="" loading="lazy" /> : <span className="om-ini" aria-hidden="true">{nome.trim().slice(0, 1)}</span>;
+}
 
 const SITE = `${AMBIENTE.dominio}/`;
 type Aba = '' | 'lojas' | 'pagamentos' | 'lembretes' | 'planos' | 'avisos' | 'acesso' | 'marca';
@@ -479,7 +486,7 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
             <ul className="om-acao-lista">
               {atrasadas.map(({ l, s }) => (
                 <li key={l.id}>
-                  <span className="om-ini">{l.nome.slice(0, 1)}</span>
+                  <IniLoja id={l.id} nome={l.nome} />
                   <span className="om-acao-txt">
                     <strong>{l.nome}</strong>
                     <small>{reais(mensalidade(ctx.fichaDa(l), cat))}/mês</small>
@@ -489,7 +496,7 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
               ))}
               {frias.map(({ l, s: sa }) => (
                 <li key={`uso-${l.id}`}>
-                  <span className="om-ini">{l.nome.slice(0, 1)}</span>
+                  <IniLoja id={l.id} nome={l.nome} />
                   <span className="om-acao-txt">
                     <strong>{l.nome}</strong>
                     <small>{sa.tipo === 'nova' ? 'ainda não usou o sistema: ajude a começar' : 'sem usar o sistema: vale uma ligação'}</small>
@@ -499,7 +506,7 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
               ))}
               {vence.map((v) => (
                 <li key={v.ficha.loja}>
-                  <span className="om-ini">{nomeDe(v.ficha.loja).slice(0, 1)}</span>
+                  <IniLoja id={v.ficha.loja} nome={nomeDe(v.ficha.loja)} />
                   <span className="om-acao-txt">
                     <strong>{nomeDe(v.ficha.loja)}</strong>
                     <small>vence {diaBR(v.vence).slice(0, 5)} · {reais(mensalidade(v.ficha, cat))}</small>
@@ -781,7 +788,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
               <div key={l.id} className={`om-linha-bloco ${aberta === l.id ? 'aberta' : ''}`}>
                 <div className="om-linha" role="row">
                   <span className="om-loja" role="cell">
-                    <span className="om-ini">{l.nome.slice(0, 1)}</span>
+                    <IniLoja id={l.id} nome={l.nome} />
                     <span>
                       <strong>{l.nome}</strong>
                       <small>
@@ -903,7 +910,7 @@ function Pagamentos({ ctx }: { ctx: Ctx }) {
               <ul className="om-acao-lista">
                 {g.lista.map(({ l, f, s }) => (
                   <li key={l.id}>
-                    <span className="om-ini">{l.nome.slice(0, 1)}</span>
+                    <IniLoja id={l.id} nome={l.nome} />
                     <span className="om-acao-txt">
                       <strong>{l.nome}</strong>
                       <small>{reais(mensalidade(f, cat))}/mês · dia {f.vencimento}</small>

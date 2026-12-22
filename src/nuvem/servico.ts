@@ -344,7 +344,7 @@ export class VersaoVelha extends Error {
  * Publica sem deixar versão velha (aba aberta há dias) apagar o que uma versão nova publicou:
  * se o documento foi gravado por uma versão mais nova, não grava e avisa para atualizar.
  */
-async function publicarPublico(nome: 'cardapio' | 'entrada', json: string): Promise<void> {
+async function publicarPublico(nome: 'cardapio' | 'entrada' | 'marca', json: string): Promise<void> {
   const ref = doc(db, 'lojas', LOJA_ID, 'publico', nome);
   if (VERSAO !== 'dev') {
     const atual = await getDoc(ref).catch(() => null);
@@ -356,6 +356,11 @@ async function publicarPublico(nome: 'cardapio' | 'entrada', json: string): Prom
 
 export function publicarCardapio(json: string): Promise<void> {
   return publicarPublico('cardapio', json);
+}
+
+/** Marca pequena da loja (nome, logo e cores) para a escolha de loja e a Administração: evita baixar o catálogo inteiro. */
+export function publicarMarca(json: string): Promise<void> {
+  return publicarPublico('marca', json);
 }
 
 /** Publica a página de entrada da loja (textos, cores e fotos escolhidas para o público). */
@@ -562,6 +567,11 @@ export async function descartarFila(): Promise<void> {
 }
 
 /** Catálogo publicado de uma loja (leitura pública): a porta {loja}/painel tira dele o nome, a logo e as cores. '' = sem publicação. */
+export async function lerMarcaPublica(loja: string): Promise<string> {
+  const s = await getDoc(doc(db, 'lojas', loja, 'publico', 'marca'));
+  return s.exists() ? String((s.data() as { json?: string }).json ?? '') : '';
+}
+
 export async function lerCardapioPublico(loja: string): Promise<string> {
   const s = await getDoc(doc(db, 'lojas', loja, 'publico', 'cardapio'));
   return s.exists() ? String((s.data() as { json?: string }).json ?? '') : '';

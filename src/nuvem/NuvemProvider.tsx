@@ -148,6 +148,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const pararOuvir = useRef<(() => void) | null>(null);
   const pararLogin = useRef<(() => void) | null>(null);
   const ultimoCardapio = useRef('');
+  const ultimaMarca = useRef('');
   const ultimaEntrada = useRef('');
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -486,6 +487,12 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       const chave = JSON.stringify({ ...arquivo, gerado: '' });
       if (chave === ultimoCardapio.current) return;
       ultimoCardapio.current = chave;
+      const l = (arquivo as { loja?: { nome?: string; logo?: string | null; cores?: unknown } }).loja;
+      const marca = l ? JSON.stringify({ v: 1, loja: { nome: l.nome, logo: l.logo ?? null, cores: l.cores } }) : '';
+      if (marca && marca !== ultimaMarca.current) {
+        ultimaMarca.current = marca;
+        svc.current?.publicarMarca(marca).catch(() => { ultimaMarca.current = ''; });
+      }
       svc.current?.publicarCardapio(JSON.stringify(arquivo)).catch((e) => {
         // papel sem permissão de publicar: não trava nada (vendas seguem); só não publica
         if (ehRecusa(e)) return;

@@ -39,7 +39,9 @@ export interface Product {
   foto?: string;
   /** foto grande e nítida, guardada à parte na nuvem (lojas/{loja}/publico/{fotoG}); o catálogo troca a pequena por ela */
   fotoG?: string;
-  /** preço no iFood, em centavos (vazio = o mesmo do balcão) */
+  /** preço em cada plataforma de venda (id da plataforma → centavos); vazio = o mesmo do balcão */
+  precosApps?: Record<string, number>;
+  /** antigo: preço no iFood (hoje fica em precosApps.ifood) */
   precoIfood?: number;
   /** cor da bolinha no catálogo quando não há foto (hex); sem ela, o catálogo escolhe pelo nome */
   cor?: string;
@@ -527,8 +529,8 @@ export interface Venda {
   lancadaEm?: string;
   /** ISO da última vez que a venda foi editada depois de lançada */
   editada?: string;
-  /** de onde veio a venda: iFood lançado à mão (vazio = balcão/catálogo) */
-  canal?: 'ifood';
+  /** de onde veio a venda: id da plataforma (iFood, 99Food…) lançada à mão; vazio = balcão/catálogo */
+  canal?: string;
   /** taxa de entrega cobrada do cliente, em centavos (já somada no total) */
   entrega?: number;
 }
@@ -844,8 +846,10 @@ export interface Settings {
   prazoFiado?: number;
   /** cartão fidelidade (opcional) */
   fidelidade?: ConfigFidelidade;
-  /** iFood lançado à mão: plano e taxas */
-  ifood?: import('./core/ifood').ConfigIfood;
+  /** plataformas de venda (iFood, 99Food…) lançadas à mão, com as taxas do contrato */
+  plataformas?: import('./core/plataformas').Plataforma[];
+  /** antigo: só o iFood (hoje vira uma plataforma) */
+  ifood?: Record<string, unknown>;
   /** ISO da última cópia automática guardada na nuvem */
   ultimaCopia?: string;
   /** ISO do último backup .txt baixado */
