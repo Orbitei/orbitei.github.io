@@ -39,6 +39,12 @@ export function lerDescricao(texto: string | undefined): ParteDescricao[] {
       qtd = Number(mq[1].replace(',', '.'));
       unidade = UN[mq[2].toLowerCase()];
       resto = (resto.slice(0, mq.index) + resto.slice(mq.index + mq[0].length)).trim();
+      // "2 blends 90 g" = 180 g
+      const vezes = /^(\d+)\s*x?\s+(?=\D)/i.exec(resto);
+      if (vezes && unidade !== 'un') {
+        qtd = qtd * Number(vezes[1]);
+        resto = resto.slice(vezes[0].length).trim();
+      }
     } else {
       const mx = /^(\d+)\s*x\s+|^(\d+)\s+(?=\D)/i.exec(resto);
       if (mx) {
@@ -125,6 +131,8 @@ export interface LeituraProduto {
   casa: Casamento;
   /** já está na receita */
   naReceita: boolean;
+  /** a pessoa disse que não entra */
+  ignorado?: boolean;
 }
 
 export const ehComboNome = (p: Pick<Product, 'nome' | 'categoria'>) => /combo|kit|promo/i.test(`${p.categoria} ${p.nome}`);
@@ -133,11 +141,27 @@ export function lerProduto(p: Pick<Product, 'id' | 'ingredientes' | 'nome' | 'ca
   const ficha = ft.fichas.find((f) => f.produtoId === p.id);
   const ids = new Set((ficha?.itens ?? []).map((i) => `${i.tipo}:${i.id}`));
   const outros = produtos.filter((x) => x.id !== p.id);
+  const ignorar = new Set(ficha?.ignorar ?? []);
   return lerDescricao(p.ingredientes).map((parte) => {
     const casa = casar(parte, ft.insumos, outros, ehComboNome(p));
     const chave = casa.estado === 'novo' ? '' : casa.alvo.tipo === 'insumo' ? `insumo:${casa.alvo.insumo.id}` : `produto:${casa.alvo.produto.id}`;
-    return { parte, casa, naReceita: !!chave && ids.has(chave) };
+    return { parte, casa, naReceita: !!chave && ids.has(chave), ignorado: ignorar.has(norm(parte.nome)) };
   });
+}
+
+/** Quantas coisas da descrição ainda não estão na receita (nem foram marcadas "não entra"). Só conta se já há receita. */
+export function pendentesDaDescricao(p: Pick<Product, 'id' | 'ingredientes' | 'nome' | 'categoria'>, ft: FichasTecnicas, produtos: Pick<Product, 'id' | 'nome'>[] = []): number {
+  const ficha = ft.fichas.find((f) => f.produtoId === p.id);
+  if (!ficha?.itens.length || !p.ingredientes?.trim()) return 0;
+  return lerProduto(p, ft, produtos).filter((l) => !l.naReceita && !l.ignorado).length;
+}
+
+/** Marca partes da descrição como "não entra na receita" (fica guardado na ficha). */
+export function ignorarNaReceita(ft: FichasTecnicas, produtoId: string, nomes: string[]): FichasTecnicas {
+  if (!nomes.length) return ft;
+  const atual = ft.fichas.find((f) => f.produtoId === produtoId) ?? { produtoId, itens: [] };
+  const ign = [...new Set([...(atual.ignorar ?? []), ...nomes.map((n) => norm(n))])].slice(0, 30);
+  return { ...ft, fichas: [...ft.fichas.filter((f) => f.produtoId !== produtoId), { ...atual, ignorar: ign }] };
 }
 
 /** Põe na receita os ingredientes dados (sem repetir). */

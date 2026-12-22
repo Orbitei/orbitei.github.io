@@ -19,8 +19,12 @@ export function movimento(tipo: MovimentoCaixa['tipo'], valor: number, motivo: s
  * uma venda de hoje entra (o dinheiro está na gaveta); lançar hoje uma venda de ontem não mexe no caixa de ontem.
  */
 export function vendasDoCaixa(c: Caixa, vendas: Venda[]): Venda[] {
-  const dentro = (t: string) => t >= c.abertoEm && (!c.fechadoEm || t <= c.fechadoEm);
-  return vendas.filter((v) => diaLocal(v.quando) === c.dia && dentro(v.quando) && (!v.lancadaEm || dentro(v.lancadaEm)));
+  const ab = new Date(c.abertoEm).toISOString();
+  const fe = c.fechadoEm ? new Date(c.fechadoEm).toISOString() : '';
+  const dentro = (t: string) => t >= ab && (!fe || t <= fe);
+  // pela hora (não pelo dia): o caixa aberto às 23h pega as vendas depois da meia-noite
+  const t = (x: string) => new Date(x).toISOString();
+  return vendas.filter((v) => dentro(t(v.quando)) && (!v.lancadaEm || dentro(t(v.lancadaEm))));
 }
 
 /** Dinheiro em espécie que ficou com a loja (o troco já foi descontado na venda). */
@@ -76,6 +80,7 @@ export function textoFechamento(c: Caixa, todas: Venda[], loja: string, contas: 
     `Troco inicial: ${formatBRL(c.trocoInicial)}`,
     ...(r.reforcos ? [`Reforços: + ${formatBRL(r.reforcos)}`] : []),
     ...(r.sangrias ? [`Sangrias: − ${formatBRL(r.sangrias)}`] : []),
+    `Dinheiro das vendas e fiado recebido: + ${formatBRL(r.dinheiro)}`,
     `Dinheiro previsto: ${formatBRL(c.previsto ?? r.previsto)}`,
     ...(c.contado != null ? [`Dinheiro contado: ${formatBRL(c.contado)}`, `Diferença: ${!r.diferenca ? 'nenhuma ✅' : r.diferenca > 0 ? `sobrou ${formatBRL(r.diferenca)}` : `faltou ${formatBRL(-r.diferenca)}`}`] : []),
     ...(c.obs ? ['', c.obs] : []),

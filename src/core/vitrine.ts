@@ -524,7 +524,8 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
         facebook: normalizarFacebook(v.facebook),
         min: v.minGramas,
         abertura: v.abertura,
-        fechamento: v.fechamento,
+        // texto padrão fala do "valor da entrega": com taxa fixa (ou sem entrega) não faz sentido
+        fechamento: v.fechamento === VITRINE_PADRAO.fechamento && !!v.entrega && (!v.entrega.ativa || v.entrega.taxa === 'fixa') ? 'Aguardo a confirmação do pedido. Obrigado!' : v.fechamento,
         botoes: (v.botoes ?? botoesPadrao())
           .filter((b) => b.ativo)
           .map((b) => ({ t: b.tipo, r: b.rotulo.trim() || TIPOS_BOTAO.find((x) => x.tipo === b.tipo)!.rotulo, u: linkBotao(b, v, loja) }))

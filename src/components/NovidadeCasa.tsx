@@ -1,3 +1,4 @@
+import { diaLocal } from '../core/vendas';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { Field } from '../ui/ui';
@@ -11,7 +12,7 @@ export function NovidadeCasa({ v, set }: { v: Vitrine; set: (patch: Partial<Vitr
   const mudar = (patch: Partial<NonNullable<Vitrine['novidade']>>) => set({ novidade: { ...n, ...patch } });
   const produtos = state.lista.produtos.filter((p) => p.venda != null && p.venda > 0).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const escolhidos = n.produtos.map((id) => produtos.find((p) => p.id === id)).filter(Boolean) as typeof produtos;
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = diaLocal(new Date());
   const venceu = !!n.ate && n.ate < hoje;
   return (
     <section className="card novidade-casa">

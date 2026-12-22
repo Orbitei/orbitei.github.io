@@ -56,9 +56,12 @@ describe('podeGravar: o mesmo que firestore.rules', () => {
   });
   it('caixa: clientes, contas e caixa (sem apagar); histórico só acrescenta', () => {
     for (const c of ['clientes', 'contas', 'caixas']) {
-      expect(podeGravar('caixa', { caminho: L(c, 'a'), dados: { id: 'a' } })).toBe(true);
+      expect(podeGravar('caixa', { caminho: L(c, 'a'), dados: { id: 'a', ...(c === 'contas' ? { tipo: 'receber' } : {}) } })).toBe(true);
       expect(podeGravar('caixa', { caminho: L(c, 'a'), apagar: true }, {})).toBe(false);
     }
+    // contas a pagar da loja: só dono e gerente (o caixa cuida do fiado)
+    expect(podeGravar('caixa', { caminho: L('contas', 'p'), dados: { id: 'p', tipo: 'pagar' } })).toBe(false);
+    expect(podeGravar('caixa', { caminho: L('contas', 'r'), dados: { pagamentos: [] } }, { tipo: 'receber' })).toBe(true);
     expect(podeGravar('caixa', { caminho: L('historico', 'h1'), dados: {} })).toBe(true);
     expect(podeGravar('caixa', { caminho: L('historico', 'h1'), dados: {} }, { velho: 1 })).toBe(false);
   });

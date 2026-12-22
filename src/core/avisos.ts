@@ -26,6 +26,11 @@ export function avisosPremissas(s: Settings, produtos: Pick<Product, 'custo'>[])
   const custos = produtos.map((p) => p.custo).filter((c): c is number => c != null && c > 0);
   const tipico = mediana(custos);
 
+  // custos fixos sem saber quanto a loja vende: não dá para dividir, e o preço sugerido some
+  const fixos = s.custosFixos.reduce((a, c) => a + (c.valor > 0 ? c.valor : 0), 0);
+  if (fixos > 0 && s.rateio.metodo === 'faturamento' && !(s.rateio.faturamentoPrevisto > 0)) {
+    out.push({ id: 'sem-faturamento', tom: 'warn', aba: 'custos', texto: `Há ${formatBRL(fixos)} de custos fixos por mês, mas falta dizer quanto a loja vende por mês (mais ou menos). Sem isso o sistema não consegue sugerir preços. Preencha em “Rateio dos custos fixos”.` });
+  }
   for (const c of s.custosVariaveis) {
     const nome = c.descricao.trim();
     if (!nome && c.valor > 0) {

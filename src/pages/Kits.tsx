@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { unidadeDeVenda } from '../core/vendas';
 import { useMemo, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -87,6 +89,7 @@ export default function Kits() {
   const prodDe = (id: string): Product | undefined => lista.produtos.find((p) => p.id === id);
   const corCartao = sel?.cor === 'destaque' ? 'destaque' : sel?.cor && sel.cor.startsWith('#') ? 'livre' : 'principal';
 
+  const temPeso = state.lista.produtos.some((p) => unidadeDeVenda(p) === 'g');
   return (
     <div className="page">
       <PageHeader
@@ -98,6 +101,11 @@ export default function Kits() {
           </Button>
         }
       />
+      {!temPeso && (
+        <Notice tone="info">
+          Os kits daqui são montados com produtos vendidos <strong>por peso</strong> (ex.: 250 g de cada tempero). Na lanchonete, o combo é um produto com preço próprio: cadastre em <Link to="/produtos">Produtos</Link> (categoria Combos) com a descrição do que vem nele, e a <Link to="/ficha">Ficha técnica</Link> calcula o custo. O catálogo já oferece “Virar combo” sozinho. Os cupons desta tela funcionam para qualquer loja.
+        </Notice>
+      )}
       {!kits.length ? (
         <Empty icon="tag" titulo="Nenhum kit ainda" acoes={<Button icon="plus" onClick={criar}>Montar o primeiro kit</Button>}>
           Escolha os produtos, os gramas de cada um e o preço do kit. O sistema mostra quanto o cliente economiza e sugere a chamada.
@@ -208,7 +216,7 @@ export default function Kits() {
                       ))}
                     </ul>
                   )}
-                  {busca.trim() && !achados.length && <p className="muted small">Nenhum produto vendido por peso com esse nome.</p>}
+                  {busca.trim() && !achados.length && <p className="muted small">Nenhum produto vendido por peso com esse nome. Produto por unidade (lanche, bebida) entra em combo como produto próprio, em Produtos.</p>}
                 </div>
                 {conta.faltando.length > 0 && <Notice tone="warn">Algum item não está mais no cadastro ou não vende por peso. O kit fica fora do catálogo até você tirar esse item.</Notice>}
 

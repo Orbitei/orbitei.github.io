@@ -1,3 +1,4 @@
+import { diaLocal } from '../core/vendas';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -117,7 +118,7 @@ export default function Lotes() {
       }
       return { ...it, produtoId: s ? s.id : null, categoria: s ? '' : sugerirCategoria(it.ncm, lista.categorias, it.nome) };
     });
-    const l: Lote = { ...novoLote(), fornecedor: nota.fornecedor, numero: nota.numero, data: nota.data || new Date().toISOString().slice(0, 10), frete: nota.frete, desconto: nota.desconto, outras: nota.outras, itens };
+    const l: Lote = { ...novoLote(), fornecedor: nota.fornecedor, numero: nota.numero, data: nota.data || diaLocal(new Date()), frete: nota.frete, desconto: nota.desconto, outras: nota.outras, itens };
     rascunho = l;
     avisosRascunho = nota.avisos;
     setLoteBruto(l);

@@ -4,6 +4,7 @@
  * Valores em centavos; quantidades na unidade escrita (g, kg, ml, L ou un).
  */
 import { newId } from './normalize';
+import { pendentesDaDescricao } from './descricaoFicha';
 import type { Product } from '../types';
 
 export type UnidadeFicha = 'g' | 'kg' | 'ml' | 'L' | 'un';
@@ -39,6 +40,8 @@ export interface Ficha {
   itens: ItemFicha[];
   /** embalagem, sachês, guardanapo… que não estão nos ingredientes (centavos) */
   outros?: number;
+  /** partes da descrição que a pessoa marcou como "não entra na receita" (nomes sem acento, minúsculos) */
+  ignorar?: string[];
 }
 
 export interface FichasTecnicas {
@@ -68,7 +71,8 @@ export function unidadesCompativeis(u: UnidadeFicha): UnidadeFicha[] {
 /** Custo de 1 g, 1 ml ou 1 un do ingrediente (já com a perda). null = sem preço ou quantidade. */
 export function custoBase(i: Insumo): number | null {
   const total = i.qtd * BASE[i.unidade].fator;
-  if (!(total > 0) || !(i.preco >= 0)) return null;
+  // preço zero = ainda não preenchido (ingrediente recém-criado): conta como falta, não como grátis
+  if (!(total > 0) || !(i.preco > 0)) return null;
   const perda = Math.min(Math.max(i.perda ?? 0, 0), 95);
   return i.preco / total / (1 - perda / 100);
 }
@@ -219,7 +223,8 @@ export function lerFichas(raw: unknown): FichasTecnicas | undefined {
               return [{ tipo: it.tipo, id: it.id, qtd: Math.max(0, n(it.qtd)), unidade: un(it.unidade), ...(n(it.rende) > 0 ? { rende: Math.min(100000, n(it.rende)) } : {}) }];
             })
           : [];
-        return [{ produtoId: f.produtoId, itens, ...(n(f.outros) > 0 ? { outros: Math.round(n(f.outros)) } : {}) }];
+        const ign = Array.isArray(f.ignorar) ? f.ignorar.filter((x): x is string => typeof x === 'string').slice(0, 30) : [];
+        return [{ produtoId: f.produtoId, itens, ...(n(f.outros) > 0 ? { outros: Math.round(n(f.outros)) } : {}), ...(ign.length ? { ignorar: ign } : {}) }];
       })
     : [];
   return { insumos, fichas, taxa: Math.max(0, Math.min(50, n(r.taxa))), meta: n(r.meta, 35) > 0 && n(r.meta, 35) < 100 ? n(r.meta, 35) : 35 };
@@ -240,7 +245,8 @@ export function custosDasFichas(ft: FichasTecnicas | undefined, produtos: Produc
       const p = lista.find((x) => x.id === f.produtoId);
       if (!p) continue;
       const r = calcularFicha(p.id, ft, lista);
-      if (r.incompleta || !(r.custo > 0)) continue;
+      // receita pela metade (a descrição ainda tem itens sem resposta) não vira o custo do produto
+      if (r.incompleta || !(r.custo > 0) || pendentesDaDescricao(p, ft, lista) > 0) continue;
       if (p.custo !== r.custo) {
         mudou.set(p.id, r.custo);
         lista = lista.map((x) => (x.id === p.id ? { ...x, custo: r.custo } : x));

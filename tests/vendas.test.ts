@@ -229,3 +229,23 @@ describe('venda pelo valor (R$ 4 de páprica)', () => {
     expect(b.ok && b.config.vendas?.[0].lancadaEm).toBe('2026-11-22T23:00:00.000Z');
   });
 });
+
+describe('pedido do catálogo colado no PDV (formato atual)', () => {
+  it('lê unidades, peso, adicionais e o cliente', async () => {
+    const { lerPedidoWhatsapp } = await import('../src/core/vendas');
+    const base = { categoria: 'x', custo: 100, custosAdicionais: 0, propQtd: null, propUnidade: null, observacoes: '' };
+    const produtos = [
+      { ...base, id: 'x', nome: 'X-Burguer', unidade: 'un', venda: 1890 },
+      { ...base, id: 'c', nome: 'Costela', unidade: 'kg', venda: 8000 },
+    ];
+    const t = 'Olá!\n\n🛒 *Pedido · 3 itens*\n\n▪️ X-Burguer · 2 unidades · *R$ 37,80*\n▪️ X-Burguer + Bacon, 2x Cheddar · 1 unidade · *R$ 28,90*\n▪️ Costela · 250 g · *R$ 20,00*\n▪️ Milkshake · 1 unidade · *R$ 15,00*\n\n👤 *João Pereira*';
+    const r = lerPedidoWhatsapp(t, produtos as never);
+    expect(r.cliente).toBe('João Pereira');
+    expect(r.naoAchados).toEqual(['Milkshake']);
+    expect(r.itens).toEqual([
+      { produtoId: 'x', qtd: 2, unidade: 'un' },
+      { produtoId: 'x', qtd: 1, unidade: 'un', total: 2890, extra: 'Bacon, 2x Cheddar' },
+      { produtoId: 'c', qtd: 250, unidade: 'g', total: 2000 },
+    ]);
+  });
+});

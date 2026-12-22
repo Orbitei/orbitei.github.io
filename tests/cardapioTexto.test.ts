@@ -38,3 +38,13 @@ describe('ler cardápio em texto', () => {
     expect(imp.registro.adicionados).toHaveLength(5);
   });
 });
+
+describe('descrição curta logo abaixo do produto', () => {
+  it('não vira categoria', async () => {
+    const { lerCardapioTexto } = await import('../src/core/cardapioTexto');
+    const r = lerCardapioTexto('LANCHES\nX-Burguer R$ 25,90\nPão, carne 150g e queijo\nX-Salada R$ 28,50\nBatata frita R$ 14,90\nporção 300 g com sal\nBEBIDAS\nCoca R$ 7,00');
+    expect(r.map((x) => [x.nome, x.categoria])).toEqual([['X-Burguer', 'Lanches'], ['X-Salada', 'Lanches'], ['Batata frita', 'Lanches'], ['Coca', 'Bebidas']]);
+    expect(r[0].descricao).toBe('Pão, carne 150g e queijo');
+    expect(r[2].descricao).toBe('porção 300 g com sal');
+  });
+});

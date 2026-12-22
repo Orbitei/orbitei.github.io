@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useFeedback } from '../ui/feedback';
 import { Button } from '../ui/ui';
-import { itemDoAlvo, lerProduto, porNaReceita, type Alvo } from '../core/descricaoFicha';
+import { ignorarNaReceita, itemDoAlvo, lerProduto, porNaReceita, type Alvo } from '../core/descricaoFicha';
 import { novoInsumo, type FichasTecnicas, type ItemFicha } from '../core/ficha';
 import type { Product } from '../types';
 
@@ -18,7 +18,7 @@ export function PelaDescricao({ produto, ft, salvar, produtos }: { produto: Prod
   const leitura = lerProduto(produto, ft, produtos);
   const [resp, setResp] = useState<Record<number, Resp>>({});
   if (!leitura.length) return null;
-  const pendentes = leitura.map((l, i) => ({ l, i })).filter(({ l }) => !l.naReceita);
+  const pendentes = leitura.map((l, i) => ({ l, i })).filter(({ l }) => !l.naReceita && !l.ignorado);
   if (!pendentes.length)
     return (
       <p className="pd-ok small">
@@ -48,6 +48,7 @@ export function PelaDescricao({ produto, ft, salvar, produtos }: { produto: Prod
   }
   const faltam = pendentes.filter(({ i }) => destino(i) == null).length;
   const entram = pendentes.filter(({ i }) => { const d = destino(i); return d != null && d !== 'fora'; }).length;
+  const foram = pendentes.filter(({ i }) => destino(i) === 'fora').length;
 
   function porTudo() {
     const novos = pendentes.filter(({ i }) => destino(i) === 'novo').length;
@@ -63,6 +64,7 @@ export function PelaDescricao({ produto, ft, salvar, produtos }: { produto: Prod
           itens.push(itemDoAlvo({ tipo: 'insumo', insumo: ins, nome: ins.nome }, l.parte, out));
         } else itens.push(itemDoAlvo(d, l.parte, out));
       }
+      out = ignorarNaReceita(out, produto.id, plano.filter((x) => x.d === 'fora').map((x) => x.l.parte.nome));
       return porNaReceita(out, produto.id, itens);
     });
     setResp({});
@@ -103,6 +105,7 @@ export function PelaDescricao({ produto, ft, salvar, produtos }: { produto: Prod
       <ul className="pd-lista">
         {leitura.map((l, i) => {
           if (l.naReceita) return <li key={i}><mark className="mt mt-ok" title="Já está na receita">{l.parte.nome}</mark></li>;
+          if (l.ignorado) return <li key={i}><span className="muted" title="Você marcou que não entra na receita"><s>{l.parte.nome}</s></span></li>;
           const r = resp[i];
           if (l.casa.estado === 'ligado' && !r)
             return (
@@ -139,8 +142,8 @@ export function PelaDescricao({ produto, ft, salvar, produtos }: { produto: Prod
           );
         })}
       </ul>
-      <Button variant="secondary" icon="check" disabled={faltam > 0 || entram === 0} onClick={porTudo}>
-        {faltam > 0 ? `Falta dizer o que é ${faltam === 1 ? '1 item' : `${faltam} itens`}` : `Pôr ${entram} na receita`}
+      <Button variant="secondary" icon="check" disabled={faltam > 0 || entram + foram === 0} onClick={porTudo}>
+        {faltam > 0 ? `Falta dizer o que é ${faltam === 1 ? '1 item' : `${faltam} itens`}` : entram ? `Pôr ${entram} na receita` : 'Salvar'}
       </Button>
       <p className="muted small">Verde: o sistema já sabe o que é. Amarelo: confirme. Laranja: escolha na lista (um produto da loja, nos combos, ou um ingrediente) ou crie um ingrediente. Embalagem não entra pela descrição: ponha na receita.</p>
     </div>

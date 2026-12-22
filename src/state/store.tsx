@@ -177,7 +177,8 @@ export function reducer(s: AppState, a: Action): AppState {
       if (!v || v.cancelada) return s;
       return touch({
         lista: { ...s.lista, produtos: moverEstoque(s.lista.produtos, v.itens, 1) },
-        config: { ...s.config, vendas: (s.config.vendas ?? []).map((x) => (x.id === a.id ? { ...x, cancelada: new Date().toISOString() } : x)) },
+        // o fiado gerado por esta venda também deixa de valer
+        config: { ...s.config, vendas: (s.config.vendas ?? []).map((x) => (x.id === a.id ? { ...x, cancelada: new Date().toISOString() } : x)), ...(s.config.contas?.some((c) => c.vendaId === a.id && !c.cancelada) ? { contas: s.config.contas.map((c) => (c.vendaId === a.id && !c.cancelada ? { ...c, cancelada: true } : c)) } : {}) },
       });
     }
     case 'editarVenda': {

@@ -40,3 +40,14 @@ describe('descrição → ficha', () => {
     expect(lerProduto(prods[0], r.ft).filter((l) => l.naReceita)).toHaveLength(2);
   });
 });
+
+describe('pendências da descrição', () => {
+  it('"2 blends 90 g" = 180 g; não entra fica guardado; pendente bloqueia', async () => {
+    const { lerDescricao, pendentesDaDescricao, ignorarNaReceita } = await import('../src/core/descricaoFicha');
+    expect(lerDescricao('pão, 2 blends 90 g')[1]).toMatchObject({ qtd: 180, unidade: 'g' });
+    const ft = { insumos: [{ id: 'p', nome: 'Pão', qtd: 10, unidade: 'un' as const, preco: 1000 }], fichas: [{ produtoId: 's', itens: [{ tipo: 'insumo' as const, id: 'p', qtd: 1, unidade: 'un' as const }] }] };
+    const p = { id: 's', nome: 'Smash', categoria: 'Lanches', ingredientes: 'pão, alface' };
+    expect(pendentesDaDescricao(p, ft)).toBe(1);
+    expect(pendentesDaDescricao(p, ignorarNaReceita(ft, 's', ['Alface']))).toBe(0);
+  });
+});

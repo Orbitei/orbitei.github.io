@@ -1,5 +1,6 @@
 import { calcularFicha } from '../core/ficha';
-import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
+import { pendentesDaDescricao } from '../core/descricaoFicha';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../types';
 import { useApp } from '../state/store';
@@ -157,9 +158,26 @@ export default function Produtos() {
   const fichaDe = useMemo(() => {
     const ft = state.config.fichas;
     const m = new Map<string, 'completa' | 'incompleta'>();
-    for (const f of ft?.fichas ?? []) if (f.itens.length) m.set(f.produtoId, calcularFicha(f.produtoId, ft!, state.lista.produtos).incompleta ? 'incompleta' : 'completa');
+    for (const f of ft?.fichas ?? []) {
+      if (!f.itens.length) continue;
+      const p = state.lista.produtos.find((x) => x.id === f.produtoId);
+      const falta = calcularFicha(f.produtoId, ft!, state.lista.produtos).incompleta || (p ? pendentesDaDescricao(p, ft!, state.lista.produtos) > 0 : false);
+      m.set(f.produtoId, falta ? 'incompleta' : 'completa');
+    }
     return m;
   }, [state.config.fichas, state.lista.produtos]);
+  // tabela mais larga que a tela: avisa que dá para rolar (a coluna de ações fica fixa por cima)
+  const tabelaRef = useRef<HTMLDivElement>(null);
+  const [largaDemais, setLargaDemais] = useState(false);
+  useEffect(() => {
+    const el = tabelaRef.current;
+    if (!el) return;
+    const medir = () => setLargaDemais(el.scrollWidth > el.clientWidth + 4);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   const colOn = (k: ColKey) => cols.has(k) && (verCusto || (k !== 'custo' && k !== 'sugerido'));
 
   function sortBy(asc: SortMode, desc: SortMode) {
@@ -258,12 +276,12 @@ export default function Produtos() {
       {editar && <button type="button" className="icon-btn" aria-label={`Editar ${p.nome}`} onClick={() => setForm({ p, novo: false })}>
         <Icon name="edit" />
       </button>}
-      <button type="button" className="icon-btn" aria-label={`Duplicar ${p.nome}`} onClick={() => act.duplicar([p.id])}>
+      {editar && <button type="button" className="icon-btn" aria-label={`Duplicar ${p.nome}`} onClick={() => act.duplicar([p.id])}>
         <Icon name="copy" />
-      </button>
-      <button type="button" className="icon-btn danger" aria-label={`Excluir ${p.nome}`} onClick={() => excluir([p.id])}>
+      </button>}
+      {editar && <button type="button" className="icon-btn danger" aria-label={`Excluir ${p.nome}`} onClick={() => excluir([p.id])}>
         <Icon name="trash" />
-      </button>
+      </button>}
     </span>
   );
 
@@ -453,7 +471,8 @@ export default function Produtos() {
             </Empty>
           ) : (
             <>
-              <div className="table-card desktop-only prod-tabela">
+              {largaDemais && <p className="muted small prod-dica-rolar desktop-only">Há mais colunas do que cabem: arraste a tabela para o lado (ou role com Shift) para ver todas, ou esconda algumas em “Colunas”.</p>}
+              <div className="table-card desktop-only prod-tabela" ref={tabelaRef}>
                 <table className="table">
                   <thead>
                     <tr>
@@ -511,7 +530,7 @@ export default function Produtos() {
                                 ) : (
                                   <>
                                     <InlineMoney value={p.custo} marca={marcas.get(p.id)?.custo} label={`custo de ${p.nome}`} onCommit={(v) => act.campo(p.id, 'custo', v)} />
-                                    {fichaDe.get(p.id) === 'incompleta' && <Link to="/ficha" className="tag-ficha falta" title="A receita existe, mas falta o preço de algum ingrediente">ficha incompleta</Link>}
+                                    {fichaDe.get(p.id) === 'incompleta' && <Link to="/ficha" className="tag-ficha falta" title="A receita existe, mas falta o preço de algum ingrediente ou confirmar itens da descrição">ficha incompleta</Link>}
                                   </>
                                 )}
                               </td>
@@ -554,7 +573,7 @@ export default function Produtos() {
                         <dl className="pcard-prices">
                           {verCusto && <div>
                             <dt>Custo</dt>
-                            <dd><M m={marcas.get(p.id)?.custo}>{formatBRL(p.custo)}</M></dd>
+                            <dd><M m={marcas.get(p.id)?.custo}>{formatBRL(p.custo)}</M>{fichaDe.get(p.id) === 'completa' ? <> <Link to="/ficha" className="tag-ficha">ficha</Link></> : fichaDe.get(p.id) === 'incompleta' ? <> <Link to="/ficha" className="tag-ficha falta">ficha incompleta</Link></> : null}</dd>
                           </div>}
                           <div>
                             <dt>Venda</dt>

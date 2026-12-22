@@ -1693,3 +1693,14 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .monte-foto img, .monte-foto .nc-sem { width: 140px; height: 100px; border-radius: 12px; object-fit: cover; }
 .monte-foto p { margin: 2px 0 8px; }
 .monte-up { position: relative; cursor: pointer; }
+/* QA: no celular, cada venda do dia vira um cartão (antes Pagamento, Total e os botões ficavam escondidos à direita) */
+@media (max-width: 640px) {
+  .vendas-dia thead { display: none; }
+  .vendas-dia tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'hora total' 'itens itens' 'pag acoes'; gap: 4px 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+  .vendas-dia tbody td { border: 0; padding: 0; white-space: normal; }
+  .vendas-dia tbody td:nth-child(1) { grid-area: hora; }
+  .vendas-dia tbody td:nth-child(2) { grid-area: itens; }
+  .vendas-dia tbody td:nth-child(3) { grid-area: pag; align-self: center; color: var(--muted, #6b6358); }
+  .vendas-dia tbody td:nth-child(4) { grid-area: total; text-align: right; }
+  .vendas-dia tbody td:nth-child(5) { grid-area: acoes; width: auto; }
+}

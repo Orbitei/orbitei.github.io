@@ -500,6 +500,8 @@ export interface VendaPausada {
   linhas: { produtoId: string; qtd: number; unidade: string; total?: number; desconto?: string; extra?: string; adCusto?: number }[];
   /** desconto na venda inteira, em centavos (ex.: cupom do catálogo) */
   desconto?: number;
+  /** desconto na venda inteira em % (guardado como %, para não virar valor fixo) */
+  descontoPct?: number;
 }
 
 export interface Venda {

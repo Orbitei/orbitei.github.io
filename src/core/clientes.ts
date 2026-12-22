@@ -153,7 +153,7 @@ export function pedidoParaPdv(p: Pedido, produtos: Product[], clienteId: string 
     return [{ produtoId: prod.id, qtd: i.g, unidade: i.u ? prod.unidade : 'g', total: i.t, ...(extra ? { extra } : {}) }];
   });
   return {
-    venda: { id: newId(), quando: new Date().toISOString(), cliente: `${p.nome || 'Cliente'} (pedido)`, ...(clienteId ? { clienteId } : {}), linhas, ...(p.desconto ? { desconto: p.desconto } : {}) },
+    venda: { id: newId(), quando: new Date().toISOString(), cliente: p.nome || 'Cliente do catálogo', ...(clienteId ? { clienteId } : {}), linhas, ...(p.desconto ? { desconto: p.desconto } : {}) },
     faltando,
   };
 }

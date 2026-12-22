@@ -20,7 +20,7 @@ export function registrosDe(antes: Nuvem, agora: Nuvem, por: string, quando = ne
     const velho = antes.dias.get(d) ?? {};
     for (const [id, v] of Object.entries(mapa) as [string, Venda][]) {
       if (!velho[id]) vendasNovas.add(id);
-      else if (v.cancelada && !velho[id].cancelada) r('Venda cancelada', `${formatBRL(v.total)}${v.cliente ? ` · ${v.cliente}` : ''} · ${v.quando.slice(11, 16)}`);
+      else if (v.cancelada && !velho[id].cancelada) r('Venda cancelada', `${formatBRL(v.total)}${v.cliente ? ` · ${v.cliente}` : ''} · ${new Date(v.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`);
     }
   }
   const lotesNovos = [...agora.col.lotes.keys()].filter((id) => !antes.col.lotes.has(id));

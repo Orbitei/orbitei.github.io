@@ -1,3 +1,5 @@
+import { pareceBackup } from '../import/notaArquivo';
+import { useRestaurarBackup } from '../ui/useRestaurarBackup';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../state/store';
@@ -57,6 +59,7 @@ export default function Importar() {
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const nav = useNavigate();
+  const restaurarTexto = useRestaurarBackup();
   const inputRef = useRef<HTMLInputElement>(null);
   const ominis = ehOminis(useNuvem().email);
 
@@ -112,6 +115,14 @@ export default function Importar() {
     try {
       const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
       if (file.size > 25 * 1024 * 1024) throw new Error('O arquivo é muito grande (mais de 25 MB). Divida a lista em partes menores.');
+      // backup .txt do próprio sistema: restaura (com a confirmação de sempre)
+      if (ext === 'txt') {
+        const backup = await pareceBackup(file);
+        if (backup) {
+          if (await restaurarTexto(backup)) nav('/produtos');
+          return;
+        }
+      }
       const buf = await file.arrayBuffer();
       // nota de compra (PDF, XML da NF-e ou texto da nota): pergunta e abre em Lotes de compra
       if (ext === 'pdf' || ext === 'xml' || ext === 'txt') {
