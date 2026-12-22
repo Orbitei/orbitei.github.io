@@ -224,3 +224,30 @@ export function lerFichas(raw: unknown): FichasTecnicas | undefined {
     : [];
   return { insumos, fichas, taxa: Math.max(0, Math.min(50, n(r.taxa))), meta: n(r.meta, 35) > 0 && n(r.meta, 35) < 100 ? n(r.meta, 35) : 35 };
 }
+
+/**
+ * Custo do produto que deve vir da ficha: receita completa = o custo dela (o mesmo número em Produtos, PDV e relatórios).
+ * Devolve só os que mudaram. Combo usa a ficha dos lanches dentro dele, então roda até estabilizar.
+ */
+export function custosDasFichas(ft: FichasTecnicas | undefined, produtos: Product[]): { id: string; custo: number }[] {
+  if (!ft?.fichas.length) return [];
+  let lista = produtos;
+  const mudou = new Map<string, number>();
+  for (let volta = 0; volta < 3; volta++) {
+    let algum = false;
+    for (const f of ft.fichas) {
+      if (!f.itens.length) continue;
+      const p = lista.find((x) => x.id === f.produtoId);
+      if (!p) continue;
+      const r = calcularFicha(p.id, ft, lista);
+      if (r.incompleta || !(r.custo > 0)) continue;
+      if (p.custo !== r.custo) {
+        mudou.set(p.id, r.custo);
+        lista = lista.map((x) => (x.id === p.id ? { ...x, custo: r.custo } : x));
+        algum = true;
+      }
+    }
+    if (!algum) break;
+  }
+  return [...mudou.entries()].map(([id, custo]) => ({ id, custo }));
+}

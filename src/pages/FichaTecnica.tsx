@@ -292,7 +292,7 @@ function Editor({ produto, ficha, r, ft, produtos, salvar, meta }: { produto: Pr
     <div className="ficha-editor">
       <div className="ficha-receita">
         <h3>Receita de 1 {produto.nome}</h3>
-        <PelaDescricao produto={produto} ft={ft} salvar={salvar} />
+        <PelaDescricao produto={produto} ft={ft} salvar={salvar} produtos={produtos} />
         {itens.length === 0 && <p className="muted">Escolha abaixo o que vai neste produto e a quantidade de cada coisa.</p>}
         {itens.length > 0 && (
           <table className="table ficha-tabela">

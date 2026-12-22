@@ -1,3 +1,4 @@
+import { calcularFicha } from '../core/ficha';
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../types';
@@ -152,6 +153,13 @@ export default function Produtos() {
       return n;
     });
   const toggleAll = () => setSel(todosMarcados ? new Set() : new Set(ordenados.map((p) => p.id)));
+  // custo que vem da Ficha técnica: receita completa = não se digita aqui
+  const fichaDe = useMemo(() => {
+    const ft = state.config.fichas;
+    const m = new Map<string, 'completa' | 'incompleta'>();
+    for (const f of ft?.fichas ?? []) if (f.itens.length) m.set(f.produtoId, calcularFicha(f.produtoId, ft!, state.lista.produtos).incompleta ? 'incompleta' : 'completa');
+    return m;
+  }, [state.config.fichas, state.lista.produtos]);
   const colOn = (k: ColKey) => cols.has(k) && (verCusto || (k !== 'custo' && k !== 'sugerido'));
 
   function sortBy(asc: SortMode, desc: SortMode) {
@@ -496,7 +504,16 @@ export default function Produtos() {
                             {colOn('unidade') && <td className="muted nowrap">{p.unidade}</td>}
                             {colOn('custo') && (
                               <td className="num muted">
-                                <InlineMoney value={p.custo} marca={marcas.get(p.id)?.custo} label={`custo de ${p.nome}`} onCommit={(v) => act.campo(p.id, 'custo', v)} />
+                                {fichaDe.get(p.id) === 'completa' ? (
+                                  <span className="custo-ficha" title="Vem da receita na Ficha técnica: mude lá os ingredientes ou as quantidades">
+                                    {formatBRL(p.custo)} <Link to="/ficha" className="tag-ficha">ficha</Link>
+                                  </span>
+                                ) : (
+                                  <>
+                                    <InlineMoney value={p.custo} marca={marcas.get(p.id)?.custo} label={`custo de ${p.nome}`} onCommit={(v) => act.campo(p.id, 'custo', v)} />
+                                    {fichaDe.get(p.id) === 'incompleta' && <Link to="/ficha" className="tag-ficha falta" title="A receita existe, mas falta o preço de algum ingrediente">ficha incompleta</Link>}
+                                  </>
+                                )}
                               </td>
                             )}
                             {colOn('venda') && (

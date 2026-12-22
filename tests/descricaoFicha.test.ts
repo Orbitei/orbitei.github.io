@@ -15,7 +15,7 @@ describe('descrição → ficha', () => {
   });
   it('casa: igual liga, parecido pergunta, sem nada é novo; embalagem nunca', () => {
     expect(casar({ texto: '', nome: 'cheddar' }, ft.insumos).estado).toBe('ligado');
-    expect(casar({ texto: '', nome: 'Blend' }, ft.insumos)).toMatchObject({ estado: 'parecido', insumo: { id: 'blend' } });
+    expect(casar({ texto: '', nome: 'Blend' }, ft.insumos)).toMatchObject({ estado: 'parecido', alvo: { insumo: { id: 'blend' } } });
     expect(casar({ texto: '', nome: 'Maionese da casa' }, ft.insumos).estado).toBe('novo');
     expect(casar({ texto: '', nome: 'Caixa kraft' }, ft.insumos).estado).toBe('novo');
   });
@@ -24,8 +24,16 @@ describe('descrição → ficha', () => {
     expect(itemPara(ft.insumos[2], { texto: '', nome: 'Cheddar' }, ft)).toMatchObject({ rende: 40 });
     expect(itemPara(ft.insumos[0], { texto: '', nome: 'Pão' }, ft)).toMatchObject({ qtd: 1, unidade: 'un' });
   });
+  it('combo: as partes viram os produtos da loja', () => {
+    const produtos = [{ id: 'sd', nome: 'Smash Duplo' }, { id: 'bf', nome: 'Batata Frita' }, { id: 'cc', nome: 'Coca-Cola Lata' }];
+    const combo = { id: 'c1', nome: 'Combo Smash Duplo Individual', categoria: 'Combos', ingredientes: '1 Smash Duplo + Batata frita + Coca-Cola lata' };
+    const l = lerProduto(combo, ft, produtos);
+    expect(l.map((x) => (x.casa.estado === 'novo' ? 'novo' : `${x.casa.estado}:${x.casa.alvo.nome}`))).toEqual(['ligado:Smash Duplo', 'ligado:Batata Frita', 'ligado:Coca-Cola Lata']);
+    const r = ligarCertinhos(ft, [combo, ...produtos.map((p) => ({ ...p, categoria: 'x', ingredientes: '' }))]);
+    expect(r.ft.fichas.find((f) => f.produtoId === 'c1')?.itens.map((i) => `${i.tipo}:${i.id}`)).toEqual(['produto:sd', 'produto:bf', 'produto:cc']);
+  });
   it('liga em lote só o que bate certinho, sem repetir', () => {
-    const prods = [{ id: 's', ingredientes: 'pão brioche, blend, cheddar' }];
+    const prods = [{ id: 's', nome: 'Smash', categoria: 'Lanches', ingredientes: 'pão brioche, blend, cheddar' }];
     const r = ligarCertinhos(ft, prods);
     expect(r.itens).toBe(2);
     expect(ligarCertinhos(r.ft, prods).itens).toBe(0);

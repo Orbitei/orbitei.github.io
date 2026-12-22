@@ -1683,3 +1683,6 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .nc-lista li { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
 .nc-lista img, .nc-sem { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--line-2); }
 .nc-lista span { display: grid; }
+.custo-ficha { display: inline-flex; gap: 6px; align-items: center; color: var(--ink); }
+.tag-ficha { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); text-decoration: none; white-space: nowrap; }
+.tag-ficha.falta { display: inline-block; margin-top: 2px; background: #FFF1E6; color: #9A3412; }
