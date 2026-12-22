@@ -317,8 +317,9 @@ export function juntar(n: Nuvem, base: Estado): Estado {
     const arr = [...n.col[c].values()].sort(ORDEM[c]);
     if (arr.length) (listas as Record<string, unknown>)[c] = arr;
   }
-  // custo e margem: o que está em privado; senão o legado; senão o que já havia (caixa: o padrão, ele não vê)
-  const fonte = (n.privado ? base.config : defaultSettings()) as unknown as Record<string, unknown>;
+  // custo e margem: o que está em privado; senão o legado; senão o padrão. Nunca o que está na tela:
+  // ao trocar de loja a tela ainda é da loja anterior, e a ficha de uma iria parar na outra.
+  const fonte = defaultSettings() as unknown as Record<string, unknown>;
   const padraoPriv = Object.fromEntries(CONFIG_PRIVADA.map((k) => [k, fonte[k]]).filter(([, v]) => v !== undefined));
   const priv = n.privado ? { ...n.legado.config, ...n.privado.config } : n.legado.config;
   const config = (n.raiz?.config ? { ...padraoPriv, ...priv, ...n.raiz.config } : { ...stripConfig(base.config), ...priv }) as Settings;

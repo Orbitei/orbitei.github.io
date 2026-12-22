@@ -90,3 +90,17 @@ describe('custo privado: loja de antes', () => {
     expect(((dia.dados!.v as Record<string, Venda>).v9.itens[0] as unknown as Record<string, unknown>).custo).toBeUndefined();
   });
 });
+
+describe('trocar de loja não leva a ficha de uma para a outra', () => {
+  beforeEach(() => definirLoja('loja'));
+  it('loja aberta sem fichas não herda as fichas e custos da tela anterior', () => {
+    let n = nuvemDeAntes();
+    n = receberParte(n, 'privConfig', { config: { margem: { modo: 'margem', valor: 30 } } });
+    const telaDaOutraLoja = { ...CFG, fichas: { insumos: [{ id: 'pao', nome: 'Pães' }] }, regime: 'mei', custosFixos: [{ nome: 'Aluguel', valor: 99 }] } as unknown as Estado['config'];
+    const e = juntar(n, { lista: { nome: '', categorias: [], produtos: [] }, loja: LOJA, config: telaDaOutraLoja });
+    expect(e.config.fichas).toBeUndefined();
+    expect(e.config.regime).toBe(CFG.regime);
+    expect(e.config.custosFixos).toEqual(CFG.custosFixos);
+    expect(e.config.margem.valor).toBe(30);
+  });
+});
