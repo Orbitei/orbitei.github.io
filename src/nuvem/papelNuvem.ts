@@ -13,12 +13,21 @@ import { aplicarOps, igual, planejarEscritas, type Nuvem, type Op, type Raiz } f
 /** O documento como a nuvem tem agora (no formato que as regras enxergam). */
 export function docDe(n: Nuvem, caminho: string[]): Record<string, unknown> | undefined {
   const [, , col, id] = caminho;
-  if (caminho.length === 2) return (n.raiz ?? undefined) as Record<string, unknown> | undefined;
+  // a nuvem de verdade ainda tem o custo antigo (legado) dentro dos documentos: as regras olham com ele
+  if (caminho.length === 2) return (n.raiz ? { ...n.raiz, config: { ...n.legado.config, ...n.raiz.config } } : undefined) as Record<string, unknown> | undefined;
   if (col === 'meta') return (n.loja ?? undefined) as Record<string, unknown> | undefined;
-  if (col === 'produtos') return n.produtos.get(id) as unknown as Record<string, unknown> | undefined;
+  if (col === 'produtos') {
+    const p = n.produtos.get(id);
+    const c = n.legado.custos[id];
+    return (p && c ? { ...p, custo: c.c, ...(c.a ? { custosAdicionais: c.a } : {}) } : p) as unknown as Record<string, unknown> | undefined;
+  }
   if (col === 'vendasDia') {
     const d = n.dias.get(id);
-    return d ? { dia: id, v: d } : undefined;
+    const leg = n.legado.vendas.get(id);
+    if (!d) return undefined;
+    if (!leg) return { dia: id, v: d };
+    const v = Object.fromEntries(Object.entries(d).map(([vid, x]) => [vid, leg[vid] ? { ...x, itens: x.itens.map((i, k) => ({ ...i, custo: leg[vid][k] ?? null })) } : x]));
+    return { dia: id, v };
   }
   return (n.col as Record<string, Map<string, unknown>>)[col]?.get(id) as Record<string, unknown> | undefined;
 }
@@ -43,7 +52,8 @@ export function oQueE(op: Op): string {
  */
 export function filtrarPorPapel(papel: Papel | '', base: Nuvem, atual: Nuvem): { ops: Op[]; recusadas: Op[]; permitido: Nuvem } {
   const todas = planejarEscritas(base, atual);
-  if (papel === 'dono' || papel === 'gerente') return { ops: todas, recusadas: [], permitido: atual };
+  // dono e gerente gravam tudo; a base segue o que foi gravado (e mantém o legado até a limpeza)
+  if (papel === 'dono' || papel === 'gerente') return { ops: todas, recusadas: [], permitido: todas.length ? aplicarOps(base, todas) : base };
   const ops: Op[] = [];
   const recusadas: Op[] = [];
   for (const op of todas) {
@@ -80,12 +90,13 @@ function soConfigDoCaixa(caminho: string[], base: Nuvem, atual: Nuvem): Op | nul
   if (!base.raiz || !atual.raiz) return null;
   const antes = base.raiz.config as Record<string, unknown>;
   const depois = atual.raiz.config as Record<string, unknown>;
-  const config: Record<string, unknown> = { ...antes };
+  // loja de antes: margem e custos ainda na raiz ficam como estão
+  const config: Record<string, unknown> = { ...base.legado.config, ...antes };
   for (const k of CONFIG_CAIXA) {
     if (depois[k] === undefined) delete config[k];
     else config[k] = depois[k];
   }
-  if (igual(config, antes)) return null;
+  if (igual(config, { ...base.legado.config, ...antes })) return null;
   return { caminho, dados: { config }, campos: [['config']] };
 }
 

@@ -39,7 +39,10 @@ export function registrosDe(antes: Nuvem, agora: Nuvem, por: string, quando = ne
     }
     if (a.nome !== p.nome) r('Nome mudou', `${a.nome} → ${p.nome}`);
     if (a.venda !== p.venda) r('Preço mudou', `${p.nome}: ${brl(a.venda)} → ${brl(p.venda)}/${p.unidade}`);
-    if (a.custo !== p.custo && !lotesNovos.length) r('Custo mudou', `${p.nome}: ${brl(a.custo)} → ${brl(p.custo)}/${p.unidade}`);
+    // o custo mora em privado (lojas de antes: no próprio produto)
+    const custoA = antes.privado?.custos[p.id]?.c ?? antes.legado?.custos[p.id]?.c ?? a.custo;
+    const custoP = agora.privado?.custos[p.id]?.c ?? agora.legado?.custos[p.id]?.c ?? p.custo;
+    if (agora.privado && (custoA ?? null) !== (custoP ?? null) && !lotesNovos.length) r('Custo mudou', `${p.nome}: ${brl(custoA ?? null)} → ${brl(custoP ?? null)}/${p.unidade}`);
     if (n3(a.estoque) !== n3(p.estoque) && !mexeuEstoquePorOutroMotivo) r('Estoque ajustado', `${p.nome}: ${n3(a.estoque)} → ${n3(p.estoque)} ${p.unidade}`);
   }
   for (const [id, a] of antes.produtos) if (!agora.produtos.has(id)) r('Produto excluído', a.nome);

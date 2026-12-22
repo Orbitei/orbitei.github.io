@@ -11,11 +11,19 @@
  *   lojas/{loja}/{coleção}/{id}    orçamentos, clientes… um documento por item (veja COLECOES)
  *   lojas/{loja}/publico/cardapio  o catálogo que o cliente vê (sem custos); /entrada é a página da bio
  *   lojas/{loja}/pedidos/{id}      pedidos feitos pelo catálogo
+ *   lojas/{loja}/privado/custos    custo de cada produto (só dono e gerente leem)
+ *   lojas/{loja}/privado/config    margem, custos fixos e variáveis, ficha técnica, imposto… (só dono e gerente)
+ *   lojas/{loja}/custoVendas/{dia} custo de cada item vendido no dia (só dono e gerente)
+ *
+ * O caixa vende sem ver custo nem lucro: o que é de custo fica fora dos documentos que ele lê.
+ * Lojas de antes guardavam custo no produto, na venda e na raiz ("legado"): o sistema lê dali enquanto
+ * o dono ou o gerente não abrem a loja na versão nova, e aí passa tudo para `privado` e limpa o resto.
  *
  * {loja} é o link da loja (orbitei.com.br/{loja}). Cada loja só enxerga a sua parte.
  */
 import type { ListState, Lote, Product, Settings, StoreInfo, Venda } from '../types';
 import { diaLocal } from '../core/vendas';
+import { defaultSettings } from '../core/defaults';
 
 import { LOJA_ID } from '../core/lojaAtual';
 export { LOJA_ID, definirLoja } from '../core/lojaAtual';
@@ -41,6 +49,26 @@ const ORDEM: Record<Colecao, (a: any, b: any) => number> = {
 };
 const colecoesVazias = () => Object.fromEntries(COLECOES.map((c) => [c, new Map()])) as Record<Colecao, Map<string, ItemColecao>>;
 
+/** Partes da configuração que são de custo e margem: ficam em privado/config. */
+export const CONFIG_PRIVADA = ['custosFixos', 'custosVariaveis', 'margem', 'rateio', 'perdaPct', 'proLabore', 'fichas', 'regime'] as const;
+/** Custo de um produto: c = custo, a = custos adicionais. */
+export interface CustoProduto {
+  c: number | null;
+  a?: number;
+}
+/** O que só dono e gerente leem. */
+export interface Privado {
+  custos: Record<string, CustoProduto>;
+  config: Record<string, unknown>;
+  /** dia → venda → custo de cada item (na ordem dos itens; null = sem custo) */
+  vendas: Map<string, Record<string, (number | null)[]>>;
+}
+/** Custo que ainda está nos documentos antigos (produto, venda, raiz). */
+export type Legado = Privado;
+const legadoVazio = (): Legado => ({ custos: {}, config: {}, vendas: new Map() });
+const temLegado = (l: Legado) => Object.keys(l.custos).length > 0 || Object.keys(l.config).length > 0 || l.vendas.size > 0;
+export { temLegado };
+
 export interface Raiz {
   nome: string;
   categorias: string[];
@@ -59,6 +87,10 @@ export interface Nuvem {
   dias: Map<string, Record<string, Venda>>;
   /** lotes, orçamentos, clientes…: um documento por item */
   col: Record<Colecao, Map<string, ItemColecao>>;
+  /** custos e margens (só dono e gerente); null = este papel não lê (caixa) */
+  privado: Privado | null;
+  /** custo ainda nos documentos antigos (lido da nuvem; o dono/gerente passa para `privado`) */
+  legado: Legado;
 }
 
 export interface Estado {
@@ -83,7 +115,114 @@ export interface Op {
   apagar?: true;
 }
 
-export const nuvemVazia = (): Nuvem => ({ raiz: null, loja: null, produtos: new Map(), dias: new Map(), col: colecoesVazias() });
+export const nuvemVazia = (gestor = true): Nuvem => ({ raiz: null, loja: null, produtos: new Map(), dias: new Map(), col: colecoesVazias(), privado: gestor ? { custos: {}, config: {}, vendas: new Map() } : null, legado: legadoVazio() });
+
+// ---------- custo fora dos documentos que a equipe toda lê ----------
+
+/** Produto sem custo (o que vai em produtos/{id}). */
+export function produtoSemCusto(p: Product): Product {
+  const { custo: _c, custosAdicionais: _a, ...resto } = p as Product & Record<string, unknown>;
+  void _c;
+  void _a;
+  return resto as unknown as Product;
+}
+const custoDe = (p: Partial<Product>): CustoProduto | null => (p.custo === undefined && p.custosAdicionais === undefined ? null : { c: p.custo ?? null, ...(p.custosAdicionais ? { a: p.custosAdicionais } : {}) });
+/** Venda sem o custo dos itens (o que vai em vendasDia). */
+export function vendaSemCusto(v: Venda): Venda {
+  return { ...v, itens: v.itens.map((i) => {
+    const { custo: _c, ...r } = i as typeof i & Record<string, unknown>;
+    void _c;
+    return r as unknown as typeof i;
+  }) };
+}
+const custosDaVenda = (v: Venda) => (v.itens.some((i) => (i as { custo?: unknown }).custo !== undefined) ? v.itens.map((i) => (i.custo ?? null) as number | null) : null);
+function configSemPrivado(c: Record<string, unknown>): { config: Record<string, unknown>; privado: Record<string, unknown> } {
+  const config = { ...c };
+  const privado: Record<string, unknown> = {};
+  for (const k of CONFIG_PRIVADA) {
+    if (k in config) {
+      if (config[k] !== undefined) privado[k] = config[k];
+      delete config[k];
+    }
+  }
+  return { config, privado };
+}
+
+/** Tira o custo dos documentos que vieram da nuvem e guarda em `legado` (lojas de antes). */
+export function separarLegado(n: Nuvem): Nuvem {
+  const legado: Legado = { custos: { ...n.legado.custos }, config: { ...n.legado.config }, vendas: new Map(n.legado.vendas) };
+  let mudou = false;
+  let produtos = n.produtos;
+  for (const [id, p] of n.produtos) {
+    const c = custoDe(p);
+    if (!c) continue;
+    if (produtos === n.produtos) produtos = new Map(n.produtos);
+    produtos.set(id, produtoSemCusto(p));
+    legado.custos[id] = c;
+    mudou = true;
+  }
+  let raiz = n.raiz;
+  if (raiz?.config) {
+    const { config, privado } = configSemPrivado(raiz.config as unknown as Record<string, unknown>);
+    if (Object.keys(privado).length) {
+      raiz = { ...raiz, config: config as unknown as Raiz['config'] };
+      Object.assign(legado.config, privado);
+      mudou = true;
+    }
+  }
+  let dias = n.dias;
+  for (const [d, mapa] of n.dias) {
+    for (const [id, v] of Object.entries(mapa)) {
+      const cs = custosDaVenda(v);
+      if (!cs) continue;
+      if (dias === n.dias) dias = new Map(n.dias);
+      const m = { ...(dias.get(d) ?? {}) };
+      m[id] = vendaSemCusto(v);
+      dias.set(d, m);
+      legado.vendas.set(d, { ...(legado.vendas.get(d) ?? {}), [id]: cs });
+      mudou = true;
+    }
+  }
+  return mudou ? { ...n, produtos, raiz, dias, legado } : n;
+}
+
+/** Gravações que passam o legado para `privado` já confirmado e limpam os documentos antigos (só dono/gerente). */
+export function limparLegado(n: Nuvem): Op[] {
+  const p = n.privado;
+  if (!p || !temLegado(n.legado)) return [];
+  const ops: Op[] = [];
+  for (const [id, c] of Object.entries(n.legado.custos)) {
+    // só limpa o produto quando o custo dele já está em privado (ou não havia custo para guardar)
+    const passou = !!p.custos[id] || (c.c == null && !c.a);
+    if (passou && n.produtos.has(id)) ops.push({ caminho: caminho('produtos', id), dados: { custo: del(), custosAdicionais: del() }, campos: [['custo'], ['custosAdicionais']] });
+  }
+  const cfgOk = Object.keys(n.legado.config).length && Object.keys(n.legado.config).every((k) => k in p.config);
+  if (cfgOk && n.raiz) ops.push({ caminho: raiz(), dados: { config: n.raiz.config }, campos: [['config']] });
+  for (const [d, mapa] of n.legado.vendas) {
+    const conf = p.vendas.get(d) ?? {};
+    const ids = Object.keys(mapa).filter((id) => conf[id] && n.dias.get(d)?.[id]);
+    if (ids.length) ops.push({ caminho: caminho('vendasDia', d), dados: { dia: d, v: Object.fromEntries(ids.map((id) => [id, n.dias.get(d)![id]])) }, campos: [['dia'], ...ids.map((id) => ['v', id])] });
+  }
+  return ops;
+}
+
+/** O legado que as gravações `ops` limparam (para a base não reescrever o que já saiu). */
+export function semLegadoLimpo(n: Nuvem, ops: Op[]): Nuvem {
+  if (!ops.length) return n;
+  const legado: Legado = { custos: { ...n.legado.custos }, config: { ...n.legado.config }, vendas: new Map(n.legado.vendas) };
+  for (const op of ops) {
+    const [, , col, id] = op.caminho;
+    if (op.caminho.length === 2 && op.campos?.some((c) => c[0] === 'config')) legado.config = {};
+    else if (col === 'produtos' && op.dados && DEL in ((op.dados.custo ?? {}) as object)) delete legado.custos[id];
+    else if (col === 'vendasDia') {
+      const m = { ...(legado.vendas.get(id) ?? {}) };
+      for (const vid of Object.keys((op.dados?.v ?? {}) as object)) delete m[vid];
+      if (Object.keys(m).length) legado.vendas.set(id, m);
+      else legado.vendas.delete(id);
+    }
+  }
+  return { ...n, legado };
+}
 
 /** Comparação profunda que não liga para a ordem das chaves nem para campos `undefined`. */
 export function igual(a: unknown, b: unknown): boolean {
@@ -120,39 +259,69 @@ export function limpo<T>(v: T): T {
 
 const arred = (n: number) => Math.round(n * 1e6) / 1e6;
 
-/** Divide o estado do sistema no formato da nuvem. */
-export function dividir(e: Estado): Nuvem {
+/**
+ * Divide o estado do sistema no formato da nuvem. `gestor` (dono/gerente) leva os custos para `privado`;
+ * o caixa não tem `privado` (não lê nem grava custo).
+ */
+export function dividir(e: Estado, gestor = true): Nuvem {
   const { vendas, ...resto } = e.config;
-  const config = stripConfig(e.config);
   void resto;
+  const { config, privado: cfgPriv } = configSemPrivado(stripConfig(e.config) as unknown as Record<string, unknown>);
   const dias = new Map<string, Record<string, Venda>>();
+  const custosVendas = new Map<string, Record<string, (number | null)[]>>();
   for (const v of vendas ?? []) {
     const d = diaLocal(v.quando);
     if (!dias.has(d)) dias.set(d, {});
-    dias.get(d)![v.id] = limpo(v);
+    dias.get(d)![v.id] = limpo(vendaSemCusto(v));
+    if (gestor) {
+      const cs = v.itens.map((i) => i.custo ?? null);
+      if (cs.some((x) => x != null)) custosVendas.set(d, { ...(custosVendas.get(d) ?? {}), [v.id]: cs });
+    }
   }
+  const custos: Record<string, CustoProduto> = {};
+  if (gestor) for (const p of e.lista.produtos) if (p.custo != null || p.custosAdicionais) custos[p.id] = limpo({ c: p.custo ?? null, ...(p.custosAdicionais ? { a: p.custosAdicionais } : {}) });
   return {
-    raiz: limpo({ nome: e.lista.nome, categorias: e.lista.categorias, ordem: e.lista.produtos.map((p) => p.id), config }),
+    raiz: limpo({ nome: e.lista.nome, categorias: e.lista.categorias, ordem: e.lista.produtos.map((p) => p.id), config: config as unknown as Raiz['config'] }),
     loja: limpo(e.loja),
-    produtos: new Map(e.lista.produtos.map((p) => [p.id, limpo(p)])),
+    produtos: new Map(e.lista.produtos.map((p) => [p.id, limpo(produtoSemCusto(p))])),
     dias,
     col: Object.fromEntries(COLECOES.map((c) => [c, new Map(((e.config[c] ?? []) as ItemColecao[]).map((x) => [x.id, limpo(x)]))])) as Nuvem['col'],
+    privado: gestor ? { custos, config: limpo(cfgPriv), vendas: custosVendas } : null,
+    legado: legadoVazio(),
   };
 }
+
+/** Compara dois retratos sem olhar o legado (que só existe do lado da nuvem). */
+export const mesmoRetrato = (a: Nuvem, b: Nuvem) => igual({ ...a, legado: null }, { ...b, legado: null });
 
 /** Junta o retrato da nuvem de volta no estado do sistema. `base` dá o que falta (nuvem ainda vazia). */
 export function juntar(n: Nuvem, base: Estado): Estado {
   const pos = new Map((n.raiz?.ordem ?? []).map((id, i) => [id, i]));
+  const custoP = (id: string): CustoProduto | undefined => n.privado?.custos[id] ?? n.legado.custos[id];
+  const custoV = (d: string, id: string) => n.privado?.vendas.get(d)?.[id] ?? n.legado.vendas.get(d)?.[id];
   const produtos = [...n.produtos.values()]
+    .map((p) => {
+      const c = custoP(p.id);
+      return { ...p, custo: c ? c.c : (p.custo ?? null), custosAdicionais: c?.a ?? p.custosAdicionais ?? 0 };
+    })
     .map((p) => (p.estoque != null ? { ...p, estoque: arred(p.estoque) } : p))
     .sort((a, b) => (pos.get(a.id) ?? Infinity) - (pos.get(b.id) ?? Infinity) || a.nome.localeCompare(b.nome, 'pt-BR'));
-  const vendas = [...n.dias.values()].flatMap((d) => Object.values(d)).sort((a, b) => b.quando.localeCompare(a.quando));
+  const vendas = [...n.dias.entries()]
+    .flatMap(([d, m]) => Object.values(m).map((v) => {
+      const cs = custoV(d, v.id);
+      return { ...v, itens: v.itens.map((i, k) => ({ ...i, custo: cs ? (cs[k] ?? null) : (i.custo ?? null) })) };
+    }))
+    .sort((a, b) => b.quando.localeCompare(a.quando));
   const listas: Partial<Settings> = {};
   for (const c of COLECOES) {
     const arr = [...n.col[c].values()].sort(ORDEM[c]);
     if (arr.length) (listas as Record<string, unknown>)[c] = arr;
   }
-  const config = (n.raiz?.config ?? stripConfig(base.config)) as Settings;
+  // custo e margem: o que está em privado; senão o legado; senão o que já havia (caixa: o padrão, ele não vê)
+  const fonte = (n.privado ? base.config : defaultSettings()) as unknown as Record<string, unknown>;
+  const padraoPriv = Object.fromEntries(CONFIG_PRIVADA.map((k) => [k, fonte[k]]).filter(([, v]) => v !== undefined));
+  const priv = n.privado ? { ...n.legado.config, ...n.privado.config } : n.legado.config;
+  const config = (n.raiz?.config ? { ...padraoPriv, ...priv, ...n.raiz.config } : { ...stripConfig(base.config), ...priv }) as Settings;
   return {
     lista: { nome: n.raiz?.nome ?? base.lista.nome, categorias: n.raiz?.categorias ?? base.lista.categorias, produtos },
     loja: n.loja ?? base.loja,
@@ -194,6 +363,8 @@ export function planejarEscritas(antes: Nuvem, agora: Nuvem): Op[] {
     else {
       const dados: Record<string, Valor> = {};
       for (const k of ['nome', 'categorias', 'ordem', 'config'] as const) if (!igual(antes.raiz[k], agora.raiz[k])) dados[k] = agora.raiz[k];
+      // loja de antes: a margem e os custos ainda moram na raiz; regravar a config não os apaga (a limpeza é à parte)
+      if (dados.config && Object.keys(antes.legado.config).length) dados.config = { ...antes.legado.config, ...(dados.config as object) };
       ops.push({ caminho: raiz(), dados, campos: Object.keys(dados).map((k) => [k]) });
     }
   }
@@ -210,7 +381,13 @@ export function planejarEscritas(antes: Nuvem, agora: Nuvem): Op[] {
     const a = antes.dias.get(d) ?? {};
     const b = agora.dias.get(d) ?? {};
     const mapa: Record<string, Valor> = {};
-    for (const [id, v] of Object.entries(b)) if (!igual(a[id], v)) mapa[id] = v;
+    const leg = antes.legado.vendas.get(d) ?? {};
+    for (const [id, v] of Object.entries(b)) {
+      if (igual(a[id], v)) continue;
+      // venda de antes (com custo no item): regravar não apaga o custo (a limpeza é à parte)
+      const cs = leg[id];
+      mapa[id] = cs ? { ...v, itens: v.itens.map((i, k) => ({ ...i, custo: cs[k] ?? null })) } : v;
+    }
     for (const id of Object.keys(a)) if (!(id in b)) mapa[id] = del();
     const ids = Object.keys(mapa);
     if (ids.length) ops.push({ caminho: caminho('vendasDia', d), dados: { dia: d, v: mapa }, campos: [['dia'], ...ids.map((id) => ['v', id])] });
@@ -223,12 +400,41 @@ export function planejarEscritas(antes: Nuvem, agora: Nuvem): Op[] {
     for (const id of a.keys()) if (!b.has(id)) ops.push({ caminho: caminho(c, id), apagar: true });
   }
 
+  // custos e margens (só dono e gerente)
+  if (antes.privado && agora.privado) {
+    const pa = antes.privado;
+    const pb = agora.privado;
+    const mud: Record<string, Valor> = {};
+    for (const [id, c] of Object.entries(pb.custos)) if (!igual(pa.custos[id], c)) mud[id] = c;
+    for (const id of Object.keys(pa.custos)) if (!(id in pb.custos)) mud[id] = del();
+    if (Object.keys(mud).length) ops.push({ caminho: caminho('privado', 'custos'), dados: { p: mud }, campos: Object.keys(mud).map((id) => ['p', id]) });
+    if (!igual(pa.config, pb.config)) ops.push({ caminho: caminho('privado', 'config'), dados: { config: pb.config } });
+    const diasP = new Set([...pa.vendas.keys(), ...pb.vendas.keys()]);
+    for (const d of [...diasP].sort()) {
+      const a = pa.vendas.get(d) ?? {};
+      const b = pb.vendas.get(d) ?? {};
+      const m: Record<string, Valor> = {};
+      for (const [id, cs] of Object.entries(b)) if (!igual(a[id], cs)) m[id] = cs;
+      for (const id of Object.keys(a)) if (!(id in b)) m[id] = del();
+      const ids = Object.keys(m);
+      if (ids.length) ops.push({ caminho: caminho('custoVendas', d), dados: { dia: d, v: m }, campos: [['dia'], ...ids.map((id) => ['v', id])] });
+    }
+  }
+
   return ops;
 }
 
 /** Aplica as gravações num retrato (o que a nuvem terá depois delas). Usado para seguir em frente sem esperar a resposta. */
 export function aplicarOps(n: Nuvem, ops: Op[]): Nuvem {
-  const r: Nuvem = { raiz: n.raiz, loja: n.loja, produtos: new Map(n.produtos), dias: new Map(n.dias), col: Object.fromEntries(COLECOES.map((c) => [c, new Map(n.col[c])])) as Nuvem['col'] };
+  const r: Nuvem = {
+    raiz: n.raiz,
+    loja: n.loja,
+    produtos: new Map(n.produtos),
+    dias: new Map(n.dias),
+    col: Object.fromEntries(COLECOES.map((c) => [c, new Map(n.col[c])])) as Nuvem['col'],
+    privado: n.privado ? { custos: { ...n.privado.custos }, config: n.privado.config, vendas: new Map(n.privado.vendas) } : null,
+    legado: n.legado,
+  };
   const val = (atual: unknown, novo: unknown) => {
     if (novo && typeof novo === 'object' && INC in novo) return arred(((typeof atual === 'number' ? atual : 0) as number) + (novo as Record<string, number>)[INC]);
     if (novo && typeof novo === 'object' && DEL in novo) return undefined;
@@ -260,9 +466,27 @@ export function aplicarOps(n: Nuvem, ops: Op[]): Nuvem {
       const m = r.col[col as Colecao];
       if (op.apagar) m.delete(id);
       else m.set(id, op.dados as unknown as ItemColecao);
+    } else if (col === 'privado' && r.privado) {
+      if (id === 'custos') {
+        for (const [pid, c] of Object.entries((op.dados?.p ?? {}) as Record<string, unknown>)) {
+          const x = val(undefined, c);
+          if (x === undefined) delete r.privado.custos[pid];
+          else r.privado.custos[pid] = x as CustoProduto;
+        }
+      } else if (id === 'config') r.privado.config = ((op.dados?.config ?? {}) as Record<string, unknown>);
+    } else if (col === 'custoVendas' && r.privado) {
+      const dia = { ...(r.privado.vendas.get(id) ?? {}) };
+      for (const [vid, cs] of Object.entries((op.dados?.v ?? {}) as Record<string, unknown>)) {
+        const x = val(undefined, cs);
+        if (x === undefined) delete dia[vid];
+        else dia[vid] = x as (number | null)[];
+      }
+      if (Object.keys(dia).length) r.privado.vendas.set(id, dia);
+      else r.privado.vendas.delete(id);
     }
   }
-  return r;
+  // o que foi regravado com custo (legado) volta a ficar separado
+  return separarLegado(r);
 }
 
 /** Dia mais antigo de vendas que o sistema acompanha ao vivo (um ano: ~365 leituras ao abrir, bem dentro do grátis). */
@@ -277,4 +501,31 @@ export function emLotes<T>(ops: T[], tam = 450): T[][] {
   const r: T[][] = [];
   for (let i = 0; i < ops.length; i += tam) r.push(ops.slice(i, i + tam));
   return r;
+}
+
+/** Partes de custo que só dono e gerente ouvem. */
+export const PARTES_PRIVADAS = ['privCustos', 'privConfig', 'privVendas'] as const;
+/** Coleções que só dono e gerente leem (compras e orçamentos têm custo). */
+export const COLECOES_GESTOR: readonly Colecao[] = ['lotes', 'orcamentos'];
+
+/** Junta no retrato uma parte que chegou da nuvem, separando o custo que ainda estiver nos documentos antigos. */
+export function receberParte(n: Nuvem, parte: string, valor: unknown): Nuvem {
+  if (parte === 'privCustos' || parte === 'privConfig' || parte === 'privVendas') {
+    const p = n.privado ?? { custos: {}, config: {}, vendas: new Map() };
+    const v = valor as Record<string, unknown> | Map<string, Record<string, (number | null)[]>> | null;
+    const novo: Privado =
+      parte === 'privCustos'
+        ? { ...p, custos: ((v as Record<string, unknown> | null)?.p ?? {}) as Record<string, CustoProduto> }
+        : parte === 'privConfig'
+          ? { ...p, config: ((v as Record<string, unknown> | null)?.config ?? {}) as Record<string, unknown> }
+          : { ...p, vendas: (v as Map<string, Record<string, (number | null)[]>>) ?? new Map() };
+    return { ...n, privado: novo };
+  }
+  if ((COLECOES as readonly string[]).includes(parte)) return { ...n, col: { ...n.col, [parte]: valor as Map<string, ItemColecao> } };
+  // a parte nova substitui a antiga: o legado dela é recalculado do zero
+  const legado: Legado = { ...n.legado };
+  if (parte === 'produtos') legado.custos = {};
+  if (parte === 'raiz') legado.config = {};
+  if (parte === 'dias') legado.vendas = new Map();
+  return separarLegado({ ...n, [parte]: valor, legado } as Nuvem);
 }

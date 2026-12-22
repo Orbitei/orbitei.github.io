@@ -54,7 +54,7 @@ import type { Pedido, Product, Registro, StoreInfo, Venda } from '../types';
 import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { novoAcesso, type Acesso } from '../core/lojas';
-import { COLECOES, DEL, INC, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
+import { COLECOES, COLECOES_GESTOR, DEL, INC, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
 
 // Projeto Firebase do Orbitei: vem das variáveis VITE_FB_* (arquivo .env ou segredos do GitHub).
 // Nunca usar o projeto da Temperei aqui: são dados de lojas diferentes.
@@ -141,10 +141,12 @@ export type Parte =
   | { parte: 'loja'; valor: StoreInfo | null }
   | { parte: 'produtos'; valor: Map<string, Product> }
   | { parte: 'dias'; valor: Map<string, Record<string, Venda>> }
-  | { parte: Colecao; valor: Map<string, ItemColecao> };
+  | { parte: Colecao; valor: Map<string, ItemColecao> }
+  | { parte: 'privCustos' | 'privConfig'; valor: Record<string, unknown> | null }
+  | { parte: 'privVendas'; valor: Map<string, Record<string, (number | null)[]>> };
 
 /** Ouve as partes da loja em tempo real. `servidor` diz se a resposta veio da internet (e não só da cópia do aparelho). */
-export function ouvir(inicioVendas: string, cb: (p: Parte, servidor: boolean) => void, erro: (e: Error) => void): () => void {
+export function ouvir(inicioVendas: string, cb: (p: Parte, servidor: boolean) => void, erro: (e: Error) => void, gestor = true): () => void {
   const raiz = doc(db, 'lojas', LOJA_ID);
   const opt = { includeMetadataChanges: true };
   const mapa = <T>(docs: { id: string; data(): DocumentData }[], f: (d: DocumentData, id: string) => T) => new Map(docs.map((d) => [d.id, f(d.data(), d.id)]));
@@ -185,7 +187,25 @@ export function ouvir(inicioVendas: string, cb: (p: Parte, servidor: boolean) =>
       },
       erro,
     ),
-    ...COLECOES.map((c) => onSnapshot(collection(raiz, c), opt, (s) => cb({ parte: c, valor: mapa(s.docs, (d, id) => ({ ...d, id })) }, !s.metadata.fromCache), erro)),
+    // compras e orçamentos (têm custo) só para dono e gerente; o caixa recebe vazio
+    ...COLECOES.map((c) =>
+      !gestor && COLECOES_GESTOR.includes(c)
+        ? (setTimeout(() => vivo && cb({ parte: c, valor: new Map() }, true), 0), () => undefined)
+        : onSnapshot(collection(raiz, c), opt, (s) => cb({ parte: c, valor: mapa(s.docs, (d, id) => ({ ...d, id })) }, !s.metadata.fromCache), erro),
+    ),
+    // custos e margens: só dono e gerente
+    ...(gestor
+      ? [
+          onSnapshot(doc(raiz, 'privado', 'custos'), opt, (s) => cb({ parte: 'privCustos', valor: s.exists() ? s.data() : null }, !s.metadata.fromCache), erro),
+          onSnapshot(doc(raiz, 'privado', 'config'), opt, (s) => cb({ parte: 'privConfig', valor: s.exists() ? s.data() : null }, !s.metadata.fromCache), erro),
+          onSnapshot(
+            query(collection(raiz, 'custoVendas'), where('dia', '>=', inicioVendas)),
+            opt,
+            (s) => cb({ parte: 'privVendas', valor: new Map(s.docs.filter((d) => d.data().v).map((d) => [d.id, d.data().v as Record<string, (number | null)[]>])) }, !s.metadata.fromCache),
+            erro,
+          ),
+        ]
+      : []),
   ];
   return () => {
     vivo = false;
@@ -406,7 +426,7 @@ export async function mudarPlano(loja: string, plano: Acesso['plano']): Promise<
 }
 
 /** Partes de cada loja no banco (para a cópia e para excluir a loja inteira). */
-export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', ...COLECOES] as const;
+export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', 'privado', 'custoVendas', ...COLECOES] as const;
 export type DocDaLoja = { caminho: string; dados: Record<string, unknown> };
 
 /** Lê tudo da loja (Ominis, com o suporte ligado pela loja): vira o arquivo de cópia antes de excluir. */

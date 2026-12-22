@@ -70,7 +70,7 @@ describe('F8: papéis', () => {
   });
   it('tudo da loja: a equipe lê, só gestor grava (cópias só gestor lê)', () => {
     const b = bloco('/{col}/{resto=**}');
-    expect(b).toContain("allow read: if suporte(loja) || (membro(loja) && (col != 'copias' || gestor(loja)));");
+    expect(b).toContain("allow read: if suporte(loja) || (membro(loja) && (!(col in ['copias', 'privado', 'custoVendas', 'lotes', 'orcamentos', 'historico']) || gestor(loja)));");
     expect(b).toContain('allow write: if gestor(loja);');
     expect(plano).not.toMatch(/allow (read, )?write: if membro\(loja\)/);
   });
@@ -196,7 +196,7 @@ describe('comprador: conta opcional no catálogo', () => {
     const loja = bloco('/lojas/{loja}');
     expect(loja).toContain('match /compradores/{uid} {');
     expect(plano.match(/match \/compradores\//g)).toHaveLength(1);
-    expect(bloco('/{col}/{resto=**}')).toContain("allow read: if suporte(loja) || (membro(loja) && (col != 'copias' || gestor(loja)));");
+    expect(bloco('/{col}/{resto=**}')).toContain("allow read: if suporte(loja) || (membro(loja) && (!(col in ['copias', 'privado', 'custoVendas', 'lotes', 'orcamentos', 'historico']) || gestor(loja)));");
     expect(bloco('/{col}/{id}')).not.toContain("'compradores'");
   });
   it('as regras do comprador nunca usam membro() nem abrem para todos', () => {
