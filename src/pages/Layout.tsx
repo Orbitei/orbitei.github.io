@@ -46,6 +46,7 @@ const GRUPOS: { titulo: string; itens: ItemNav[] }[] = [
     titulo: 'Estoque',
     itens: [
       { to: '/produtos', label: 'Produtos', icon: 'box' },
+      { to: '/adicionais', label: 'Adicionais', icon: 'plus', acao: 'produtos' },
       { to: '/ficha', label: 'Ficha técnica', icon: 'calc', acao: 'custos' },
       { to: '/lotes', label: 'Lotes de compra', icon: 'truck', acao: 'lotes' },
       { to: '/compras', label: 'Lista de compras', icon: 'list' },

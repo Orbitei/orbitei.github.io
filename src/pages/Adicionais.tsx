@@ -1,0 +1,260 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useApp } from '../state/store';
+import { useDocumentTitle, useFeedback } from '../ui/feedback';
+import { Button, Empty, MoneyInput, NumberInput, PageHeader } from '../ui/ui';
+import { Icon } from '../ui/icons';
+import { formatBRL } from '../core/money';
+import { norm } from '../core/normalize';
+import { aceitaAdicionais, apagarAdicional, definirAdicionaisDoProduto, insumoParecido, lucroAdicional, novoAdicional, salvarAdicional } from '../core/adicionais';
+import { FICHAS_VAZIAS, novoInsumo, unidadesCompativeis, type UnidadeFicha } from '../core/ficha';
+import { pode } from '../core/permissoes';
+import { usePapel } from '../nuvem/NuvemProvider';
+import type { AdicionalRestaurante, Product } from '../types';
+
+const SUGESTOES: [string, number][] = [
+  ['Bacon', 400],
+  ['Cheddar', 300],
+  ['Ovo', 250],
+  ['Hambúrguer extra', 800],
+  ['Catupiry', 400],
+  ['Cebola caramelizada', 300],
+];
+
+/** Vendidos no mês: conta os nomes de venda "Smash + Bacon, 2x Cheddar". */
+function vendidosNoMes(vendas: import('../types').Venda[], ads: AdicionalRestaurante[]) {
+  const mes = new Date().toISOString().slice(0, 7);
+  const out = new Map<string, number>();
+  for (const v of vendas) {
+    if (v.cancelada || !v.quando.startsWith(mes)) continue;
+    for (const i of v.itens) {
+      const k = i.nome.indexOf(' + ');
+      if (k < 0) continue;
+      const partes = i.nome.slice(k + 3).split(/,\s*/);
+      const vezes = i.unidade === 'un' ? i.qtd : 1;
+      for (const p of partes) {
+        const m = /^(\d+)x\s+(.+)$/.exec(p.trim());
+        const q = m ? Number(m[1]) : 1;
+        const nome = norm(m ? m[2] : p);
+        const a = ads.find((x) => norm(x.nome) === nome);
+        if (a) out.set(a.id, (out.get(a.id) ?? 0) + q * vezes);
+      }
+    }
+  }
+  return out;
+}
+
+export default function Adicionais() {
+  useDocumentTitle('Adicionais');
+  const { state, act } = useApp();
+  const { toast, confirm } = useFeedback();
+  const papel = usePapel();
+  const verCusto = pode(papel, 'custos');
+  const cfg = state.config;
+  const ads = cfg.restaurante?.adicionais ?? [];
+  const ft = cfg.fichas ?? FICHAS_VAZIAS;
+  const vendidos = useMemo(() => vendidosNoMes(cfg.vendas ?? [], ads), [cfg.vendas, ads]);
+  const [aberto, setAberto] = useState<string | null>(null);
+
+  const salvar = (a: AdicionalRestaurante) => act.config((s) => salvarAdicional(s, a));
+  const criar = (nome = '', preco = 0) => {
+    const a = novoAdicional(nome, preco);
+    const ins = insumoParecido(nome, ft);
+    salvar(ins ? { ...a, insumoId: ins.id, qtd: ins.unidade === 'un' ? 1 : 30, unidade: ins.unidade === 'kg' ? 'g' : ins.unidade === 'L' ? 'ml' : ins.unidade } : a);
+    if (!nome) setAberto(a.id);
+  };
+  async function apagar(a: AdicionalRestaurante) {
+    if (await confirm({ titulo: `Apagar o adicional ${a.nome || 'sem nome'}?`, mensagem: 'Ele sai do catálogo, do PDV e de todos os produtos.', confirmar: 'Apagar adicional', perigo: true })) act.config((s) => apagarAdicional(s, a.id));
+  }
+  /** Liga o ingrediente: escolhe um da Ficha ou cria um novo com o nome do adicional. */
+  function ligarInsumo(a: AdicionalRestaurante, valor: string) {
+    if (valor === '') {
+      const { insumoId: _i, qtd: _q, unidade: _u, ...resto } = a;
+      void _i; void _q; void _u;
+      return salvar(resto);
+    }
+    if (valor === 'novo') {
+      const ins = { ...novoInsumo(a.nome || 'Ingrediente') };
+      act.config((s) => ({ ...s, fichas: { ...(s.fichas ?? FICHAS_VAZIAS), insumos: [...(s.fichas ?? FICHAS_VAZIAS).insumos, ins] } }));
+      toast(`Ingrediente ${ins.nome} criado na Ficha técnica: preencha quanto pagou para ver o custo.`);
+      return salvar({ ...a, insumoId: ins.id, qtd: 30, unidade: 'g' });
+    }
+    const ins = ft.insumos.find((i) => i.id === valor);
+    if (ins) salvar({ ...a, insumoId: ins.id, qtd: ins.unidade === 'un' ? 1 : (a.qtd ?? 30), unidade: unidadesCompativeis(ins.unidade).includes(a.unidade ?? 'g') ? (a.unidade ?? 'g') : ins.unidade === 'kg' ? 'g' : ins.unidade === 'L' ? 'ml' : ins.unidade });
+  }
+
+  const produtos = useMemo(() => state.lista.produtos.filter((p) => p.venda != null && p.venda > 0).sort((a, b) => a.categoria.localeCompare(b.categoria, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR')), [state.lista.produtos]);
+  const porCategoria = useMemo(() => {
+    const m = new Map<string, Product[]>();
+    for (const p of produtos) m.set(p.categoria || 'Sem categoria', [...(m.get(p.categoria || 'Sem categoria') ?? []), p]);
+    // lanches primeiro; bebidas e sobremesas (que quase nunca têm adicional) por último
+    const peso = (c: string) => (/bebida|refri|suco|drink|sobremesa|doce/i.test(c) ? 2 : /lanche|burg|hamb|açaí|acai|pizza|porç|porc|prato|marmit/i.test(c) ? 0 : 1);
+    return [...m.entries()].sort((a, b) => peso(a[0]) - peso(b[0]));
+  }, [produtos]);
+  const aceitam = produtos.filter((p) => aceitaAdicionais(cfg, p.id).usa).length;
+  const faltam = SUGESTOES.filter(([n]) => !ads.some((a) => norm(a.nome) === norm(n)));
+
+  return (
+    <div className="page adicionais">
+      <PageHeader titulo="Adicionais" subtitulo="O que o cliente acrescenta no lanche (bacon, cheddar, ovo…). Aparecem no catálogo ao abrir o produto e no PDV ao escolher o produto, com o preço já somado." />
+
+      <section className="card">
+        <div className="card-head">
+          <h2>Lista de adicionais</h2>
+          <Button icon="plus" onClick={() => criar()}>
+            Novo adicional
+          </Button>
+        </div>
+        {ads.length === 0 && (
+          <Empty icon="plus" titulo="Nenhum adicional ainda">
+            Crie o primeiro ou toque numa sugestão abaixo.
+          </Empty>
+        )}
+        {ads.length > 0 && (
+          <ul className="ad-painel">
+            {ads.map((a) => {
+              const l = verCusto ? lucroAdicional(a, ft) : null;
+              const ins = a.insumoId ? ft.insumos.find((i) => i.id === a.insumoId) : undefined;
+              const abrir = aberto === a.id;
+              return (
+                <li key={a.id} className={`${a.ativo ? '' : 'desligado'}${abrir ? ' aberto' : ''}`}>
+                  <div className="ad-linha">
+                    <input aria-label="Nome do adicional" className="ad-nome-in" value={a.nome} maxLength={40} placeholder="Ex.: Bacon" onChange={(e) => salvar({ ...a, nome: e.target.value })} />
+                    <MoneyInput ariaLabel={`Preço de ${a.nome}`} value={a.preco || null} onChange={(v) => salvar({ ...a, preco: v ?? 0 })} />
+                    <label className="check ad-tem">
+                      <input type="checkbox" checked={a.disponivel} onChange={(e) => salvar({ ...a, disponivel: e.target.checked })} /> Tem hoje
+                    </label>
+                    <button type="button" className="link-btn" aria-expanded={abrir} onClick={() => setAberto(abrir ? null : a.id)}>
+                      {abrir ? 'Fechar' : 'Mais'}
+                    </button>
+                  </div>
+                  <div className="ad-info">
+                    {l && l.cor !== 'sem' ? (
+                      <mark className={`mt mt-${l.cor}`} title="O que sobra depois do custo do ingrediente">
+                        custa {formatBRL(Math.round(l.custo!))} · sobra {formatBRL(Math.round(l.sobra!))} ({String(l.pct).replace('.', ',')}%)
+                      </mark>
+                    ) : verCusto ? (
+                      <span className="muted small">{ins ? `Falta o preço de ${ins.nome} na Ficha técnica` : 'Ligue ao ingrediente para ver o custo'}</span>
+                    ) : null}
+                    {vendidos.get(a.id) ? <span className="muted small">{vendidos.get(a.id)} vendido(s) este mês</span> : null}
+                    {!a.ativo && <span className="muted small">Desligado: não aparece para o cliente</span>}
+                  </div>
+                  {abrir && (
+                    <div className="ad-mais">
+                      <label>
+                        Até quantos por lanche
+                        <NumberInput ariaLabel={`Máximo de ${a.nome} por lanche`} value={a.max} min={1} max={10} integer onChange={(v) => salvar({ ...a, max: Math.max(1, Math.min(10, v || 1)) })} />
+                      </label>
+                      {verCusto && (
+                        <label>
+                          Ingrediente usado
+                          <select value={a.insumoId ?? ''} onChange={(e) => ligarInsumo(a, e.target.value)}>
+                            <option value="">Nenhum</option>
+                            {ft.insumos.filter((i) => !i.embalagem).map((i) => (
+                              <option key={i.id} value={i.id}>
+                                {i.nome}
+                              </option>
+                            ))}
+                            <option value="novo">+ Criar “{a.nome || 'ingrediente'}” na Ficha</option>
+                          </select>
+                        </label>
+                      )}
+                      {verCusto && ins && (
+                        <label>
+                          Quanto vai
+                          <span className="ficha-qtd">
+                            <NumberInput ariaLabel={`Quantidade de ${ins.nome} no adicional`} value={a.qtd ?? 0} min={0} onChange={(v) => salvar({ ...a, qtd: v })} />
+                            <select aria-label="Unidade" value={a.unidade ?? 'g'} onChange={(e) => salvar({ ...a, unidade: e.target.value as UnidadeFicha })}>
+                              {unidadesCompativeis(ins.unidade).map((u) => (
+                                <option key={u} value={u}>
+                                  {u}
+                                </option>
+                              ))}
+                            </select>
+                          </span>
+                        </label>
+                      )}
+                      <label className="check">
+                        <input type="checkbox" checked={a.ativo} onChange={(e) => salvar({ ...a, ativo: e.target.checked })} /> Mostrar no catálogo e no PDV
+                      </label>
+                      <button type="button" className="link-btn danger" onClick={() => apagar(a)}>
+                        Apagar
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {faltam.length > 0 && (
+          <div className="ad-sugestoes">
+            <span className="muted small">Sugestões:</span>
+            {faltam.map(([n, p]) => (
+              <button key={n} type="button" className="mini" onClick={() => criar(n, p)}>
+                + {n} {formatBRL(p)}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="muted small">“Tem hoje” desmarcado: acabou o bacon, ele some do catálogo até você marcar de novo. Ligado a um ingrediente da <Link to="/ficha">Ficha técnica</Link>, o sistema mostra quanto custa e quanto sobra.</p>
+      </section>
+
+      {ads.length > 0 && (
+        <section className="card">
+          <h2>Quais produtos aceitam</h2>
+          <p className="muted">{aceitam ? `${aceitam} produto(s) aceitam adicionais.` : 'Marque os produtos em que o cliente pode acrescentar.'} Por padrão aceitam todos da lista; toque em “escolher” para limitar (o açaí aceita leite em pó, o Smash aceita bacon).</p>
+          {porCategoria.map(([cat, lista]) => {
+            const todos = lista.every((p) => aceitaAdicionais(cfg, p.id).usa);
+            return (
+              <fieldset key={cat} className="ad-cat">
+                <legend>
+                  <label className="check">
+                    <input type="checkbox" checked={todos} onChange={(e) => act.config((s) => lista.reduce((acc, p) => definirAdicionaisDoProduto(acc, p.id, e.target.checked, aceitaAdicionais(acc, p.id).ids), s))} /> {cat}
+                  </label>
+                </legend>
+                <ul>
+                  {lista.map((p) => (
+                    <ProdutoAceita key={p.id} p={p} ads={ads} />
+                  ))}
+                </ul>
+              </fieldset>
+            );
+          })}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function ProdutoAceita({ p, ads }: { p: Product; ads: AdicionalRestaurante[] }) {
+  const { state, act } = useApp();
+  const { usa, ids } = aceitaAdicionais(state.config, p.id);
+  const [escolher, setEscolher] = useState(false);
+  const marcar = (id: string, on: boolean) => {
+    const atual = ids ?? ads.map((a) => a.id);
+    const novo = on ? [...new Set([...atual, id])] : atual.filter((x) => x !== id);
+    act.config((s) => definirAdicionaisDoProduto(s, p.id, novo.length > 0, novo.length === ads.length ? undefined : novo));
+  };
+  return (
+    <li>
+      <label className="check">
+        <input type="checkbox" checked={usa} onChange={(e) => act.config((s) => definirAdicionaisDoProduto(s, p.id, e.target.checked, ids))} /> {p.nome}
+      </label>
+      {usa && (
+        <button type="button" className="link-btn small" aria-expanded={escolher} onClick={() => setEscolher(!escolher)}>
+          {ids ? `${ids.length} de ${ads.length}` : 'todos'} · escolher <Icon name="chevron" size={14} />
+        </button>
+      )}
+      {usa && escolher && (
+        <div className="ad-escolha">
+          {ads.map((a) => (
+            <label key={a.id} className="check">
+              <input type="checkbox" checked={!ids || ids.includes(a.id)} onChange={(e) => marcar(a.id, e.target.checked)} /> {a.nome}
+            </label>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}

@@ -1,0 +1,126 @@
+/**
+ * Adicionais do lanche (bacon, cheddar…): uma lista só da loja, quais produtos aceitam e quanto custa cada um
+ * (quando ligado a um ingrediente da Ficha técnica). Vale para o catálogo e para o PDV.
+ */
+import type { AdicionalRestaurante, ExtrasRestaurante, OpcoesItemRestaurante, Settings } from '../types';
+import { custoBase, type FichasTecnicas, type UnidadeFicha } from './ficha';
+import { newId, norm } from './normalize';
+
+export function restauranteVazio(): ExtrasRestaurante {
+  return {
+    origem: 'orbitei',
+    importadoEm: new Date().toISOString(),
+    adicionais: [],
+    opcoes: [],
+    combos: [],
+    monteSeu: [],
+    bairros: [],
+    entrega: { modo: 'combinar', outroBairro: 'combinar', minimoSoEntrega: true, aviso: '' },
+    combine: null,
+    funcionamento: null,
+    promocao: null,
+    fotos: [],
+    logo: null,
+    destaques: [],
+    mensagem: {},
+  };
+}
+
+export function novoAdicional(nome = '', preco = 0): AdicionalRestaurante {
+  return { id: newId(), nome, preco, max: 3, ativo: true, disponivel: true };
+}
+
+/** Muda os extras de restaurante, criando-os se a loja ainda não tem. */
+export function comRestaurante(s: Settings, fn: (r: ExtrasRestaurante) => ExtrasRestaurante): Settings {
+  return { ...s, restaurante: fn(s.restaurante ?? restauranteVazio()) };
+}
+
+const semIndef = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+export function salvarAdicional(s: Settings, a: AdicionalRestaurante): Settings {
+  const limpo = semIndef(a);
+  return comRestaurante(s, (r) => ({ ...r, adicionais: r.adicionais.some((x) => x.id === a.id) ? r.adicionais.map((x) => (x.id === a.id ? limpo : x)) : [...r.adicionais, limpo] }));
+}
+
+export function apagarAdicional(s: Settings, id: string): Settings {
+  return comRestaurante(s, (r) => ({
+    ...r,
+    adicionais: r.adicionais.filter((a) => a.id !== id),
+    opcoes: r.opcoes.map((o) => (o.adicionais ? { ...o, adicionais: o.adicionais.filter((x) => x !== id) } : o)),
+    monteSeu: r.monteSeu.map((m) => ({ ...m, adicionais: m.adicionais.filter((x) => x !== id) })),
+  }));
+}
+
+/** Opções do produto (criadas vazias se ainda não há). */
+function opcoesDe(r: ExtrasRestaurante, produtoId: string): OpcoesItemRestaurante {
+  return r.opcoes.find((o) => o.produtoId === produtoId) ?? { produtoId, grupos: [], remover: [], usaAdicionais: false };
+}
+
+/** Liga/desliga os adicionais num produto. `ids` = só estes (undefined = todos da loja). */
+export function definirAdicionaisDoProduto(s: Settings, produtoId: string, usa: boolean, ids?: string[]): Settings {
+  return comRestaurante(s, (r) => {
+    const o = opcoesDe(r, produtoId);
+    const { adicionais: _velho, ...resto } = o;
+    void _velho;
+    const novo: OpcoesItemRestaurante = { ...resto, usaAdicionais: usa, ...(usa && ids ? { adicionais: ids } : {}) };
+    return { ...r, opcoes: r.opcoes.some((x) => x.produtoId === produtoId) ? r.opcoes.map((x) => (x.produtoId === produtoId ? novo : x)) : [...r.opcoes, novo] };
+  });
+}
+
+/** Os adicionais que este produto aceita hoje (ativos e disponíveis). */
+export function adicionaisDoProduto(s: Pick<Settings, 'restaurante'>, produtoId: string, soVendaveis = true): AdicionalRestaurante[] {
+  const r = s.restaurante;
+  const o = r?.opcoes.find((x) => x.produtoId === produtoId);
+  if (!r || !o?.usaAdicionais) return [];
+  return r.adicionais.filter((a) => (!soVendaveis || (a.ativo && a.disponivel && a.nome.trim())) && (!o.adicionais || o.adicionais.includes(a.id)));
+}
+
+export function aceitaAdicionais(s: Pick<Settings, 'restaurante'>, produtoId: string): { usa: boolean; ids?: string[] } {
+  const o = s.restaurante?.opcoes.find((x) => x.produtoId === produtoId);
+  return { usa: !!o?.usaAdicionais, ...(o?.adicionais ? { ids: o.adicionais } : {}) };
+}
+
+/** Custo de uma porção do adicional, pelo ingrediente ligado (centavos). null = sem ligação ou sem preço. */
+export function custoAdicional(a: AdicionalRestaurante, ft?: FichasTecnicas): number | null {
+  if (!a.insumoId || !ft || !(a.qtd && a.qtd > 0)) return null;
+  const ins = ft.insumos.find((i) => i.id === a.insumoId);
+  if (!ins) return null;
+  const b = custoBase(ins);
+  if (b == null) return null;
+  const f: Record<UnidadeFicha, number> = { g: 1, kg: 1000, ml: 1, L: 1000, un: 1 };
+  return Math.round(b * a.qtd * f[a.unidade ?? 'g'] * 100) / 100;
+}
+
+/** Sobra do adicional e a cor: verde (>= 50% do preço), amarelo (sobra pouco) ou vermelho (prejuízo). */
+export function lucroAdicional(a: AdicionalRestaurante, ft?: FichasTecnicas) {
+  const custo = custoAdicional(a, ft);
+  if (custo == null || !(a.preco > 0)) return { custo, sobra: null, pct: null, cor: 'sem' as const };
+  const sobra = a.preco - custo;
+  const pct = Math.round((sobra / a.preco) * 1000) / 10;
+  return { custo, sobra, pct, cor: sobra <= 0 ? ('acabou' as const) : pct < 50 ? ('atencao' as const) : ('ok' as const) };
+}
+
+/** Ingrediente da Ficha com o mesmo nome do adicional ("Bacon" ↔ "Bacon fatiado"). */
+export function insumoParecido(nome: string, ft?: FichasTecnicas) {
+  const n = norm(nome).replace(/^(extra|adicional|mais|\+)\s+/, '').trim();
+  if (!n || !ft) return undefined;
+  return ft.insumos.find((i) => norm(i.nome) === n) ?? ft.insumos.find((i) => norm(i.nome).startsWith(n) || n.startsWith(norm(i.nome)));
+}
+
+/** Escolha de adicionais no PDV → texto da venda ("Bacon, 2x Cheddar"), preço e custo a mais por unidade. */
+export function escolhaAdicionais(sel: Record<string, number>, lista: AdicionalRestaurante[], ft?: FichasTecnicas) {
+  const nomes: string[] = [];
+  let preco = 0;
+  let custo = 0;
+  let semCusto = false;
+  for (const a of lista) {
+    const q = Math.min(a.max || 1, Math.max(0, Math.round(sel[a.id] ?? 0)));
+    if (!q) continue;
+    nomes.push(`${q > 1 ? `${q}x ` : ''}${a.nome.trim()}`);
+    preco += a.preco * q;
+    const c = custoAdicional(a, ft);
+    if (c == null) semCusto = true;
+    else custo += c * q;
+  }
+  return { texto: nomes.join(', '), preco, custo: Math.round(custo), semCusto };
+}

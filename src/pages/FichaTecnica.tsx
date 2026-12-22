@@ -1,3 +1,5 @@
+import { PelaDescricao } from '../components/PelaDescricao';
+import { ligarCertinhos } from '../core/descricaoFicha';
 import { useMemo, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -47,6 +49,7 @@ export default function FichaTecnica() {
   const comFicha = vendidos.filter((p) => (resultados.get(p.id)?.linhas.length ?? 0) > 0);
   const lucros = comFicha.map((p) => resultados.get(p.id)!).filter((r) => r.lucro != null && !r.incompleta);
   const abaixo = comFicha.filter((p) => ['atencao', 'ruim', 'prejuizo'].includes(situacao(resultados.get(p.id)!, meta)));
+  const certinhos = useMemo(() => ligarCertinhos(ft, vendidos), [ft, vendidos]);
   const lista = vendidos.filter((p) => !busca.trim() || norm(p.nome).includes(norm(busca)) || norm(p.categoria).includes(norm(busca)));
 
   // combos importados do JottaV: já sabemos o que vem em cada um
@@ -114,6 +117,14 @@ export default function FichaTecnica() {
               {combos.length} combo{combos.length === 1 ? '' : 's'} já {combos.length === 1 ? 'tem' : 'têm'} a lista do que vem dentro (veio do cardápio antigo).{' '}
               <button type="button" className="link-btn" onClick={montarCombos}>
                 Montar as fichas dos combos
+              </button>
+            </Notice>
+          )}
+          {certinhos.itens > 0 && (
+            <Notice tone="info">
+              A descrição de {certinhos.produtos} produto(s) tem ingredientes que você já cadastrou ({certinhos.itens} no total).{' '}
+              <button type="button" className="link-btn" onClick={() => { salvar((f) => ligarCertinhos(f, vendidos).ft); toast(`${certinhos.itens} ingrediente(s) ligado(s) em ${certinhos.produtos} produto(s). Confira as quantidades.`); }}>
+                Ligar pela descrição
               </button>
             </Notice>
           )}
@@ -281,6 +292,7 @@ function Editor({ produto, ficha, r, ft, produtos, salvar, meta }: { produto: Pr
     <div className="ficha-editor">
       <div className="ficha-receita">
         <h3>Receita de 1 {produto.nome}</h3>
+        <PelaDescricao produto={produto} ft={ft} salvar={salvar} />
         {itens.length === 0 && <p className="muted">Escolha abaixo o que vai neste produto e a quantidade de cada coisa.</p>}
         {itens.length > 0 && (
           <table className="table ficha-tabela">

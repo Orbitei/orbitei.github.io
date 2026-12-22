@@ -19,6 +19,7 @@ import { balancaDe, lerEtiquetaBalanca } from '../core/balanca';
 import { formatBRL, parseNumberBR } from '../core/money';
 import { norm, newId } from '../core/normalize';
 import { formatCounterQty } from '../core/units';
+import { adicionaisDoProduto, escolhaAdicionais } from '../core/adicionais';
 import type { Product, Venda, VendaPausada } from '../types';
 
 interface Linha {
@@ -32,6 +33,8 @@ interface Linha {
   precoOrig?: number;
   /** o que o cliente acrescentou no catálogo ("Bacon, Cheddar"): vai escrito no nome do item da venda */
   extra?: string;
+  /** custo dos adicionais escolhidos no PDV, por unidade (centavos) */
+  adCusto?: number;
   /** desconto do item como digitado: "10%" ou "2,50" */
   desconto?: string;
 }
@@ -124,7 +127,9 @@ export default function Pdv() {
     const calc = p ? itemVenda(p, l.qtd, l.unidade) : null;
     const base = calc && l.total != null ? { ...calc, total: l.total } : calc;
     const it0 = base ? comDesconto(base, descontoDoTexto(l.desconto, base.total)) : null;
-    const it = it0 && l.extra ? { ...it0, nome: `${it0.nome} + ${l.extra}`.slice(0, 120) } : it0;
+    const it1 = it0 && l.extra ? { ...it0, nome: `${it0.nome} + ${l.extra}`.slice(0, 120) } : it0;
+    // adicionais do PDV: o custo deles entra no custo do item (o preço já está no total da linha)
+    const it = it1 && l.adCusto && it1.custo != null ? { ...it1, custo: Math.round(it1.custo + l.adCusto * l.qtd) } : it1;
     return p && it && base ? [{ l, p, it, tabela: base.total }] : [];
   });
   const fech = fecharPdv(itens.map((x) => x.it), r.desconto, r.pagos.map((pg) => ({ forma: pg.forma, valor: pg.valor ?? 0 })), config);
@@ -190,11 +195,15 @@ export default function Pdv() {
   }
 
   function escolher(p: Product) {
+    setAdSel({});
     setSel(p);
     setQtdTxt('');
     setPorValor(false);
     setTimeout(() => qtdRef.current?.focus(), 0);
   }
+  const [adSel, setAdSel] = useState<Record<string, number>>({});
+  const adsSel = sel && unidadeDeVenda(sel) === 'un' ? adicionaisDoProduto(config, sel.id) : [];
+  const escolhaAd = escolhaAdicionais(adSel, adsSel, config.fichas);
   const numSel = parseNumberBR(qtdTxt);
   const pv = sel && porValor && numSel ? qtdPorValor(sel, Math.round(numSel * 100)) : null;
   const qtdSel = porValor ? (pv?.qtd ?? null) : numSel;
@@ -202,8 +211,13 @@ export default function Pdv() {
   const previaSel = calcSel && pv && numSel ? { ...calcSel, total: Math.round(numSel * 100) } : calcSel;
   function confirmarSel() {
     if (!sel || !previaSel) return;
-    if (pv && numSel) adicionar(sel, pv.qtd, pv.unidade, Math.round(numSel * 100));
+    if (escolhaAd.texto && !pv && qtdSel) {
+      // lanche com adicionais: linha própria, com o preço por unidade já somado
+      const un = Math.round(previaSel.total / qtdSel) + escolhaAd.preco;
+      atualizar((x) => ({ ...x, linhas: [...x.linhas, { key: newId(), produtoId: sel.id, qtd: qtdSel, unidade: unidadeDeVenda(sel), total: un * qtdSel, precoOrig: un, extra: escolhaAd.texto, ...(escolhaAd.custo ? { adCusto: escolhaAd.custo } : {}) }] }));
+    } else if (pv && numSel) adicionar(sel, pv.qtd, pv.unidade, Math.round(numSel * 100));
     else adicionar(sel, qtdSel!);
+    setAdSel({});
     setSel(null);
     setBusca('');
     setQtdTxt('');
@@ -234,7 +248,7 @@ export default function Pdv() {
   // ---------- pausar, retomar, cancelar ----------
   function pausar() {
     if (!r.linhas.length) return;
-    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}) };
+    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra, adCusto }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}), ...(adCusto ? { adCusto } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}) };
     act.config((s) => ({ ...s, vendasPausadas: [...(s.vendasPausadas ?? []), p] }));
     rascunho = null;
     setR(vazio());
@@ -248,7 +262,7 @@ export default function Pdv() {
       ...vazio(),
       cliente: p.cliente,
       ...(p.clienteId ? { clienteId: p.clienteId } : {}),
-      linhas: p.linhas.map((l) => ({ key: newId(), ...l })),
+      linhas: p.linhas.map((l) => ({ key: newId(), ...l, ...(l.extra && l.total != null && l.qtd > 0 ? { precoOrig: l.total / l.qtd } : {}) })),
       ...(p.desconto ? { desconto: { tipo: 'valor' as const, valor: p.desconto } } : {}),
     };
     rascunho = n;
@@ -569,9 +583,29 @@ export default function Pdv() {
                                 </button>
                               ))}
                         </div>
+                        {adsSel.length > 0 && !porValor && (
+                          <div className="pdv-ads" role="group" aria-label={`Adicionais do ${p.nome}`}>
+                            {adsSel.map((a) => {
+                              const q = adSel[a.id] ?? 0;
+                              return (
+                                <span key={a.id} className={`pdv-ad${q ? ' on' : ''}`}>
+                                  <button type="button" onClick={() => setAdSel((s) => ({ ...s, [a.id]: Math.min(a.max || 1, q + 1) }))} aria-label={`Pôr ${a.nome}`}>
+                                    + {a.nome} <small>{formatBRL(a.preco)}</small>
+                                    {q > 0 && <b>{q}</b>}
+                                  </button>
+                                  {q > 0 && (
+                                    <button type="button" className="pdv-ad-menos" aria-label={`Tirar ${a.nome}`} onClick={() => setAdSel((s) => ({ ...s, [a.id]: q - 1 }))}>
+                                      <Icon name="minus" size={14} />
+                                    </button>
+                                  )}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                         <div className="row-gap pdv-qtd-fim">
                           <strong>
-                            {previaSel ? formatBRL(previaSel.total) : '—'}
+                            {previaSel ? formatBRL(previaSel.total + (qtdSel && !pv ? escolhaAd.preco * qtdSel : 0)) : '—'}
                             {pv && <small className="muted"> = {qtdTexto(pv.qtd, pv.unidade)}</small>}
                           </strong>
                           <Button icon="plus" onClick={confirmarSel} disabled={!previaSel}>

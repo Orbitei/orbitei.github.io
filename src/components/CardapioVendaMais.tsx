@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useFeedback } from '../ui/feedback';
 import { Button } from '../ui/ui';
@@ -79,10 +80,10 @@ export function CardapioVendaMais({ v, set }: { v: Vitrine; set: (patch: Partial
         <p className="muted small">Pôs um lanche no pedido: aparece “Que tal uma batata?”. Pôs a batata: “Complete com uma bebida gelada”. O cliente toca e adiciona, ou ignora.</p>
       </div>
 
-      {adicionais.length > 0 && (
+      {(
         <div className="vm-bloco">
           <h3>Adicionais do lanche</h3>
-          <p className="muted small">Aparecem ao abrir {lanchesComAd ? `os ${lanchesComAd} lanches que aceitam` : 'os lanches'}: o cliente escolhe e o preço já soma.</p>
+          <p className="muted small">Aparecem ao abrir {lanchesComAd ? `os ${lanchesComAd} lanches que aceitam` : 'os lanches'}: o cliente escolhe e o preço já soma. Crie, mude o preço e escolha os lanches em <Link to="/adicionais">Adicionais</Link>.</p>
           <ul className="vm-adicionais">
             {adicionais.map((a) => (
               <li key={a.id}>

@@ -128,7 +128,7 @@
       fg: /^foto-[a-z0-9]{6,40}$/.test(it.fg || '') ? it.fg : '',
       u: it.u, ig: it.ig, gl: it.gl, al: it.al, mv: it.mv, j: Array.isArray(it.j) ? it.j : [],
       c: /^#[0-9a-f]{6}$/i.test(it.c || '') ? it.c : null,
-      ch: typeof it.ch === 'string' ? it.ch.slice(0, 80) : '', ua: it.ua === 1, gi: typeof it.gi === 'string' ? it.gi : '', eg: it.eg === 1 };
+      ch: typeof it.ch === 'string' ? it.ch.slice(0, 80) : '', ua: it.ua === 1 ? true : Array.isArray(it.ua) ? it.ua.filter(function (x) { return typeof x === 'string'; }).slice(0, 60) : false, gi: typeof it.gi === 'string' ? it.gi : '', eg: it.eg === 1 };
   }
   function indexar() {
     mapa = {};
@@ -1079,9 +1079,11 @@
     mapa[k] = d;
     return d;
   }
-  function blocoAdicionais(sel, mudou) {
+  /** Adicionais que este produto aceita: todos (ua = true) ou só os da lista. */
+  function adsDo(it) { return it.ua === true ? adicionaisR : Array.isArray(it.ua) ? adicionaisR.filter(function (a) { return it.ua.indexOf(a.i) >= 0; }) : []; }
+  function blocoAdicionais(sel, mudou, ads) {
     var lista = h('ul', { class: 'ad-lista' });
-    adicionaisR.forEach(function (a) {
+    (ads || adicionaisR).forEach(function (a) {
       var v = h('b', { text: '0', 'aria-live': 'polite' });
       var menos = h('button', { type: 'button', 'aria-label': 'Tirar ' + a.n, disabled: true }, icone('menos', 18));
       var mais = h('button', { type: 'button', 'aria-label': 'Adicionar ' + a.n }, icone('mais', 18));
@@ -1411,7 +1413,8 @@
     menos.addEventListener('click', function () { q = Math.max(1, q - 1); ui.qtdUn[chave] = q; atualizar(); });
     mais.addEventListener('click', function () { q = Math.min(99, q + 1); ui.qtdUn[chave] = q; atualizar(); });
     var adSel = {};
-    var blocoAd = REST && it.ua && adicionaisR.length ? blocoAdicionais(adSel, function () { atualizar(); }) : null;
+    var adsIt = adsDo(it);
+    var blocoAd = adsIt.length ? blocoAdicionais(adSel, function () { atualizar(); }, adsIt) : null;
     function precoUn() { return it.pu + somaAd(adSel); }
     var atualizar0 = atualizar;
     atualizar = function () { atualizar0(); if (blocoAd && !it.eg) botao.textContent = 'Adicionar ' + qtdTxt(it, q) + ' · ' + L.brl(precoUn() * q); };
