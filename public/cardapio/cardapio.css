@@ -964,3 +964,6 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
 @media (max-width: 520px) { .r-monte { grid-template-columns: 1fr; } .r-monte-foto { aspect-ratio: 16 / 9; min-height: 0; } .r-monte-nome { font-size: 1.3rem; } }
 .ad.prontas .ad-lista li { padding-right: 8px; }
 .ad.prontas .ad-lista li > .b { flex: none; width: auto; min-width: 72px; }
+/* com o "Monte o seu" em cima: as batatas que sobraram ficam lado a lado, na largura do cartão */
+@media (min-width: 600px) { .r-secao:has(.r-monte) .r-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.r-monte-foto.r-sem-ft { background: radial-gradient(70% 70% at 50% 45%, color-mix(in srgb, var(--r-dest, var(--d)) 45%, transparent), transparent); }

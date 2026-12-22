@@ -330,7 +330,7 @@ export interface CardapioArquivo {
   /** restaurante: adicionais do lanche */
   ad?: AdicionalPublicado[];
   /** "Monte o seu" (ex.: Monte sua fritas): n = nome, x = frase, b = produto base, a = adicionais (ids), p = versões prontas */
-  ms?: { n: string; x: string; b: string; a: string[]; p: string[] }[];
+  ms?: { n: string; x: string; b: string; a: string[]; p: string[]; f?: string }[];
   /** novidade da casa: t = título, x = texto, i = produtos (ids) */
   nv?: { t: string; x: string; i: string[] };
   /** combos prontos (produto com preço próprio) e o que vem neles: i = produto do combo, p = [produto, qtd] */
@@ -487,7 +487,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   // "Monte o seu": base no catálogo e pelo menos um adicional à venda
   const msPub = (rest?.monteSeu ?? [])
     .filter((m) => m.ativo && m.baseId && porId.get(m.baseId)?.pu)
-    .map((m) => ({ n: (m.nome.trim() || 'Monte o seu').slice(0, 40), x: (m.texto ?? '').trim().slice(0, 80), b: m.baseId!, a: m.adicionais.filter((id) => adPub.some((a) => a.i === id)), p: (m.prontos ?? []).filter((id) => id !== m.baseId && porId.get(id)?.pu).slice(0, 6) }))
+    .map((m) => ({ n: (m.nome.trim() || 'Monte o seu').slice(0, 40), x: (m.texto ?? '').trim().slice(0, 80), b: m.baseId!, a: m.adicionais.filter((id) => adPub.some((a) => a.i === id)), p: (m.prontos ?? []).filter((id) => id !== m.baseId && porId.get(id)?.pu).slice(0, 6), ...(m.foto && /^data:image\/(jpeg|png|webp);base64,/.test(m.foto) && m.foto.length < 160_000 ? { f: m.foto } : {}) }))
     .filter((m) => m.a.length)
     .slice(0, 3);
   // novidade da casa: ligada, dentro do prazo e com produto que está no catálogo

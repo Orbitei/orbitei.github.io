@@ -9,6 +9,7 @@ import { norm } from '../core/normalize';
 import { aceitaAdicionais, apagarAdicional, salvarMonte, sugerirMonteBatata, definirAdicionaisDoProduto, insumoParecido, lucroAdicional, novoAdicional, salvarAdicional } from '../core/adicionais';
 import { FICHAS_VAZIAS, novoInsumo, unidadesCompativeis, type UnidadeFicha } from '../core/ficha';
 import { pode } from '../core/permissoes';
+import { fotoProduto } from '../ui/foto';
 import { usePapel } from '../nuvem/NuvemProvider';
 import type { AdicionalRestaurante, Product } from '../types';
 
@@ -318,7 +319,39 @@ function MonteSeu({ ads }: { ads: AdicionalRestaurante[] }) {
           </select>
         </label>
       </div>
-      {base && !base.foto && <p className="small aviso-suporte">{base.nome} está sem foto: ponha uma foto bonita da batata em Produtos para o cartão chamar atenção.</p>}
+      <div className="monte-foto">
+        {m.foto || base?.foto ? <img src={m.foto || base?.foto} alt="" /> : <span className="nc-sem" aria-hidden="true" />}
+        <div>
+          <strong>Foto do cartão</strong>
+          <p className="muted small">{m.foto ? 'Foto própria do cartão.' : base?.foto ? `Usando a foto de ${base.nome}.` : 'Sem foto: o cartão fica vazio do lado.'} Use uma foto sua, ou uma que você tenha o direito de usar.</p>
+          <label className="btn btn-secondary monte-up">
+            <Icon name="upload" /> {m.foto ? 'Trocar foto' : 'Enviar foto'}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (!f) return;
+                try {
+                  const foto = await fotoProduto(f, 720, false, 'image/webp', 0.78);
+                  if (foto.length > 160_000) return toast('A foto ficou grande demais. Tente outra, ou recorte antes.', 'erro');
+                  salvar({ foto });
+                  toast('Foto do cartão salva.');
+                } catch {
+                  toast('Não deu para abrir essa imagem. Tente outra.', 'erro');
+                }
+              }}
+            />
+          </label>
+          {m.foto && (
+            <button type="button" className="link-btn" onClick={() => { const { foto: _f, ...resto } = m; void _f; act.config((s) => salvarMonte(s, 0, resto)); }}>
+              Tirar a foto própria
+            </button>
+          )}
+        </div>
+      </div>
       <h3>Adicionais que entram</h3>
       <div className="ad-escolha monte-ads">
         {ads.map((a) => (
