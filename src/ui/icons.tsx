@@ -8,6 +8,7 @@ const PATHS: Record<string, string> = {
   download: 'M12 3v12M7 10l5 5 5-5M4 19h16',
   pdf: 'M7 3h7l5 5v13H7zM14 3v5h5M9.5 14h5M9.5 17h5',
   sheet: 'M5 3h14v18H5zM5 9h14M5 15h14M11 3v18',
+  minus: 'M5 12h14',
   plus: 'M12 5v14M5 12h14',
   edit: 'M4 20h4L19 9l-4-4L4 16z',
   send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',

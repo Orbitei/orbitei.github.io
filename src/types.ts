@@ -39,6 +39,8 @@ export interface Product {
   foto?: string;
   /** foto grande e nítida, guardada à parte na nuvem (lojas/{loja}/publico/{fotoG}); o catálogo troca a pequena por ela */
   fotoG?: string;
+  /** preço no iFood, em centavos (vazio = o mesmo do balcão) */
+  precoIfood?: number;
   /** cor da bolinha no catálogo quando não há foto (hex); sem ela, o catálogo escolhe pelo nome */
   cor?: string;
   /** rótulo: glúten (obrigatório no rótulo de alimento embalado) */
@@ -525,6 +527,8 @@ export interface Venda {
   lancadaEm?: string;
   /** ISO da última vez que a venda foi editada depois de lançada */
   editada?: string;
+  /** de onde veio a venda: iFood lançado à mão (vazio = balcão/catálogo) */
+  canal?: 'ifood';
 }
 
 /** Lista de compras para pedir cotação ao fornecedor. */
@@ -838,6 +842,8 @@ export interface Settings {
   prazoFiado?: number;
   /** cartão fidelidade (opcional) */
   fidelidade?: ConfigFidelidade;
+  /** iFood lançado à mão: plano e taxas */
+  ifood?: import('./core/ifood').ConfigIfood;
   /** ISO da última cópia automática guardada na nuvem */
   ultimaCopia?: string;
   /** ISO do último backup .txt baixado */
