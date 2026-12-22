@@ -967,3 +967,10 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
 /* com o "Monte o seu" em cima: as batatas que sobraram ficam lado a lado, na largura do cartão */
 @media (min-width: 600px) { .r-secao:has(.r-monte) .r-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .r-monte-foto.r-sem-ft { background: radial-gradient(70% 70% at 50% 45%, color-mix(in srgb, var(--r-dest, var(--d)) 45%, transparent), transparent); }
+/* QA: "Peça também" não usa a coluna de foto das outras sugestões */
+.sug.sug-tambem { display: flex; flex-direction: column; gap: 8px; }
+.sug.sug-tambem .b.sec { grid-column: auto; }
+/* QA: novidade com um item só não estica a foto no computador */
+@media (min-width: 700px) { .nov-its.um .nov-it { grid-template-columns: minmax(0, 300px) 1fr; } }
+/* QA: no computador a sugestão fica no canto, sem cobrir os cartões */
+@media (min-width: 960px) { .ups { left: auto; right: 24px; bottom: 24px; margin: 0; width: 380px; } }
