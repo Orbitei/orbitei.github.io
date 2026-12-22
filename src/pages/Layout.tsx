@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Suspense, useEffect, useState } from 'react';
 import { useApp } from '../state/store';
 import { custosDasFichas } from '../core/ficha';
+import { completarCustos } from '../core/relatorios';
 import { Icon } from '../ui/icons';
 import { AvisoGeralBar } from '../components/AvisoGeralBar';
 import { lojaDoErro } from '../monitor/erros';
@@ -159,6 +160,23 @@ export default function Layout() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.config.fichas, state.lista.produtos, mudaCusto]);
+  // vendas do caixa chegam sem custo (o caixa não vê custo): quem vê completa com o custo do produto,
+  // e o custo fica guardado só para dono e gerente
+  useEffect(() => {
+    if (!mudaCusto) return;
+    const t = setTimeout(() => {
+      const desde = new Date(Date.now() - 60 * 864e5).toISOString();
+      const vendas = state.config.vendas ?? [];
+      const alvo = vendas.filter((v) => !v.cancelada && v.quando >= desde && v.itens.length > 0 && v.itens.every((i) => i.custo == null));
+      if (!alvo.length) return;
+      const { vendas: completas } = completarCustos(alvo, state.lista.produtos);
+      const m = new Map(completas.filter((v, i) => v !== alvo[i]).map((v) => [v.id, v]));
+      if (!m.size) return;
+      act.config((s) => ({ ...s, vendas: (s.vendas ?? []).map((v) => m.get(v.id) ?? v) }));
+    }, 2500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.config.vendas, state.lista.produtos, mudaCusto]);
   const { novos } = usePedidos();
   const hoje = diaLocal(new Date());
   const vencidas = (state.config.contas ?? []).filter((c) => c.tipo === 'pagar' && saldo(c) > 0 && c.vencimento <= hoje).length;

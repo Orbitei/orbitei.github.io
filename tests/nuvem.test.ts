@@ -34,7 +34,7 @@ describe('nuvem: dividir e juntar', () => {
     const e = estado([prod('a', 'Açafrão')], [venda('v1', '2026-11-10T13:00:00'), venda('v2', '2026-11-10T15:00:00')]);
     const ops = planejarEscritas(nuvemVazia(), dividir(e));
     const caminhos = ops.map((o) => o.caminho.join('/'));
-    expect(caminhos).toEqual(['lojas/temperei', 'lojas/temperei/meta/loja', 'lojas/temperei/produtos/a', 'lojas/temperei/vendasDia/2026-11-10']);
+    expect(caminhos.filter((c) => !/privado|custoVendas/.test(c))).toEqual(['lojas/temperei', 'lojas/temperei/meta/loja', 'lojas/temperei/produtos/a', 'lojas/temperei/vendasDia/2026-11-10']);
     const dia = ops[3];
     expect(Object.keys(dia.dados!.v as object)).toEqual(['v1', 'v2']);
     expect(dia.campos).toEqual([['dia'], ['v', 'v1'], ['v', 'v2']]);

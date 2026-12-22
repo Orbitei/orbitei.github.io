@@ -17,7 +17,7 @@ import { EscolherLoja } from './EscolherLoja';
 import { mensagemLogin } from '../core/errosLogin';
 import { Entrar } from './Entrar';
 import { OrbiteiCarregando } from '../components/OrbiteiCarregando';
-import { COLECOES, aplicarOps, definirLoja, dividir, igual, inicioJanela, juntar, nuvemVazia, type Nuvem, type Op } from './modelo';
+import { COLECOES, PARTES_PRIVADAS, aplicarOps, definirLoja, dividir, inicioJanela, juntar, limparLegado, mesmoRetrato, nuvemVazia, receberParte, semLegadoLimpo, type Estado, type Nuvem, type Op } from './modelo';
 import type { Parte } from './servico';
 import { lojaDaPorta, semLojaNoEndereco } from '../core/marcaLoja';
 
@@ -106,7 +106,8 @@ const marcar = (v: boolean) => {
 
 type Recebido = Record<string, boolean>;
 const plural = (n: number) => `${n} produto${n === 1 ? '' : 's'}`;
-const nadaRecebido = (): Recebido => Object.fromEntries(['raiz', 'loja', 'produtos', 'dias', ...COLECOES].map((k) => [k, false]));
+// o caixa não ouve as partes de custo: elas já contam como recebidas
+const nadaRecebido = (gestor = true): Recebido => Object.fromEntries([...['raiz', 'loja', 'produtos', 'dias', ...COLECOES].map((k) => [k, false]), ...PARTES_PRIVADAS.map((k) => [k, !gestor])]);
 
 export function NuvemProvider({ children }: { children: ReactNode }) {
   const { state, act } = useApp();
@@ -185,6 +186,10 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
 
   /** Papel de quem está usando a loja aberta (sem loja: dono, o sistema é todo dele). */
   const papelAgora = useCallback((): Papel | '' => (lojaRef.current ? papelDe(lojaRef.current, emailRef.current) : 'dono'), []);
+  /** Dono e gerente leem e gravam custos; o caixa não. */
+  const gestorAgora = useCallback(() => pode(papelAgora(), 'custos'), [papelAgora]);
+  /** O estado do sistema no formato da nuvem, para o papel de agora. */
+  const dividirAgora = useCallback((st: Estado) => dividir(st, gestorAgora()), [gestorAgora]);
 
   /** Põe na tela um retrato (só as partes da nuvem; o resto do estado fica). */
   const mostrar = useCallback(
@@ -207,7 +212,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       const outras = ops.filter((o) => !ehVendaNova(o));
       if (outras.length) {
         base.current = desfazerOps(base.current, antes, outras);
-        mostrar(desfazerOps(dividir(stateRef.current), antes, outras));
+        mostrar(desfazerOps(dividirAgora(stateRef.current), antes, outras));
       }
       // a venda nunca some da tela: a base volta a não ter a venda, e ela sobe de novo na próxima vez
       if (vendas.length) base.current = desfazerOps(base.current, antes, vendas);
@@ -215,7 +220,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       // o papel pode ter mudado com a tela aberta: lê de novo (o menu e as telas passam a seguir o papel novo)
       recarregarRef.current?.().catch(() => undefined);
     },
-    [mostrar],
+    [mostrar, dividirAgora],
   );
 
   /** Envia o que mudou neste aparelho desde a última vez. */
@@ -224,7 +229,12 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     if (!s) return;
     const papel = papelAgora();
     // o que o papel não pode mudar nem sai daqui: a tela volta e avisa
-    const { ops, recusadas, permitido } = filtrarPorPapel(papel, base.current, dividir(stateRef.current));
+    const f = filtrarPorPapel(papel, base.current, dividirAgora(stateRef.current));
+    const { recusadas } = f;
+    // dono/gerente: depois que o custo já está em privado, limpa o custo dos documentos antigos (produto, venda, raiz)
+    const limpeza = pode(papel, 'custos') ? limparLegado(f.permitido) : [];
+    const ops = [...f.ops, ...limpeza];
+    const permitido = limpeza.length ? semLegadoLimpo(aplicarOps(f.permitido, limpeza), limpeza) : f.permitido;
     if (recusadas.length) {
       mostrar(permitido);
       setRecusa({ papel, partes: [...new Set(recusadas.map(oQueE))], vendas: 0 });
@@ -248,23 +258,26 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       });
     // o aparelho guarda a fila mesmo se a página fechar: já pode considerar salvo
     act.salvo();
-  }, [act, falhar, mostrar, papelAgora, recusou]);
+  }, [act, falhar, mostrar, papelAgora, recusou, dividirAgora]);
 
   /** Mostra na tela o que está na nuvem. */
   const aplicar = useCallback(() => {
     const atual = stateRef.current;
-    if (igual(dividir(atual), base.current)) return;
+    if (mesmoRetrato(dividirAgora(atual), base.current)) return;
     const novo = juntar(base.current, atual);
     // a tela só redesenha depois; até lá, outras respostas da nuvem já precisam enxergar o estado novo
     stateRef.current = { ...atual, ...novo, sujo: false, intacto: false };
     act.nuvem(novo);
-  }, [act]);
+  }, [act, dividirAgora]);
 
   const receber = useCallback(
     (p: Parte, servidor: boolean) => {
       // antes de trocar a tela pelo que chegou, manda o que ainda estava esperando para subir
       if (faseRef.current === 'conectado') enviar();
-      base.current = (COLECOES as readonly string[]).includes(p.parte) ? { ...base.current, col: { ...base.current.col, [p.parte]: p.valor } } : { ...base.current, [p.parte]: p.valor };
+      // custos ainda não vistos no servidor (só a cópia do aparelho, vazia): espera a resposta de verdade,
+      // para não tratar como "sem custo" o que a nuvem tem
+      if ((p.parte === 'privCustos' || p.parte === 'privConfig') && p.valor == null && !servidor) return;
+      base.current = receberParte(base.current, p.parte, p.valor);
       recebido.current[p.parte] = true;
       if (p.parte === 'raiz' && servidor) raizDoServidor.current = true;
 
@@ -291,7 +304,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         // voltou depois de um erro, na mesma loja: o que ficou aqui (vendas inclusive) vai por cima do que está na nuvem
         const velha = retomar.current;
         retomar.current = null;
-        const { ops } = filtrarPorPapel(papelAgora(), velha, dividir(stateRef.current));
+        const { ops } = filtrarPorPapel(papelAgora(), velha, dividirAgora(stateRef.current));
         ir('conectado');
         mostrar(aplicarOps(base.current, ops));
         enviar();
@@ -306,20 +319,21 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         enviar();
       }
     },
-    [aplicar, enviar, ir, act, mostrar, papelAgora],
+    [aplicar, enviar, ir, act, mostrar, papelAgora, dividirAgora],
   );
 
   const ouvir = useCallback(() => {
     pararOuvir.current?.();
-    base.current = nuvemVazia();
-    recebido.current = nadaRecebido();
+    const gestor = gestorAgora();
+    base.current = nuvemVazia(gestor);
+    recebido.current = nadaRecebido(gestor);
     raizDoServidor.current = false;
     ultimoCardapio.current = '';
     ultimaEntrada.current = '';
     setErro('');
     ir('sincronizando');
-    pararOuvir.current = svc.current!.ouvir(inicioJanela(), receber, falhar);
-  }, [falhar, ir, receber]);
+    pararOuvir.current = svc.current!.ouvir(inicioJanela(), receber, falhar, gestor);
+  }, [falhar, ir, receber, gestorAgora]);
 
   /** Abre uma loja: daqui para frente tudo é lido e gravado nela. */
   const abrir = useCallback(
@@ -730,7 +744,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
 
   /** Quantas alterações se perdem se sair agora: as mandadas sem resposta e as que ainda nem saíram. */
   const naoChegaram = useCallback(() => {
-    const falta = filtrarPorPapel(papelAgora(), base.current, dividir(stateRef.current)).ops;
+    const falta = filtrarPorPapel(papelAgora(), base.current, dividirAgora(stateRef.current)).ops;
     const todas = [...noAr.current, ...falta];
     const vendas = todas.filter((o) => o.caminho[2] === 'vendasDia').reduce((n, o) => n + Object.keys((o.dados?.v ?? {}) as object).length, 0);
     return { total: todas.length, vendas };

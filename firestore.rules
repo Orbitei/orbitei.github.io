@@ -182,9 +182,10 @@ service cloud.firestore {
       allow create, delete: if gestor(loja);
       allow update: if gestor(loja) || (membro(loja) && raizDoCaixa());
 
-      // cópias (backup completo) só dono, gerente e a Ominis leem
+      // cópias (backup completo), custos e margens (privado, custoVendas), compras (lotes), orçamentos e o
+      // histórico de alterações: só dono, gerente e a Ominis leem. O caixa vende sem ver custo nem lucro.
       match /{col}/{resto=**} {
-        allow read: if suporte(loja) || (membro(loja) && (col != 'copias' || gestor(loja)));
+        allow read: if suporte(loja) || (membro(loja) && (!(col in ['copias', 'privado', 'custoVendas', 'lotes', 'orcamentos', 'historico']) || gestor(loja)));
         allow write: if gestor(loja);
       }
 

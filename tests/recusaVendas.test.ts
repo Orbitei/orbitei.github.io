@@ -51,13 +51,21 @@ describe('caixa: o que não pode nem é enviado', () => {
     expect(Object.keys(permitido.dias.get(DIA)!)).toEqual(['v1']);
   });
 
-  it('custo e preço de produto não saem; o estoque da venda sai', () => {
-    const base = dividir(estado([]));
-    const atual = dividir(estado([venda('v1')], LOJA, [prod('p1', { custo: 1, estoque: 9 })]));
+  it('o caixa nem tem custo para mandar; o estoque da venda sai', () => {
+    const base = dividir(estado([]), false);
+    const atual = dividir(estado([venda('v1')], LOJA, [prod('p1', { custo: 1, estoque: 9 })]), false);
     const { ops, recusadas, permitido } = filtrarPorPapel('caixa', base, atual);
-    expect(recusadas).toHaveLength(1);
+    expect(recusadas).toHaveLength(0);
     expect(ops.some((o) => o.caminho[2] === 'vendasDia')).toBe(true);
-    expect(permitido.produtos.get('p1')!.custo).toBe(100);
+    expect(ops.some((o) => o.caminho[2] === 'privado' || o.caminho[2] === 'custoVendas')).toBe(false);
+    expect(permitido.produtos.get('p1')!.custo).toBeUndefined();
+    expect(permitido.privado).toBeNull();
+  });
+  it('preço de produto mudado pelo caixa não sai', () => {
+    const base = dividir(estado([]), false);
+    const atual = dividir(estado([], LOJA, [prod('p1', { venda: 999 })]), false);
+    const { recusadas } = filtrarPorPapel('caixa', base, atual);
+    expect(recusadas).toHaveLength(1);
   });
 
   it('na raiz, guarda vendas pausadas e larga o resto da configuração', () => {

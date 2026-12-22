@@ -12,7 +12,7 @@ import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { ehOminis, novoAcesso, papelDe, type Acesso, type Papel } from '../core/lojas';
 import { pode, podeGravar } from '../core/permissoes';
-import { LOJA_ID, COLECOES, DEL, INC, type ItemColecao, type Op, type Raiz } from './modelo';
+import { LOJA_ID, COLECOES, COLECOES_GESTOR, DEL, INC, type ItemColecao, type Op, type Raiz } from './modelo';
 import type { Parte } from './servico';
 
 const DB = 'falso.db';
@@ -112,7 +112,7 @@ function papelAqui(d: Docs = ler()): Papel | '' {
 const chave = (parte: string) => `falso.${parte}.${LOJA_ID}`;
 const lerJson = <T,>(k: string, vazio: T): T => JSON.parse(localStorage.getItem(k) ?? 'null') ?? vazio;
 
-export function ouvir(inicio: string, cb: (p: Parte, servidor: boolean) => void, erro?: (e: Error) => void) {
+export function ouvir(inicio: string, cb: (p: Parte, servidor: boolean) => void, erro?: (e: Error) => void, gestor = true) {
   const emitir = () => {
     const d = ler();
     if (!papelAqui(d)) return erro?.(negado());
@@ -121,7 +121,15 @@ export function ouvir(inicio: string, cb: (p: Parte, servidor: boolean) => void,
     cb({ parte: 'loja', valor: (d[`lojas/${LOJA_ID}/meta/loja`] as unknown as StoreInfo) ?? null }, true);
     cb({ parte: 'produtos', valor: new Map(col('produtos').map(([id, v]) => [id, { ...(v as unknown as Product), id }])) }, true);
     cb({ parte: 'dias', valor: new Map(col('vendasDia').filter(([id, v]) => id >= inicio && v.v && Object.keys(v.v).length).map(([id, v]) => [id, v.v as Record<string, Venda>])) }, true);
-    for (const c of COLECOES) cb({ parte: c, valor: new Map(col(c).map(([id, v]) => [id, { ...v, id } as ItemColecao])) }, true);
+    // como as regras: compras, orçamentos e custos só para dono e gerente
+    const podeLerTudo = pode(papelAqui(d), 'custos');
+    if (gestor && !podeLerTudo) return erro?.(negado());
+    for (const c of COLECOES) cb({ parte: c, valor: !gestor && COLECOES_GESTOR.includes(c) ? new Map() : new Map(col(c).map(([id, v]) => [id, { ...v, id } as ItemColecao])) }, true);
+    if (gestor) {
+      cb({ parte: 'privCustos', valor: (d[`lojas/${LOJA_ID}/privado/custos`] as Record<string, unknown>) ?? null }, true);
+      cb({ parte: 'privConfig', valor: (d[`lojas/${LOJA_ID}/privado/config`] as Record<string, unknown>) ?? null }, true);
+      cb({ parte: 'privVendas', valor: new Map(col('custoVendas').filter(([id, v]) => id >= inicio && v.v).map(([id, v]) => [id, v.v as Record<string, (number | null)[]>])) }, true);
+    }
   };
   ouvintes.add(emitir);
   setTimeout(emitir, 20);
@@ -296,7 +304,7 @@ export async function mudarPlano(loja: string, plano: Acesso['plano']): Promise<
   localStorage.setItem(DB, JSON.stringify(d));
 }
 
-export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', ...COLECOES] as const;
+export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', 'privado', 'custoVendas', ...COLECOES] as const;
 export type DocDaLoja = { caminho: string; dados: Record<string, unknown> };
 export async function copiaDaLoja(loja: string): Promise<DocDaLoja[]> {
   if (!ehOminis(usuario()?.email ?? '')) throw negado();
