@@ -20,6 +20,8 @@
   // ---------- guarda o pedido neste aparelho por 3 dias (volta igual se o cliente sair e voltar) ----------
   var GUARDA = 'cardapio-pedido', VALIDADE = 3 * 864e5, ENVIADO_VALE = 2 * 36e5;
   function guardar() {
+    // pedido esvaziado = começou de novo: a batata e a bebida podem ser sugeridas outra vez (quem recusou duas vezes continua sem)
+    if (!Object.keys(carrinho).length && typeof sugeridos === 'object' && sugeridos) for (var sk in sugeridos) delete sugeridos[sk];
     var s = JSON.stringify({ carrinho: carrinho, form: form, em: Date.now() });
     try { localStorage.setItem(GUARDA, s); } catch (e) { try { sessionStorage.setItem(GUARDA, s); } catch (e2) { /* sem armazenamento: tudo bem */ } }
   }
