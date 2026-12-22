@@ -93,8 +93,10 @@ describe('F8: papéis', () => {
     expect(funcao('soAcrescentaOuCancela')).toContain('changedKeys()');
     expect(funcao('soAcrescentaOuCancela')).toContain("affectedKeys().hasOnly(['cancelada'])");
   });
-  it('caixa cria e altera só clientes, contas e caixas; histórico só acrescenta', () => {
-    expect(bloco('/{col}/{id}')).toContain("allow create, update: if membro(loja) && col in ['clientes', 'contas', 'caixas'];");
+  it('caixa cria e altera só clientes, caixas e contas a receber; histórico só acrescenta', () => {
+    expect(bloco('/{col}/{id}')).toContain("allow create, update: if membro(loja) && (col in ['clientes', 'caixas']");
+    expect(bloco('/{col}/{id}')).toContain("col == 'contas' && request.resource.data.get('tipo', '') == 'receber'");
+    expect(bloco('/{col}/{id}')).toContain("resource == null || resource.data.get('tipo', '') == 'receber'");
     expect(bloco('/historico/{id}')).toContain('allow create: if membro(loja);');
   });
   it('pedidos: equipe muda só situação e venda pausada', () => {

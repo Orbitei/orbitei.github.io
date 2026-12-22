@@ -368,7 +368,9 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       const aqui = lerLojaAqui();
       const mesma = lista.find((l) => l.id === aqui);
       // quem só tem uma loja (ou já usava uma neste aparelho) entra direto
-      if (mesma && !ehOminis(mail)) return abrir(mesma);
+      // recarregou a página: volta para a loja que estava aberta neste aparelho (a equipe Orbitei também,
+      // se a loja deixa o suporte entrar); a lista de lojas só aparece quando não há uma loja guardada
+      if (mesma && (!ehOminis(mail) || mesma.equipe.includes(mail) || suporteLigado(mesma))) return abrir(mesma);
       if (lista.length === 1 && !ehOminis(mail)) return abrir(lista[0]);
       ir('lojas');
     },
