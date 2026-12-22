@@ -13,6 +13,7 @@ import { MAQUININHAS, MAQUININHAS_REFERENCIA, aplicarMaquininha, maquininhaById 
 import { sortProducts } from '../core/sort';
 import { avisosPremissas } from '../core/avisos';
 import AssistenteConfig from './AssistenteConfig';
+import { SuaEmpresa } from '../components/SuaEmpresa';
 import type { Settings, VariableCost } from '../types';
 
 type Aba = 'produto' | 'custos' | 'cartao' | 'margem' | 'assistente';
@@ -38,7 +39,12 @@ export default function Precificacao() {
       />
       {aba !== 'assistente' && <Avisos onIr={setAba} />}
       {aba === 'produto' && <AbaProduto />}
-      {aba === 'custos' && <AbaCustos />}
+      {aba === 'custos' && (
+        <>
+          <SuaEmpresa />
+          <AbaCustos />
+        </>
+      )}
       {aba === 'cartao' && <AbaCartao />}
       {aba === 'margem' && <AbaMargem />}
       {aba === 'assistente' && <AssistenteConfig onAplicado={() => setAba('produto')} />}
