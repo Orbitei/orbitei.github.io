@@ -192,6 +192,10 @@ export async function publicarCardapio(json: string) {
   if (!pode(papelAqui(), 'publicar')) throw negado();
   localStorage.setItem(chave('publico.cardapio'), json);
 }
+export async function publicarMarca(json: string) {
+  if (!pode(papelAqui(), 'publicar')) throw negado();
+  localStorage.setItem(chave('publico.marca'), json);
+}
 export async function publicarEntrada(json: string) {
   if (!pode(papelAqui(), 'publicar')) throw negado();
   localStorage.setItem(chave('publico.entrada'), json);
@@ -445,6 +449,9 @@ export async function descartarFila(): Promise<void> {
 }
 
 /** Catálogo publicado de uma loja (leitura pública, sem entrar). '' = sem publicação. */
+export async function lerMarcaPublica(loja: string): Promise<string> {
+  return localStorage.getItem(`falso.publico.marca.${loja}`) ?? '';
+}
 export async function lerCardapioPublico(loja: string): Promise<string> {
   return localStorage.getItem(`falso.publico.cardapio.${loja}`) ?? '';
 }

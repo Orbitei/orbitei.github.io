@@ -9,7 +9,7 @@ const Precificacao = lazyNovo(() => import('./pages/Precificacao'));
 const Importar = lazyNovo(() => import('./pages/Importar'));
 const TrazerCardapio = lazyNovo(() => import('./pages/TrazerCardapio'));
 const Campanhas = lazyNovo(() => import('./pages/Campanhas'));
-const Ifood = lazyNovo(() => import('./pages/Ifood'));
+const Plataformas = lazyNovo(() => import('./pages/Plataformas'));
 const Exportar = lazyNovo(() => import('./pages/Exportar'));
 const Orcamento = lazyNovo(() => import('./pages/Orcamento'));
 const Vitrine = lazyNovo(() => import('./pages/Vitrine'));
@@ -59,7 +59,8 @@ export default function App() {
         <Route path="importar" element={<Importar />} />
         <Route path="trazer-cardapio" element={<TrazerCardapio />} />
         <Route path="campanhas" element={<Campanhas />} />
-        <Route path="ifood" element={<Ifood />} />
+        <Route path="plataformas" element={<Plataformas />} />
+        <Route path="ifood" element={<Navigate to="/plataformas" replace />} />
         <Route path="pdf" element={<Exportar aba="pdf" />} />
         <Route path="excel" element={<Exportar aba="excel" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
