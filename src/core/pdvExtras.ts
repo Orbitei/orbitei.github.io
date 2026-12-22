@@ -78,7 +78,7 @@ export function resumoDiaTexto(res: ResumoVendas, dia: string, loja: StoreInfo, 
   if (res.descontos > 0) linhas.push(`🏷️ Descontos: ${formatBRL(res.descontos)}`);
   linhas.push(`✅ Lucro bruto estimado: ${formatBRL(res.lucroBruto)}`, '', '*Por forma de pagamento*');
   for (const p of res.porPagamento) linhas.push(`• ${p.label}: ${formatBRL(p.total)} (${p.vendas})`);
-  if (res.taxas > 0) linhas.push(`• Taxas das maquininhas: − ${formatBRL(res.taxas)}`);
+  if (res.taxas > 0) linhas.push(`• Taxas (maquininhas e apps): − ${formatBRL(res.taxas)}`);
   if (res.maisVendidos.length) {
     linhas.push('', '*Mais vendidos*');
     res.maisVendidos.slice(0, 5).forEach((p, i) => linhas.push(`${i + 1}. ${p.nome}: ${formatBRL(p.total)}`));

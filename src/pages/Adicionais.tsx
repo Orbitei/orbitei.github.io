@@ -134,6 +134,8 @@ export default function Adicionais() {
                       <mark className={`mt mt-${l.cor}`} title="O que sobra depois do custo do ingrediente">
                         custa {formatBRL(Math.round(l.custo!))} · sobra {formatBRL(Math.round(l.sobra!))} ({String(l.pct).replace('.', ',')}%)
                       </mark>
+                    ) : verCusto && !(a.preco > 0) ? (
+                      <span className="muted small">{l?.custo != null ? `Sai grátis para o cliente · custa ${formatBRL(Math.round(l.custo))} para a loja` : 'Sem preço: sai grátis para o cliente'}</span>
                     ) : verCusto ? (
                       <span className="muted small">{ins ? `Falta o preço de ${ins.nome} na Ficha técnica` : 'Ligue ao ingrediente para ver o custo'}</span>
                     ) : null}
@@ -206,7 +208,7 @@ export default function Adicionais() {
       {ads.length > 0 && (
         <section className="card">
           <h2>Quais produtos aceitam</h2>
-          <p className="muted">{aceitam ? `${aceitam} produto(s) aceitam adicionais.` : 'Marque os produtos em que o cliente pode acrescentar.'} Por padrão aceitam todos da lista; toque em “escolher” para limitar (o açaí aceita leite em pó, o Smash aceita bacon).</p>
+          <p className="muted">{aceitam ? `${aceitam} produto(s) aceitam adicionais.` : 'Marque os produtos em que o cliente pode acrescentar.'} Ao marcar um produto, ele aceita todos os adicionais da lista; toque em “escolher” para limitar (o açaí aceita leite em pó, o Smash aceita bacon).</p>
           {porCategoria.map(([cat, lista]) => {
             const todos = lista.every((p) => aceitaAdicionais(cfg, p.id).usa);
             return (

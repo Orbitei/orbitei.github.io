@@ -1,3 +1,4 @@
+import { diaLocal } from './vendas';
 import type { Product, Settings, Venda, VendaItem } from '../types';
 import { marginFraction, totals } from './pricing';
 import { qtdNoProduto, unidadeDeVenda } from './vendas';
@@ -173,7 +174,7 @@ export function vendaNaPlataforma(linhas: { produto: Product; qtd: number }[], p
   const taxa = Math.round((base * plat.comissao) / 100 + (total * plat.taxaOnline * plat.pagoNoApp) / 10000);
   return {
     id: newId(),
-    quando,
+    quando: new Date(quando).toISOString(),
     itens,
     desconto: 0,
     total,
@@ -184,13 +185,14 @@ export function vendaNaPlataforma(linhas: { produto: Product; qtd: number }[], p
     canal: plat.id,
     ...(frete ? { entrega: frete } : {}),
     ...(por ? { por } : {}),
-    ...(quando.slice(0, 10) !== new Date().toISOString().slice(0, 10) ? { lancadaEm: new Date().toISOString() } : {}),
+    // outro dia (no relógio da loja): guarda quando foi lançada, como a venda de outro dia do PDV
+    ...(diaLocal(new Date(quando)) !== diaLocal(new Date()) ? { lancadaEm: new Date().toISOString() } : {}),
   };
 }
 
 /** Uma plataforma no mês: vendido, o que ela ficou e a mensalidade, se passou do limite. */
 export function resumoMes(vendas: Venda[], plat: Plataforma, mes: string) {
-  const doMes = vendas.filter((v) => !v.cancelada && v.canal === plat.id && v.quando.slice(0, 7) === mes);
+  const doMes = vendas.filter((v) => !v.cancelada && v.canal === plat.id && diaLocal(new Date(v.quando)).slice(0, 7) === mes);
   const vendido = doMes.reduce((a, v) => a + v.total, 0);
   const taxas = doMes.reduce((a, v) => a + v.taxa, 0);
   const mensalidade = plat.mensalidade > 0 && vendido > 0 && vendido > plat.limiteMensalidade ? plat.mensalidade : 0;

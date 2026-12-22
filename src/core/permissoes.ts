@@ -102,6 +102,12 @@ export function podeGravar(papel: Papel | '', g: Gravacao, atual?: Record<string
     const chaves = [...new Set([...Object.keys(antes[c]), ...Object.keys(depois)])].filter((k) => !mesmo(antes[c][k], depois[k]));
     return so(chaves, ['cancelada']) && typeof depois.cancelada === 'string';
   }
+  // contas: o caixa só mexe no fiado (a receber); contas a pagar da loja são do dono e do gerente
+  if (col === 'contas') {
+    if (g.apagar) return false;
+    const tipo = (g.dados?.tipo ?? atual?.tipo) as unknown;
+    return tipo === 'receber';
+  }
   if ((COLECOES_CAIXA as readonly string[]).includes(col)) return !g.apagar;
   if (col === 'historico') return !g.apagar && !atual;
   if (col === 'pedidos') {

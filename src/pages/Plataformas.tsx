@@ -48,7 +48,7 @@ export default function Plataformas() {
   const mexePreco = pode(papel, 'produtos');
   const { config, lista } = state;
   const plats = plataformasDaLoja(config);
-  const [aba, setAba] = useState<Aba>(plats.length ? 'lancar' : 'plataformas');
+  const [aba, setAba] = useState<Aba>(plats.length || !verCusto ? 'lancar' : 'plataformas');
   const [platId, setPlatId] = useState(plats[0]?.id ?? '');
   const plat = plats.find((p) => p.id === platId) ?? plats[0];
 
@@ -122,7 +122,7 @@ export default function Plataformas() {
           </>
         ) : (
           <Empty icon="truck" titulo="Cadastre a primeira plataforma">
-            Em “Minhas plataformas”, escolha iFood, 99Food ou outra e preencha a comissão do seu contrato.
+            {verCusto ? 'Em “Minhas plataformas”, escolha iFood, 99Food ou outra e preencha a comissão do seu contrato.' : 'Peça ao dono ou ao gerente para cadastrar as plataformas (iFood, 99Food…) que a loja usa.'}
           </Empty>
         ))}
 

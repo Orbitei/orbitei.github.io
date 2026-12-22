@@ -262,6 +262,8 @@ export default function Ominis() {
   }
 
   function entrar(l: Acesso) {
+    // o dono desligou o suporte: não entra (a nuvem também recusaria)
+    if (!suporteLigado(l) && !l.equipe.includes(email)) return toast(`${l.nome} desligou o acesso do suporte. Peça ao dono para ligar em Equipe.`, 'erro');
     abrirLoja(l);
     toast(`Abrindo ${l.nome}.`, 'info');
     navigate('/');

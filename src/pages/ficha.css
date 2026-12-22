@@ -85,3 +85,7 @@
   .ficha-tabela tr { grid-template-columns: minmax(0, 1fr) auto 40px; width: 100%; }
   .ficha-tabela td:last-child { justify-self: end; }
 }
+/* QA: o seletor "lanches" aparecia cortado ("lanc") e por cima do custo no celular */
+.ficha-rende { flex-wrap: wrap; }
+.ficha-rende select { width: auto; min-width: 92px; }
+@media (max-width: 560px) { .ficha-qtd { flex-wrap: wrap; } }

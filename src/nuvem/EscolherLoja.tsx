@@ -51,6 +51,7 @@ export function EscolherLoja(p: {
   const [link, setLink] = useState('');
   const [mexeuLink, setMexeuLink] = useState(false);
   const [erro, setErro] = useState('');
+  const [avisoSup, setAvisoSup] = useState('');
   const [aceitou, setAceitou] = useState(false);
   const [tentou, setTentou] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -180,13 +181,14 @@ export function EscolherLoja(p: {
           Abrir a administração do Orbitei
         </Button>
       )}
+      {avisoSup && <p role="alert" className="field-error">{avisoSup}</p>}
       <ul className="lista-lojas lojas-cartoes">
         {[...p.lojas].sort((a, b) => Number(b.id === p.aberta) - Number(a.id === p.aberta)).map((l, i) => {
           const atual = l.id === p.aberta;
           const logo = atual ? p.logoAberta : logos.get(l.id);
           return (
             <li key={l.id}>
-              <button ref={i === 0 ? primeira : undefined} type="button" className={`loja-cartao ${atual ? 'atual' : ''}`} onClick={() => p.abrir(l)} aria-current={atual ? 'true' : undefined}>
+              <button ref={i === 0 ? primeira : undefined} type="button" className={`loja-cartao ${atual ? 'atual' : ''}`} onClick={() => (p.ominis && l.suporte === false && !l.equipe.includes(p.email) ? setAvisoSup(`${l.nome} desligou o acesso do suporte do Orbitei. Peça ao dono para ligar em Equipe.`) : p.abrir(l))} aria-current={atual ? 'true' : undefined}>
                 {logo ? (
                   <img className="loja-cartao-logo" src={logo} alt="" />
                 ) : (

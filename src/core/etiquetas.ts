@@ -1,3 +1,4 @@
+import { diaLocal } from './vendas';
 import { LETRAS, cssLetra, letraDe } from './letras';
 /** Etiquetas da impressora térmica: modelos, peças e o que cada peça mostra. */
 import type { ConfigBalanca, InfoNutricional, ModeloEtiqueta, PecaEtiqueta, Product, StoreInfo, TipoPeca } from '../types';
@@ -403,7 +404,7 @@ export function textoPeca(peca: PecaEtiqueta, p: Product | null, loja: StoreInfo
     case 'conservacao':
       return peca.texto?.trim() || CONSERVACAO_PADRAO;
     case 'fabricacao': {
-      const f = d.fabricacao ?? new Date().toISOString().slice(0, 10);
+      const f = d.fabricacao ?? diaLocal(new Date());
       return `Fab.: ${dataBR(f)}`;
     }
     case 'modoUso':

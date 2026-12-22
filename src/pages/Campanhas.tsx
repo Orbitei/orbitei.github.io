@@ -1,3 +1,4 @@
+import { diaLocal } from '../core/vendas';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
@@ -14,7 +15,7 @@ import { filtrarPublico, modelosPara, montarMensagem, primeiroNome, PUBLICOS, wh
 import { usePapel } from '../nuvem/NuvemProvider';
 import { pode } from '../core/permissoes';
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = () => diaLocal(new Date());
 const chaveEnviados = (id: string) => `orbitei-campanha:${id}:${hoje()}`;
 function lerEnviados(id: string): string[] {
   try {

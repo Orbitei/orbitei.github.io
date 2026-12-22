@@ -1,3 +1,4 @@
+import { diaLocal } from './vendas';
 import Decimal from 'decimal.js';
 import type { Lote, LoteItem, Product, RegraPreco } from '../types';
 import { roundCents } from './money';
@@ -372,7 +373,7 @@ export function aplicarLote(l: Lote, produtos: Product[], categorias: string[], 
 }
 
 export function loteVazio(preco: RegraPreco = REGRA_PADRAO): Lote {
-  return { id: newId(), data: new Date().toISOString().slice(0, 10), fornecedor: '', numero: '', frete: 0, juros: 0, outras: 0, desconto: 0, rateio: 'peso', custo: 'medio', itens: [], preco: { ...preco } };
+  return { id: newId(), data: diaLocal(new Date()), fornecedor: '', numero: '', frete: 0, juros: 0, outras: 0, desconto: 0, rateio: 'peso', custo: 'medio', itens: [], preco: { ...preco } };
 }
 
 export function itemVazio(): LoteItem {

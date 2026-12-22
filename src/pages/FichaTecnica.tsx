@@ -1,5 +1,5 @@
 import { PelaDescricao } from '../components/PelaDescricao';
-import { ligarCertinhos } from '../core/descricaoFicha';
+import { ligarCertinhos, pendentesDaDescricao } from '../core/descricaoFicha';
 import { useMemo, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -138,7 +138,8 @@ export default function FichaTecnica() {
             <ul className="ficha-lista">
               {lista.map((p) => {
                 const r = resultados.get(p.id)!;
-                const s = situacao(r, meta);
+                const pend = pendentesDaDescricao(p, ft, produtos);
+                const s = pend > 0 && r.linhas.length ? 'falta' : situacao(r, meta);
                 const on = aberto === p.id;
                 return (
                   <li key={p.id} className={`ficha-item ${on ? 'on' : ''}`}>

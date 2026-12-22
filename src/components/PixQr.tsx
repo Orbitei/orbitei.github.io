@@ -1,3 +1,4 @@
+import { usePode } from '../nuvem/NuvemProvider';
 import './pacote.css';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -25,13 +26,18 @@ export function PixBalcao({ orcamentoCfg, valor, txid }: { orcamentoCfg: unknown
   const [grande, setGrande] = useState(false);
   const pix = useMemo(() => (valor > 0 ? pixCopiaECola(cfgOrcamento(orcamentoCfg), valor, txid) : null), [orcamentoCfg, valor, txid]);
   const temChave = !!cfgOrcamento(orcamentoCfg).pixChave.trim();
+  const podeConfigurar = usePode('config');
   if (!temChave || !pix)
     return (
       <div className="pix-falta">
         <p>{temChave ? 'O QR não saiu: confira a chave, o nome e a cidade do Pix.' : 'Para o QR aparecer aqui, cadastre a chave Pix da loja (uma vez só).'}</p>
-        <Link className="btn btn-secondary btn-sm" to="/orcamento?cfg=pix">
-          {temChave ? 'Conferir o Pix' : 'Cadastrar chave Pix'}
-        </Link>
+        {podeConfigurar ? (
+          <Link className="btn btn-secondary btn-sm" to="/orcamento?cfg=pix">
+            {temChave ? 'Conferir o Pix' : 'Cadastrar chave Pix'}
+          </Link>
+        ) : (
+          <p className="muted small">Peça ao dono ou ao gerente para cadastrar.</p>
+        )}
       </div>
     );
   async function copiar() {

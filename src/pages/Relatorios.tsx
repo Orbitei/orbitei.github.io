@@ -60,6 +60,14 @@ function Variacao({ agora, antes, inverter = false }: { agora: number; antes: nu
   );
 }
 
+/** Horas do gráfico: das 7h às 21h, esticando para a madrugada ou a noite quando houve venda nessas horas. */
+function horasComVenda<T extends { hora: number; total: number }>(porHora: T[]): T[] {
+  const comVenda = porHora.filter((h) => h.total > 0).map((h) => h.hora);
+  const de = Math.min(7, ...comVenda);
+  const ate = Math.max(21, ...comVenda);
+  return porHora.filter((h) => h.hora >= de && h.hora <= ate);
+}
+
 export default function Relatorios() {
   useDocumentTitle('Relatórios');
   const { state, act } = useApp();
@@ -188,7 +196,7 @@ export default function Relatorios() {
                 <Barras
                   titulo="Faturado por horário"
                   formatar={reais}
-                  dados={pn.porHora.slice(7, 22).map((h) => ({ rotulo: `${h.hora}h`, eixo: h.hora % 2 ? '' : `${h.hora}h`, valor: h.total, dica: `${h.hora}h às ${h.hora + 1}h: ${formatBRL(h.total)} em ${h.vendas} venda(s)` }))}
+                  dados={horasComVenda(pn.porHora).map((h, i) => ({ rotulo: `${h.hora}h`, eixo: h.hora % 2 && i > 0 ? '' : `${h.hora}h`, valor: h.total, dica: `${h.hora}h às ${h.hora + 1}h: ${formatBRL(h.total)} em ${h.vendas} venda(s)` }))}
                 />
               </div>
               <p className="muted small">Toque ou passe o mouse numa barra para ver o valor.</p>
@@ -235,7 +243,7 @@ export default function Relatorios() {
                     </li>
                   ))}
                   <li className="muted">
-                    <span>Taxas das maquininhas</span>
+                    <span>Taxas (maquininhas e apps)</span>
                     <span>− {formatBRL(r.taxas)}</span>
                   </li>
                 </ul>
@@ -288,7 +296,7 @@ export default function Relatorios() {
             <h2>Resultado {res.fracaoMes === 1 ? 'do mês' : 'do período'}</h2>
             <p className="muted small">
               {brLongo(periodo.de)} a {brLongo(periodo.ate)}.{' '}
-              {res.fracaoMes === 1 && !mesInteiro(periodo) ? 'O mês ainda não acabou: as despesas fixas e o pró-labore do mês inteiro já estão na conta, então o resultado melhora a cada venda até o fim do mês.' : res.fracaoMes === 1 ? 'Despesas fixas e pró-labore entram com o valor do mês inteiro.' : `Despesas fixas e pró-labore entram proporcionais a ${num(res.fracaoMes * 30, 0)} dias.`}
+              {res.fracaoMes === 1 && !mesInteiro(periodo) ? 'O mês ainda não acabou: as despesas fixas e o pró-labore do mês inteiro já estão na conta, então o resultado melhora a cada venda até o fim do mês.' : res.fracaoMes === 1 ? 'Despesas fixas e pró-labore entram com o valor do mês inteiro.' : `Despesas fixas e pró-labore entram proporcionais a ${num(res.fracaoMes * 30, 0)} ${Math.round(res.fracaoMes * 30) === 1 ? 'dia' : 'dias'}.`}
             </p>
             <dl className="rel-dre">
               <div>
@@ -300,7 +308,7 @@ export default function Relatorios() {
                 <dd>− {formatBRL(res.custoMercadoria)}</dd>
               </div>
               <div className="menos">
-                <dt>Taxas das maquininhas</dt>
+                <dt>Taxas (maquininhas e apps)</dt>
                 <dd>− {formatBRL(res.taxas)}</dd>
               </div>
               <div className="menos">
@@ -350,6 +358,8 @@ export default function Relatorios() {
             <h2>Ponto de equilíbrio</h2>
             {res.pontoEquilibrio == null ? (
               <p className="muted">Precisa de vendas com custo cadastrado no período para calcular.</p>
+            ) : res.pontoEquilibrio <= 0 ? (
+              <p className="muted">Cadastre as despesas fixas do mês (aluguel, luz, DAS…) em Precificação → Custos para ver quanto a loja precisa vender.</p>
             ) : (
               <>
                 <p>

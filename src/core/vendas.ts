@@ -225,7 +225,8 @@ export function resumoVendas(vendas: Venda[]): ResumoVendas {
       pag.set(k, x);
     }
     for (const i of v.itens) {
-      const y = prod.get(i.produtoId) ?? { nome: i.nome, total: 0 };
+      // "X-Burguer + Bacon" soma no X-Burguer: o nome fica sem os adicionais
+      const y = prod.get(i.produtoId) ?? { nome: i.nome.split(' + ')[0], total: 0 };
       y.total += i.total;
       prod.set(i.produtoId, y);
     }
@@ -250,7 +251,7 @@ export function resumoVendas(vendas: Venda[]): ResumoVendas {
 // ---------- pedido que chegou pelo WhatsApp (mensagem do catálogo) ----------
 
 export interface PedidoLido {
-  itens: { produtoId: string; qtd: number; unidade: string }[];
+  itens: { produtoId: string; qtd: number; unidade: string; total?: number; extra?: string }[];
   naoAchados: string[];
   cliente: string;
 }
@@ -285,6 +286,41 @@ export function lerPedidoWhatsapp(texto: string, produtos: Product[]): PedidoLid
     }
     itens.push({ produtoId: p.id, qtd: g, unidade: 'g' });
   }
-  const cli = texto.match(/\*Nome:\*\s*(.+)/);
+  // formato atual do catálogo: "▪️ Smash + Bacon · 2 unidades · *R$ 45,80*" e "250 g" para quem é por peso
+  for (const linha of linhas) {
+    const m = linha.match(/^\s*▪️?\s*(.+?)\s+·\s+(.+?)\s+·\s+\*?R\$\s*([\d.,]+)\*?\s*$/);
+    if (!m) continue;
+    const nomeBruto = m[1].trim();
+    const total = Math.round(Number(m[3].replace(/\./g, '').replace(',', '.')) * 100);
+    const alvo = norm(nomeBruto);
+    // lanche com adicionais: "Smash + Bacon, 2x Cheddar" → produto Smash, o resto vai escrito
+    let p = produtos.find((x) => norm(x.nome) === alvo);
+    let extra = '';
+    if (!p) {
+      const base = [...produtos].sort((a, b) => b.nome.length - a.nome.length).find((x) => alvo.startsWith(`${norm(x.nome)} + `));
+      if (base) {
+        p = base;
+        extra = nomeBruto.slice(base.nome.length).replace(/^\s*\+\s*/, '').trim().slice(0, 80);
+      }
+    }
+    if (!p) {
+      naoAchados.push(nomeBruto);
+      continue;
+    }
+    const g = m[2].match(/^([\d.,]+\s*(?:kg|g))$/i);
+    if (g) {
+      const gr = gramas(g[1]);
+      if (gr && qtdNoProduto(p, gr, 'g') != null) itens.push({ produtoId: p.id, qtd: gr, unidade: 'g', ...(total > 0 ? { total } : {}) });
+      else naoAchados.push(nomeBruto);
+      continue;
+    }
+    const q = Number((m[2].match(/^(\d+)/) ?? [])[1]);
+    if (!(q > 0)) {
+      naoAchados.push(nomeBruto);
+      continue;
+    }
+    itens.push({ produtoId: p.id, qtd: q, unidade: unidadeDeVenda(p), ...(total > 0 && (extra || total !== Math.round((p.venda ?? 0) * q)) ? { total } : {}), ...(extra ? { extra } : {}) });
+  }
+  const cli = texto.match(/\*Nome:\*\s*(.+)/) ?? texto.match(/^\s*👤\s*\*?([^*\n]+)\*?\s*$/m);
   return { itens, naoAchados, cliente: cli ? cli[1].trim() : '' };
 }

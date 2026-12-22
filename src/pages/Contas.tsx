@@ -1,3 +1,5 @@
+import { usePapel } from '../nuvem/NuvemProvider';
+import { pode } from '../core/permissoes';
 import { useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -42,6 +44,9 @@ export default function Contas() {
   const [forma, setForma] = useState('dinheiro');
   const [nova, setNova] = useState({ descricao: '', favorecido: '', clienteId: '', vencimento: hoje, mensal: false });
 
+  // o caixa cuida só do fiado: contas a pagar da loja e o prazo padrão são do dono e do gerente
+  const papel = usePapel();
+  const verPagar = pode(papel, 'custos');
   const t = totais(contas, hoje);
   const devs = devedores(contas, clientes, hoje);
   const pagar = contas.filter((c) => c.tipo === 'pagar' && (verPagas || saldo(c) > 0)).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
@@ -95,12 +100,14 @@ export default function Contas() {
       <Indicadores
         itens={[
           { rotulo: 'A receber (fiado)', valor: formatBRL(t.receber), nota: t.receberVencido ? `${formatBRL(t.receberVencido)} vencido` : 'Nada vencido', tom: t.receberVencido ? 'warn' : 'neutro' },
+          ...(verPagar ? [
           { rotulo: 'A pagar', valor: formatBRL(t.pagar) },
           { rotulo: 'Vence em 7 dias', valor: formatBRL(t.pagar7dias), nota: 'Contas a pagar' },
-          { rotulo: 'A pagar vencido', valor: formatBRL(t.pagarVencido), tom: t.pagarVencido ? 'warn' : 'neutro' },
+          { rotulo: 'A pagar vencido', valor: formatBRL(t.pagarVencido), tom: t.pagarVencido ? ('warn' as const) : ('neutro' as const) },
+          ] : []),
         ]}
       />
-      <Tabs value={aba} onChange={setAba} itens={[{ id: 'receber', label: 'A receber (fiado)' }, { id: 'pagar', label: 'A pagar' }]} />
+      {verPagar && <Tabs value={aba} onChange={setAba} itens={[{ id: 'receber', label: 'A receber (fiado)' }, { id: 'pagar', label: 'A pagar' }]} />}
 
       {aba === 'receber' &&
         (devs.length === 0 ? (
@@ -141,7 +148,7 @@ export default function Contas() {
           </div>
         ))}
 
-      {aba === 'pagar' && (
+      {aba === 'pagar' && verPagar && (
         <section className="card">
           <div className="card-head">
             <h2>Contas a pagar</h2>
@@ -200,11 +207,11 @@ export default function Contas() {
         </section>
       )}
 
-      <section className="card">
+      {verPagar && <section className="card">
         <Field label="Prazo padrão do fiado" hint="Quantos dias o cliente tem para pagar o que comprou fiado no PDV.">
           {(id) => <NumberInput id={id} value={state.config.prazoFiado ?? 30} min={1} max={365} integer suffix="dias" onChange={(v) => act.config((s) => ({ ...s, prazoFiado: v }))} className="orc-parc" />}
         </Field>
-      </section>
+      </section>}
 
       <Modal
         open={!!j}

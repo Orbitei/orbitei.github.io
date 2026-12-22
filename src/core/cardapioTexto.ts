@@ -77,6 +77,15 @@ export function lerCardapioTexto(texto: string): ItemLido[] {
     }
     const lc = limpar(l);
     if (!lc) continue;
+    // logo abaixo de um produto com preço, uma linha com vírgula, número ou começando em minúscula é a descrição dele
+    // (ex.: "Pão, carne 150g e queijo"), mesmo que a linha seguinte tenha preço
+    const ult = out.at(-1);
+    const titulo = lc === lc.toUpperCase() && /[A-ZÀ-Ú]/.test(lc);
+    const palavraDeCategoria = /^(lanches|bebidas|combos|porções|pizzas|sobremesas|açaí|temperos|massas|pratos|entradas|sucos|doces|salgados|carnes|peixes|ofertas|acompanhamentos|hambúrgueres|burgers)\b/i.test(lc);
+    if (ult && ult.preco != null && temPreco(linhas[i - 1]) && !titulo && !palavraDeCategoria && (/,|\d/.test(lc) || /^[a-zà-ú(]/.test(lc)) && ult.descricao.length < 300) {
+      ult.descricao = [ult.descricao, lc].filter(Boolean).join(' ').slice(0, 300);
+      continue;
+    }
     if (pareceCategoria(lc, temPreco(linhas[i + 1]) && !temPreco(lc))) {
       // título seguido de produto: categoria. Mas se o próximo é só um preço, é um produto sem preço na linha
       const prox = linhas[i + 1] ?? '';

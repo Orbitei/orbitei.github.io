@@ -14,6 +14,7 @@ export function SuaEmpresa() {
   const info = regimeInfo(regime);
   const atual = impostoAtual(cfg);
   const [valor, setValor] = useState<number | null>(null);
+  const [fat, setFat] = useState<number | null>(null);
   const escolher = (r: RegimeLoja) => {
     setValor(null);
     act.config((s) => aplicarRegime(s, r));
@@ -50,6 +51,18 @@ export function SuaEmpresa() {
           <Button variant="secondary" icon="check" disabled={valor == null} onClick={() => { act.config((s) => aplicarRegime(s, regime!, valor ?? undefined)); setValor(null); toast('Imposto atualizado nos custos.'); }}>
             Salvar valor
           </Button>
+        </div>
+      )}
+      {cfg.custosFixos.some((c) => c.valor > 0) && cfg.rateio.metodo === 'faturamento' && !(cfg.rateio.faturamentoPrevisto > 0) && (
+        <div className="regime-valor regime-fat">
+          <label>
+            Quanto a loja vende por mês, mais ou menos?
+            <MoneyInput ariaLabel="Faturamento previsto por mês" value={fat} onChange={setFat} placeholder="Ex.: 15.000,00" />
+          </label>
+          <Button variant="secondary" icon="check" disabled={!(fat && fat > 0)} onClick={() => { act.config((s) => ({ ...s, rateio: { ...s.rateio, faturamentoPrevisto: fat! } })); toast('Faturamento previsto salvo: os preços sugeridos voltam a aparecer.'); }}>
+            Salvar
+          </Button>
+          <p className="muted small">Precisa disso para dividir o {regime === 'mei' ? 'DAS' : 'custo fixo'} entre os produtos. Sem esse número o preço sugerido não aparece. Depois você ajusta em Rateio.</p>
         </div>
       )}
       {mei && (

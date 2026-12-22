@@ -9,7 +9,7 @@ import { criarBackup } from '../core/backup';
 import { compactar } from '../core/compactar';
 import { Button, Modal } from '../ui/ui';
 import { defaultSettings, defaultStore } from '../core/defaults';
-import { ehOminis, linkDe, papelDe, problemaNoLink, sugestoes, type Acesso } from '../core/lojas';
+import { ehOminis, linkDe, papelDe, problemaNoLink, sugestoes, suporteLigado, type Acesso } from '../core/lojas';
 import { pode, type Acao } from '../core/permissoes';
 import type { Papel } from '../core/lojas';
 import { desfazerOps, ehRecusa, enviarSeparando, filtrarPorPapel, oQueE } from './papelNuvem';
@@ -324,6 +324,11 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   /** Abre uma loja: daqui para frente tudo é lido e gravado nela. */
   const abrir = useCallback(
     (a: Acesso) => {
+      // equipe Orbitei sem lugar na equipe da loja: só entra se o dono deixou o suporte ligado
+      if (ehOminis(emailRef.current) && !a.equipe.includes(emailRef.current) && !suporteLigado(a)) {
+        setErro(`${a.nome} desligou o acesso do suporte do Orbitei. Peça ao dono para ligar em Equipe.`);
+        return;
+      }
       const aqui = lerLojaAqui();
       // aparelho que já tinha outra loja: não mistura. Aparelho novo com lista feita antes de entrar: aproveita.
       trocou.current = aqui ? aqui !== a.id : stateRef.current.intacto;
@@ -616,6 +621,15 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       if (p) return p;
       const ok = await s.criarLoja(link, atual.nome, emailRef.current);
       if (!ok) return `O link ${link} já está em uso. Tente: ${sugestoes(link, atual.nome).join(', ')}.`;
+      // a equipe (gerente, caixa…) vai junto para o link novo, com os mesmos papéis
+      const outros = atual.equipe.filter((e) => e !== atual.dono);
+      if (outros.length) {
+        try {
+          await s.salvarEquipe(link, [...new Set([emailRef.current, ...atual.equipe])], { ...atual.papeis });
+        } catch {
+          /* o dono convida de novo em Equipe */
+        }
+      }
       // o link antigo passa a levar para o novo (catálogo e cartão da loja)
       try {
         await s.publicarCardapio(JSON.stringify({ v: 1, mudou: link }));

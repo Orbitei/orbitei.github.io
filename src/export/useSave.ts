@@ -1,3 +1,4 @@
+import { diaLocal } from '../core/vendas';
 import { useCallback } from 'react';
 import { useApp } from '../state/store';
 import { useFeedback } from '../ui/feedback';
@@ -15,7 +16,7 @@ export function useSaveExcel() {
     try {
       const { buildWorkbook } = await import('./excel');
       const buf = await buildWorkbook(state.lista, state.loja, state.config);
-      const date = new Date().toISOString().slice(0, 10);
+      const date = diaLocal(new Date());
       downloadBlob(buf, `${slug(state.lista.nome)}-${date}.xlsx`, XLSX_MIME);
       act.salvo();
       toast('Arquivo Excel gerado. Guarde-o: é com ele que você continua a lista depois.');
@@ -33,7 +34,7 @@ export function useSaveBackup() {
     try {
       const texto = criarBackup(state.lista, state.loja, state.config);
       const agora = new Date();
-      const data = agora.toISOString().slice(0, 10);
+      const data = diaLocal(agora);
       const hora = agora.toTimeString().slice(0, 5).replace(':', 'h');
       downloadBlob(new Blob([texto], { type: 'text/plain;charset=utf-8' }), `backup-${slug(state.lista.nome)}-${data}-${hora}.txt`, 'text/plain');
       act.config((c) => ({ ...c, ultimoDownload: agora.toISOString() }));
