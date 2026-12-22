@@ -35,6 +35,7 @@ const GRUPOS: { titulo: string; itens: ItemNav[] }[] = [
     itens: [
       { to: '/vendas', label: 'Vendas (PDV)', icon: 'cart' },
       { to: '/pedidos', label: 'Pedidos', icon: 'sacola' },
+      { to: '/ifood', label: 'iFood', icon: 'truck', acao: 'vender' },
       { to: '/orcamento', label: 'Orçamento', icon: 'file', acao: 'orcamentos' },
       { to: '/clientes', label: 'Clientes', icon: 'user' },
       { to: '/campanhas', label: 'Campanhas', icon: 'send', acao: 'clientes' },

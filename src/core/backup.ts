@@ -1,3 +1,4 @@
+import { ifoodDe } from './ifood';
 import { lerFichas } from './ficha';
 import type { FixedCost, InstallmentFee, ListaCompras, ListState, Lote, LoteItem, Product, Settings, StoreInfo, VariableCost, Venda, VendaItem, VendaPausada } from '../types';
 import { defaultSettings, defaultStore } from './defaults';
@@ -88,6 +89,8 @@ function lerProduto(v: unknown): Product | null {
   if (v.especiariaPura === true) p.especiariaPura = true;
   if (typeof v.foto === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v.foto) && v.foto.length < 60000) p.foto = v.foto;
   if (typeof v.cor === 'string' && /^#[0-9a-f]{6}$/i.test(v.cor)) p.cor = v.cor;
+  if (typeof v.fotoG === 'string' && /^foto-[a-z0-9]{6,40}$/.test(v.fotoG)) p.fotoG = v.fotoG;
+  if (num(v.precoIfood) != null && (v.precoIfood as number) > 0) p.precoIfood = Math.round(v.precoIfood as number);
   if (isObj(v.promo) && num(v.promo.preco) != null && (v.promo.preco as number) > 0)
     p.promo = { preco: v.promo.preco as number, ate: /^\d{4}-\d{2}-\d{2}$/.test(str(v.promo.ate)) ? str(v.promo.ate) : '', selo: str(v.promo.selo).slice(0, 24) };
   return p;
@@ -180,6 +183,7 @@ function lerVenda(raw: unknown): Venda | null {
   if (cent(raw.troco) > 0) v.troco = cent(raw.troco);
   if (typeof raw.cancelada === 'string') v.cancelada = raw.cancelada;
   if (typeof raw.lancadaEm === 'string') v.lancadaEm = raw.lancadaEm;
+  if (raw.canal === 'ifood') v.canal = 'ifood';
   return v;
 }
 
@@ -251,6 +255,8 @@ function lerConfig(raw: unknown): Settings {
   if (num(raw.prazoFiado) != null) cfg.prazoFiado = Math.max(1, Math.round(raw.prazoFiado as number));
   const fid = fidelidadeDe(raw.fidelidade);
   if (fid) cfg.fidelidade = fid;
+  const ifood = ifoodDe(raw.ifood);
+  if (ifood) cfg.ifood = ifood;
   const caixas = caixasDe(raw.caixas);
   if (caixas?.length) cfg.caixas = caixas;
   const clientes = clientesDe(raw.clientes);
