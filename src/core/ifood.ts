@@ -21,12 +21,14 @@ export interface ConfigIfood {
   mensalidade: number;
   /** limite do mês, em centavos, a partir do qual cobra a mensalidade */
   limiteMensalidade: number;
+  /** a comissão também incide sobre a taxa de entrega cobrada do cliente (mesmo com entrega própria) */
+  comissaoNaEntrega?: boolean;
 }
 
 /** Valores públicos dos planos (dez/2026); a loja ajusta se o contrato dela for diferente. */
 export const PLANOS_IFOOD: Record<PlanoIfood, { nome: string; texto: string; cfg: ConfigIfood }> = {
-  basico: { nome: 'Básico', texto: 'Você entrega', cfg: { plano: 'basico', comissao: 12, taxaOnline: 3.2, pagoNoApp: 100, mensalidade: 11000, limiteMensalidade: 180000 } },
-  entrega: { nome: 'Entrega', texto: 'O iFood entrega', cfg: { plano: 'entrega', comissao: 23, taxaOnline: 3.2, pagoNoApp: 100, mensalidade: 15000, limiteMensalidade: 180000 } },
+  basico: { nome: 'Básico', texto: 'Você entrega', cfg: { plano: 'basico', comissao: 12, taxaOnline: 3.2, pagoNoApp: 100, mensalidade: 11000, limiteMensalidade: 180000, comissaoNaEntrega: true } },
+  entrega: { nome: 'Entrega', texto: 'O iFood entrega', cfg: { plano: 'entrega', comissao: 23, taxaOnline: 3.2, pagoNoApp: 100, mensalidade: 15000, limiteMensalidade: 180000, comissaoNaEntrega: true } },
 };
 
 const n = (v: unknown, padrao: number, min = 0, max = 100) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : padrao);
@@ -43,6 +45,7 @@ export function ifoodDe(raw: unknown): ConfigIfood | undefined {
     pagoNoApp: n(r.pagoNoApp, p.pagoNoApp),
     mensalidade: Math.round(n(r.mensalidade, p.mensalidade, 0, 1e7)),
     limiteMensalidade: Math.round(n(r.limiteMensalidade, p.limiteMensalidade, 0, 1e9)),
+    comissaoNaEntrega: r.comissaoNaEntrega !== false,
   };
 }
 
@@ -108,7 +111,7 @@ export function avaliarIfood(p: Product, s: Settings): AvaliacaoIfood {
 }
 
 /** Venda do iFood lançada à mão: itens com o preço do iFood; a "taxa" é o que o iFood fica. */
-export function vendaIfood(linhas: { produto: Product; qtd: number }[], s: Settings, quando: string, por?: string): Venda | null {
+export function vendaIfood(linhas: { produto: Product; qtd: number }[], s: Settings, quando: string, por?: string, entrega = 0): Venda | null {
   const itens: VendaItem[] = [];
   for (const { produto: p, qtd } of linhas) {
     const preco = precoNoIfood(p);
@@ -119,8 +122,13 @@ export function vendaIfood(linhas: { produto: Product; qtd: number }[], s: Setti
     itens.push({ produtoId: p.id, nome: p.nome, qtd, unidade: un, total: Math.round(preco * q.toNumber()), custo: p.custo != null ? Math.round(p.custo * q.toNumber()) : null });
   }
   if (!itens.length) return null;
-  const total = itens.reduce((a, i) => a + i.total, 0);
-  const taxa = Math.round((total * descontoIfoodPct(ifoodDaLoja(s))) / 100);
+  const c = ifoodDaLoja(s);
+  const frete = Math.max(0, Math.round(entrega));
+  const produtos = itens.reduce((a, i) => a + i.total, 0);
+  const total = produtos + frete;
+  // a comissão pega também a taxa de entrega (contrato padrão do iFood), mesmo quando a loja entrega
+  const base = c.comissaoNaEntrega === false ? produtos : total;
+  const taxa = Math.round((base * c.comissao) / 100 + (total * c.taxaOnline * c.pagoNoApp) / 10000);
   return {
     id: newId(),
     quando,
@@ -132,6 +140,7 @@ export function vendaIfood(linhas: { produto: Product; qtd: number }[], s: Setti
     taxa,
     cliente: '',
     canal: 'ifood',
+    ...(frete ? { entrega: frete } : {}),
     ...(por ? { por } : {}),
     ...(quando.slice(0, 10) !== new Date().toISOString().slice(0, 10) ? { lancadaEm: new Date().toISOString() } : {}),
   };

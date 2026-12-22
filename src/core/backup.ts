@@ -184,6 +184,7 @@ function lerVenda(raw: unknown): Venda | null {
   if (typeof raw.cancelada === 'string') v.cancelada = raw.cancelada;
   if (typeof raw.lancadaEm === 'string') v.lancadaEm = raw.lancadaEm;
   if (raw.canal === 'ifood') v.canal = 'ifood';
+  if (typeof raw.entrega === 'number' && raw.entrega > 0) v.entrega = Math.round(raw.entrega);
   return v;
 }
 
