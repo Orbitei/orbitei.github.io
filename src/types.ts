@@ -969,6 +969,10 @@ export interface MonteSeuRestaurante {
   ativo: boolean;
   baseId: string | null;
   adicionais: string[];
+  /** frase do cartão, ex.: "Turbine do seu jeito" */
+  texto?: string;
+  /** versões prontas (ex.: "Batata + Bacon + Calabresa"): saem da lista e aparecem como "Mais pedidas" dentro do Monte */
+  prontos?: string[];
 }
 
 /** Taxa de entrega por bairro, em centavos. */

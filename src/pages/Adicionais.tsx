@@ -6,7 +6,7 @@ import { Button, Empty, MoneyInput, NumberInput, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import { norm } from '../core/normalize';
-import { aceitaAdicionais, apagarAdicional, definirAdicionaisDoProduto, insumoParecido, lucroAdicional, novoAdicional, salvarAdicional } from '../core/adicionais';
+import { aceitaAdicionais, apagarAdicional, salvarMonte, sugerirMonteBatata, definirAdicionaisDoProduto, insumoParecido, lucroAdicional, novoAdicional, salvarAdicional } from '../core/adicionais';
 import { FICHAS_VAZIAS, novoInsumo, unidadesCompativeis, type UnidadeFicha } from '../core/ficha';
 import { pode } from '../core/permissoes';
 import { usePapel } from '../nuvem/NuvemProvider';
@@ -200,6 +200,8 @@ export default function Adicionais() {
         <p className="muted small">“Tem hoje” desmarcado: acabou o bacon, ele some do catálogo até você marcar de novo. Ligado a um ingrediente da <Link to="/ficha">Ficha técnica</Link>, o sistema mostra quanto custa e quanto sobra.</p>
       </section>
 
+      {ads.length > 0 && <MonteSeu ads={ads} />}
+
       {ads.length > 0 && (
         <section className="card">
           <h2>Quais produtos aceitam</h2>
@@ -256,5 +258,84 @@ function ProdutoAceita({ p, ads }: { p: Product; ads: AdicionalRestaurante[] }) 
         </div>
       )}
     </li>
+  );
+}
+
+/** "Monte o seu" (Monte sua fritas): uma base, os adicionais e as versões prontas, que saem da lista do catálogo. */
+function MonteSeu({ ads }: { ads: AdicionalRestaurante[] }) {
+  const { state, act } = useApp();
+  const { toast } = useFeedback();
+  const lista = state.config.restaurante?.monteSeu ?? [];
+  const m = lista[0];
+  const produtos = state.lista.produtos.filter((p) => p.venda != null && p.venda > 0).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const salvar = (patch: Partial<NonNullable<typeof m>>) => m && act.config((s) => salvarMonte(s, 0, { ...m, ...patch }));
+  if (!m)
+    return (
+      <section className="card">
+        <h2>Monte o seu</h2>
+        <p className="muted">Em vez de várias batatas prontas no cardápio, um cartão só: “Monte sua fritas”. O cliente escolhe os adicionais e o preço soma na hora. As batatas prontas viram “Mais pedidas” dentro dele.</p>
+        <Button
+          icon="plus"
+          onClick={() => {
+            const sug = sugerirMonteBatata(state.lista.produtos, ads);
+            act.config((s) => salvarMonte(s, 0, sug ?? { nome: 'Monte sua fritas', ativo: true, baseId: null, adicionais: ads.map((a) => a.id), texto: 'Turbine do seu jeito', prontos: [] }));
+            toast(sug ? 'Monte sua fritas criado com as batatas que você já tem. Confira abaixo.' : 'Escolha o produto base abaixo.');
+          }}
+        >
+          Criar “Monte sua fritas”
+        </Button>
+      </section>
+    );
+  const base = produtos.find((p) => p.id === m.baseId);
+  const prontos = m.prontos ?? [];
+  return (
+    <section className="card monte-cfg">
+      <div className="card-head">
+        <h2>Monte o seu</h2>
+        <label className="check">
+          <input type="checkbox" checked={m.ativo} onChange={(e) => salvar({ ativo: e.target.checked })} /> Mostrar no catálogo
+        </label>
+      </div>
+      <p className="muted small">Aparece como um cartão largo no lugar das batatas e como um dos destaques do carrossel. A foto é a do produto base.</p>
+      <div className="form-grid">
+        <label className="monte-campo">
+          Nome
+          <input value={m.nome} maxLength={40} onChange={(e) => salvar({ nome: e.target.value })} />
+        </label>
+        <label className="monte-campo">
+          Frase
+          <input value={m.texto ?? ''} maxLength={80} placeholder="Turbine do seu jeito" onChange={(e) => salvar({ texto: e.target.value })} />
+        </label>
+        <label className="monte-campo">
+          Produto base (preço de partida)
+          <select value={m.baseId ?? ''} onChange={(e) => salvar({ baseId: e.target.value || null, prontos: prontos.filter((x) => x !== e.target.value) })}>
+            <option value="">Escolha…</option>
+            {produtos.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nome} · {formatBRL(p.venda)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {base && !base.foto && <p className="small aviso-suporte">{base.nome} está sem foto: ponha uma foto bonita da batata em Produtos para o cartão chamar atenção.</p>}
+      <h3>Adicionais que entram</h3>
+      <div className="ad-escolha monte-ads">
+        {ads.map((a) => (
+          <label key={a.id} className="check">
+            <input type="checkbox" checked={m.adicionais.includes(a.id)} onChange={(e) => salvar({ adicionais: e.target.checked ? [...m.adicionais, a.id] : m.adicionais.filter((x) => x !== a.id) })} /> {a.nome} · {formatBRL(a.preco)}
+          </label>
+        ))}
+      </div>
+      <h3>Versões prontas (saem da lista e viram “Mais pedidas” dentro do Monte)</h3>
+      <div className="ad-escolha monte-ads">
+        {produtos.filter((p) => p.id !== m.baseId && /batata|fritas|porç|porc/i.test(norm(`${p.nome} ${p.categoria}`)) && !/combo/i.test(norm(`${p.categoria} ${p.nome}`))).map((p) => (
+          <label key={p.id} className="check">
+            <input type="checkbox" checked={prontos.includes(p.id)} onChange={(e) => salvar({ prontos: e.target.checked ? [...prontos, p.id] : prontos.filter((x) => x !== p.id) })} /> {p.nome} · {formatBRL(p.venda)}
+          </label>
+        ))}
+      </div>
+      <p className="muted small">Nada é apagado: as versões prontas continuam em Produtos, nos combos e nos relatórios. O pedido chega como “{base?.nome ?? 'Batata'} + Bacon, Cheddar”.</p>
+    </section>
   );
 }

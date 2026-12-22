@@ -71,6 +71,9 @@ export function definirAdicionaisDoProduto(s: Settings, produtoId: string, usa: 
 export function adicionaisDoProduto(s: Pick<Settings, 'restaurante'>, produtoId: string, soVendaveis = true): AdicionalRestaurante[] {
   const r = s.restaurante;
   const o = r?.opcoes.find((x) => x.produtoId === produtoId);
+  // base do "Monte o seu" (ex.: a batata): os adicionais escolhidos nele
+  const monte = r?.monteSeu.find((m) => m.ativo && m.baseId === produtoId);
+  if (r && monte && !o?.usaAdicionais) return r.adicionais.filter((a) => monte.adicionais.includes(a.id) && (!soVendaveis || (a.ativo && a.disponivel && a.nome.trim())));
   if (!r || !o?.usaAdicionais) return [];
   return r.adicionais.filter((a) => (!soVendaveis || (a.ativo && a.disponivel && a.nome.trim())) && (!o.adicionais || o.adicionais.includes(a.id)));
 }
@@ -123,4 +126,22 @@ export function escolhaAdicionais(sel: Record<string, number>, lista: AdicionalR
     else custo += c * q;
   }
   return { texto: nomes.join(', '), preco, custo: Math.round(custo), semCusto };
+}
+
+/** Salva o "Monte o seu" de posição `i` (cria a lista se não há). */
+export function salvarMonte(s: Settings, i: number, m: import('../types').MonteSeuRestaurante): Settings {
+  const limpo = Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined)) as typeof m;
+  return comRestaurante(s, (r) => {
+    const lista = [...r.monteSeu];
+    lista[i] = limpo;
+    return { ...r, monteSeu: lista };
+  });
+}
+
+/** Sugestão de "Monte sua fritas": a batata simples como base e as outras batatas como versões prontas. */
+export function sugerirMonteBatata(produtos: import('../types').Product[], ads: AdicionalRestaurante[]): import('../types').MonteSeuRestaurante | null {
+  const batatas = produtos.filter((p) => p.venda && p.venda > 0 && /batata|fritas/i.test(norm(p.nome)) && !/combo/i.test(norm(`${p.categoria} ${p.nome}`)));
+  if (!batatas.length) return null;
+  const base = batatas.find((p) => /^batata(s)? frita(s)?$/.test(norm(p.nome).trim())) ?? [...batatas].sort((a, b) => (a.venda ?? 0) - (b.venda ?? 0))[0];
+  return { nome: 'Monte sua fritas', ativo: true, baseId: base.id, adicionais: ads.map((a) => a.id), texto: 'Turbine do seu jeito', prontos: batatas.filter((p) => p.id !== base.id).map((p) => p.id) };
 }

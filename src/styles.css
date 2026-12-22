@@ -1686,3 +1686,6 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .custo-ficha { display: inline-flex; gap: 6px; align-items: center; color: var(--ink); }
 .tag-ficha { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); text-decoration: none; white-space: nowrap; }
 .tag-ficha.falta { display: inline-block; margin-top: 2px; background: #FFF1E6; color: #9A3412; }
+.monte-campo { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
+.monte-cfg h3 { margin: 16px 0 6px; font-size: 1rem; }
+.monte-ads { padding-left: 0; }
