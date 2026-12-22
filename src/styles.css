@@ -1689,3 +1689,7 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .monte-campo { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
 .monte-cfg h3 { margin: 16px 0 6px; font-size: 1rem; }
 .monte-ads { padding-left: 0; }
+.monte-foto { display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: center; margin: 14px 0; }
+.monte-foto img, .monte-foto .nc-sem { width: 140px; height: 100px; border-radius: 12px; object-fit: cover; }
+.monte-foto p { margin: 2px 0 8px; }
+.monte-up { position: relative; cursor: pointer; }

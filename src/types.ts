@@ -971,6 +971,8 @@ export interface MonteSeuRestaurante {
   adicionais: string[];
   /** frase do cartão, ex.: "Turbine do seu jeito" */
   texto?: string;
+  /** foto própria do cartão (data URL); sem ela, usa a do produto base */
+  foto?: string;
   /** versões prontas (ex.: "Batata + Bacon + Calabresa"): saem da lista e aparecem como "Mais pedidas" dentro do Monte */
   prontos?: string[];
 }

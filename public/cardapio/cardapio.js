@@ -172,7 +172,8 @@
       if (!ads.length) return;
       var prontos = (Array.isArray(m.p) ? m.p : []).map(function (id) { return mapa['i:' + id]; }).filter(function (x) { return x && porUn(x); });
       var idx = montesR.length;
-      montesR.push({ idx: idx, n: String(m.n || 'Monte o seu').slice(0, 40), x: String(m.x || '').slice(0, 80), base: base, ads: ads, prontos: prontos, chave: 'm:' + idx });
+      var fm = typeof m.f === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(m.f) ? m.f : '';
+      montesR.push({ f: fm || base.f || '', idx: idx, n: String(m.n || 'Monte o seu').slice(0, 40), x: String(m.x || '').slice(0, 80), base: base, ads: ads, prontos: prontos, chave: 'm:' + idx });
       escondeMonte[base.chave] = idx; prontos.forEach(function (x) { escondeMonte[x.chave] = idx; });
     });
   }
@@ -181,7 +182,7 @@
   function cartaoMonteR(m) {
     var href = '#/m/' + m.idx;
     return h('a', { class: 'r-monte', href: href, 'aria-label': m.n + ': montar' },
-      m.base.f ? h('img', { class: 'r-monte-foto', src: m.base.f, alt: '' }) : h('span', { class: 'r-monte-foto r-sem-ft', 'aria-hidden': 'true' }),
+      m.f ? h('img', { class: 'r-monte-foto', src: m.f, alt: '' }) : h('span', { class: 'r-monte-foto r-sem-ft', 'aria-hidden': 'true' }),
       h('span', { class: 'r-monte-tx' },
         h('span', { class: 'r-monte-selo', text: 'Do seu jeito' }),
         h('strong', { class: 'r-monte-nome', text: m.n }),
@@ -190,8 +191,8 @@
   }
   /** Slide do carrossel para o "Monte o seu". */
   function slideMonteR(m, n, total) {
-    return h('article', { class: 'r-hero' + (m.base.f ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + m.n },
-      m.base.f ? h('div', { class: 'r-hero-arte foto', 'aria-hidden': 'true' }, h('img', { src: m.base.f, alt: '', loading: n > 1 ? 'lazy' : null })) : null,
+    return h('article', { class: 'r-hero' + (m.f ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + m.n },
+      m.f ? h('div', { class: 'r-hero-arte foto', 'aria-hidden': 'true' }, h('img', { src: m.f, alt: '', loading: n > 1 ? 'lazy' : null })) : null,
       h('div', { class: 'r-hero-tx' },
         h('span', { class: 'r-hero-selo', text: 'Do seu jeito' }),
         h('h2', { class: 'r-hero-nome' }, h('a', { href: '#/m/' + m.idx, text: m.n })),
@@ -2180,6 +2181,8 @@
     var fid = fidR();
     secs.forEach(function (sc, i) {
       var kitsTx = sc.kits && !kits.some(function (kt) { return kt.f; });
+      // com o "Monte o seu" em cima, o que sobra vira cartão deitado, dois lado a lado na largura dele
+      if (sc.monte) sc.lista = true;
       var corpo = h('div', { class: sc.lista || sc.texto ? 'r-lista' + (sc.texto || kitsTx ? ' r-lista-tx' : '') : 'r-grade' });
       // empório e loja têm muitas categorias: a vitrine mostra um pouco de cada (como o cardápio do restaurante)
       // e "Ver todos" abre o resto ali mesmo. Restaurante mostra tudo, como sempre.
@@ -2700,7 +2703,7 @@
     var foco = document.activeElement && document.activeElement.id;
     app.textContent = '';
     var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(REST ? '--r-faixa' : '--k').trim() || '#2b1d17');
-    app.appendChild(r.tela === 'pedido' ? telaPedido() : r.tela === 'produto' ? telaProduto(r.chave) : r.tela === 'grupo' ? telaGrupo(r.id) : r.tela === 'monte' ? (montesR[r.idx] ? telaProdutoUn(montesR[r.idx].base, montesR[r.idx].base.chave, montesR[r.idx]) : telaInicioR()) : r.tela === 'categoria' ? telaCategoria(r.idx) : r.tela === 'loja' ? telaLoja() : r.tela === 'fidelidade' ? telaFidelidade() : r.tela === 'conta' ? telaConta() : REST ? telaInicioR() : telaInicio());
+    app.appendChild(r.tela === 'pedido' ? telaPedido() : r.tela === 'produto' ? telaProduto(r.chave) : r.tela === 'grupo' ? telaGrupo(r.id) : r.tela === 'monte' ? (montesR[r.idx] ? telaProdutoUn(Object.assign({}, montesR[r.idx].base, { f: montesR[r.idx].f || montesR[r.idx].base.f }), montesR[r.idx].base.chave, montesR[r.idx]) : telaInicioR()) : r.tela === 'categoria' ? telaCategoria(r.idx) : r.tela === 'loja' ? telaLoja() : r.tela === 'fidelidade' ? telaFidelidade() : r.tela === 'conta' ? telaConta() : REST ? telaInicioR() : telaInicio());
     if (r.tela === 'inicio') desenharConteudo();
     desenharBarra();
     if (foco) { var el = document.getElementById(foco); if (el && el.focus) { el.focus(); if (el.setSelectionRange && el.value != null) try { var l = el.value.length; el.setSelectionRange(l, l); } catch (e) { /* ignora */ } } }
