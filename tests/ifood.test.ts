@@ -40,3 +40,15 @@ describe('iFood', () => {
     expect(ifoodDe(null)).toBeUndefined();
   });
 });
+
+describe('iFood: taxa de entrega', () => {
+  it('a comissão pega também a entrega cobrada do cliente', () => {
+    const v = vendaIfood([{ produto: burger({ precoIfood: 2000 }), qtd: 1 }], cfg(), '2026-12-21T20:00:00.000Z', undefined, 500)!;
+    expect(v.total).toBe(2500);
+    expect(v.entrega).toBe(500);
+    // 12% de 25,00 + 3,2% de 25,00
+    expect(v.taxa).toBe(380);
+    const sem = vendaIfood([{ produto: burger({ precoIfood: 2000 }), qtd: 1 }], cfg({ ifood: { ...PLANOS_IFOOD.basico.cfg, comissaoNaEntrega: false } } as Partial<Settings>), '2026-12-21T20:00:00.000Z', undefined, 500)!;
+    expect(sem.taxa).toBe(320);
+  });
+});

@@ -60,8 +60,8 @@ export default function Ifood() {
         ))}
       </div>
 
-      {aba === 'lancar' && <Lancar produtos={produtos} aoLancar={(itens, dia) => {
-        const v = vendaIfood(itens, config, `${dia}T${new Date().toTimeString().slice(0, 8)}`, quem);
+      {aba === 'lancar' && <Lancar produtos={produtos} aoLancar={(itens, dia, entrega) => {
+        const v = vendaIfood(itens, config, `${dia}T${new Date().toTimeString().slice(0, 8)}`, quem, entrega);
         if (!v) return false;
         act.registrarVenda(v);
         toast(`Venda do iFood lançada: ${formatBRL(v.total)}. Ficou com o iFood ${formatBRL(v.taxa)}.`);
@@ -144,6 +144,9 @@ export default function Ifood() {
               {(id) => <MoneyInput id={id} value={cfg.mensalidade} allowEmpty={false} onChange={(v) => mudarCfg({ mensalidade: v ?? 0 })} />}
             </Field>
           </div>
+          <label className="check">
+            <input type="checkbox" checked={cfg.comissaoNaEntrega !== false} onChange={(e) => mudarCfg({ comissaoNaEntrega: e.target.checked })} /> A comissão também é cobrada sobre a taxa de entrega (mesmo quando a loja entrega)
+          </label>
           <Notice>Com estes números, o iFood fica com <strong>{descontoIfoodPct(cfg).toString().replace('.', ',')}%</strong> de cada pedido. Num pedido de R$ 50,00, caem {formatBRL(Math.round(5000 * (1 - descontoIfoodPct(cfg) / 100)))} para a loja.</Notice>
         </section>
       )}
@@ -159,7 +162,8 @@ function Estado({ a }: { a: ReturnType<typeof avaliarIfood> }) {
   return <mark className="mt mt-atencao" title={`No balcão sobra ${pct(a.sobraBalcaoPct)}`}>Sobra pouco</mark>;
 }
 
-function Lancar({ produtos, aoLancar }: { produtos: Product[]; aoLancar: (itens: { produto: Product; qtd: number }[], dia: string) => boolean }) {
+function Lancar({ produtos, aoLancar }: { produtos: Product[]; aoLancar: (itens: { produto: Product; qtd: number }[], dia: string, entrega: number) => boolean }) {
+  const [entrega, setEntrega] = useState<number | null>(null);
   const [busca, setBusca] = useState('');
   const [qtd, setQtd] = useState<Record<string, number>>({});
   const [dia, setDia] = useState(hojeISO());
@@ -182,6 +186,10 @@ function Lancar({ produtos, aoLancar }: { produtos: Product[]; aoLancar: (itens:
         <label className="search">
           <Icon name="search" />
           <input type="search" placeholder="Buscar produto" aria-label="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </label>
+        <label className="ifood-dia">
+          Taxa de entrega cobrada
+          <MoneyInput ariaLabel="Taxa de entrega cobrada dos clientes" value={entrega} onChange={setEntrega} />
         </label>
         <label className="ifood-dia">
           Dia da venda
@@ -213,9 +221,9 @@ function Lancar({ produtos, aoLancar }: { produtos: Product[]; aoLancar: (itens:
       </ul>
       <div className="ifood-fim">
         <span>
-          {escolhidos.length} produto(s) · <strong>{formatBRL(total)}</strong>
+          {escolhidos.length} produto(s){entrega ? ` + entrega ${formatBRL(entrega)}` : ''} · <strong>{formatBRL(total + (entrega ?? 0))}</strong>
         </span>
-        <Button icon="check" disabled={!escolhidos.length} onClick={() => { if (aoLancar(escolhidos.map((p) => ({ produto: p, qtd: qtd[p.id] })), dia)) setQtd({}); }}>
+        <Button icon="check" disabled={!escolhidos.length} onClick={() => { if (aoLancar(escolhidos.map((p) => ({ produto: p, qtd: qtd[p.id] })), dia, entrega ?? 0)) { setQtd({}); setEntrega(null); } }}>
           Lançar venda do iFood
         </Button>
       </div>

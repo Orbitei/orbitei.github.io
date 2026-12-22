@@ -529,6 +529,8 @@ export interface Venda {
   editada?: string;
   /** de onde veio a venda: iFood lançado à mão (vazio = balcão/catálogo) */
   canal?: 'ifood';
+  /** taxa de entrega cobrada do cliente, em centavos (já somada no total) */
+  entrega?: number;
 }
 
 /** Lista de compras para pedir cotação ao fornecedor. */
