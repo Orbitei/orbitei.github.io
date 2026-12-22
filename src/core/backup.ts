@@ -1,4 +1,5 @@
 import { plataformasDe } from './plataformas';
+import { ehRegime } from './regime';
 import { lerFichas } from './ficha';
 import type { FixedCost, InstallmentFee, ListaCompras, ListState, Lote, LoteItem, Product, Settings, StoreInfo, VariableCost, Venda, VendaItem, VendaPausada } from '../types';
 import { defaultSettings, defaultStore } from './defaults';
@@ -260,6 +261,7 @@ function lerConfig(raw: unknown): Settings {
   if (num(raw.prazoFiado) != null) cfg.prazoFiado = Math.max(1, Math.round(raw.prazoFiado as number));
   const fid = fidelidadeDe(raw.fidelidade);
   if (fid) cfg.fidelidade = fid;
+  if (ehRegime(raw.regime)) cfg.regime = raw.regime;
   const plats = plataformasDe(raw.plataformas);
   if (plats) cfg.plataformas = plats;
   else if (isObj(raw.ifood)) cfg.ifood = raw.ifood;

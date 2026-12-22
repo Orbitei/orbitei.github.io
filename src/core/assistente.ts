@@ -2,7 +2,8 @@ import type { FixedCost, Settings, VariableCost } from '../types';
 import { newKey } from './normalize';
 import { maquininhaById, aplicarMaquininha } from './maquininhas';
 
-export type Regime = 'mei' | 'simples' | 'outro';
+import type { RegimeLoja } from './regime';
+export type Regime = RegimeLoja;
 
 export interface EntradaAssistente {
   regime: Regime;
@@ -55,7 +56,7 @@ export function montarConfiguracao(e: EntradaAssistente, base: Settings): Settin
   }
 
   const variaveis: VariableCost[] = [];
-  if (e.regime !== 'mei' && e.imposto > 0) variaveis.push({ id: newKey(), descricao: e.regime === 'simples' ? 'Imposto (Simples Nacional)' : 'Imposto', tipo: 'percentual', valor: e.imposto });
+  if (e.regime !== 'mei' && e.imposto > 0) variaveis.push({ id: newKey(), descricao: e.regime === 'simples' ? 'Imposto (Simples Nacional)' : e.regime === 'presumido' ? 'Imposto (Lucro Presumido)' : 'Imposto', tipo: 'percentual', valor: e.imposto });
   const emb = e.embalagem;
   if (emb.modo === 'unidade' && emb.valor && emb.valor > 0) variaveis.push({ id: newKey(), descricao: 'Embalagens', tipo: 'valor', valor: emb.valor });
   if (emb.modo === 'lote' && emb.total && emb.total > 0 && emb.qtd && emb.qtd > 0) {
@@ -64,6 +65,7 @@ export function montarConfiguracao(e: EntradaAssistente, base: Settings): Settin
 
   let cfg: Settings = {
     ...base,
+    regime: e.regime,
     custosFixos: fixos,
     custosVariaveis: variaveis,
     perdaPct: e.perda,

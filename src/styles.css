@@ -1629,3 +1629,22 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .plat-lancadas li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .plat-lancadas li.cancelada { opacity: .55; }
 .plat-lancadas .block { display: block; }
+
+/* como a empresa paga imposto (Precificação > Custos) */
+.sua-empresa { margin-bottom: 22px; }
+.regimes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 12px 0; }
+@media (max-width: 480px) { .regimes { grid-template-columns: 1fr 1fr; } .regime span { font-size: .8rem; } }
+.regime { text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; min-height: 44px; }
+.regime span { font-size: .85rem; color: var(--muted, #6b6358); }
+.regime.on { border-color: var(--primary); background: var(--accent-soft, #EEF4EF); box-shadow: inset 0 0 0 1px var(--primary); }
+.regime:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.regime-dica { margin: 0 0 12px; font-size: .92rem; }
+.regime-valor { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.regime-valor label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
+.mei-limite { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--line-2); }
+.mei-limite p { margin: 8px 0 0; font-size: .92rem; }
+.mei-barra { height: 10px; border-radius: 99px; background: #fff; overflow: hidden; border: 1px solid var(--line); }
+.mei-barra span { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+.mei-perto .mei-barra span { background: #D8A93E; }
+.mei-passa .mei-barra span, .mei-passou .mei-barra span { background: #C2410C; }
+.mei-passa, .mei-passou { background: #FFF1E6; }

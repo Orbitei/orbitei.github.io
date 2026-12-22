@@ -5,6 +5,7 @@ import { Button, Field, MoneyInput, Notice, NumberInput } from '../ui/ui';
 import { formatBRL, formatPercent } from '../core/money';
 import { calcPrice, fixedPercentOfPrice, paymentById } from '../core/pricing';
 import { avisosPremissas } from '../core/avisos';
+import { REGIMES, regimeInfo } from '../core/regime';
 import { ENTRADA_INICIAL, ROTULOS_FIXOS, montarConfiguracao, type EntradaAssistente, type Regime } from '../core/assistente';
 import { MAQUININHAS, maquininhaById } from '../core/maquininhas';
 
@@ -12,7 +13,7 @@ import { MAQUININHAS, maquininhaById } from '../core/maquininhas';
 export default function AssistenteConfig({ onAplicado }: { onAplicado: () => void }) {
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
-  const [e, setE] = useState<EntradaAssistente>(ENTRADA_INICIAL);
+  const [e, setE] = useState<EntradaAssistente>(() => (state.config.regime ? { ...ENTRADA_INICIAL, regime: state.config.regime, imposto: regimeInfo(state.config.regime)?.sugestao?.tipo === 'pct' ? (regimeInfo(state.config.regime)!.sugestao!.valor) : 0 } : ENTRADA_INICIAL));
   const set = (patch: Partial<EntradaAssistente>) => setE((cur) => ({ ...cur, ...patch }));
   const setFixo = (k: keyof EntradaAssistente['fixos'], v: number | null) => setE((cur) => ({ ...cur, fixos: { ...cur.fixos, [k]: v } }));
   const setEmb = (patch: Partial<EntradaAssistente['embalagem']>) => setE((cur) => ({ ...cur, embalagem: { ...cur.embalagem, ...patch } }));
@@ -57,19 +58,29 @@ export default function AssistenteConfig({ onAplicado }: { onAplicado: () => voi
           <legend>1. Imposto</legend>
           <Field label="Como você paga imposto?">
             {(id) => (
-              <select id={id} value={e.regime} onChange={(ev) => set({ regime: ev.target.value as Regime, imposto: ev.target.value === 'simples' ? 4 : 0 })}>
-                <option value="mei">MEI: um valor fixo por mês (DAS)</option>
-                <option value="simples">Simples Nacional: % sobre as vendas</option>
-                <option value="outro">Outro ou não sei</option>
+              <select
+                id={id}
+                value={e.regime}
+                onChange={(ev) => {
+                  const r = ev.target.value as Regime;
+                  const s = regimeInfo(r)?.sugestao;
+                  set({ regime: r, imposto: s?.tipo === 'pct' ? s.valor : 0, das: s?.tipo === 'fixo' ? (e.das ?? s.valor) : e.das });
+                }}
+              >
+                {REGIMES.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.rotulo}: {r.texto}
+                  </option>
+                ))}
               </select>
             )}
           </Field>
           {e.regime === 'mei' ? (
-            <Field label="Valor do DAS por mês" hint="Entra como custo fixo. Cerca de R$ 80: confira o valor no seu DAS.">
+            <Field label="Valor do DAS por mês" hint="Entra como custo fixo. Em 2026 o DAS do comércio é R$ 82,05: confira na sua guia.">
               {(id) => <MoneyInput id={id} value={e.das} onChange={(v) => set({ das: v })} placeholder="Ex.: 80,00" />}
             </Field>
           ) : (
-            <Field label="Imposto sobre as vendas" hint={e.regime === 'simples' ? 'A 1ª faixa do Simples para comércio é 4%. Confirme a sua alíquota com o contador.' : 'Pergunte ao contador. Deixe 0 se ainda não sabe.'}>
+            <Field label="Imposto sobre as vendas" hint={regimeInfo(e.regime)?.dica ?? 'Pergunte ao contador. Deixe 0 se ainda não sabe.'}>
               {(id) => <NumberInput id={id} value={e.imposto} suffix="%" max={50} onChange={(v) => set({ imposto: v })} className="w-sm" />}
             </Field>
           )}
