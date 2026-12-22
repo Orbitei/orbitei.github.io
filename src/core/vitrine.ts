@@ -329,6 +329,8 @@ export interface CardapioArquivo {
   gr?: GrupoPublicado[];
   /** restaurante: adicionais do lanche */
   ad?: AdicionalPublicado[];
+  /** "Monte o seu" (ex.: Monte sua fritas): n = nome, x = frase, b = produto base, a = adicionais (ids), p = versões prontas */
+  ms?: { n: string; x: string; b: string; a: string[]; p: string[] }[];
   /** novidade da casa: t = título, x = texto, i = produtos (ids) */
   nv?: { t: string; x: string; i: string[] };
   /** combos prontos (produto com preço próprio) e o que vem neles: i = produto do combo, p = [produto, qtd] */
@@ -482,6 +484,12 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   }
 
   // kits e combos são montados em gramas: só com o que é vendido por peso
+  // "Monte o seu": base no catálogo e pelo menos um adicional à venda
+  const msPub = (rest?.monteSeu ?? [])
+    .filter((m) => m.ativo && m.baseId && porId.get(m.baseId)?.pu)
+    .map((m) => ({ n: (m.nome.trim() || 'Monte o seu').slice(0, 40), x: (m.texto ?? '').trim().slice(0, 80), b: m.baseId!, a: m.adicionais.filter((id) => adPub.some((a) => a.i === id)), p: (m.prontos ?? []).filter((id) => id !== m.baseId && porId.get(id)?.pu).slice(0, 6) }))
+    .filter((m) => m.a.length)
+    .slice(0, 3);
   // novidade da casa: ligada, dentro do prazo e com produto que está no catálogo
   const nov = v.novidade;
   const nvIds = nov?.ativo && (!nov.ate || nov.ate >= hoje) ? nov.produtos.filter((id) => porId.has(id)) : [];
@@ -536,9 +544,10 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
       ...(kitsPub.length ? { kits: kitsPub } : {}),
       ...(cartoes && grPub.length ? { gr: grPub } : {}),
       // adicionais valem em qualquer visual (o cliente escolhe ao abrir o produto)
-      ...(adPub.length && usaAdicionais.size ? { ad: adPub } : {}),
+      ...(adPub.length && (usaAdicionais.size || (rest?.monteSeu ?? []).some((m) => m.ativo)) ? { ad: adPub } : {}),
       ...(cbPub.length ? { cb: cbPub } : {}),
       ...(nvPub ? { nv: nvPub } : {}),
+      ...(msPub.length ? { ms: msPub } : {}),
     },
     fora,
     total: porId.size,
