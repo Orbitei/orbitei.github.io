@@ -111,6 +111,7 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     ...(horariosDe(v.horarios) ? { horarios: horariosDe(v.horarios) } : {}),
     ...(pesosDe(v.pesos) ? { pesos: pesosDe(v.pesos) } : {}),
     ...(conviteDe(v.convite) ? { convite: conviteDe(v.convite) } : {}),
+    ...(novidadeDe(v.novidade) ? { novidade: novidadeDe(v.novidade) } : {}),
     ...(v.mixes === false ? { mixes: false } : {}),
     ...(mixesCfgDe(v.mixesCfg) ? { mixesCfg: mixesCfgDe(v.mixesCfg) } : {}),
     ...(entradaDe(v.entrada) ? { entrada: entradaDe(v.entrada) } : {}),
@@ -118,6 +119,15 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     ...(kitsDe(v.kits).length ? { kits: kitsDe(v.kits) } : {}),
     ...(cuponsDe(v.cupons).length ? { cupons: cuponsDe(v.cupons) } : {}),
   };
+}
+
+/** Novidade da casa: título, texto, até 3 produtos e até quando fica no ar (AAAA-MM-DD, vazio = até desligar). */
+export function novidadeDe(raw: unknown): Vitrine['novidade'] | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const produtos = Array.isArray(r.produtos) ? r.produtos.filter((x): x is string => typeof x === 'string').slice(0, 3) : [];
+  const ate = typeof r.ate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.ate) ? r.ate : undefined;
+  return { ativo: r.ativo === true, titulo: typeof r.titulo === 'string' ? r.titulo.slice(0, 60) : '', texto: typeof r.texto === 'string' ? r.texto.slice(0, 200) : '', produtos, ...(ate ? { ate } : {}) };
 }
 
 /** Convite para criar conta: só guarda quando há texto próprio ou quando está desligado. */
@@ -319,6 +329,10 @@ export interface CardapioArquivo {
   gr?: GrupoPublicado[];
   /** restaurante: adicionais do lanche */
   ad?: AdicionalPublicado[];
+  /** novidade da casa: t = título, x = texto, i = produtos (ids) */
+  nv?: { t: string; x: string; i: string[] };
+  /** combos prontos (produto com preço próprio) e o que vem neles: i = produto do combo, p = [produto, qtd] */
+  cb?: { i: string; p: [string, number][] }[];
 }
 
 export type MotivoFora = 'oculto' | 'sem-estoque' | 'sem-preco' | 'nao-peso';
@@ -468,6 +482,15 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   }
 
   // kits e combos são montados em gramas: só com o que é vendido por peso
+  // novidade da casa: ligada, dentro do prazo e com produto que está no catálogo
+  const nov = v.novidade;
+  const nvIds = nov?.ativo && (!nov.ate || nov.ate >= hoje) ? nov.produtos.filter((id) => porId.has(id)) : [];
+  const nvPub = nvIds.length ? { t: (nov!.titulo.trim() || 'Novidade da casa').slice(0, 60), x: nov!.texto.trim().slice(0, 200), i: nvIds } : null;
+  // combos prontos com tudo o que vem neles no catálogo: o cliente pode "virar combo" no pedido
+  const cbPub = (rest?.combos ?? [])
+    .filter((c) => porId.get(c.produtoId)?.pu && c.partes.length >= 2 && c.partes.every((x) => x.produtoId && x.produtoId !== c.produtoId && porId.get(x.produtoId)?.pu))
+    .map((c) => ({ i: c.produtoId, p: c.partes.map((x) => [x.produtoId!, Math.max(1, Math.round(x.qtd || 1))] as [string, number]) }))
+    .slice(0, 40);
   const kitsPub = kitsParaCardapio(v.kits ?? [], lista.produtos, new Set([...porId.values()].filter((x) => x.pk).map((x) => x.i)), hoje);
   const cupPub = cuponsParaCardapio(v.cupons ?? [], hoje);
   const cores = loja.cores ?? LOGO_COLORS;
@@ -514,6 +537,8 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
       ...(cartoes && grPub.length ? { gr: grPub } : {}),
       // adicionais valem em qualquer visual (o cliente escolhe ao abrir o produto)
       ...(adPub.length && usaAdicionais.size ? { ad: adPub } : {}),
+      ...(cbPub.length ? { cb: cbPub } : {}),
+      ...(nvPub ? { nv: nvPub } : {}),
     },
     fora,
     total: porId.size,

@@ -1678,3 +1678,8 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .pd-lista { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .pd-pergunta { display: inline-flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .pd-ok { margin: 0 0 10px; }
+.nc-campos { margin-top: 12px; display: grid; gap: 6px; }
+.nc-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.nc-lista li { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
+.nc-lista img, .nc-sem { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--line-2); }
+.nc-lista span { display: grid; }
