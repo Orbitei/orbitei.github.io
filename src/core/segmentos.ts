@@ -61,6 +61,21 @@ export const SEGMENTOS: Segmento[] = [
 ];
 
 export const segmentoDe = (id: string | undefined): Segmento | null => SEGMENTOS.find((x) => x.id === id) ?? null;
+/** Vende por peso? (decide se aparecem gramas, mixes e exemplos de granel) Sem ramo escolhido, continua como sempre. */
+export const vendePorPeso = (id: string | undefined) => {
+  const g = segmentoDe(id)?.grupo;
+  return !g || g === 'Peso e frescos' || g === 'Outro' || id === 'petshop' || id === 'padaria';
+};
+/** Unidade com que um produto novo começa: lanche, roupa e bebida são por unidade; empório e carnes, por quilo. */
+export const unidadePadrao = (id: string | undefined) => (segmentoDe(id) && segmentoDe(id)!.grupo !== 'Peso e frescos' ? 'un' : 'kg');
+const EXEMPLOS: Record<string, string> = { hamburgueria: 'X-Burguer', pizzaria: 'Pizza calabresa', sushi: 'Hot roll (8 peças)', acai: 'Açaí 500 ml', marmitaria: 'Marmita média', padaria: 'Pão francês', carnes: 'Picanha', peixaria: 'Filé de tilápia', hortifruti: 'Banana prata', 'agua-gas': 'Galão de água 20 L', adega: 'Vinho tinto 750 ml', moda: 'Camiseta básica', cosmeticos: 'Creme hidratante', petshop: 'Ração para gatos', farmacia: 'Protetor solar' };
+/** Exemplo de nome de produto do ramo. */
+export const exemploDeProduto = (id: string | undefined) => EXEMPLOS[id ?? ''] ?? 'Castanha-do-pará';
+/** Prêmio do cartão fidelidade que faz sentido no ramo (a loja troca quando quiser). */
+export const premioPadrao = (id: string | undefined) => {
+  const g = segmentoDe(id)?.grupo;
+  return g === 'Comida' ? 'Um item do cardápio à escolha' : !g || id === 'emporio' ? '100 g de tempero à escolha' : 'Um brinde da loja';
+};
 export const GRUPOS_SEGMENTO = ['Comida', 'Peso e frescos', 'Loja', 'Entrega', 'Outro'] as const;
 
 /** Funções ligadas para a loja: o segmento; "mostrar tudo" liga todas; por cima de tudo, a escolha da equipe Orbitei. */

@@ -8,7 +8,7 @@ import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import { norm } from '../core/normalize';
 import { historico, mensagemSaudade, novoCliente } from '../core/clientes';
-import { aniversariantes, bolinhas, cartaoDe, FIDELIDADE_PADRAO, mensagemAniversario } from '../core/fidelidade';
+import { aniversariantes, bolinhas, cartaoDe, FIDELIDADE_PADRAO, fidelidadeDaLoja, mensagemAniversario } from '../core/fidelidade';
 import { MoneyInput } from '../ui/ui';
 import { totaisOrcamento } from '../core/orcamentos';
 import { linkCardapio, normalizarWhatsapp, vitrineDe } from '../core/vitrine';
@@ -39,7 +39,7 @@ export default function Clientes() {
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [aberto, setAberto] = useState<Cliente | null>(null);
 
-  const fid = state.config.fidelidade ?? FIDELIDADE_PADRAO;
+  const fid = fidelidadeDaLoja(state.config);
   const mudarFid = (patch: Partial<typeof fid>) => act.config((s) => ({ ...s, fidelidade: { ...(s.fidelidade ?? FIDELIDADE_PADRAO), ...patch } }));
   const linhas = useMemo(() => clientes.map((c) => ({ c, h: historico(c, vendas, orcamentos), k: cartaoDe(c, vendas, fid) })), [clientes, vendas, orcamentos, fid]);
   const comPremio = fid.ativo ? linhas.filter((l) => l.k.premioPronto) : [];

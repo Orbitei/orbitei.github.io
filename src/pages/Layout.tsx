@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useApp } from '../state/store';
 import { custosDasFichas } from '../core/ficha';
 import { completarCustos } from '../core/relatorios';
+import { custoDoTexto } from '../core/adicionais';
 import { Icon } from '../ui/icons';
 import { AvisoGeralBar } from '../components/AvisoGeralBar';
 import { lojaDoErro } from '../monitor/erros';
@@ -28,6 +29,8 @@ interface ItemNav {
   end?: boolean;
   /** o que o papel precisa poder para ver (sem: todos veem) */
   acao?: Acao;
+  /** usado de vez em quando: fica dentro de "Mais funções" */
+  mais?: true;
 }
 /** Menu em grupos: o que se usa no balcão primeiro. */
 const GRUPOS: { titulo: string; itens: ItemNav[] }[] = [
@@ -37,10 +40,10 @@ const GRUPOS: { titulo: string; itens: ItemNav[] }[] = [
     itens: [
       { to: '/vendas', label: 'Vendas (PDV)', icon: 'cart' },
       { to: '/pedidos', label: 'Pedidos', icon: 'sacola' },
-      { to: '/plataformas', label: 'Outras plataformas', icon: 'truck', acao: 'vender' },
-      { to: '/orcamento', label: 'Orçamento', icon: 'file', acao: 'orcamentos' },
+      { to: '/plataformas', label: 'Outras plataformas', icon: 'truck', acao: 'vender', mais: true },
+      { to: '/orcamento', label: 'Orçamento', icon: 'file', acao: 'orcamentos', mais: true },
       { to: '/clientes', label: 'Clientes', icon: 'user' },
-      { to: '/campanhas', label: 'Campanhas', icon: 'send', acao: 'clientes' },
+      { to: '/campanhas', label: 'Campanhas', icon: 'send', acao: 'clientes', mais: true },
       { to: '/contas', label: 'Contas e fiado', icon: 'calc' },
     ],
   },
@@ -50,32 +53,32 @@ const GRUPOS: { titulo: string; itens: ItemNav[] }[] = [
       { to: '/produtos', label: 'Produtos', icon: 'box' },
       { to: '/adicionais', label: 'Adicionais', icon: 'plus', acao: 'produtos' },
       { to: '/ficha', label: 'Ficha técnica', icon: 'calc', acao: 'custos' },
-      { to: '/lotes', label: 'Lotes de compra', icon: 'truck', acao: 'lotes' },
-      { to: '/compras', label: 'Lista de compras', icon: 'list' },
-      { to: '/etiquetas', label: 'Etiquetas', icon: 'label', acao: 'produtos' },
-      { to: '/balanca', label: 'Balança', icon: 'scale', acao: 'config' },
-      { to: '/categorias', label: 'Categorias', icon: 'tag', acao: 'produtos' },
+      { to: '/lotes', label: 'Lotes de compra', icon: 'truck', acao: 'lotes', mais: true },
+      { to: '/compras', label: 'Lista de compras', icon: 'list', mais: true },
+      { to: '/etiquetas', label: 'Etiquetas', icon: 'label', acao: 'produtos', mais: true },
+      { to: '/balanca', label: 'Balança', icon: 'scale', acao: 'config', mais: true },
+      { to: '/categorias', label: 'Categorias', icon: 'tag', acao: 'produtos', mais: true },
     ],
   },
   {
     titulo: 'Loja',
     itens: [
       { to: '/loja', label: 'Minha loja', icon: 'store', acao: 'loja' },
-      { to: '/equipe', label: 'Equipe', icon: 'user', acao: 'loja' },
+      { to: '/equipe', label: 'Equipe', icon: 'user', acao: 'loja', mais: true },
       { to: '/pagina', label: 'Página da loja', icon: 'pagina', acao: 'loja' },
       { to: '/kits', label: 'Kits e ofertas', icon: 'tag', acao: 'loja' },
-      { to: '/posta-ai', label: 'Posta Aí', icon: 'sparkle', acao: 'loja' },
+      { to: '/posta-ai', label: 'Posta Aí', icon: 'sparkle', acao: 'loja', mais: true },
       { to: '/precificacao', label: 'Precificação', icon: 'calc', acao: 'custos' },
-      { to: '/automacao', label: 'Automação', icon: 'send', acao: 'config' },
+      { to: '/automacao', label: 'Automação', icon: 'send', acao: 'config', mais: true },
     ],
   },
   {
     titulo: 'Números e arquivos',
     itens: [
       { to: '/relatorios', label: 'Relatórios', icon: 'chart', acao: 'relatorios' },
-      { to: '/pdf', label: 'Gerar PDF', icon: 'pdf', acao: 'custos' },
-      { to: '/importar', label: 'Importar arquivo', icon: 'upload', acao: 'importar' },
-      { to: '/excel', label: 'Salvar em Excel', icon: 'sheet', acao: 'custos' },
+      { to: '/pdf', label: 'Cardápio em PDF', icon: 'pdf', acao: 'loja' },
+      { to: '/importar', label: 'Importar arquivo', icon: 'upload', acao: 'importar', mais: true },
+      { to: '/excel', label: 'Salvar em Excel', icon: 'sheet', acao: 'custos', mais: true },
     ],
   },
 ];
@@ -146,6 +149,10 @@ export default function Layout() {
     ...g,
     itens: g.itens.filter((n) => (!n.acao || pode(papel, n.acao)) && rotaVisivel(n.to, ligadas)).map((n) => (n.to === '/kits' && nomeKits ? { ...n, label: nomeKits } : n)),
   })).filter((g) => g.itens.length);
+  // o menu começa curto; "Mais funções" lembra a escolha neste aparelho e abre sozinho quando a tela aberta está lá
+  const [mais, setMaisEstado] = useState(() => { try { return localStorage.getItem('orbitei.menu-mais') === '1'; } catch { return false; } });
+  const setMais = (v: boolean) => { setMaisEstado(v); try { localStorage.setItem('orbitei.menu-mais', v ? '1' : '0'); } catch { /* só não lembra */ } };
+  const maisAberto = mais || grupos.some((g) => g.itens.some((n) => n.mais && n.to === pathname));
   const proibida = telaProibida(papel, pathname);
   // o custo de quem tem receita completa vem da Ficha técnica (Produtos, PDV e relatórios usam o mesmo número)
   const mudaCusto = pode(papel, 'custos') && pode(papel, 'produtos');
@@ -169,7 +176,7 @@ export default function Layout() {
       const vendas = state.config.vendas ?? [];
       const alvo = vendas.filter((v) => !v.cancelada && v.quando >= desde && v.itens.length > 0 && v.itens.every((i) => i.custo == null));
       if (!alvo.length) return;
-      const { vendas: completas } = completarCustos(alvo, state.lista.produtos);
+      const { vendas: completas } = completarCustos(alvo, state.lista.produtos, (t) => custoDoTexto(t, state.config));
       const m = new Map(completas.filter((v, i) => v !== alvo[i]).map((v) => [v.id, v]));
       if (!m.size) return;
       act.config((s) => ({ ...s, vendas: (s.vendas ?? []).map((v) => m.get(v.id) ?? v) }));
@@ -220,7 +227,7 @@ export default function Layout() {
           {grupos.map((g) => (
             <div key={g.titulo || 'inicio'} className="nav-grupo">
               {g.titulo && <span className="nav-titulo">{g.titulo}</span>}
-              {g.itens.map((n) => (
+              {g.itens.filter((n) => maisAberto || !n.mais).map((n) => (
                 <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
                   <Icon name={n.icon} />
                   <span>{n.label}</span>
@@ -229,6 +236,18 @@ export default function Layout() {
               ))}
             </div>
           ))}
+          <div className="nav-grupo nav-mais">
+            {grupos.some((g) => g.itens.some((n) => n.mais)) && (
+              <button type="button" className="nav-item" aria-expanded={maisAberto} onClick={() => setMais(!maisAberto)}>
+                <Icon name={maisAberto ? 'minus' : 'plus'} />
+                <span>{maisAberto ? 'Menos funções' : 'Mais funções'}</span>
+              </button>
+            )}
+            <button type="button" className="nav-item" onClick={() => { setMenu(false); (window as unknown as { abrirOrbi?: () => void }).abrirOrbi?.(); }}>
+              <Icon name="info" />
+              <span>Ajuda</span>
+            </button>
+          </div>
           {ominis && (
             <div className="nav-grupo">
               <span className="nav-titulo">Orbitei</span>

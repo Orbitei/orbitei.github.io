@@ -139,37 +139,43 @@ export const cobrancasUnicas = (f: FichaCliente, cat: CatalogoComercial) => f.ex
 
 /** Vencimento do mês (AAAA-MM-DD). */
 export const venceEm = (mes: string, dia: number) => `${mes}-${String(Math.min(28, Math.max(1, dia))).padStart(2, '0')}`;
-const mesAnterior = (mes: string) => {
-  const [a, m] = mes.split('-').map(Number);
-  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
-};
 
 export type Situacao =
   | { tipo: 'teste'; faltam: number }
   | { tipo: 'em-dia'; proximo: string }
   | { tipo: 'vence-logo'; vence: string; faltam: number }
-  | { tipo: 'atrasado'; vence: string; dias: number; acao: 'aguardar' | 'lembrar' | 'pausar' };
+  | { tipo: 'atrasado'; vence: string; dias: number; /** mensalidades em aberto */ meses: number; acao: 'aguardar' | 'lembrar' | 'pausar' };
+
+/** Meses com vencimento já passado (desde o começo da assinatura) que não foram pagos, do mais antigo ao mais novo. */
+export function mesesEmAberto(f: FichaCliente, hoje: string): string[] {
+  const pagos = new Set(f.pagamentos.map((p) => p.mes));
+  const abertos: string[] = [];
+  let mes = f.inicio.slice(0, 7);
+  for (let i = 0; i < 240 && venceEm(mes, f.vencimento) <= hoje; i++, mes = proximoMes(mes)) {
+    const v = venceEm(mes, f.vencimento);
+    // loja que saiu não acumula dívida depois da saída
+    if (v >= f.inicio && !pagos.has(mes) && (!f.saida || v <= f.saida)) abertos.push(mes);
+  }
+  return abertos;
+}
 
 /**
- * Situação do pagamento hoje. Olha o último vencimento que já passou (ou o deste mês):
- * se esse mês está pago, está em dia; senão conta os dias de atraso.
+ * Situação do pagamento hoje. O atraso conta do vencimento em aberto MAIS ANTIGO: pagar só o mês novo
+ * não esconde os que ficaram para trás.
  */
 export function situacao(f: FichaCliente, hoje: string, cat: Pick<CatalogoComercial, 'lembreteDias' | 'pausaDias'>): Situacao {
   if (hoje < f.inicio) return { tipo: 'teste', faltam: entreDias(hoje, f.inicio) };
-  const pago = (mes: string) => f.pagamentos.some((p) => p.mes === mes);
-  const mes = hoje.slice(0, 7);
-  const venceMes = venceEm(mes, f.vencimento);
-  // vencimento que vale agora: o deste mês se já chegou, senão o do mês passado (se a assinatura já tinha começado)
-  const mesConta = hoje >= venceMes ? mes : mesAnterior(mes);
-  const vence = venceEm(mesConta, f.vencimento);
-  if (vence >= f.inicio && !pago(mesConta)) {
+  const abertos = mesesEmAberto(f, hoje);
+  if (abertos.length) {
+    const vence = venceEm(abertos[0], f.vencimento);
     const dias = entreDias(vence, hoje);
-    return { tipo: 'atrasado', vence, dias, acao: dias >= cat.pausaDias ? 'pausar' : dias >= cat.lembreteDias ? 'lembrar' : 'aguardar' };
+    return { tipo: 'atrasado', vence, dias, meses: abertos.length, acao: dias >= cat.pausaDias ? 'pausar' : dias >= cat.lembreteDias ? 'lembrar' : 'aguardar' };
   }
-  const proxMes = mesConta === mes ? proximoMes(mes) : mes;
+  const mes = hoje.slice(0, 7);
+  const proxMes = hoje >= venceEm(mes, f.vencimento) ? proximoMes(mes) : mes;
   const proximo = venceEm(proxMes, f.vencimento);
   const faltam = entreDias(hoje, proximo);
-  if (faltam <= 3 && !pago(proxMes)) return { tipo: 'vence-logo', vence: proximo, faltam };
+  if (faltam <= 3 && !f.pagamentos.some((p) => p.mes === proxMes)) return { tipo: 'vence-logo', vence: proximo, faltam };
   return { tipo: 'em-dia', proximo };
 }
 function proximoMes(mes: string) {
@@ -291,7 +297,9 @@ export function serieMeses(fichas: FichaCliente[], cat: CatalogoComercial, hoje:
   return ultimosMeses(hoje, n).map((mes) => {
     let previsto = 0, recebido = 0;
     for (const f of fichas) {
-      if (venceEm(mes, f.vencimento) >= f.inicio) previsto += mensalidade(f, cat);
+      const v = venceEm(mes, f.vencimento);
+      // loja que saiu conta até o mês da saída; o que ela pagou continua no recebido
+      if (v >= f.inicio && (!f.saida || v <= f.saida)) previsto += mensalidade(f, cat);
       recebido += f.pagamentos.filter((p) => p.mes === mes).reduce((s, p) => s + p.valor, 0);
     }
     return { mes, previsto, recebido };
@@ -317,8 +325,9 @@ export function vencendo(fichas: FichaCliente[], hoje: string, cat: Pick<Catalog
 // ----------------------------------------------------------------------- crescimento
 
 /**
- * Crescimento do mês: lojas que entraram (criadas no mês), que começaram a pagar (fim do teste no mês),
- * que saíram (saída no mês) e a receita mensal dividida em antigas, novas e perdidas.
+ * Crescimento do mês: lojas que entraram (criadas no mês), que fizeram o primeiro pagamento no mês,
+ * que saíram (só as que pagavam) e a receita mensal dividida em antigas, novas e perdidas.
+ * Teste que desistiu não é cancelamento nem receita perdida.
  */
 export function crescimento(lojas: { id: string; criado: string }[], fichas: Record<string, FichaCliente>, cat: CatalogoComercial, hoje: string) {
   const mes = hoje.slice(0, 7);
@@ -327,20 +336,23 @@ export function crescimento(lojas: { id: string; criado: string }[], fichas: Rec
   for (const l of lojas) {
     const f = ficha(l);
     if ((l.criado ?? '').slice(0, 7) === mes) entraram++;
+    if (!f.pagamentos.length) continue;
+    const primeiro = f.pagamentos.reduce((a, p) => (p.pagoEm < a ? p.pagoEm : a), f.pagamentos[0].pagoEm);
     const v = mensalidade(f, cat);
-    const saiuNoMes = f.saida?.slice(0, 7) === mes;
-    const pagante = f.inicio <= hoje && (!f.saida || f.saida > hoje);
-    if (f.inicio.slice(0, 7) === mes && pagante) {
+    const segue = !f.saida || f.saida > hoje;
+    if (primeiro.slice(0, 7) === mes) {
       viraramClientes++;
-      mrrNovo += v;
-    } else if (pagante) mrrAntigo += v;
-    if (saiuNoMes) {
+      if (segue) mrrNovo += v;
+    } else if (segue) mrrAntigo += v;
+    if (f.saida?.slice(0, 7) === mes) {
       sairam++;
       mrrPerdido += v;
     }
-    if (f.inicio < `${mes}-01` && (!f.saida || f.saida >= `${mes}-01`)) ativasInicio++;
+    if (primeiro < `${mes}-01` && (!f.saida || f.saida >= `${mes}-01`)) ativasInicio++;
   }
-  return { entraram, viraramClientes, sairam, mrrNovo, mrrAntigo, mrrPerdido, churn: ativasInicio ? Math.round((sairam / ativasInicio) * 1000) / 10 : null };
+  // quem começou a pagar e saiu no mesmo mês também conta na base, senão passaria de 100%
+  const base = Math.max(ativasInicio, sairam);
+  return { entraram, viraramClientes, sairam, mrrNovo, mrrAntigo, mrrPerdido, churn: base ? Math.round((sairam / base) * 1000) / 10 : null };
 }
 
 /** Lista de lojas em CSV (abre no Excel e no Google Planilhas; separador ; e acentos certos). */
@@ -354,11 +366,14 @@ export function csvLojas(linhas: Record<string, string | number>[]): string {
   return '\ufeff' + [cab.join(';'), ...linhas.map((l) => cab.map((c) => cel(l[c])).join(';'))].join('\r\n');
 }
 
-/** Mensagem de cobrança para o WhatsApp do dono da loja. */
-export function mensagemCobranca(nomeLoja: string, valor: number, vence: string, dias: number): string {
-  const v = (valor / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+/** Mensagem de cobrança para o WhatsApp do dono da loja. `meses` > 1: há mais de uma mensalidade em aberto. */
+export function mensagemCobranca(nomeLoja: string, valor: number, vence: string, dias: number, opc: { anual?: boolean; meses?: number } = {}): string {
+  const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const d = vence.split('-').reverse().join('/');
+  const meses = opc.anual ? 1 : Math.max(1, opc.meses ?? 1);
+  const oQue = opc.anual ? 'anuidade' : 'mensalidade';
+  if (dias > 0 && meses > 1) return `Oi! Aqui é do Orbitei. A ${nomeLoja} tem ${meses} mensalidades em aberto, a primeira de ${d}: total de ${brl(valor * meses)}. Consegue acertar hoje? Se já pagou, me manda o comprovante, por favor.`;
   return dias > 0
-    ? `Oi! Aqui é do Orbitei. A mensalidade da ${nomeLoja} (${v}) venceu em ${d}. Consegue acertar hoje? Se já pagou, me manda o comprovante, por favor.`
-    : `Oi! Aqui é do Orbitei. Passando para lembrar que a mensalidade da ${nomeLoja} (${v}) vence em ${d}.`;
+    ? `Oi! Aqui é do Orbitei. A ${oQue} da ${nomeLoja} (${brl(valor)}) venceu em ${d}. Consegue acertar hoje? Se já pagou, me manda o comprovante, por favor.`
+    : `Oi! Aqui é do Orbitei. Passando para lembrar que a ${oQue} da ${nomeLoja} (${brl(valor)}) vence em ${d}.`;
 }

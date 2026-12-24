@@ -164,7 +164,7 @@ export function vendaNaPlataforma(linhas: { produto: Product; qtd: number }[], p
     const un = unidadeDeVenda(p);
     const q = qtdNoProduto(p, qtd, un);
     if (q == null) continue;
-    itens.push({ produtoId: p.id, nome: p.nome, qtd, unidade: un, total: Math.round(preco * q.toNumber()), custo: p.custo != null ? Math.round(p.custo * q.toNumber()) : null });
+    itens.push({ produtoId: p.id, nome: p.nome, qtd, unidade: un, total: Math.round(preco * q.toNumber()), custo: p.custo != null ? Math.round((p.custo + (p.custosAdicionais || 0)) * q.toNumber()) : null });
   }
   if (!itens.length) return null;
   const frete = Math.max(0, Math.round(entrega));

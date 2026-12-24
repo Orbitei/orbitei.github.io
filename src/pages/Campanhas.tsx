@@ -6,7 +6,7 @@ import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { historico } from '../core/clientes';
-import { aniversariantes, cartaoDe, FIDELIDADE_PADRAO } from '../core/fidelidade';
+import { aniversariantes, cartaoDe, fidelidadeDaLoja } from '../core/fidelidade';
 import { linkCardapio, vitrineDe } from '../core/vitrine';
 import { cupomValendo, cuponsDe, textoCupom } from '../core/cupons';
 import { ehComida } from '../core/arteLoja';
@@ -45,7 +45,7 @@ export default function Campanhas() {
 
   const clientes = config.clientes ?? [];
   const vendas = config.vendas ?? [];
-  const fid = config.fidelidade ?? FIDELIDADE_PADRAO;
+  const fid = fidelidadeDaLoja(config);
   const linhas: LinhaPublico[] = useMemo(() => {
     const niver = new Set(aniversariantes(clientes).map((n) => n.cliente.id));
     return clientes.map((c) => {

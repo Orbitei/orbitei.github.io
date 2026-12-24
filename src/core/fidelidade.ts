@@ -1,5 +1,6 @@
 import type { Cliente, ConfigFidelidade, Venda } from '../types';
 import { ehDele } from './clientes';
+import { premioPadrao } from './segmentos';
 
 /** Cartão fidelidade e aniversários: tudo calculado das vendas, sem guardar contador à parte. */
 
@@ -26,6 +27,9 @@ export interface Cartao {
   /** prêmios já entregues */
   premios: number;
 }
+
+/** O cartão da loja; se ela nunca configurou, o padrão com o prêmio do ramo dela. */
+export const fidelidadeDaLoja = (c: { fidelidade?: ConfigFidelidade; segmento?: string }): ConfigFidelidade => c.fidelidade ?? { ...FIDELIDADE_PADRAO, premio: premioPadrao(c.segmento) };
 
 /** Situação do cartão de um cliente. Conta vendas não canceladas acima do mínimo, depois do último prêmio. */
 export function cartaoDe(c: Cliente, vendas: Venda[], cfg: ConfigFidelidade): Cartao {

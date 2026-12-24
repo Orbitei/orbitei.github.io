@@ -3,7 +3,7 @@ import { useApp } from '../state/store';
 import { useFeedback } from '../ui/feedback';
 import { Button, MoneyInput, NumberInput } from '../ui/ui';
 import { formatBRL } from '../core/money';
-import { LIMITE_MEI, LIMITE_MEI_2027, REGIMES, aplicarRegime, impostoAtual, limiteMei, regimeInfo, type RegimeLoja } from '../core/regime';
+import { REGIMES, aplicarRegime, impostoAtual, limiteMei, regimeInfo, tetoMei, type RegimeLoja } from '../core/regime';
 
 /** "Como sua empresa paga imposto?": a escolha põe o imposto certo nos custos (DAS fixo ou % das vendas). */
 export function SuaEmpresa() {
@@ -21,7 +21,7 @@ export function SuaEmpresa() {
     const i = regimeInfo(r);
     if (i?.sugestao) toast(i.sugestao.tipo === 'fixo' ? `DAS de ${formatBRL(i.sugestao.valor)} por mês posto nos custos fixos.` : `Imposto de ${String(i.sugestao.valor).replace('.', ',')}% posto nos custos variáveis. Confira com o contador.`);
   };
-  const mei = regime === 'mei' ? limiteMei(cfg.vendas ?? []) : null;
+  const mei = regime === 'mei' ? limiteMei(cfg.vendas ?? [], new Date(), cfg.meiAbertura) : null;
   const ehFixo = info?.sugestao?.tipo === 'fixo';
   const pedeValor = regime && regime !== 'sem-cnpj' && regime !== 'nao-sei';
 
@@ -67,11 +67,11 @@ export function SuaEmpresa() {
       )}
       {mei && (
         <div className={`mei-limite mei-${mei.estado}`}>
-          <div className="mei-barra" role="meter" aria-valuemin={0} aria-valuemax={LIMITE_MEI} aria-valuenow={mei.total} aria-label="Faturamento do ano no limite do MEI">
+          <div className="mei-barra" role="meter" aria-valuemin={0} aria-valuemax={mei.limite} aria-valuenow={mei.total} aria-label="Faturamento do ano no limite do MEI">
             <span style={{ width: `${Math.min(100, mei.pct)}%` }} />
           </div>
           <p>
-            <strong>{formatBRL(mei.total)}</strong> vendidos este ano pelo sistema, {String(mei.pct).replace('.', ',')}% do limite de {formatBRL(LIMITE_MEI)}.{' '}
+            <strong>{formatBRL(mei.total)}</strong> vendidos este ano pelo sistema, {String(mei.pct).replace('.', ',')}% do limite de {formatBRL(mei.limite)}{mei.proporcional ? ' (proporcional aos meses desde a abertura)' : ''}.{' '}
             {mei.estado === 'passou'
               ? 'Passou do limite do MEI: fale com o contador agora para mudar de enquadramento.'
               : mei.estado === 'passa'
@@ -79,8 +79,12 @@ export function SuaEmpresa() {
                 : mei.estado === 'perto'
                   ? 'Está perto do limite: acompanhe.'
                   : `No ritmo de hoje, o ano fecha em cerca de ${formatBRL(mei.fimAno)}.`}{' '}
-            <span className="muted">Em 2027 o limite sobe para {formatBRL(LIMITE_MEI_2027)}. Vendas feitas fora do sistema não entram nesta conta.</span>
+            <span className="muted">{tetoMei(mei.ano + 1) > tetoMei(mei.ano) ? `Em ${mei.ano + 1} o limite sobe para ${formatBRL(tetoMei(mei.ano + 1))} por ano. ` : ''}Vendas feitas fora do sistema não entram nesta conta.</span>
           </p>
+          <label className="mei-abertura">
+            Abriu o MEI este ano? Diga o mês: no primeiro ano o limite é menor.
+            <input type="month" value={cfg.meiAbertura ?? ''} max={`${mei.ano}-12`} onChange={(e) => act.config((c) => ({ ...c, meiAbertura: e.target.value || undefined }))} />
+          </label>
         </div>
       )}
     </section>

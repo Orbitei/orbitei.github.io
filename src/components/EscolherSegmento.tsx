@@ -11,6 +11,13 @@ export function EscolherSegmento() {
   const { state, act } = useApp();
   const seg = segmentoDe(state.config.segmento);
   const estiloAtual = vitrineDe(state.loja).visual?.estilo ?? 'emporio';
+  // o ramo já arruma o catálogo, mas só se a loja nunca escolheu um estilo: escolha feita não é trocada
+  function escolher(id: string) {
+    act.config((c) => ({ ...c, segmento: id || undefined }));
+    const novo = segmentoDe(id);
+    const v = vitrineDe(state.loja);
+    if (novo && !v.visual?.estilo && novo.catalogo !== 'emporio') act.loja({ vitrine: { ...v, visual: { ...v.visual, estilo: novo.catalogo } } });
+  }
   const escondidas = seg && !state.config.mostrarTudo ? FUNCOES.filter((f) => !funcoesLigadas(seg.id, undefined, false).has(f.id)) : [];
   return (
     <section className="card form-grid" aria-labelledby="loja-segmento">
@@ -18,7 +25,7 @@ export function EscolherSegmento() {
       <p className="muted">O sistema se arruma para o seu ramo: mostra o que você usa e esconde o resto. O nome da loja continua o seu. Nada é apagado.</p>
       <Field label="Seu negócio é">
         {(id) => (
-          <select id={id} value={state.config.segmento ?? ''} onChange={(e) => act.config((c) => ({ ...c, segmento: e.target.value || undefined }))}>
+          <select id={id} value={state.config.segmento ?? ''} onChange={(e) => escolher(e.target.value)}>
             <option value="">Escolha…</option>
             {GRUPOS_SEGMENTO.map((g) => (
               <optgroup key={g} label={g}>
