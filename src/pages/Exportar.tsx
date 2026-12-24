@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { Button, Empty, Field, Notice, PageHeader, downloadBlob } from '../ui/ui';
+import { Button, Empty, Field, Notice, PageHeader, Tabs, downloadBlob } from '../ui/ui';
+import { CardapioPdf } from './CardapioPdf';
 import { SORT_LABELS, type SortMode } from '../core/sort';
 import { formatQtyUnit } from '../core/units';
 import { slug } from '../core/normalize';
@@ -14,13 +15,15 @@ import type { PdfLayout, PdfOptions, PriceMode } from '../export/pdf';
 import { suggestedCents } from '../core/pricing';
 
 export default function Exportar({ aba }: { aba: 'pdf' | 'excel' }) {
-  useDocumentTitle(aba === 'pdf' ? 'Gerar PDF' : 'Salvar em Excel');
+  useDocumentTitle(aba === 'pdf' ? 'Cardápio em PDF' : 'Salvar em Excel');
+  const [modo, setModo] = useState<'cardapio' | 'lista'>('cardapio');
   return (
     <div className="page">
       {aba === 'pdf' ? (
         <>
-          <PageHeader titulo="Gerar PDF" subtitulo="Catálogo comercial para imprimir ou enviar no WhatsApp, ou ficha de inventário. No catálogo só aparecem preços de venda; custos e preço sugerido só entram se você marcar." />
-          <PdfPanel />
+          <PageHeader titulo="Cardápio em PDF" subtitulo="Baixe pronto, com as fotos e as cores da loja, para mandar no WhatsApp ou imprimir." />
+          <Tabs value={modo} onChange={setModo} itens={[{ id: 'cardapio', label: 'Para o cliente' }, { id: 'lista', label: 'Lista simples e inventário' }]} />
+          {modo === 'cardapio' ? <CardapioPdf /> : <PdfPanel />}
         </>
       ) : (
         <>

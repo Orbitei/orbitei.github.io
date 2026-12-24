@@ -204,6 +204,10 @@ export async function salvarFotoGrande(dados: string): Promise<string> {
   return nome;
 }
 
+export async function lerFotoGrande(nome: string): Promise<string> {
+  return String((ler()[`lojas/${LOJA_ID}/publico/${nome}`] as { d?: string } | undefined)?.d ?? '');
+}
+
 export async function publicarCardapio(json: string) {
   if (!pode(papelAqui(), 'publicar')) throw negado();
   localStorage.setItem(chave('publico.cardapio'), json);

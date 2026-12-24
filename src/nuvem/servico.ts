@@ -368,6 +368,12 @@ export async function salvarFotoGrande(dados: string): Promise<string> {
   return nome;
 }
 
+/** Foto grande de um produto (para o cardápio em PDF). '' = não achou. */
+export async function lerFotoGrande(nome: string): Promise<string> {
+  const s = await getDoc(doc(db, 'lojas', LOJA_ID, 'publico', nome));
+  return s.exists() ? String((s.data() as { d?: string }).d ?? '') : '';
+}
+
 /** Erro de quando este aparelho está com uma versão velha e outro já publicou com uma mais nova. */
 export class VersaoVelha extends Error {
   constructor() {
