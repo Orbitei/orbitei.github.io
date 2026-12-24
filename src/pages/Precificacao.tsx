@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
@@ -68,7 +69,7 @@ function Avisos({ onIr }: { onIr: (a: Aba) => void }) {
           </button>
         </Notice>
       ))}
-      {avisos.length > 4 && <p className="muted small">E mais {avisos.length - 4} aviso(s). Resolva os primeiros e eles aparecem aqui.</p>}
+      {avisos.length > 4 && <p className="muted small">E mais {avisos.length - 4} {plural(avisos.length - 4, 'aviso', 'avisos')}. Resolva os primeiros e eles aparecem aqui.</p>}
     </div>
   );
 }

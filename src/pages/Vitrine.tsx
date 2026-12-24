@@ -1,10 +1,11 @@
+import { plural } from '../core/plural';
 import { NovidadeCasa } from '../components/NovidadeCasa';
 import { CardapioVendaMais } from '../components/CardapioVendaMais';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
 import { vendePorPeso } from '../core/segmentos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { Button, Field, Notice, PageHeader, downloadBlob } from '../ui/ui';
+import { Button, Field, Notice, PageHeader, downloadBlob, Tabs } from '../ui/ui';
 import {
   ORIGENS,
   VITRINE_PADRAO,
@@ -28,7 +29,7 @@ import type { BotaoCartao, HorarioDia, Product, TipoBotao, Vitrine as VitrineCfg
 import { LOGO_COLORS } from '../core/defaults';
 import { botoesPadrao, linkBotao, novoBotao, TIPOS_BOTAO } from '../core/vitrine';
 import { Icon } from '../ui/icons';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { cfgOrcamento, contatosLoja, dadosPix } from '../core/orcamentos';
 import { logoSrc } from '../ui/logo';
@@ -193,6 +194,9 @@ export default function Vitrine() {
   }
 
   const wa = normalizarWhatsapp(v.whatsapp) || normalizarWhatsapp(loja.telefone);
+  const [busca, setBusca] = useSearchParams();
+  const abaUrl = busca.get('aba');
+  const aba: 'visual' | 'pedido' | 'itens' | 'contato' = abaUrl === 'pedido' || abaUrl === 'itens' || abaUrl === 'contato' ? abaUrl : 'visual';
   const erroWa = v.whatsapp.trim() && !normalizarWhatsapp(v.whatsapp) ? 'Número incompleto. Use DDD + número, ex.: (86) 99999-9999.' : null;
   const erroIg = v.instagram.trim() && !normalizarInstagram(v.instagram) ? 'Não entendi. Use @usuario ou o endereço do perfil.' : null;
   const erroFb = v.facebook.trim() && !normalizarFacebook(v.facebook) ? 'Não entendi. Use o nome da página ou o endereço dela.' : null;
@@ -206,8 +210,19 @@ export default function Vitrine() {
         subtitulo="O catálogo e a página de entrada que o seu cliente abre pelo link do Instagram, Facebook ou WhatsApp. Só nome, categoria e preço vão para o site: custos, margens e estoque ficam só com você."
       />
 
-      <div className="vit-grid">
+      <Tabs
+        value={aba}
+        onChange={(a) => setBusca(a === 'visual' ? {} : { aba: a }, { replace: true })}
+        itens={[
+          { id: 'visual', label: 'Visual' },
+          { id: 'pedido', label: 'Pedido e entrega' },
+          { id: 'itens', label: 'Produtos' },
+          { id: 'contato', label: 'Links e contato' },
+        ]}
+      />
+      <div className={`vit-grid vit-${aba}`}>
         <div className="vit-forms">
+          {aba === 'visual' && (
           <section className="card">
             <h2>Aparência do catálogo</h2>
             <Field label="Estilo do catálogo" hint={restaurante ? 'Cartões com foto, destaque grande e tema escuro ou claro, com palavras de cardápio. Bom para lanchonete, hamburgueria e restaurante.' : visual.estilo === 'vitrine' ? 'O mesmo visual moderno da hamburgueria, falando de catálogo. Funciona com venda por peso e por unidade. Bom para empório, loja e mercearia.' : 'Lista com preço por 100 g ou por unidade. Bom para quem tem muitos produtos sem foto.'}>
@@ -298,11 +313,13 @@ export default function Vitrine() {
               </div>
             )}
           </section>
+          )}
 
-          <NovidadeCasa v={v} set={set} />
+          {aba === 'visual' && <NovidadeCasa v={v} set={set} />}
 
-          {(restaurante || visual.estilo === 'vitrine') && <CardapioVendaMais v={v} set={set} />}
+          {aba === 'visual' && (restaurante || visual.estilo === 'vitrine') && <CardapioVendaMais v={v} set={set} />}
 
+          {aba === 'contato' && (
           <section className="card">
             <h2>Cartão de visita e links</h2>
             <div className="form-grid">
@@ -321,7 +338,9 @@ export default function Vitrine() {
             </div>
             <p className="muted small">Estes são os contatos da loja. Os botões do cartão ficam logo abaixo. A logo e as cores são as da página “Minha loja”.</p>
           </section>
+          )}
 
+          {aba === 'contato' && (
           <section className="card">
             <h2>Botões do cartão</h2>
             <p className="muted small">Escolha quais botões aparecem, o texto de cada um e a ordem. Botão sem link válido não aparece.</p>
@@ -377,7 +396,9 @@ export default function Vitrine() {
               </div>
             )}
           </section>
+          )}
 
+          {aba === 'pedido' && (
           <section className="card">
             <h2>Pedido no WhatsApp</h2>
             <div className="form-grid">
@@ -413,7 +434,9 @@ export default function Vitrine() {
               A lista do pedido vai em bloco de código (letra de máquina), com produto, gramas e valor, junto do jeito de receber e de pagar que o cliente escolheu.
             </p>
           </section>
+          )}
 
+          {aba === 'pedido' && (
           <section className="card">
             <h2>Convite para criar conta</h2>
             <p className="muted small">Aparece para o cliente sem conta logo depois que ele envia o pedido. Quem toca em “Agora não” não vê de novo.</p>
@@ -436,7 +459,9 @@ export default function Vitrine() {
               </div>
             )}
           </section>
+          )}
 
+          {aba === 'pedido' && (
           <section className="card">
             <h2>Entrega, pagamento e horário</h2>
             <fieldset className="vt-grupo">
@@ -597,7 +622,9 @@ export default function Vitrine() {
               <p className="muted small">O cliente também pode digitar outra quantidade na página do produto.</p>
             </fieldset>
           </section>
+          )}
 
+          {aba === 'itens' && (
           <section className="card">
             <div className="card-head">
               <h2>Itens do catálogo</h2>
@@ -608,8 +635,8 @@ export default function Vitrine() {
             {lista.produtos.length === 0 && <Notice tone="info">Cadastre ou importe produtos para montar o catálogo.</Notice>}
             {(faltaSemPreco > 0 || faltaNaoPeso > 0) && (
               <Notice tone="warn">
-                {faltaSemPreco > 0 && <>{faltaSemPreco} produto(s) sem preço de venda ficam de fora. </>}
-                {faltaNaoPeso > 0 && <>{faltaNaoPeso} produto(s) não são vendidos por peso (a venda do catálogo é por grama) e ficam de fora.</>}
+                {faltaSemPreco > 0 && <>{faltaSemPreco} {plural(faltaSemPreco, 'produto sem preço de venda fica', 'produtos sem preço de venda ficam')} de fora. </>}
+                {faltaNaoPeso > 0 && <>{faltaNaoPeso} {plural(faltaNaoPeso, 'produto não é vendido por peso (a venda do catálogo é por grama) e fica', 'produtos não são vendidos por peso (a venda do catálogo é por grama) e ficam')} de fora.</>}
               </Notice>
             )}
             <label className="check vit-auto">
@@ -655,7 +682,9 @@ export default function Vitrine() {
               })}
             </div>
           </section>
+          )}
 
+          {aba === 'itens' && (
           <section className="card">
             <h2>Destaques e divulgação</h2>
             <label className="check">
@@ -672,7 +701,7 @@ export default function Vitrine() {
             </label>}
             {resultado.arquivo.mixes?.length ? <p className="muted small">Mixes agora: {resultado.arquivo.mixes.map((m) => m.n).join(', ')}.</p> : null}
             <p className="muted small">Fotos e promoções se colocam em cada produto (Produtos → editar → Catálogo e promoção).</p>
-            {resultado.semFoto > 0 && <Notice tone="warn">{resultado.semFoto} foto(s) ficaram de fora do catálogo para ele continuar leve. Tire fotos de produtos que vendem menos.</Notice>}
+            {resultado.semFoto > 0 && <Notice tone="warn">{resultado.semFoto} {plural(resultado.semFoto, 'foto ficou', 'fotos ficaram')} de fora do catálogo para ele continuar leve. Tire fotos de produtos que vendem menos.</Notice>}
             <div className="row-gap wrap">
               <Button icon="download" onClick={baixarLista} disabled={resultado.total === 0 || gerandoLista}>
                 {gerandoLista ? 'Gerando…' : 'Lista de preços em imagem'}
@@ -680,6 +709,8 @@ export default function Vitrine() {
               <span className="muted small">Para o status do WhatsApp e o feed do Instagram. Quando não cabe numa, sai em várias.</span>
             </div>
           </section>
+          )}
+          {aba === 'contato' && (
           <section className="card">
             <h2>Publicar e divulgar</h2>
             {naNuvem ? (
@@ -710,6 +741,7 @@ export default function Vitrine() {
               Os links por origem funcionam igual ao geral. A diferença é que o pedido chega com a linha “Cheguei pelo: Instagram” (ou Facebook, WhatsApp), e você sabe de onde veio a venda.
             </p>
           </section>
+          )}
         </div>
 
         <aside className="vit-preview" aria-label="Prévia da página do cliente">
@@ -743,7 +775,7 @@ export default function Vitrine() {
         </aside>
       </div>
 
-      <EntradaEditor cardapio={resultado.arquivo} />
+      {aba === 'contato' && <EntradaEditor cardapio={resultado.arquivo} />}
     </div>
   );
 }

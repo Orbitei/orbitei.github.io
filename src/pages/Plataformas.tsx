@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useMemo, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -77,7 +78,7 @@ export default function Plataformas() {
                 <span>{nomeDe(p)} · este mês</span>
                 <strong>{formatBRL(r.vendido)}</strong>
                 <small>
-                  {r.pedidos} lançamento(s) · ficou {formatBRL(r.taxas + r.mensalidade)} · caiu {formatBRL(r.repasse)}
+                  {r.pedidos} {plural(r.pedidos, 'lançamento', 'lançamentos')} · ficou {formatBRL(r.taxas + r.mensalidade)} · caiu {formatBRL(r.repasse)}
                 </small>
               </div>
             );
@@ -340,7 +341,7 @@ function Lancar({ plat, produtos, aoLancar }: { plat: Plataforma; produtos: Prod
       </ul>
       <div className="plat-fim">
         <span>
-          {escolhidos.length} produto(s){entrega ? ` + entrega ${formatBRL(entrega)}` : ''} · <strong>{formatBRL(total + (entrega ?? 0))}</strong>
+          {escolhidos.length} {plural(escolhidos.length, 'produto', 'produtos')}{entrega ? ` + entrega ${formatBRL(entrega)}` : ''} · <strong>{formatBRL(total + (entrega ?? 0))}</strong>
         </span>
         <Button
           icon="check"

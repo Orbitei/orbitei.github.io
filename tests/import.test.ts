@@ -207,7 +207,7 @@ describe('aplicação e desfazer', () => {
     const nova = res.produtos.find((x) => x.nome === 'Fraldinha')!;
     expect(nova.custo).toBe(3000);
     expect(nova.propQtd).toBe(100); // kg ganha 100 g por padrão
-    expect(res.registro.resumo).toBe('2 novo(s), 1 atualizado(s)'); // Fraldinha e Maminha (sem preço, escolhida de propósito)
+    expect(res.registro.resumo).toBe('2 novos, 1 atualizado'); // Fraldinha e Maminha (sem preço, escolhida de propósito)
   });
   it('linhas existentes sem mudança e inválidas nunca são aplicadas', () => {
     const bad = rowsOf([['Alcatra', 'Bovinos', 'kg', '35,00', '55,00'], ['Quebrado', 'X', 'kg', 'xx', '1']]);

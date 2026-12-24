@@ -142,7 +142,7 @@ img { display: block; }
 .b { width: 100%; min-height: 52px; border: none; border-radius: 14px; background: var(--p); color: var(--on-p); font-weight: 800; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .b:disabled { opacity: .5; cursor: not-allowed; }
 .b.sec { background: var(--card); color: var(--ink); border: 1px solid var(--line); min-height: 44px; font-size: 0.875rem; }
-.b.enviar { background: #25a244; color: #fff; margin-top: 14px; box-shadow: 0 6px 16px rgba(37, 162, 68, .3); }
+.b.enviar { background: #1A7A33; color: #fff; margin-top: 14px; box-shadow: 0 6px 16px rgba(37, 162, 68, .3); }
 .nota { text-align: center; color: var(--muted); font-size: 0.8125rem; margin: 8px 0 0; }
 
 /* ---------- barra e avisos ---------- */
@@ -535,7 +535,7 @@ html.rest { color-scheme: normal; }
 .rest .ped-item .r-ini { width: 52px; height: 52px; border-radius: 12px; font-size: 1.375rem; }
 .rest .stp-bt, .rest .qtd-bt { color: var(--r-acao-tx); }
 .rest .link { color: var(--r-acao-tx); }
-.rest .b.enviar { background: #1E8A3A; color: #fff; box-shadow: none; }
+.rest .b.enviar { background: #1A7A33; color: #fff; box-shadow: none; }
 .rest .cv-topo h1 { font-family: var(--serif); }
 
 @media (min-width: 600px) {

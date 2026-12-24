@@ -25,8 +25,8 @@ export function primeirosPassos(loja: StoreInfo, produtos: Product[], config: Se
     { id: 'logo', titulo: 'Envie a logo', texto: 'As cores do catálogo saem dela.', to: '/loja', feito: !!loja.logo },
     { id: 'produtos', titulo: 'Cadastre 5 produtos com preço', texto: comPreco.length ? `${Math.min(comPreco.length, 5)} de 5.` : 'Ou traga o cardápio que você já tem.', to: comPreco.length ? '/produtos' : '/trazer-cardapio', feito: comPreco.length >= 5 },
     { id: 'fotos', titulo: 'Coloque foto em 3 produtos', texto: 'Produto com foto vende mais.', to: '/produtos', feito: comFoto.length >= 3 },
-    { id: 'whatsapp', titulo: 'Informe o WhatsApp dos pedidos', texto: 'É para onde o pedido vai.', to: '/pagina', feito: !!whatsLoja(loja) },
-    { id: 'horarios', titulo: 'Diga os horários', texto: 'O catálogo avisa quando está fechado.', to: '/pagina', feito: !!v.horarios?.length },
+    { id: 'whatsapp', titulo: 'Informe o WhatsApp dos pedidos', texto: 'É para onde o pedido vai.', to: '/pagina?aba=contato', feito: !!whatsLoja(loja) },
+    { id: 'horarios', titulo: 'Diga os horários', texto: 'O catálogo avisa quando está fechado.', to: '/pagina?aba=pedido', feito: !!v.horarios?.length },
     { id: 'pix', titulo: 'Cadastre a chave Pix', texto: 'Para a placa do caixa e o orçamento.', to: '/orcamento', feito: !!pix },
     { id: 'compartilhar', titulo: 'Compartilhe o link da loja', texto: 'Na bio do Instagram e no WhatsApp.', to: '', feito: compartilhou },
   ];

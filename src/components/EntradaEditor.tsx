@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
 import { useFeedback } from '../ui/feedback';
@@ -272,7 +273,7 @@ export function EntradaEditor({ cardapio }: { cardapio: CardapioArquivo }) {
               )}
             </div>
           </fieldset>
-          {semFoto > 0 && <Notice tone="warn">{semFoto} foto(s) ficaram de fora para a página continuar leve. Tire alguma ou use fotos menores.</Notice>}
+          {semFoto > 0 && <Notice tone="warn">{semFoto} {plural(semFoto, 'foto ficou', 'fotos ficaram')} de fora para a página continuar leve. Tire alguma ou use fotos menores.</Notice>}
         </div>
 
         <aside className="vit-preview en-previa" aria-label="Prévia da página de entrada">

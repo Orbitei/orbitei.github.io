@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import type { ImportRecord, Product } from '../types';
 import { newId, norm } from '../core/normalize';
 import { defaultProportional, compatibleUnits } from '../core/units';
@@ -259,7 +260,7 @@ export function applyPlan(
       atualizados: [...atualizados.values()],
       categoriasAdicionadas,
       quando: Date.now(),
-      resumo: `${nAdd} novo(s), ${nUpd} atualizado(s)`,
+      resumo: `${nAdd} ${plural(nAdd, 'novo', 'novos')}, ${nUpd} ${plural(nUpd, 'atualizado', 'atualizados')}`,
     },
   };
 }

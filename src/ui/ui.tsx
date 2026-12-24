@@ -229,7 +229,7 @@ export function Tabs<T extends string>({ value, onChange, itens }: { value: T; o
   return (
     <div className="tabs" role="tablist">
       {itens.map((i) => (
-        <button key={i.id} type="button" role="tab" aria-selected={value === i.id} className={`tab ${value === i.id ? 'on' : ''}`} onClick={() => onChange(i.id)}>
+        <button key={i.id} type="button" role="tab" aria-selected={value === i.id} className={`tab ${value === i.id ? 'on' : ''}`} onClick={(e) => { e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }); onChange(i.id); }}>
           {i.label}
         </button>
       ))}

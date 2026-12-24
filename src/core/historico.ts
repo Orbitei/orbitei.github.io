@@ -26,7 +26,7 @@ export function registrosDe(antes: Nuvem, agora: Nuvem, por: string, quando = ne
   const lotesNovos = [...agora.col.lotes.keys()].filter((id) => !antes.col.lotes.has(id));
   for (const id of lotesNovos) {
     const l = agora.col.lotes.get(id) as unknown as { fornecedor?: string; numero?: string; itens?: unknown[] };
-    r('Lote de compra aplicado', `${l.fornecedor || 'Sem fornecedor'}${l.numero ? ` · nota ${l.numero}` : ''} · ${l.itens?.length ?? 0} item(ns)`);
+    r('Lote de compra aplicado', `${l.fornecedor || 'Sem fornecedor'}${l.numero ? ` · nota ${l.numero}` : ''} · ${l.itens?.length ?? 0} ${l.itens?.length === 1 ? 'item' : 'itens'}`);
   }
   // cancelamentos também mexem no estoque: só conta ajuste manual quando nada disso aconteceu
   const mexeuEstoquePorOutroMotivo = vendasNovas.size > 0 || lotesNovos.length > 0 || out.some((x) => x.acao === 'Venda cancelada');

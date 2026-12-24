@@ -33,7 +33,7 @@ export function CardapioPdf() {
   );
   const nome = nomeDaLoja(loja, nuvem.loja?.nome);
   const arquivo = useMemo(() => ({ ...a, loja: { ...a.loja, nome } }), [a, nome]);
-  const op: OpcoesCardapio = useMemo(() => ({ formato, fundo, fotos, semCategorias: sem, link: linkCardapio(window.location.href, 'whatsapp') }), [formato, fundo, fotos, sem]);
+  const op: OpcoesCardapio = useMemo(() => ({ formato, fundo, fotos, semCategorias: sem, link: linkCardapio(window.location.href, formato === 'celular' ? 'whatsapp' : undefined) }), [formato, fundo, fotos, sem]);
   const chave = useMemo(() => JSON.stringify([{ ...arquivo, gerado: '' }, op]), [arquivo, op]);
   const temItens = arquivo.categorias.some((c) => c.itens.some((i) => !i.eg));
   const temFotos = arquivo.categorias.some((c) => c.itens.some((i) => i.f));

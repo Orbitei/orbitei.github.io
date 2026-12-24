@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import '../components/pacote.css';
@@ -80,7 +81,7 @@ export default function Clientes() {
     });
     if (!novos.length) return toast('Nenhum nome novo nas vendas e orçamentos.');
     act.config((s) => ({ ...s, clientes: [...(s.clientes ?? []), ...novos] }));
-    toast(`${novos.length} cliente(s) criados a partir das vendas e orçamentos.`);
+    toast(`${novos.length} ${plural(novos.length, 'cliente criado', 'clientes criados')} a partir das vendas e orçamentos.`);
   }
 
   const hAberto = aberto ? historico(aberto, vendas, orcamentos) : null;
@@ -182,7 +183,7 @@ export default function Clientes() {
           </Empty>
         ) : (
           <div className="table-scroll">
-            <table className="table">
+            <table className="table cli-tabela">
               <thead>
                 <tr>
                   <th>Cliente</th>
@@ -214,10 +215,10 @@ export default function Clientes() {
                         </a>
                       )}
                     </td>
-                    <td>{c.telefone || <span className="muted">—</span>}</td>
-                    <td className="num">{h.compras}</td>
-                    <td className="num">{formatBRL(h.total)}</td>
-                    <td className="num">
+                    <td data-rotulo="WhatsApp">{c.telefone || <span className="muted">—</span>}</td>
+                    <td className="num" data-rotulo="Compras">{h.compras}</td>
+                    <td className="num" data-rotulo="Total gasto">{formatBRL(h.total)}</td>
+                    <td className="num" data-rotulo="Última compra">
                       {br(h.ultima)}
                       {h.diasSemComprar != null && h.diasSemComprar >= SUMIDO && <small className="rel-desce"> · {h.diasSemComprar} dias</small>}
                     </td>
@@ -294,14 +295,14 @@ export default function Clientes() {
                     { rotulo: 'Compras', valor: hAberto.compras },
                     { rotulo: 'Total gasto', valor: formatBRL(hAberto.total) },
                     { rotulo: 'Por compra', valor: formatBRL(hAberto.ticket) },
-                    { rotulo: 'Última', valor: br(hAberto.ultima), nota: hAberto.diasSemComprar != null ? `há ${hAberto.diasSemComprar} dia(s)` : undefined },
+                    { rotulo: 'Última', valor: br(hAberto.ultima), nota: hAberto.diasSemComprar != null ? `há ${hAberto.diasSemComprar} ${plural(hAberto.diasSemComprar, 'dia', 'dias')}` : undefined },
                   ]}
                 />
                 {fid.ativo && kAberto && (
                   <div className="cli-fid">
                     <span>
                       <strong>Cartão fidelidade:</strong> <span className="cli-bolinhas" aria-label={`${kAberto.contadas} de ${kAberto.meta} compras`}>{bolinhas(kAberto)}</span> {kAberto.contadas} de {kAberto.meta}
-                      {kAberto.premios > 0 && <small className="muted"> · {kAberto.premios} prêmio(s) já entregue(s)</small>}
+                      {kAberto.premios > 0 && <small className="muted"> · {kAberto.premios} {plural(kAberto.premios, 'prêmio já entregue', 'prêmios já entregues')}</small>}
                     </span>
                     {kAberto.premioPronto && (
                       <Button icon="check" onClick={() => entregarPremio(aberto)}>

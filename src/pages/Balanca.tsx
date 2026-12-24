@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useMemo, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -34,7 +35,7 @@ export default function Balanca() {
   function gerarCodigos() {
     const r = atribuirPlus(lista.produtos, lista.categorias, cfg.numeracao, cfg.prateleira);
     act.produtos(r.produtos);
-    toast(r.novos ? `${r.novos} produto(s) ganharam código. Os códigos antigos não mudam.` : 'Todos os produtos com preço já têm código.');
+    toast(r.novos ? `${r.novos} ${plural(r.novos, 'produto ganhou', 'produtos ganharam')} código. Os códigos antigos não mudam.` : 'Todos os produtos com preço já têm código.');
   }
 
   async function refazerCodigos() {
@@ -76,7 +77,7 @@ export default function Balanca() {
   function baixarCarga() {
     if (!carga.produtos) return toast('Gere os códigos primeiro.', 'erro');
     downloadBlob(new Blob([montarZip(carga.arquivos)], { type: 'application/zip' }), 'carga-balanca.zip', 'application/zip');
-    toast(`carga-balanca.zip com ${carga.arquivos.length} arquivo(s): ${carga.arquivos.map((a) => a.nome).join(', ')}.`);
+    toast(`carga-balanca.zip com ${carga.arquivos.length} ${plural(carga.arquivos.length, 'arquivo', 'arquivos')}: ${carga.arquivos.map((a) => a.nome).join(', ')}.`);
   }
 
   async function baixarPlanilha() {
@@ -84,7 +85,7 @@ export default function Balanca() {
     if (!linhas.length) return toast('Gere os códigos primeiro.', 'erro');
     const { planilhaBalanca } = await import('../export/listaBalanca');
     downloadBlob(new Blob([await planilhaBalanca(linhas)]), 'produtos-balanca.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    toast(`Planilha com ${linhas.length} produto(s), de ${linhas[0].codigo} a ${linhas[linhas.length - 1].codigo}.`);
+    toast(`Planilha com ${linhas.length} ${plural(linhas.length, 'produto', 'produtos')}, de ${linhas[0].codigo} a ${linhas[linhas.length - 1].codigo}.`);
   }
 
   async function baixarCsv() {
@@ -104,7 +105,7 @@ export default function Balanca() {
   function aplicarImportacao() {
     if (!rotulos?.pares.length) return;
     act.produtos(aplicarRotulos(lista.produtos, rotulos.pares));
-    toast(`Informações de rótulo aplicadas em ${rotulos.pares.length} produto(s).`);
+    toast(`Informações de rótulo aplicadas em ${rotulos.pares.length} ${plural(rotulos.pares.length, 'produto', 'produtos')}.`);
     setRotulos(null);
   }
 
@@ -118,7 +119,7 @@ export default function Balanca() {
     if (!arquivo.incluidos) return toast('Nenhum produto pronto para a balança. Gere os códigos primeiro.', 'erro');
     const bytes = new TextEncoder().encode(arquivo.texto); // só ASCII: igual em qualquer codificação
     downloadBlob(new Blob([bytes], { type: 'text/plain' }), 'ITENSMGV.TXT', 'text/plain');
-    toast(`ITENSMGV.TXT gerado com ${arquivo.incluidos} produto(s). Importe no UPX Thunder.`);
+    toast(`ITENSMGV.TXT gerado com ${arquivo.incluidos} ${plural(arquivo.incluidos, 'produto', 'produtos')}. Importe no UPX Thunder.`);
   }
 
   return (
@@ -171,7 +172,7 @@ export default function Balanca() {
           ) : comPreco === 0 ? (
             <Notice tone="warn">Nenhum dos {lista.produtos.length} produtos tem preço de venda. Defina os preços em Produtos ou Precificação.</Notice>
           ) : semCodigo > 0 ? (
-            <Notice tone="warn">{semCodigo} produto(s) com preço ainda sem código.</Notice>
+            <Notice tone="warn">{semCodigo} {plural(semCodigo, 'produto', 'produtos')} com preço ainda sem código.</Notice>
           ) : (
             <Notice tone="ok">Todos os {comPreco} produtos com preço têm código.</Notice>
           )}
@@ -227,7 +228,7 @@ export default function Balanca() {
             </Field>
           </div>
           <ul className="carga-resumo small">
-            <li><strong>{carga.produtos}</strong> produto(s) com código e preço</li>
+            <li><strong>{carga.produtos}</strong> {plural(carga.produtos, 'produto', 'produtos')} com código e preço</li>
             <li><strong>{carga.comNutricao}</strong> com tabela nutricional</li>
             <li><strong>{carga.comInfo}</strong> com ingredientes, alérgenos ou glúten</li>
             <li>{carga.fracionador ? 'Fracionado e embalado por: dados da loja' : 'Sem dados da loja (preencha em Minha loja)'}</li>
@@ -248,7 +249,7 @@ export default function Balanca() {
           </div>
           {cortados > 0 && (
             <Notice tone="warn">
-              {cortados} nome(s) passam de {LETRAS_BALANCA} letras e sairiam cortados na etiqueta. Escreva um nome curto na lista abaixo.
+              {cortados} {plural(cortados, 'nome passa', 'nomes passam')} de {LETRAS_BALANCA} letras e sairiam cortados na etiqueta. Escreva um nome curto na lista abaixo.
             </Notice>
           )}
           {carga.infoLonga.length > 0 && (
@@ -284,12 +285,12 @@ export default function Balanca() {
           {rotulos && (
             <>
               <Notice tone={rotulos.pares.length ? 'ok' : 'warn'}>
-                {rotulos.pares.length} produto(s) encontrados: {rotulos.pares.filter((x) => x.linha.nutricao).length} com tabela nutricional.
+                {rotulos.pares.length} {plural(rotulos.pares.length, 'produto encontrado', 'produtos encontrados')}: {rotulos.pares.filter((x) => x.linha.nutricao).length} com tabela nutricional.
                 {rotulos.semProduto.length > 0 && ` Sem produto com esse nome: ${rotulos.semProduto.map((l) => l.nome).join(', ')}.`}
               </Notice>
               <div className="row-gap wrap">
                 <Button icon="check" onClick={aplicarImportacao} disabled={!rotulos.pares.length}>
-                  Aplicar em {rotulos.pares.length} produto(s)
+                  Aplicar em {rotulos.pares.length} {plural(rotulos.pares.length, 'produto', 'produtos')}
                 </Button>
                 <Button variant="ghost" onClick={() => setRotulos(null)}>
                   Cancelar

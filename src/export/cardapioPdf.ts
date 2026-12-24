@@ -288,7 +288,7 @@ export function desenharCardapio(a: CardapioArquivo, fontes: Fontes, imagens: Im
   };
 
   const linkZap = loja.whatsapp ? `https://wa.me/${loja.whatsapp}` : '';
-  const linkCurto = op.link.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const linkCurto = op.link.replace(/&o=\w+/, '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   const palavra = loja.estilo === 'restaurante' ? 'Cardápio' : 'Catálogo';
 
   // ------------------------------------------------ páginas e colunas

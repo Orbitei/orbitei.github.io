@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
@@ -59,7 +60,7 @@ export default function Compras() {
   function marcarAcabados() {
     const novos = lista.produtos.filter((p) => acabou(p) && !naLista.has(p.id)).map((p) => ({ produtoId: p.id, qtd: 1, unidade: p.unidade }));
     set({ itens: [...l.itens, ...novos] });
-    toast(novos.length ? `${novos.length} produto(s) que acabaram foram para a lista com 1 ${novos.length === 1 ? 'unidade' : 'unidade cada'}. Ajuste as quantidades.` : 'Os produtos que acabaram já estão na lista.');
+    toast(novos.length ? `${novos.length} ${plural(novos.length, 'produto que acabou foi', 'produtos que acabaram foram')} para a lista com 1 ${novos.length === 1 ? 'unidade' : 'unidade cada'}. Ajuste as quantidades.` : 'Os produtos que acabaram já estão na lista.');
   }
 
   async function pdf() {

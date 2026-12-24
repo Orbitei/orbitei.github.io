@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -766,7 +767,7 @@ export default function Etiquetas() {
         </div>
         {usaCodigo && semCodigo > 0 && (
           <Notice tone="warn">
-            {semCodigo} produto(s) marcados vão sair <strong>sem código de barras</strong>: falta o código de balança (veja a página Balança) ou o peso do pacote.
+            {semCodigo} {plural(semCodigo, 'produto marcado vai', 'produtos marcados vão')} sair <strong>sem código de barras</strong>: falta o código de balança (veja a página Balança) ou o peso do pacote.
           </Notice>
         )}
         <ul className="etq-impr">
