@@ -1731,3 +1731,15 @@ button.nav-item { width: 100%; border: 0; background: none; font: inherit; font-
 }
 .calc-main, .calc-main .card { min-width: 0; }
 @media (max-width: 480px) { .calc-main .table.compact td, .calc-main .table.compact th { padding-left: 6px; padding-right: 6px; } }
+/* cardápio em PDF */
+.cp-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cp-op { display: grid; gap: 2px; align-content: start; min-height: 64px; padding: 12px; border: 1.5px solid var(--line); border-radius: var(--r-control); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cp-op small { color: var(--muted); line-height: 1.35; }
+.cp-op[aria-pressed='true'] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--card)); }
+.cp-op:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.cp-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.cp-paginas { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; transition: opacity 0.2s; }
+.cp-paginas.a4 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.cp-paginas img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 8px; }
+.cp-previa[aria-busy='true'] .cp-paginas { opacity: 0.45; }
+@media (max-width: 520px) { .cp-paginas, .cp-paginas.a4 { grid-template-columns: 1fr 1fr; gap: 10px; } }
