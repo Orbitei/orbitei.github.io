@@ -28,9 +28,13 @@ describe('painel Ominis: extras', () => {
   });
   it('crescimento do mês e cancelamento', () => {
     const lojas = [{ id: 'a', criado: '2026-09-01' }, { id: 'b', criado: '2026-12-02' }, { id: 'c', criado: '2026-08-01' }];
-    const fichas = { a: f({ loja: 'a' }), b: f({ loja: 'b', inicio: '2026-12-10' }), c: f({ loja: 'c', inicio: '2026-08-15', saida: '2026-12-05' }) };
+    const pg = (mes: string) => [{ mes, valor: 8900, pagoEm: `${mes}-10` }];
+    const fichas = { a: f({ loja: 'a', pagamentos: pg('2026-10') }), b: f({ loja: 'b', inicio: '2026-12-10', pagamentos: pg('2026-12') }), c: f({ loja: 'c', inicio: '2026-08-15', saida: '2026-12-05', pagamentos: pg('2026-09') }) };
     const r = crescimento(lojas, fichas, C, '2026-12-15');
     expect(r).toMatchObject({ entraram: 1, viraramClientes: 1, sairam: 1, mrrAntigo: 8900, mrrNovo: 8900, mrrPerdido: 8900, churn: 50 });
+    // testes que desistiram não são cancelamento, nem quem não pagou virou cliente
+    const testes = crescimento(lojas, { a: fichas.a, b: f({ loja: 'b', inicio: '2026-12-10' }), c: f({ loja: 'c', saida: '2026-12-05' }) }, C, '2026-12-15');
+    expect(testes).toMatchObject({ viraramClientes: 0, sairam: 0, mrrPerdido: 0, churn: 0 });
   });
   it('atendimentos e saída passam pela validação', () => {
     const x = fichaDe('x', { ...f(), atendimentos: [{ quando: '2026-12-15', problema: 'p', solucao: '', feito: false }], saida: '2026-12-01' })!;
@@ -42,6 +46,8 @@ describe('painel Ominis: extras', () => {
     expect(t.startsWith('﻿Loja;Valor')).toBe(true);
     expect(t).toContain('"A;B";10');
     expect(mensagemCobranca('Temperei', 8900, '2026-12-10', 5)).toContain('venceu em 10/12/2026');
+    expect(mensagemCobranca('Temperei', 89004, '2026-12-10', 5, { anual: true, meses: 1 })).toMatch(/anuidade.*890,04/);
+    expect(mensagemCobranca('Temperei', 8900, '2026-10-10', 70, { meses: 3 })).toMatch(/3 mensalidades.*267,00/);
     expect(mensagemCobranca('Temperei', 8900, '2026-12-18', 0)).toContain('vence em 18/12/2026');
   });
 });

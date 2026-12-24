@@ -251,7 +251,7 @@ export default function Ominis() {
       const f = fichaDa(l);
       const st = situacao(f, hoje, cat);
       const vence = st.tipo === 'atrasado' || st.tipo === 'vence-logo' ? st.vence : st.tipo === 'em-dia' ? st.proximo : f.inicio;
-      const texto = mensagemCobranca(l.nome, mensalidade(f, cat), vence, st.tipo === 'atrasado' ? st.dias : 0);
+      const texto = mensagemCobranca(l.nome, valorCobranca(f, cat), vence, st.tipo === 'atrasado' ? st.dias : 0, { anual: f.ciclo === 'anual', meses: st.tipo === 'atrasado' ? st.meses : 1 });
       const url = `https://wa.me/${w.length <= 11 ? '55' + w : w}?text=${encodeURIComponent(texto)}`;
       if (janela) janela.location.href = url;
       else window.location.href = url;
@@ -387,7 +387,9 @@ function Carregando({ ctx }: { ctx: Ctx }) {
 
 function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
   const { lojas, cat, fichasAtivas, hoje, visitas } = ctx;
-  const serie = useMemo(() => serieMeses(fichasAtivas, cat, hoje, 6), [fichasAtivas, cat, hoje]);
+  // o que uma loja pausada já pagou continua no passado; ela só deixa de contar daqui para a frente
+  const todas = useMemo(() => (lojas ?? []).map((l) => { const f = ctx.fichaDa(l); return l.plano === 'pausado' && !f.saida ? { ...f, saida: hoje } : f; }), [lojas, ctx.fichaDa, hoje]);
+  const serie = useMemo(() => serieMeses(todas, cat, hoje, 6), [todas, cat, hoje]);
   const resumo = useMemo(() => resumoMes(fichasAtivas, cat, hoje), [fichasAtivas, cat, hoje]);
   const vence = useMemo(() => vencendo(fichasAtivas, hoje, cat, 7), [fichasAtivas, hoje, cat]);
   const data = new Date(`${hoje}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });

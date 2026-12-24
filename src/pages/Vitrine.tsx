@@ -2,6 +2,7 @@ import { NovidadeCasa } from '../components/NovidadeCasa';
 import { CardapioVendaMais } from '../components/CardapioVendaMais';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
+import { vendePorPeso } from '../core/segmentos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Field, Notice, PageHeader, downloadBlob } from '../ui/ui';
 import {
@@ -93,6 +94,8 @@ export default function Vitrine() {
   // loja sem produtos: a prévia mostra produtos de exemplo (só aqui, nunca no catálogo publicado)
   const semProdutos = lista.produtos.length === 0;
   const estiloRestaurante = v.visual?.estilo === 'restaurante';
+  // gramas e mixes só para quem vende por peso (pelo ramo ou porque já tem produto por quilo)
+  const porPeso = vendePorPeso(state.config.segmento) || state.lista.produtos.some((p) => p.unidade === 'kg' || p.unidade === 'g');
   const previa = useMemo(
     () => (semProdutos ? montarCardapio({ ...lista, produtos: exemplos(estiloRestaurante) }, loja, loja.logo, new Date(), {}).arquivo : resultado.arquivo),
     [semProdutos, estiloRestaurante, lista, loja, resultado],
@@ -378,7 +381,7 @@ export default function Vitrine() {
           <section className="card">
             <h2>Pedido no WhatsApp</h2>
             <div className="form-grid">
-              <Field label="Menor quantidade por item (gramas)" hint="O cliente não consegue pedir menos que isso." className="span-2">
+              {porPeso && <Field label="Menor quantidade por item (gramas)" hint="O cliente não consegue pedir menos que isso." className="span-2">
                 {(id) => (
                   <input
                     id={id}
@@ -393,7 +396,7 @@ export default function Vitrine() {
                     }}
                   />
                 )}
-              </Field>
+              </Field>}
               <Field label="Mensagem de abertura" className="span-2" hint="Vem antes da lista. {loja} vira o nome da sua loja.">
                 {(id) => <textarea id={id} rows={2} value={v.abertura} onChange={(e) => set({ abertura: e.target.value })} />}
               </Field>
@@ -661,12 +664,12 @@ export default function Vitrine() {
                 Mostrar no catálogo: <strong>Ofertas</strong>, <strong>Mais vendidos</strong> (30 dias) e <strong>Chegou agora</strong> (lotes dos últimos 15 dias)
               </span>
             </label>
-            <label className="check">
+            {porPeso && <label className="check">
               <input type="checkbox" checked={v.mixes !== false} onChange={(e) => set({ mixes: e.target.checked })} />
               <span>
                 Mostrar <strong>Mixes prontos</strong> no carrossel (receitas em que a loja tem todos os temperos, com o botão “Levar o mix”)
               </span>
-            </label>
+            </label>}
             {resultado.arquivo.mixes?.length ? <p className="muted small">Mixes agora: {resultado.arquivo.mixes.map((m) => m.n).join(', ')}.</p> : null}
             <p className="muted small">Fotos e promoções se colocam em cada produto (Produtos → editar → Catálogo e promoção).</p>
             {resultado.semFoto > 0 && <Notice tone="warn">{resultado.semFoto} foto(s) ficaram de fora do catálogo para ele continuar leve. Tire fotos de produtos que vendem menos.</Notice>}

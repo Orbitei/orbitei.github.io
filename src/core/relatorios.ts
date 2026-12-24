@@ -1,7 +1,8 @@
 /** Relatórios da loja: período, painel, ranking, resultado do mês, estoque e compras. Tudo puro (testável). */
 import type { Lote, Product, Settings, Venda } from '../types';
 import { diaLocal, qtdNoProduto, resumoVendas, type ResumoVendas } from './vendas';
-import { calcularLote } from './lote';
+import { calcularLote, repartir } from './lote';
+import { plataformasDe, resumoMes as mesDaPlataforma } from './plataformas';
 import { suggestedCents } from './pricing';
 import { convertQty, familyOf } from './units';
 import { norm } from './normalize';
@@ -53,6 +54,11 @@ export function diasNo(p: Periodo): number {
 export function periodoAnterior(p: Periodo): Periodo {
   const d = data(p.de);
   const f = data(p.ate);
+  // ano (inteiro ou até hoje): as mesmas datas do ano anterior
+  if (d.getDate() === 1 && d.getMonth() === 0 && f.getFullYear() === d.getFullYear() && f.getMonth() > 0) {
+    const fim = new Date(f.getFullYear() - 1, f.getMonth() + 1, 0).getDate();
+    return { de: `${d.getFullYear() - 1}-01-01`, ate: iso(new Date(f.getFullYear() - 1, f.getMonth(), Math.min(f.getDate(), fim))) };
+  }
   if (d.getDate() === 1 && f.getMonth() === d.getMonth() && f.getFullYear() === d.getFullYear()) {
     const ini = new Date(d.getFullYear(), d.getMonth() - 1, 1);
     const ultimo = new Date(d.getFullYear(), d.getMonth(), 0).getDate();
@@ -142,7 +148,7 @@ export interface LinhaRanking {
  * Vendas feitas antes de o custo ser cadastrado ficaram com o custo vazio, e o lucro delas saía 100%.
  * Aqui esses itens recebem o custo de hoje do produto (estimativa). Os que nem hoje têm custo continuam vazios.
  */
-export function completarCustos(vendas: Venda[], produtos: Product[]): { vendas: Venda[]; estimados: number; semCusto: number } {
+export function completarCustos(vendas: Venda[], produtos: Product[], custoExtra: (textoDosAdicionais: string) => number = () => 0): { vendas: Venda[]; estimados: number; semCusto: number } {
   const porId = new Map(produtos.map((p) => [p.id, p]));
   let estimados = 0;
   const sem = new Set<string>();
@@ -159,7 +165,9 @@ export function completarCustos(vendas: Venda[], produtos: Product[]): { vendas:
           return i;
         }
         estimados++;
-        return { ...i, custo: Math.round(q.toNumber() * p.custo) };
+        // "X-Burguer + 2x Bacon": soma o custo dos adicionais escolhidos
+        const ad = i.nome.startsWith(`${p.nome} + `) ? custoExtra(i.nome.slice(p.nome.length + 3)) * (familyOf(i.unidade) === 'massa' ? 1 : i.qtd) : 0;
+        return { ...i, custo: Math.round(q.toNumber() * (p.custo + (p.custosAdicionais || 0)) + ad) };
       }),
     };
   });
@@ -172,7 +180,9 @@ export function ranking(vendas: Venda[], produtos: Product[]): { produtos: Linha
   for (const v of vendas) {
     if (v.cancelada) continue;
     const vistos = new Set<string>();
-    for (const i of v.itens) {
+    // o desconto dado na venda inteira é repartido entre os itens: a soma dos produtos bate com o faturado (sem a entrega)
+    const desc = v.desconto > 0 ? repartir(v.desconto, v.itens.map((i) => i.total)) : null;
+    for (const [k, i] of v.itens.entries()) {
       const p = porId.get(i.produtoId);
       const peso = familyOf(i.unidade) === 'massa' || (p && familyOf(p.unidade) === 'massa');
       const x = prods.get(i.produtoId) ?? {
@@ -187,7 +197,7 @@ export function ranking(vendas: Venda[], produtos: Product[]): { produtos: Linha
         unidade: peso ? 'kg' : p?.unidade ?? i.unidade,
         vendas: 0,
       };
-      x.total += i.total;
+      x.total += i.total - (desc?.[k] ?? 0);
       x.custo += i.custo ?? 0;
       if (i.custo == null) x.semCusto = true;
       if (peso) x.qtd += convertQty(i.qtd, i.unidade, 'kg')?.toNumber() ?? 0;
@@ -228,7 +238,8 @@ export interface CurvaABC {
  */
 export function curvaABC(linhas: LinhaRanking[]): CurvaABC {
   const base: CurvaABC['base'] = linhas.some((l) => l.custo > 0) ? 'lucro' : 'total';
-  const val = (l: LinhaRanking) => Math.max(0, base === 'lucro' ? l.lucro : l.total);
+  // produto sem custo não entra na conta do lucro (sairia com 100%): fica como C até o custo ser cadastrado
+  const val = (l: LinhaRanking) => Math.max(0, base === 'lucro' ? (l.semCusto && l.custo === 0 ? 0 : l.lucro) : l.total);
   const ord = [...linhas].sort((a, b) => val(b) - val(a));
   const soma = ord.reduce((a, l) => a + val(l), 0);
   const classe = new Map<string, ClasseABC>();
@@ -253,6 +264,10 @@ export interface Resultado {
   faturamento: number;
   custoMercadoria: number;
   taxas: number;
+  /** mensalidades das plataformas (iFood…) nos meses do período */
+  mensalidades: number;
+  /** itens vendidos sem custo cadastrado (valor vendido): o lucro é parcial */
+  semCusto: number;
   /** impostos, embalagens e outros custos variáveis cadastrados na precificação */
   variaveis: number;
   /** o que sobra de cada venda para pagar as despesas fixas */
@@ -272,35 +287,56 @@ export interface Resultado {
   fracaoMes: number;
 }
 
-/** Despesas fixas e pró-labore são mensais: entram proporcionais aos dias (mês inteiro = valor cheio). */
+/** Meses (AAAA-MM) que o período toca e que parte de cada um ele cobre. */
+export function mesesDo(p: Periodo): { mes: string; parte: number }[] {
+  const r: { mes: string; parte: number }[] = [];
+  const fim = data(p.ate);
+  for (let d = data(p.de); d <= fim; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    const total = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const ate = d.getFullYear() === fim.getFullYear() && d.getMonth() === fim.getMonth() ? fim.getDate() : total;
+    r.push({ mes: iso(d).slice(0, 7), parte: (ate - d.getDate() + 1) / total });
+  }
+  return r;
+}
+
+/** Despesas fixas e pró-labore são mensais: cada mês entra na proporção dos dias (mês inteiro = valor cheio). */
 export function fracaoDoMes(p: Periodo): number {
   if (mesInteiro(p)) return 1;
   const d = data(p.de);
-  if (d.getDate() === 1 && data(p.ate).getMonth() === d.getMonth()) return 1; // mês corrente: compara com o mês inteiro
-  return Math.round((diasNo(p) / 30) * 1000) / 1000;
+  const f = data(p.ate);
+  // mês corrente, do dia 1 até hoje: compara com o mês inteiro (um dia só, mesmo que seja o dia 1, é proporcional)
+  if (d.getDate() === 1 && p.ate !== p.de && f.getMonth() === d.getMonth() && f.getFullYear() === d.getFullYear()) return 1;
+  return Math.round(mesesDo(p).reduce((a, m) => a + m.parte, 0) * 1000) / 1000;
 }
+
+/** Quantas embalagens (custo "por unidade vendida") o item gasta: a quantidade; no peso e no volume, uma por item. */
+const unidadesDo = (i: { qtd: number; unidade: string }) => (['massa', 'volume'].includes(familyOf(i.unidade) ?? '') ? 1 : i.qtd);
 
 export function resultado(vendas: Venda[], s: Settings, p: Periodo): Resultado {
   const ok = noPeriodo(vendas, p).filter((v) => !v.cancelada);
   const r = resumoVendas(ok);
   let variaveis = 0;
-  const unidades = ok.reduce((a, v) => a + v.itens.length, 0);
+  const unidades = ok.reduce((a, v) => a + v.itens.reduce((b, i) => b + unidadesDo(i), 0), 0);
   for (const c of s.custosVariaveis) {
     if (c.tipo === 'percentual') variaveis += Math.round((r.total * c.valor) / 100);
     else if (c.tipo === 'percentualCusto') variaveis += Math.round((r.custo * c.valor) / 100);
-    else variaveis += c.valor * unidades;
+    else variaveis += Math.round(c.valor * unidades);
   }
   const fracao = fracaoDoMes(p);
+  const partes = fracao === 1 ? mesesDo(p).map((m) => ({ ...m, parte: 1 })) : mesesDo(p);
+  const mensalidades = (plataformasDe(s.plataformas) ?? []).reduce((a, plat) => a + partes.reduce((b, m) => b + Math.round(mesDaPlataforma(vendas, plat, m.mes).mensalidade * m.parte), 0), 0);
   const despesasFixas = Math.round(s.custosFixos.reduce((a, c) => a + c.valor, 0) * fracao);
   const proLabore = Math.round((s.proLabore ?? 0) * fracao);
   const contribuicao = r.total - r.custo - r.taxas - variaveis;
-  const lucro = contribuicao - despesasFixas;
+  const lucro = contribuicao - despesasFixas - mensalidades;
   const pct = r.total > 0 ? contribuicao / r.total : null;
-  const pe = pct && pct > 0 ? Math.round((despesasFixas + proLabore) / pct) : null;
+  const pe = pct && pct > 0 ? Math.round((despesasFixas + mensalidades + proLabore) / pct) : null;
   return {
     faturamento: r.total,
     custoMercadoria: r.custo,
     taxas: r.taxas,
+    mensalidades,
+    semCusto: r.semCusto,
     variaveis,
     contribuicao,
     despesasFixas,

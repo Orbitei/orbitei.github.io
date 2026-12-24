@@ -56,3 +56,6 @@
 @media (prefers-reduced-motion: reduce) {
   .orbi-bt, .orbi-balao, .orbi-caixa { animation: none; }
 }
+
+.orbi-bt[hidden] { display: none; }
+.orbi[data-modo="painel"] .orbi-caixa { bottom: 0; }

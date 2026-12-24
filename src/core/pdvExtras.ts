@@ -26,6 +26,7 @@ export function reciboTexto(v: Venda, loja: StoreInfo, extra?: string): string {
     ...v.itens.map((i) => `• ${i.nome} (${qtdTxt(i.qtd, i.unidade)}) — ${formatBRL(i.total)}`),
   ];
   if (v.desconto > 0) linhas.push(`Desconto: − ${formatBRL(v.desconto)}`);
+  if (v.entrega) linhas.push(`Entrega: ${formatBRL(v.entrega)}`);
   linhas.push('', `*Total: ${formatBRL(v.total)}*`, `Pagamento: ${v.pagamentoLabel}`);
   if (v.troco) linhas.push(`Troco: ${formatBRL(v.troco)}`);
   if (extra) linhas.push('', extra);

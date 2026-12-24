@@ -4,6 +4,7 @@ import { fotoGrande, fotoProduto } from '../ui/foto';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import type { Product } from '../types';
 import { useApp } from '../state/store';
+import { exemploDeProduto } from '../core/segmentos';
 import { Button, Field, MoneyInput, Modal, NumberInput, Notice } from '../ui/ui';
 import { BASE_UNITS, compatibleUnits, rotuloUnidade, contentOf, defaultProportional, defaultProportionalForContent, familyOf, proportionalPrice, formatQtyUnit } from '../core/units';
 import { norm } from '../core/normalize';
@@ -34,16 +35,18 @@ const NOVA = '__nova__';
 const OUTRA = '__outra__';
 const NOME_UN: Record<string, string> = { un: 'unidade' };
 
-type ComoVende = 'peso' | 'frasco' | 'litro' | 'pacote' | 'caixa' | 'outros';
+type ComoVende = 'unidade' | 'peso' | 'frasco' | 'litro' | 'pacote' | 'caixa' | 'outros';
 const COMO_VENDE: { id: ComoVende; nome: string; dica: string; un: string }[] = [
+  { id: 'unidade', nome: 'Unidade', dica: 'lanche, bebida, peça', un: 'un' },
   { id: 'peso', nome: 'Peso', dica: 'kg / g', un: 'kg' },
   { id: 'frasco', nome: 'Frasco', dica: 'pote, garrafa', un: 'frasco' },
   { id: 'litro', nome: 'Litro', dica: 'L / ml', un: 'L' },
   { id: 'pacote', nome: 'Pacote', dica: 'fechado', un: 'pacote' },
   { id: 'caixa', nome: 'Caixa', dica: 'fechada', un: 'caixa' },
-  { id: 'outros', nome: 'Outros', dica: 'unidade, dúzia…', un: 'un' },
+  { id: 'outros', nome: 'Outros', dica: 'dúzia, saco…', un: OUTRA },
 ];
 function comoVendeDe(u: string): ComoVende {
+  if (u === 'un') return 'unidade';
   if (u === 'kg' || u === 'g') return 'peso';
   if (u === 'L' || u === 'ml') return 'litro';
   if (u === 'frasco' || u === 'pacote' || u === 'caixa') return u;
@@ -89,7 +92,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
     if (c === comoVende) return;
     const u = COMO_VENDE.find((k) => k.id === c)!.un;
     setUnSel(u);
-    trocarUnidade(u);
+    trocarUnidade(u === OUTRA ? unOutra.trim() : u);
   }
   const embalagem = comoVende === 'frasco' || comoVende === 'pacote' || comoVende === 'caixa';
   const precoDe = familyOf(unidade) === 'contagem' ? `cada ${NOME_UN[unidade] ?? unidade}` : `o ${unidade === 'L' ? 'litro' : unidade}`;
@@ -137,7 +140,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
       return;
     }
     set({ venda: r.precoCents });
-    setSugestao({ ok: true, texto: `Preço sugerido ${formatBRL(r.precoCents)} (${pay.label.toLowerCase()}, margem ${String(state.config.margem.valor).replace('.', ',')}%${state.config.margem.modo === 'markup' ? ' de markup' : ''}). Você pode ajustar.` });
+    setSugestao({ ok: true, texto: `Preço sugerido ${formatBRL(r.precoCents)} (${pay.label.toLowerCase()}, margem ${String(state.config.margem.valor).replace('.', ',')}%${state.config.margem.modo === 'markup' ? ' de markup' : ''}). Você pode ajustar.${state.config.custosFixos.some((c) => c.valor > 0) ? '' : ' Atenção: faltam as despesas da loja em Precificação, então este preço está saindo baixo.'}` });
   }
 
   function salvar() {
@@ -186,7 +189,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
         }}
       >
         <Field label="Nome do produto" erro={tentou ? erroNome ?? erroDup : null} className="span-2">
-          {(id) => <input id={id} value={d.nome} onChange={(e) => set({ nome: e.target.value })} autoFocus placeholder="Ex.: Castanha-do-pará" />}
+          {(id) => <input id={id} value={d.nome} onChange={(e) => set({ nome: e.target.value })} autoFocus placeholder={`Ex.: ${exemploDeProduto(state.config.segmento)}`} />}
         </Field>
 
         <Field label="Categoria" erro={tentou ? erroCat : null}>
@@ -227,18 +230,6 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
           )}
           {comoVende === 'outros' && (
             <div className="row-gap como-sub">
-              <select
-                aria-label="Unidade"
-                value={unSel === OUTRA ? OUTRA : unSel}
-                onChange={(e) => {
-                  setUnSel(e.target.value);
-                  if (e.target.value !== OUTRA) trocarUnidade(e.target.value);
-                  else trocarUnidade(unOutra.trim());
-                }}
-              >
-                <option value="un">Unidade</option>
-                <option value={OUTRA}>Outro nome…</option>
-              </select>
               {unSel === OUTRA && (
                 <input
                   aria-label="Nome da unidade"
@@ -255,7 +246,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
           {tentou && erroUnidade && <span className="field-error">{erroUnidade}</span>}
         </fieldset>
 
-        <Field label="Custo de aquisição" hint="Quanto você paga pelo produto, na unidade acima.">
+        <Field label="Quanto você paga" hint="O custo do produto, na unidade acima. Só você e o gerente veem.">
           {(id) => <MoneyInput id={id} value={d.custo} onChange={(v) => set({ custo: v })} />}
         </Field>
 

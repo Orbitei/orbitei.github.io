@@ -502,6 +502,8 @@ export interface VendaPausada {
   desconto?: number;
   /** desconto na venda inteira em % (guardado como %, para não virar valor fixo) */
   descontoPct?: number;
+  /** taxa de entrega cobrada do cliente, em centavos */
+  entrega?: number;
 }
 
 export interface Venda {
@@ -829,6 +831,8 @@ export interface ConfigPostaAi {
 export interface Settings {
   /** como a empresa paga imposto (src/core/regime.ts) */
   regime?: import('./core/regime').RegimeLoja;
+  /** MEI: mês em que abriu (AAAA-MM), para o limite proporcional do primeiro ano */
+  meiAbertura?: string;
   /** tipo de negócio (src/core/segmentos.ts): arruma o menu e as palavras */
   segmento?: string;
   /** mostrar no menu todas as funções, mesmo as que o segmento esconde */

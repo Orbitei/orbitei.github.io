@@ -55,7 +55,7 @@ import type { Pedido, Product, Registro, StoreInfo, Venda } from '../types';
 import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { novoAcesso, type Acesso } from '../core/lojas';
-import { COLECOES, COLECOES_GESTOR, DEL, INC, UNI, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
+import { COLECOES, COLECOES_GESTOR, DEL, INC, UNI, juntarCustos, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
 
 // Projeto Firebase do Orbitei: vem das variáveis VITE_FB_* (arquivo .env ou segredos do GitHub).
 // Nunca usar o projeto da Temperei aqui: são dados de lojas diferentes.
@@ -215,6 +215,15 @@ export function ouvir(inicioVendas: string, cb: (p: Parte, servidor: boolean) =>
     vivo = false;
     subs.forEach((u) => u());
   };
+}
+
+/** Vendas de antes da janela que o painel acompanha (só quando um relatório pede): com o custo guardado à parte. */
+export async function lerVendasAntigas(de: string, ate: string): Promise<Venda[]> {
+  const raiz = doc(db, 'lojas', LOJA_ID);
+  const faixa = (c: string) => getDocs(query(collection(raiz, c), where('dia', '>=', de), where('dia', '<=', ate)));
+  const [vs, cs] = await Promise.all([faixa('vendasDia'), faixa('custoVendas')]);
+  const custos = new Map(cs.docs.map((d) => [d.id, (d.data().v ?? {}) as Record<string, (number | null)[]>]));
+  return vs.docs.flatMap((d) => juntarCustos(Object.values((d.data().v ?? {}) as Record<string, Venda>), custos.get(d.id)));
 }
 
 /** Dias de venda que ficam ao vivo no painel (o resto vem da cópia guardada no aparelho). */

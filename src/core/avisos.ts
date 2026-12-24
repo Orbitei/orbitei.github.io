@@ -55,7 +55,7 @@ export function avisosPremissas(s: Settings, produtos: Pick<Product, 'custo'>[])
   }
 
   const m = marginFraction(s.margem);
-  if (m != null && m.toNumber() > 0.25) {
+  if (m != null && m.toNumber() > 0.35) {
     out.push({ id: 'margem-alta', tom: 'warn', aba: 'margem', texto: `Margem de ${formatPercent(Math.round(m.toNumber() * 1000) / 10)} sobre o preço é alta. Como lucro líquido (depois dos custos fixos), 10% a 15% é o mais comum.` });
   }
   if (totals(s).fixosCents === 0 && m != null && m.toNumber() < 0.15) {

@@ -1706,3 +1706,20 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
   .vendas-dia tbody td:nth-child(4) { grid-area: total; text-align: right; }
   .vendas-dia tbody td:nth-child(5) { grid-area: acoes; width: auto; }
 }
+
+/* menu curto + "Mais funções" e Ajuda */
+button.nav-item { width: 100%; border: 0; background: none; font: inherit; font-weight: 500; color: inherit; text-align: left; cursor: pointer; }
+.nav-mais { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+/* PDV: cancelar discreto; barra de receber no celular */
+.pdv-cancelar:not(:disabled) { color: var(--danger); }
+.pdv-fixa { display: none; }
+@media (hover: none) and (pointer: coarse) { .so-teclado { display: none; } }
+@media (max-width: 860px) {
+  .pdv-fixa { position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 16px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.1); }
+  .pdv-fixa span { display: grid; }
+  .pdv-fixa small { color: var(--muted); }
+  .pdv-fixa strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .pdv-fixa .btn { min-width: 140px; }
+}
+.mei-abertura { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 0.875rem; }
+.mei-abertura input { max-width: 190px; }

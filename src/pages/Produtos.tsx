@@ -9,6 +9,7 @@ import { Button, Chip, Empty, Indicadores, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL, formatPercent, parseMoney } from '../core/money';
 import { norm, newId } from '../core/normalize';
+import { unidadePadrao } from '../core/segmentos';
 import { contentOf, defaultProportional, formatQtyUnit, proportionalPrice } from '../core/units';
 import { SORT_LABELS, groupByCategory, sortProducts, type SortMode } from '../core/sort';
 import { calcPrice, paymentById, suggestedCents } from '../core/pricing';
@@ -42,9 +43,9 @@ const COLS: { k: ColKey; label: string }[] = [
   { k: 'obs', label: 'Observações' },
 ];
 
-function blank(): Product {
-  const dp = defaultProportional('kg');
-  return { id: newId(), nome: '', categoria: '', unidade: 'kg', custo: null, custosAdicionais: 0, venda: null, propQtd: dp?.qtd ?? null, propUnidade: dp?.unidade ?? null, observacoes: '' };
+function blank(unidade: string): Product {
+  const dp = defaultProportional(unidade);
+  return { id: newId(), nome: '', categoria: '', unidade, custo: null, custosAdicionais: 0, venda: null, propQtd: dp?.qtd ?? null, propUnidade: dp?.unidade ?? null, observacoes: '' };
 }
 
 function InlineMoney({ value, onCommit, label, strong = false, marca }: { value: number | null; onCommit: (v: number | null) => void; label: string; strong?: boolean; marca?: Marca }) {
@@ -307,7 +308,7 @@ export default function Produtos() {
             <Link to="/importar" className="btn btn-secondary">
               <Icon name="upload" /> Importar arquivo
             </Link>
-            <Button icon="plus" onClick={() => setForm({ p: blank(), novo: true })}>
+            <Button icon="plus" onClick={() => setForm({ p: blank(unidadePadrao(state.config.segmento)), novo: true })}>
               Novo produto
             </Button>
             </>}
@@ -324,7 +325,7 @@ export default function Produtos() {
           icon="box"
           acoes={
             !editar ? undefined : <>
-              <Button icon="plus" onClick={() => setForm({ p: blank(), novo: true })}>
+              <Button icon="plus" onClick={() => setForm({ p: blank(unidadePadrao(state.config.segmento)), novo: true })}>
                 Cadastrar primeiro produto
               </Button>
               <Link to="/importar" className="btn btn-secondary">

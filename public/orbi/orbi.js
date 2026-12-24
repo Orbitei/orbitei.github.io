@@ -120,6 +120,8 @@
     if (voltarFoco && voltarFoco.focus && document.contains(voltarFoco)) voltarFoco.focus(); else bt.focus();
   }
   bt.addEventListener('click', function () { if (caixa) fechar(); else abrir(); });
+  // no painel o Orbi não fica por cima da tela: quem chama é o item "Ajuda" do menu
+  if (MODO === 'painel') { bt.hidden = true; window.abrirOrbi = function () { setTimeout(function () { if (!caixa) abrir(); }, 0); }; }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && caixa) fechar(); });
   document.addEventListener('click', function (e) { if (caixa && (e.composedPath ? e.composedPath() : [e.target]).indexOf(raiz) < 0) fechar(); });
 
@@ -136,9 +138,8 @@
     }, CALMO ? 4000 : 9000);
   }
 
-  // no celular, o PDV precisa do canto livre (busca e leitor): o Orbi some só lá
   function lugar() {
-    var esconde = MODO === 'painel' && (/^#\/(admin|ominis)/.test(location.hash) || (/^#\/vendas/.test(location.hash) && window.matchMedia('(max-width: 860px)').matches));
+    var esconde = MODO === 'painel' && /^#\/(admin|ominis)/.test(location.hash);
     raiz.hidden = esconde; if (esconde) fechar();
   }
   window.addEventListener('hashchange', lugar);

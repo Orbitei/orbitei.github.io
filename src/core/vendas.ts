@@ -32,7 +32,8 @@ export function itemVenda(produto: Product, qtd: number, unidade = unidadeDeVend
   const q = qtdNoProduto(p, qtd, unidade);
   if (q == null) return null;
   const total = roundCents(D(p.venda).times(q));
-  const custo = p.custo != null ? roundCents(D(p.custo).times(q)) : null;
+  // custo de verdade: o do produto mais os custos adicionais dele (o mesmo que a Precificação usa)
+  const custo = p.custo != null ? roundCents(D(p.custo + (p.custosAdicionais || 0)).times(q)) : null;
   return { produtoId: p.id, nome: p.nome, qtd, unidade, total, custo };
 }
 
@@ -105,13 +106,14 @@ export interface FechamentoPdv {
 }
 
 /** Fecha a venda com uma ou mais formas de pagamento, calculando falta, troco e a taxa de cada forma. */
-export function fecharPdv(itens: VendaItem[], desconto: { tipo: 'valor' | 'pct'; valor: number | null }, pagos: { forma: string; valor: number }[], s: Settings): FechamentoPdv {
+export function fecharPdv(itens: VendaItem[], desconto: { tipo: 'valor' | 'pct'; valor: number | null }, pagos: { forma: string; valor: number }[], s: Settings, entrega = 0): FechamentoPdv {
   const subtotal = itens.reduce((a, i) => a + i.total, 0);
   const descontoItens = itens.reduce((a, i) => a + (i.desconto ?? 0), 0);
   let desc = 0;
   if (desconto.valor && desconto.valor > 0) desc = desconto.tipo === 'pct' ? roundCents(D(subtotal).times(Math.min(desconto.valor, 100)).div(100)) : desconto.valor;
   desc = Math.min(desc, subtotal);
-  const total = subtotal - desc;
+  // a entrega entra no total (e nas formas de pagamento), mas não no desconto nem nos produtos
+  const total = subtotal - desc + Math.max(0, Math.round(entrega));
   const validos = pagos.filter((p) => p.valor > 0);
   const pago = validos.reduce((a, p) => a + p.valor, 0);
   const sobra = Math.max(0, pago - total);
@@ -196,6 +198,8 @@ export interface ResumoVendas {
   taxas: number;
   liquido: number;
   custo: number;
+  /** quanto foi vendido em itens sem custo cadastrado: se > 0, o lucro é parcial (maior que o real) */
+  semCusto: number;
   /** total − custo − taxas (sem custos fixos) */
   lucroBruto: number;
   ticketMedio: number;
@@ -240,6 +244,7 @@ export function resumoVendas(vendas: Venda[]): ResumoVendas {
     taxas,
     liquido: total - taxas,
     custo,
+    semCusto: soma((v) => v.itens.reduce((a, i) => a + (i.custo == null ? i.total : 0), 0)),
     lucroBruto: total - custo - taxas,
     ticketMedio: ok.length ? Math.round(total / ok.length) : 0,
     porPagamento: [...pag.values()].sort((a, b) => b.total - a.total),

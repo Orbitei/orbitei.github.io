@@ -204,7 +204,7 @@ function lerPausada(raw: unknown): VendaPausada | null {
       : [],
   );
   if (!linhas.length) return null;
-  return { id: str(raw.id) || newKey(), quando: str(raw.quando), cliente: str(raw.cliente), ...(str(raw.clienteId) ? { clienteId: str(raw.clienteId) } : {}), linhas, ...(num(raw.desconto) != null && (raw.desconto as number) > 0 ? { desconto: Math.round(raw.desconto as number) } : {}), ...(num(raw.descontoPct) != null && (raw.descontoPct as number) > 0 ? { descontoPct: raw.descontoPct as number } : {}) };
+  return { id: str(raw.id) || newKey(), quando: str(raw.quando), cliente: str(raw.cliente), ...(str(raw.clienteId) ? { clienteId: str(raw.clienteId) } : {}), linhas, ...(num(raw.desconto) != null && (raw.desconto as number) > 0 ? { desconto: Math.round(raw.desconto as number) } : {}), ...(num(raw.descontoPct) != null && (raw.descontoPct as number) > 0 ? { descontoPct: raw.descontoPct as number } : {}), ...(cent(raw.entrega) > 0 ? { entrega: cent(raw.entrega) } : {}) };
 }
 
 function lerCompras(raw: unknown): ListaCompras | null {
@@ -265,6 +265,7 @@ function lerConfig(raw: unknown): Settings {
   const fid = fidelidadeDe(raw.fidelidade);
   if (fid) cfg.fidelidade = fid;
   if (ehRegime(raw.regime)) cfg.regime = raw.regime;
+  if (/^\d{4}-\d{2}$/.test(str(raw.meiAbertura))) cfg.meiAbertura = str(raw.meiAbertura);
   const plats = plataformasDe(raw.plataformas);
   if (plats) cfg.plataformas = plats;
   else if (isObj(raw.ifood)) cfg.ifood = raw.ifood;

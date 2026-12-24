@@ -14,7 +14,7 @@ import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Empty, Indicadores, MoneyInput, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { comDesconto, descontoDoTexto, diaLocal, fecharPdv, formasPdv, itemVenda, lerPedidoWhatsapp, moverEstoque, qtdNoProduto, qtdPorValor, resumoVendas, unidadeDeVenda } from '../core/vendas';
-import { bolinhas, cartaoDe, FIDELIDADE_PADRAO, linhaCartao } from '../core/fidelidade';
+import { bolinhas, cartaoDe, fidelidadeDaLoja, linhaCartao } from '../core/fidelidade';
 import { clienteDaVenda, estoqueBaixo, linkWhatsapp, maisVendidos, porNaListaCompras, reciboTexto, resumoDiaTexto, semanaPassada, ultimaCompra, variacao } from '../core/pdvExtras';
 import { balancaDe, lerEtiquetaBalanca } from '../core/balanca';
 import { formatBRL, parseNumberBR } from '../core/money';
@@ -48,6 +48,8 @@ interface Rascunho {
   linhas: Linha[];
   desconto: { tipo: 'valor' | 'pct'; valor: number | null };
   pagos: Pago[];
+  /** taxa de entrega cobrada do cliente (centavos) */
+  entrega?: number | null;
   cliente: string;
   clienteId?: string;
   /** venda já lançada que está sendo corrigida (ao finalizar, ela é trocada no lugar) */
@@ -139,7 +141,9 @@ export default function Pdv() {
     const it = it1 && l.adCusto && it1.custo != null ? { ...it1, custo: Math.round(it1.custo + l.adCusto * l.qtd) } : it1;
     return p && it && base ? [{ l, p, it, tabela: base.total }] : [];
   });
-  const fech = fecharPdv(itens.map((x) => x.it), r.desconto, r.pagos.map((pg) => ({ forma: pg.forma, valor: pg.valor ?? 0 })), config);
+  // linha cujo produto foi apagado (ou ficou sem preço) depois de pausar: avisa, nunca some calada
+  const sumidos = r.linhas.filter((l) => !itens.some((x) => x.l === l));
+  const fech = fecharPdv(itens.map((x) => x.it), r.desconto, r.pagos.map((pg) => ({ forma: pg.forma, valor: pg.valor ?? 0 })), config, r.entrega ?? 0);
   // valor do Pix: a parte lançada em Pix ou, sem forma escolhida, o total (a venda entra como Pix)
   const valorPix = r.pagos.length ? r.pagos.filter((pg) => pg.forma === 'pix').reduce((a, pg) => a + (pg.valor ?? 0), 0) : fech.total;
   const formas = formasPdv(config);
@@ -204,9 +208,10 @@ export default function Pdv() {
   function escolher(p: Product) {
     setAdSel({});
     setSel(p);
-    setQtdTxt('');
+    // por unidade começa em 1 (o mais comum); por peso, a pessoa digita
+    setQtdTxt(unidadeDeVenda(p) === 'un' ? '1' : '');
     setPorValor(false);
-    setTimeout(() => qtdRef.current?.focus(), 0);
+    setTimeout(() => { qtdRef.current?.focus(); qtdRef.current?.select(); }, 0);
   }
   const [adSel, setAdSel] = useState<Record<string, number>>({});
   const adsSel = sel && unidadeDeVenda(sel) === 'un' ? adicionaisDoProduto(config, sel.id) : [];
@@ -262,7 +267,7 @@ export default function Pdv() {
   // ---------- pausar, retomar, cancelar ----------
   function pausar() {
     if (!r.linhas.length) return;
-    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra, adCusto }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}), ...(adCusto ? { adCusto } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}), ...(r.desconto.tipo === 'pct' && r.desconto.valor ? { descontoPct: r.desconto.valor } : {}) };
+    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra, adCusto }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}), ...(adCusto ? { adCusto } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}), ...(r.desconto.tipo === 'pct' && r.desconto.valor ? { descontoPct: r.desconto.valor } : {}), ...(r.entrega ? { entrega: r.entrega } : {}) };
     act.config((s) => ({ ...s, vendasPausadas: [...(s.vendasPausadas ?? []), p] }));
     setR(vazio());
     toast('Venda pausada. Ela fica guardada aqui embaixo para você retomar.');
@@ -277,6 +282,7 @@ export default function Pdv() {
       ...(p.clienteId ? { clienteId: p.clienteId } : {}),
       linhas: p.linhas.map((l) => ({ key: newId(), ...l, ...(l.extra && l.total != null && l.qtd > 0 ? { precoOrig: l.total / l.qtd } : {}) })),
       ...(p.descontoPct ? { desconto: { tipo: 'pct' as const, valor: p.descontoPct } } : p.desconto ? { desconto: { tipo: 'valor' as const, valor: p.desconto } } : {}),
+      ...(p.entrega ? { entrega: p.entrega } : {}),
     };
     setR(n);
   }
@@ -288,6 +294,7 @@ export default function Pdv() {
 
   async function finalizar() {
     if (itens.length === 0) return toast('Adicione ao menos um produto.', 'erro');
+    if (sumidos.length) return toast('Há item que não está mais na lista de produtos. Tire o item da venda antes de finalizar.', 'erro');
     if (retro && !r.pagos.length) return toast('Escolha em “Receber em” como essa venda foi paga.', 'erro');
     if (fech.total <= 0 && !(await confirm({ titulo: 'Fechar a venda por R$ 0,00?', mensagem: 'O desconto cobriu tudo: a venda entra sem valor, mas o estoque sai. Confira se o desconto está certo.', confirmar: 'Fechar mesmo assim' }))) return;
     // sem pagamento lançado: assume que veio tudo na primeira forma escolhida (Pix)
@@ -320,9 +327,14 @@ export default function Pdv() {
       quando: quando.toISOString(),
       ...(dataRetro ? { lancadaEm: agora.toISOString() } : ed?.lancadaEm ? { lancadaEm: ed.lancadaEm } : {}),
       ...(ed ? { editada: agora.toISOString() } : {}),
-      itens: itens.map((x) => x.it),
+      // corrigindo: o item que não mudou guarda o custo do dia da venda, não o de hoje
+      itens: itens.map((x) => {
+        const antes = ed?.itens.find((i) => i.produtoId === x.it.produtoId && i.qtd === x.it.qtd && i.unidade === x.it.unidade && i.nome === x.it.nome);
+        return antes ? { ...x.it, custo: antes.custo } : x.it;
+      }),
       desconto: pagamentos.desconto,
       total: pagamentos.total,
+      ...(r.entrega ? { entrega: r.entrega } : {}),
       pagamento: principal.forma,
       pagamentoLabel: pagamentos.pagamentos.map((p) => p.label).join(' + ') || principal.label,
       taxa: pagamentos.taxa,
@@ -366,6 +378,7 @@ export default function Pdv() {
 
   /** Traz uma venda já lançada de volta para o PDV, para corrigir itens, desconto, pagamento ou cliente. */
   async function editar(v: Venda) {
+    if (v.canal) return toast('Esta venda é de uma plataforma (iFood, 99Food…). Para corrigir sem perder a comissão, cancele em Outras plataformas e lance de novo.', 'erro');
     const conta = (config.contas ?? []).find((c) => c.vendaId === v.id && !c.cancelada);
     if (conta && conta.pagamentos.length) return toast('Esta venda foi no fiado e o cliente já pagou parte. Para corrigir, cancele a venda e lance de novo.', 'erro');
     if (r.linhas.length && r.editando?.id !== v.id) {
@@ -386,7 +399,7 @@ export default function Pdv() {
       forma: pg.forma,
       valor: pg.forma === 'dinheiro' ? pg.valor + (v.troco ?? 0) : pg.valor,
     }));
-    const n: Rascunho = { linhas, desconto: { tipo: 'valor', valor: v.desconto || null }, pagos, cliente: v.cliente, ...(v.clienteId ? { clienteId: v.clienteId } : {}), editando: v };
+    const n: Rascunho = { linhas, desconto: { tipo: 'valor', valor: v.desconto || null }, pagos, ...(v.entrega ? { entrega: v.entrega } : {}), cliente: v.cliente, ...(v.clienteId ? { clienteId: v.clienteId } : {}), editando: v };
     setR(n);
     setRetro('');
     setFeita(null);
@@ -399,7 +412,8 @@ export default function Pdv() {
   }
 
   async function cancelar(v: Venda) {
-    const ok = await confirm({ titulo: 'Cancelar esta venda?', mensagem: `A venda de ${formatBRL(v.total)} sai dos totais e os produtos voltam para o estoque.`, confirmar: 'Cancelar venda', perigo: true });
+    const jaPago = (config.contas ?? []).filter((c) => c.vendaId === v.id && !c.cancelada).reduce((a, c) => a + c.pagamentos.reduce((b, x) => b + x.valor, 0), 0);
+    const ok = await confirm({ titulo: 'Cancelar esta venda?', mensagem: `A venda de ${formatBRL(v.total)} sai dos totais e os produtos voltam para o estoque.${jaPago ? ` Atenção: o cliente já pagou ${formatBRL(jaPago)} deste fiado. Devolva esse valor a ele e, se sair da gaveta, registre uma retirada (sangria) no caixa.` : ''}`, confirmar: 'Cancelar venda', perigo: true });
     if (ok) act.cancelarVenda(v.id);
   }
 
@@ -409,7 +423,7 @@ export default function Pdv() {
   const pctSemana = variacao(res.total, comp.total);
   const topo = useMemo(() => maisVendidos(config.vendas ?? [], lista.produtos), [config.vendas, lista.produtos]);
   const ultima = r.cliente.trim() ? ultimaCompra(config.vendas ?? [], { id: r.clienteId, nome: r.cliente }) : null;
-  const fid = config.fidelidade ?? FIDELIDADE_PADRAO;
+  const fid = fidelidadeDaLoja(config);
   const cliAtual = r.clienteId ? (config.clientes ?? []).find((c) => c.id === r.clienteId) : r.cliente.trim().length >= 3 ? (acharCliente(config.clientes ?? [], { nome: r.cliente }) ?? novoCliente({ nome: r.cliente })) : null;
   const cartao = fid.ativo && cliAtual ? cartaoDe(cliAtual, config.vendas ?? [], fid) : null;
   function entregarPremio() {
@@ -547,7 +561,7 @@ export default function Pdv() {
               <Button variant="secondary" onClick={pausar} disabled={!r.linhas.length || !!r.editando} title={r.editando ? 'Uma correção não pode ser pausada: salve ou cancele a correção' : undefined}>
                 Pausar venda
               </Button>
-              <Button variant="danger" onClick={cancelarAtual} disabled={!r.linhas.length && !r.pagos.length}>
+              <Button variant="ghost" className="pdv-cancelar" onClick={cancelarAtual} disabled={!r.linhas.length && !r.pagos.length}>
                 Cancelar venda
               </Button>
             </div>
@@ -642,6 +656,14 @@ export default function Pdv() {
             )}
           </section>
 
+          {sumidos.length > 0 && (
+            <Notice tone="warn">
+              {sumidos.length === 1 ? 'Um item desta venda' : `${sumidos.length} itens desta venda`} não {sumidos.length === 1 ? 'está mais' : 'estão mais'} na lista de produtos (ou {sumidos.length === 1 ? 'ficou' : 'ficaram'} sem preço) e não {sumidos.length === 1 ? 'entra' : 'entram'} no total. Tire {sumidos.length === 1 ? 'o item' : 'os itens'} ou cadastre de novo antes de finalizar.{' '}
+              <button type="button" className="mini" onClick={() => atualizar((x) => ({ ...x, linhas: x.linhas.filter((l) => !sumidos.includes(l)) }))}>
+                Tirar da venda
+              </button>
+            </Notice>
+          )}
           <section className="card pdv2-itens">
             {itens.length === 0 ? (
               <Empty icon="cart" titulo="Nenhum item na venda">
@@ -774,7 +796,7 @@ export default function Pdv() {
                     const t = l.total ?? it?.total ?? 0;
                     return a + t - descontoDoTexto(l.desconto, t);
                   }, 0);
-                  const total = sub - (p.desconto ?? 0) - (p.descontoPct ? Math.round((sub * p.descontoPct) / 100) : 0);
+                  const total = sub - (p.desconto ?? 0) - (p.descontoPct ? Math.round((sub * p.descontoPct) / 100) : 0) + (p.entrega ?? 0);
                   return (
                     <li key={p.id}>
                       <span>
@@ -796,7 +818,7 @@ export default function Pdv() {
           )}
         </div>
 
-        <aside className="card pdv2-caixa" aria-label="Pagamento">
+        <aside className="card pdv2-caixa" id="pdv-pagamento" aria-label="Pagamento">
           <dl className="pdv2-totais">
             <div>
               <dt>Subtotal</dt>
@@ -806,6 +828,12 @@ export default function Pdv() {
               <div>
                 <dt>Descontos</dt>
                 <dd>− {formatBRL(fech.descontoItens + fech.desconto)}</dd>
+              </div>
+            )}
+            {!!r.entrega && (
+              <div>
+                <dt>Entrega</dt>
+                <dd>{formatBRL(r.entrega)}</dd>
               </div>
             )}
             <div className="pdv2-total">
@@ -872,6 +900,10 @@ export default function Pdv() {
           )}
 
           <details className="pdv2-descvenda">
+            <summary>Taxa de entrega</summary>
+            <MoneyInput ariaLabel="Taxa de entrega" value={r.entrega ?? null} onChange={(v) => atualizar((x) => ({ ...x, entrega: v }))} />
+          </details>
+          <details className="pdv2-descvenda">
             <summary>Desconto na venda inteira</summary>
             <div className="row-gap">
               <select aria-label="Tipo de desconto" value={r.desconto.tipo} onChange={(e) => atualizar((x) => ({ ...x, desconto: { tipo: e.target.value as 'valor' | 'pct', valor: null } }))} style={{ maxWidth: 80 }}>
@@ -895,7 +927,7 @@ export default function Pdv() {
             </div>
           </details>
 
-          <Button icon="check" onClick={finalizar} disabled={!itens.length || (!!retro && !r.pagos.length) || (r.pagos.length > 0 && (fech.falta > 0 || fech.excesso > 0))} className="pdv-registrar">
+          <Button icon="check" onClick={finalizar} disabled={!itens.length || sumidos.length > 0 || (!!retro && !r.pagos.length) || (r.pagos.length > 0 && (fech.falta > 0 || fech.excesso > 0))} className="pdv-registrar">
             {r.editando ? `Salvar correção · ${formatBRL(fech.total)}` : r.pagos.length ? 'Finalizar venda' : retro ? 'Escolha como foi pago' : `Finalizar no Pix · ${formatBRL(fech.total)}`}
             {retro ? ` · ${new Date(retro).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : ''}
           </Button>
@@ -923,11 +955,24 @@ export default function Pdv() {
               )}
             </div>
           )}
-          <p className="muted small pdv-atalhos">
+          <p className="muted small pdv-atalhos so-teclado">
             Atalhos: <kbd>F2</kbd> buscar, <kbd>F4</kbd> Pix, <kbd>F8</kbd> finalizar, <kbd>Esc</kbd> limpar.
           </p>
         </aside>
       </div>
+
+      {/* celular: total e receber sempre à mão, sem rolar a tela toda */}
+      {itens.length > 0 && !sel && (
+        <div className="pdv-fixa">
+          <span>
+            <small>{itens.length} {itens.length === 1 ? 'item' : 'itens'}</small>
+            <strong>{formatBRL(fech.total)}</strong>
+          </span>
+          <Button icon="check" onClick={() => document.getElementById('pdv-pagamento')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+            Receber
+          </Button>
+        </div>
+      )}
 
       <section className="card">
         <div className="card-head">
@@ -954,7 +999,7 @@ export default function Pdv() {
                 { rotulo: 'Ticket médio', valor: formatBRL(res.ticketMedio), nota: 'Total ÷ número de vendas' },
                 { rotulo: 'Descontos dados', valor: formatBRL(res.descontos), nota: `${String(res.descontoPct).replace('.', ',')}% do preço de tabela`, tom: res.descontoPct > 10 ? 'warn' : 'neutro' },
                 // caixa não vê lucro (entrega o custo)
-                ...(verCusto ? [{ rotulo: 'Lucro bruto estimado', valor: formatBRL(res.lucroBruto), nota: 'Total − custo dos produtos − taxas (sem despesas fixas)', tom: res.lucroBruto > 0 ? ('ok' as const) : ('warn' as const) }] : []),
+                ...(verCusto ? [{ rotulo: res.semCusto > 0 ? 'Lucro parcial' : 'Lucro bruto estimado', valor: formatBRL(res.lucroBruto), nota: res.semCusto > 0 ? `Falta o custo de ${formatBRL(res.semCusto)} em vendas: o lucro real é menor` : 'Total − custo dos produtos − taxas (sem despesas fixas)', tom: res.lucroBruto > 0 ? ('ok' as const) : ('warn' as const) }] : []),
               ]}
             />
             <div className="row-gap wrap">

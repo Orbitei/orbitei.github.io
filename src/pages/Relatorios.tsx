@@ -3,7 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { pagoNoPeriodo, saldo } from '../core/contas';
 import { vencendo } from '../core/validade';
-import type { Registro } from '../types';
+import type { Registro, Venda } from '../types';
+import { inicioJanela } from '../nuvem/modelo';
+import { diaLocal } from '../core/vendas';
+import { custoDoTexto } from '../core/adicionais';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -38,7 +41,7 @@ function AvisoCusto({ estimados, semCusto }: { estimados: number; semCusto: numb
       {estimados > 0 && <>{estimados} item(ns) foram vendidos antes de o custo ser cadastrado: o lucro deles usa o custo de hoje. </>}
       {semCusto > 0 && (
         <>
-          {semCusto} produto(s) vendidos ainda estão sem custo, e o lucro deles aparece cheio. <Link to="/produtos">Preencha o custo em Produtos</Link>.
+          {semCusto} produto(s) vendidos ainda estão sem custo, então o lucro mostrado é maior que o real. <Link to="/produtos">Preencha o custo em Produtos</Link>.
         </>
       )}
     </Notice>
@@ -74,12 +77,37 @@ export default function Relatorios() {
   const { toast } = useFeedback();
   const { lista, config } = state;
   // vendas de antes do custo cadastrado entram com o custo de hoje (senão o lucro delas sai 100%)
-  const comp = useMemo(() => completarCustos(config.vendas ?? [], lista.produtos), [config.vendas, lista.produtos]);
-  const vendas = comp.vendas;
+  const nuvem = useNuvem();
   const [aba, setAba] = useState<Aba>('painel');
   const [atalho, setAtalho] = useState<Atalho | null>('mes');
   const [periodo, setPeriodo] = useState<Periodo>(() => periodoDe('mes'));
   const ant = periodoAnterior(periodo);
+  // o painel acompanha os últimos 12 meses; quando o período (ou a comparação) vai além, busca o resto na nuvem
+  const janela = nuvem.fase === 'conectado' ? inicioJanela() : '';
+  const precisa = janela && ant.de < janela ? ant.de : '';
+  const [antigas, setAntigas] = useState<{ de: string; vendas: Venda[] } | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  const falta = !!precisa && (!antigas || antigas.de > precisa);
+  useEffect(() => {
+    if (!falta || !nuvem.servico) return;
+    let vivo = true;
+    setFalhou(false);
+    const ate = new Date(`${janela}T12:00:00`);
+    ate.setDate(ate.getDate() - 1);
+    nuvem.servico
+      .lerVendasAntigas(precisa, diaLocal(ate))
+      .then((v) => vivo && setAntigas({ de: precisa, vendas: v }))
+      .catch(() => vivo && setFalhou(true));
+    return () => {
+      vivo = false;
+    };
+  }, [falta, precisa, janela, nuvem.servico]);
+  const comp = useMemo(() => {
+    const aqui = config.vendas ?? [];
+    const ids = new Set(aqui.map((v) => v.id));
+    return completarCustos([...aqui, ...(antigas?.vendas ?? []).filter((v) => !ids.has(v.id))], lista.produtos, (t) => custoDoTexto(t, config));
+  }, [config, antigas, lista.produtos]);
+  const vendas = comp.vendas;
   const escolher = (a: Atalho) => {
     setAtalho(a);
     setPeriodo(periodoDe(a));
@@ -149,6 +177,13 @@ export default function Relatorios() {
       </section>
       )}
 
+      {falta && (
+        <Notice tone={falhou ? 'warn' : 'info'}>
+          {falhou
+            ? `Não consegui buscar as vendas de antes de ${brLongo(janela)}. Os números ${periodo.de < janela ? 'deste período' : 'da comparação'} estão incompletos: confira a internet e abra os Relatórios de novo.`
+            : `Buscando as vendas de antes de ${brLongo(janela)}… Até chegarem, os números estão incompletos.`}
+        </Notice>
+      )}
       <Tabs
         value={aba}
         onChange={setAba}
@@ -171,7 +206,7 @@ export default function Relatorios() {
               { rotulo: 'Faturado', valor: formatBRL(r.total), nota: <><Variacao agora={r.total} antes={pn.anterior.total} /> {comparacao}</> },
               { rotulo: 'Vendas', valor: r.vendas, nota: <><Variacao agora={r.vendas} antes={pn.anterior.vendas} /> {comparacao}</> },
               { rotulo: 'Ticket médio', valor: formatBRL(r.ticketMedio), nota: <><Variacao agora={r.ticketMedio} antes={pn.anterior.ticketMedio} /> {comparacao}</> },
-              { rotulo: 'Lucro bruto', valor: formatBRL(r.lucroBruto), nota: 'Vendas − custo dos produtos − taxas', tom: r.lucroBruto > 0 ? 'ok' : r.vendas ? 'warn' : 'neutro' },
+              { rotulo: r.semCusto > 0 ? 'Lucro parcial' : 'Lucro bruto', valor: formatBRL(r.lucroBruto), nota: r.semCusto > 0 ? `Falta o custo de ${formatBRL(r.semCusto)} em vendas: o lucro real é menor` : 'Vendas − custo dos produtos − taxas', tom: r.lucroBruto > 0 ? 'ok' : r.vendas ? 'warn' : 'neutro' },
             ]}
           />
           <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} />
@@ -327,9 +362,15 @@ export default function Relatorios() {
                 </dt>
                 <dd>− {formatBRL(res.despesasFixas)}</dd>
               </div>
+              {res.mensalidades > 0 && (
+                <div className="menos">
+                  <dt>Mensalidades das plataformas (iFood e outras)</dt>
+                  <dd>− {formatBRL(res.mensalidades)}</dd>
+                </div>
+              )}
               <div className={`sub ${res.lucro < 0 ? 'neg' : 'pos'}`}>
                 <dt>
-                  Lucro da loja <small>{res.margemLiquida != null ? `${String(res.margemLiquida).replace('.', ',')}% das vendas` : ''}</small>
+                  {res.semCusto > 0 ? 'Lucro parcial' : 'Lucro da loja'} <small>{res.margemLiquida != null ? `${String(res.margemLiquida).replace('.', ',')}% das vendas` : ''}</small>
                 </dt>
                 <dd>{formatBRL(res.lucro)}</dd>
               </div>

@@ -103,6 +103,16 @@ export function lucroAdicional(a: AdicionalRestaurante, ft?: FichasTecnicas) {
   return { custo, sobra, pct, cor: sobra <= 0 ? ('acabou' as const) : pct < 50 ? ('atencao' as const) : ('ok' as const) };
 }
 
+/** Custo por unidade dos adicionais escritos na venda ("Bacon, 2x Cheddar"). O que não tem custo conta zero. */
+export function custoDoTexto(texto: string, s: Pick<Settings, 'restaurante' | 'fichas'>): number {
+  const lista = s.restaurante?.adicionais ?? [];
+  return texto.split(',').reduce((t, parte) => {
+    const m = /^\s*(?:(\d+)\s*x\s+)?(.+?)\s*$/i.exec(parte);
+    const a = m && lista.find((x) => norm(x.nome) === norm(m[2]));
+    return a ? t + (custoAdicional(a, s.fichas) ?? 0) * Number(m[1] ?? 1) : t;
+  }, 0);
+}
+
 /** Ingrediente da Ficha com o mesmo nome do adicional ("Bacon" ↔ "Bacon fatiado"). */
 export function insumoParecido(nome: string, ft?: FichasTecnicas) {
   const n = norm(nome).replace(/^(extra|adicional|mais|\+)\s+/, '').trim();

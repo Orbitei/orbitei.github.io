@@ -6,7 +6,7 @@ import { vencendo } from '../core/validade';
 import { saldo } from '../core/contas';
 import { diaLocal } from '../core/vendas';
 import { Icon } from '../ui/icons';
-import { aniversariantes, cartaoDe, FIDELIDADE_PADRAO } from '../core/fidelidade';
+import { aniversariantes, cartaoDe, fidelidadeDaLoja } from '../core/fidelidade';
 import { historico } from '../core/clientes';
 
 const br = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
@@ -50,7 +50,7 @@ export function Avisos() {
       to: '/clientes',
       acao: 'Mandar parabéns',
     });
-  const fid = state.config.fidelidade ?? FIDELIDADE_PADRAO;
+  const fid = fidelidadeDaLoja(state.config);
   const premios = fid.ativo ? clientes.filter((c) => cartaoDe(c, vendas, fid).premioPronto).length : 0;
   if (premios) itens.push({ tom: 'info', texto: <><strong>{premios} cliente(s)</strong> com o prêmio do cartão fidelidade liberado.</>, to: '/clientes', acao: 'Ver clientes' });
   const sumidos = clientes.filter((c) => {

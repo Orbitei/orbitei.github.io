@@ -2,6 +2,7 @@ import { usePapel } from '../nuvem/NuvemProvider';
 import { pode } from '../core/permissoes';
 import { useState } from 'react';
 import { useApp } from '../state/store';
+import { caixaAberto, movimento } from '../core/caixa';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Empty, Field, Indicadores, Modal, MoneyInput, NumberInput, PageHeader, Tabs } from '../ui/ui';
 import { Icon } from '../ui/icons';
@@ -53,7 +54,12 @@ export default function Contas() {
   const cfgOrc = cfgOrcamento(state.config.orcamentoCfg);
 
   const gravar = (lista: Conta[]) => act.config((s) => ({ ...s, contas: lista }));
+  const [erros, setErros] = useState<{ descricao?: string; valor?: string; cliente?: string }>({});
+  const caixa = caixaAberto(state.config.caixas ?? []);
+  const [tirar, setTirar] = useState(true);
   const abrir = (x: Janela) => {
+    setErros({});
+    setTirar(true);
     setValor(x.devedor ? x.devedor.saldo : x.conta ? saldo(x.conta) : null);
     setForma('dinheiro');
     if (x.modo === 'nova') setNova({ descricao: '', favorecido: '', clienteId: '', vencimento: aba === 'receber' ? somaDias(hoje, state.config.prazoFiado ?? 30) : hoje, mensal: false });
@@ -63,8 +69,9 @@ export default function Contas() {
   function confirmar() {
     if (!j) return;
     if (j.modo === 'nova') {
-      if (!nova.descricao.trim() || !valor) return toast('Preencha a descrição e o valor.', 'erro');
-      if (aba === 'receber' && !nova.clienteId) return toast('Escolha o cliente.', 'erro');
+      const e = { ...(aba === 'receber' && !nova.clienteId ? { cliente: 'Escolha o cliente.' } : {}), ...(!nova.descricao.trim() ? { descricao: 'Escreva do que é a conta.' } : {}), ...(!valor ? { valor: 'Digite o valor.' } : {}) };
+      setErros(e);
+      if (Object.keys(e).length || !valor) return;
       const c = novaConta({
         tipo: aba,
         descricao: nova.descricao.trim(),
@@ -75,13 +82,18 @@ export default function Contas() {
       gravar([...contas, c]);
       toast('Conta lançada.');
     } else if (j.modo === 'receberCliente' && j.devedor) {
-      if (!valor) return toast('Digite o valor recebido.', 'erro');
+      if (!valor) return setErros({ valor: 'Digite o valor recebido.' });
       gravar(receberDoCliente(contas, j.devedor.clienteId, valor, forma, quem));
       toast(`Recebido ${formatBRL(Math.min(valor, j.devedor.saldo))}${forma === 'dinheiro' ? ' (entra no caixa)' : ''}.`);
     } else if (j.modo === 'quitar' && j.conta) {
-      if (!valor) return toast('Digite o valor.', 'erro');
+      if (!valor) return setErros({ valor: 'Digite o valor.' });
       const r = quitar(j.conta, valor, forma, quem);
       gravar([...contas.map((c) => (c.id === r.conta.id ? r.conta : c)), ...(r.proxima ? [r.proxima] : [])]);
+      // pago com o dinheiro da gaveta: sai do caixa como retirada, senão o fechamento acusa falta
+      if (forma === 'dinheiro' && caixa && tirar) {
+        const m = movimento('sangria', valor, `Conta: ${j.conta.descricao}`.slice(0, 80), quem);
+        act.config((s) => ({ ...s, caixas: (s.caixas ?? []).map((c) => (c.id === caixa.id ? { ...c, movimentos: [...c.movimentos, m] } : c)) }));
+      }
       toast(r.proxima ? `Pago. A do mês que vem (${br(r.proxima.vencimento)}) já foi lançada.` : 'Pagamento registrado.');
     }
     setJ(null);
@@ -229,7 +241,7 @@ export default function Contas() {
         {j?.modo === 'nova' && (
           <div className="form-grid">
             {aba === 'receber' ? (
-              <Field label="Cliente" className="span-2">
+              <Field label="Cliente" className="span-2" erro={erros.cliente}>
                 {(id) => (
                   <select id={id} value={nova.clienteId} onChange={(e) => setNova({ ...nova, clienteId: e.target.value })}>
                     <option value="">Escolha…</option>
@@ -244,8 +256,8 @@ export default function Contas() {
             ) : (
               <Field label="Para quem" hint="Fornecedor, imobiliária, companhia de luz…">{(id) => <input id={id} value={nova.favorecido} onChange={(e) => setNova({ ...nova, favorecido: e.target.value })} />}</Field>
             )}
-            <Field label="Descrição">{(id) => <input id={id} value={nova.descricao} onChange={(e) => setNova({ ...nova, descricao: e.target.value })} placeholder={aba === 'pagar' ? 'Ex.: Aluguel' : 'Ex.: Compra de 10/11'} />}</Field>
-            <Field label="Valor">{(id) => <MoneyInput id={id} value={valor} onChange={setValor} />}</Field>
+            <Field label="Descrição" erro={erros.descricao}>{(id) => <input id={id} value={nova.descricao} onChange={(e) => setNova({ ...nova, descricao: e.target.value })} placeholder={aba === 'pagar' ? 'Ex.: Aluguel' : 'Ex.: Compra de 10/11'} />}</Field>
+            <Field label="Valor" erro={erros.valor}>{(id) => <MoneyInput id={id} value={valor} onChange={setValor} />}</Field>
             <Field label="Vencimento">{(id) => <input id={id} type="date" value={nova.vencimento} onChange={(e) => setNova({ ...nova, vencimento: e.target.value || hoje })} />}</Field>
             {aba === 'pagar' && (
               <label className="check span-2">
@@ -256,7 +268,7 @@ export default function Contas() {
         )}
         {j && j.modo !== 'nova' && (
           <div className="form-grid">
-            <Field label="Valor" hint={j.devedor ? `Saldo: ${formatBRL(j.devedor.saldo)}. Pode receber uma parte: abate das contas mais antigas.` : j.conta ? `Saldo: ${formatBRL(saldo(j.conta))}` : undefined}>
+            <Field label="Valor" erro={erros.valor} hint={j.devedor ? `Saldo: ${formatBRL(j.devedor.saldo)}. Pode receber uma parte: abate das contas mais antigas.` : j.conta ? `Saldo: ${formatBRL(saldo(j.conta))}` : undefined}>
               {(id) => <MoneyInput id={id} value={valor} onChange={setValor} />}
             </Field>
             <Field label="Forma">
@@ -270,6 +282,11 @@ export default function Contas() {
                 </select>
               )}
             </Field>
+            {j.modo === 'quitar' && forma === 'dinheiro' && caixa && (
+              <label className="check span-2">
+                <input type="checkbox" checked={tirar} onChange={(e) => setTirar(e.target.checked)} /> <span>O dinheiro saiu da gaveta (registra a retirada no caixa aberto)</span>
+              </label>
+            )}
           </div>
         )}
       </Modal>

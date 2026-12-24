@@ -11,23 +11,28 @@ describe('comercial', () => {
   });
   it('situação: teste, em dia, vence logo, atrasada com lembrete e pausa', () => {
     expect(situacao(f({ inicio: '2026-12-20' }), '2026-12-15', C).tipo).toBe('teste');
-    const pago = f({ pagamentos: [{ mes: '2026-12', valor: 8900, pagoEm: '2026-12-09' }] });
+    const pago = f({ inicio: '2026-12-01', pagamentos: [{ mes: '2026-12', valor: 8900, pagoEm: '2026-12-09' }] });
     expect(situacao(pago, '2026-12-15', C)).toEqual({ tipo: 'em-dia', proximo: '2027-01-10' });
     expect(situacao(pago, '2027-01-08', C).tipo).toBe('vence-logo');
-    expect(situacao(f(), '2026-12-12', C)).toMatchObject({ tipo: 'atrasado', dias: 2, acao: 'aguardar' });
-    expect(situacao(f(), '2026-12-16', C)).toMatchObject({ acao: 'lembrar' });
-    expect(situacao(f(), '2026-12-21', C)).toMatchObject({ acao: 'pausar' });
-    // antes do dia 10, olha novembro
-    expect(situacao(f(), '2026-12-05', C)).toMatchObject({ tipo: 'atrasado', vence: '2026-11-10' });
+    expect(situacao(f({ inicio: '2026-12-01' }), '2026-12-12', C)).toMatchObject({ tipo: 'atrasado', dias: 2, acao: 'aguardar' });
+    expect(situacao(f({ inicio: '2026-12-01' }), '2026-12-16', C)).toMatchObject({ acao: 'lembrar' });
+    expect(situacao(f({ inicio: '2026-12-01' }), '2026-12-21', C)).toMatchObject({ acao: 'pausar' });
+    // sem pagar nada desde outubro: conta do mais antigo
+    expect(situacao(f(), '2026-12-05', C)).toMatchObject({ tipo: 'atrasado', vence: '2026-10-10', dias: 56, meses: 2, acao: 'pausar' });
+    // pagar só o mês novo não esconde os que ficaram para trás
+    expect(situacao(f({ pagamentos: [{ mes: '2026-12', valor: 8900, pagoEm: '2026-12-10' }] }), '2026-12-15', C)).toMatchObject({ tipo: 'atrasado', vence: '2026-10-10', meses: 2 });
+    // quem saiu não acumula dívida depois da saída
+    expect(situacao(f({ saida: '2026-10-20' }), '2026-12-15', C)).toMatchObject({ meses: 1 });
   });
   it('registrar pagamento marca o mês certo', () => {
-    const a = f();
+    expect(mesAPagar(f(), '2026-12-16', C)).toBe('2026-10');
+    const a = f({ inicio: '2026-12-01' });
     const m = mesAPagar(a, '2026-12-16', C);
     expect(m).toBe('2026-12');
     expect(situacao(registrarPagamento(a, m, 8900, '2026-12-16'), '2026-12-16', C).tipo).toBe('em-dia');
   });
   it('resumo do mês', () => {
-    const r = resumoMes([f({ pagamentos: [{ mes: '2026-12', valor: 8900, pagoEm: '2026-12-09' }] }), f({ loja: 'y' }), f({ loja: 'z', inicio: '2027-01-01' })], C, '2026-12-15');
+    const r = resumoMes([f({ inicio: '2026-12-01', pagamentos: [{ mes: '2026-12', valor: 8900, pagoEm: '2026-12-09' }] }), f({ loja: 'y' }), f({ loja: 'z', inicio: '2027-01-01' })], C, '2026-12-15');
     expect(r.previsto).toBe(17800);
     expect(r.recebido).toBe(8900);
     expect(r.conta).toEqual({ teste: 1, 'em-dia': 1, 'vence-logo': 0, atrasado: 1 });
@@ -56,7 +61,7 @@ describe('séries do painel', () => {
     expect(variacao(5, 0)).toBeNull();
   });
   it('vencendo nos próximos dias', () => {
-    const pago = f({ pagamentos: [{ mes: '2026-12', valor: 8900, pagoEm: '2026-12-09' }] });
+    const pago = f({ inicio: '2026-12-01', pagamentos: [{ mes: '2026-12', valor: 8900, pagoEm: '2026-12-09' }] });
     expect(vencendo([pago], '2027-01-05', C).map((x) => x.vence)).toEqual(['2027-01-10']);
     expect(vencendo([pago], '2026-12-20', C)).toEqual([]);
   });
@@ -71,7 +76,7 @@ describe('fundador e anual', () => {
     expect(fundadoresUsados([f({ fundador: true }), f()])).toBe(1);
   });
   it('pagamento anual marca 12 meses', () => {
-    const r = registrarPagamento(f({ ciclo: 'anual' }), '2026-12', 89000, '2026-12-10');
+    const r = registrarPagamento(f({ inicio: '2026-12-01', ciclo: 'anual' }), '2026-12', 89000, '2026-12-10');
     expect(r.pagamentos).toHaveLength(12);
     expect(r.pagamentos.at(-1)?.mes).toBe('2027-11');
     expect(situacao(r, '2027-06-20', C).tipo).toBe('em-dia');

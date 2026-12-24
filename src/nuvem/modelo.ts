@@ -50,7 +50,7 @@ const ORDEM: Record<Colecao, (a: any, b: any) => number> = {
 const colecoesVazias = () => Object.fromEntries(COLECOES.map((c) => [c, new Map()])) as Record<Colecao, Map<string, ItemColecao>>;
 
 /** Partes da configuração que são de custo e margem: ficam em privado/config. */
-export const CONFIG_PRIVADA = ['custosFixos', 'custosVariaveis', 'margem', 'rateio', 'perdaPct', 'proLabore', 'fichas', 'regime'] as const;
+export const CONFIG_PRIVADA = ['custosFixos', 'custosVariaveis', 'margem', 'rateio', 'perdaPct', 'proLabore', 'fichas', 'regime', 'meiAbertura'] as const;
 /** Custo de um produto: c = custo, a = custos adicionais. */
 export interface CustoProduto {
   c: number | null;
@@ -297,6 +297,9 @@ export function dividir(e: Estado, gestor = true): Nuvem {
     legado: legadoVazio(),
   };
 }
+
+/** Põe nas vendas o custo de cada item que veio de custoVendas (o que já está na venda antiga fica). */
+export const juntarCustos = (vendas: Venda[], custos?: Record<string, (number | null)[]>): Venda[] => vendas.map((v) => ({ ...v, itens: v.itens.map((i, k) => ({ ...i, custo: custos?.[v.id]?.[k] ?? i.custo ?? null })) }));
 
 /** Compara dois retratos sem olhar o legado (que só existe do lado da nuvem). */
 export const mesmoRetrato = (a: Nuvem, b: Nuvem) => igual({ ...a, legado: null }, { ...b, legado: null });

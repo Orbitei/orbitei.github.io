@@ -5,6 +5,7 @@
  */
 import type { FixedCost, Settings, VariableCost, Venda } from '../types';
 import { newKey } from './normalize';
+import { diaLocal } from './vendas';
 
 export type RegimeLoja = 'mei' | 'simples' | 'presumido' | 'real' | 'sem-cnpj' | 'nao-sei';
 
@@ -18,14 +19,13 @@ export interface InfoRegime {
   dica: string;
 }
 
-/** Limite de faturamento do MEI em 2026 (R$ 81 mil por ano); sobe para R$ 110 mil em 2027. */
-export const LIMITE_MEI = 8_100_000;
-export const LIMITE_MEI_2027 = 11_000_000;
+/** Limite de faturamento do MEI por ano: R$ 81 mil até 2026, R$ 110 mil em 2027 e R$ 140 mil a partir de 2028 (LC 238/2026). */
+export const tetoMei = (ano: number) => (ano <= 2026 ? 8_100_000 : ano === 2027 ? 11_000_000 : 14_000_000);
 /** DAS do MEI em 2026: comércio R$ 82,05 (R$ 81,05 de INSS + R$ 1 de ICMS); comércio e serviços R$ 87,05. */
 export const DAS_MEI_COMERCIO = 8205;
 
 export const REGIMES: InfoRegime[] = [
-  { id: 'mei', rotulo: 'MEI', texto: 'Paga um valor fixo por mês (DAS), vendendo ou não.', sugestao: { tipo: 'fixo', valor: DAS_MEI_COMERCIO }, dica: 'DAS de 2026 no comércio: R$ 82,05 por mês (R$ 87,05 se também presta serviço). Pode faturar até R$ 81 mil no ano.' },
+  { id: 'mei', rotulo: 'MEI', texto: 'Paga um valor fixo por mês (DAS), vendendo ou não.', sugestao: { tipo: 'fixo', valor: DAS_MEI_COMERCIO }, dica: 'DAS de 2026 no comércio: R$ 82,05 por mês (R$ 87,05 se também presta serviço). Pode faturar até R$ 81 mil em 2026 e R$ 110 mil em 2027.' },
   { id: 'simples', rotulo: 'Simples Nacional', texto: 'ME, EPP ou LTDA no Simples: um % sobre as vendas, pago no DAS.', sugestao: { tipo: 'pct', valor: 4 }, dica: 'No comércio, a 1ª faixa é 4% (até R$ 180 mil no ano) e sobe conforme a empresa fatura mais. O seu % está no DAS do mês.' },
   { id: 'presumido', rotulo: 'LTDA no Lucro Presumido', texto: 'Empresa fora do Simples: impostos federais + ICMS sobre as vendas.', sugestao: { tipo: 'pct', valor: 5.93 }, dica: 'No comércio, os federais dão cerca de 5,93% das vendas (PIS 0,65% + Cofins 3% + IR e CSLL presumidos). O ICMS do seu estado vem por fora: some o que o contador passar.' },
   { id: 'real', rotulo: 'Lucro Real', texto: 'Imposto calculado sobre o lucro de verdade, com créditos.', sugestao: null, dica: 'Muda muito de empresa para empresa. Peça ao contador o % médio sobre as vendas.' },
@@ -66,15 +66,27 @@ export function impostoAtual(s: Settings): { tipo: 'fixo' | 'pct'; valor: number
   return imp ? { tipo: 'pct', valor: imp.valor } : null;
 }
 
-/** Quanto o MEI já faturou no ano (vendas não canceladas) e para onde vai, no ritmo de hoje. */
-export function limiteMei(vendas: Venda[], hoje = new Date()) {
-  const ano = String(hoje.getFullYear());
+/**
+ * Quanto o MEI já faturou no ano (vendas não canceladas, no dia da loja) e para onde vai, no ritmo de hoje.
+ * Quem abriu o MEI neste ano tem o limite proporcional aos meses, contando o da abertura.
+ */
+export function limiteMei(vendas: Venda[], hoje = new Date(), abertura?: string) {
+  const ano = hoje.getFullYear();
+  const abriuEsteAno = !!abertura && /^\d{4}-\d{2}/.test(abertura) && Number(abertura.slice(0, 4)) === ano;
+  const mesAbertura = abriuEsteAno ? Math.min(12, Math.max(1, Number(abertura!.slice(5, 7)))) : 1;
+  const limite = Math.round((tetoMei(ano) / 12) * (13 - mesAbertura));
+  const desde = abriuEsteAno ? `${ano}-${String(mesAbertura).padStart(2, '0')}-01` : `${ano}-01-01`;
   let total = 0;
-  for (const v of vendas) if (!v.cancelada && v.quando?.startsWith(ano)) total += v.total;
-  const inicio = new Date(hoje.getFullYear(), 0, 1).getTime();
+  for (const v of vendas) {
+    if (v.cancelada || !v.quando) continue;
+    const d = diaLocal(v.quando);
+    if (d >= desde && d <= `${ano}-12-31`) total += v.total;
+  }
+  const inicio = new Date(ano, mesAbertura - 1, 1).getTime();
+  const fim = new Date(ano + 1, 0, 1).getTime();
   const dias = Math.max(1, Math.ceil((hoje.getTime() - inicio) / 86_400_000));
-  const fimAno = Math.round((total / dias) * 365);
-  const pct = Math.round((total / LIMITE_MEI) * 1000) / 10;
-  const estado: 'ok' | 'perto' | 'passa' | 'passou' = total > LIMITE_MEI ? 'passou' : fimAno > LIMITE_MEI ? 'passa' : pct >= 80 ? 'perto' : 'ok';
-  return { total, fimAno, pct, estado };
+  const fimAno = Math.round((total / dias) * Math.round((fim - inicio) / 86_400_000));
+  const pct = Math.round((total / limite) * 1000) / 10;
+  const estado: 'ok' | 'perto' | 'passa' | 'passou' = total > limite ? 'passou' : fimAno > limite ? 'passa' : pct >= 80 ? 'perto' : 'ok';
+  return { total, fimAno, pct, estado, limite, ano, proporcional: abriuEsteAno && mesAbertura > 1 };
 }

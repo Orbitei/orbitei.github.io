@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aplicarRegime, impostoAtual, limiteMei, LIMITE_MEI } from '../src/core/regime';
+import { aplicarRegime, impostoAtual, limiteMei, tetoMei } from '../src/core/regime';
 import { defaultSettings } from '../src/core/defaults';
 import type { Venda } from '../src/types';
 
@@ -28,6 +28,12 @@ describe('regime de imposto', () => {
     const r = limiteMei([v('2026-03-01T10:00:00', 4_000_000), v('2026-06-01T10:00:00', 1_000_000, '2026-06-02T00:00:00'), v('2025-12-01T10:00:00', 9_000_000)], new Date(2026, 5, 30));
     expect(r.total).toBe(4_000_000);
     expect(r.estado).toBe('passa');
-    expect(limiteMei([v('2026-01-01T10:00:00', LIMITE_MEI + 1)], new Date(2026, 1, 1)).estado).toBe('passou');
+    expect(limiteMei([v('2026-01-01T10:00:00', tetoMei(2026) + 1)], new Date(2026, 1, 1)).estado).toBe('passou');
+    // teto de cada ano (LC 238/2026) e proporcional para quem abriu no ano
+    expect([2026, 2027, 2028].map(tetoMei)).toEqual([8_100_000, 11_000_000, 14_000_000]);
+    expect(limiteMei([v('2027-03-01T10:00:00', 9_000_000)], new Date(2027, 11, 20)).estado).toBe('perto');
+    expect(limiteMei([v('2026-08-01T10:00:00', 4_140_000)], new Date(2026, 9, 1), '2026-07')).toMatchObject({ limite: 4_050_000, estado: 'passou' });
+    // 31/12 às 22h30 ainda é deste ano, no relógio da loja
+    expect(limiteMei([v(new Date(2026, 11, 31, 22, 30).toISOString(), 1000)], new Date(2026, 11, 31, 23)).total).toBe(1000);
   });
 });

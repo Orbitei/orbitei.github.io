@@ -77,7 +77,7 @@ function Avisos({ onIr }: { onIr: (a: Aba) => void }) {
 
 function AbaProduto() {
   const { state, act } = useApp();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const cfg = state.config;
   const lista = useMemo(() => sortProducts(state.lista.produtos, 'az'), [state.lista.produtos]);
   const [id, setId] = useState<string>('');
@@ -100,8 +100,15 @@ function AbaProduto() {
 
   const prop = res?.ok ? proportionalPrice(res.precoCents, prod.unidade, prod.propQtd, prod.propUnidade, contentOf(prod)) : null;
 
+  // sem nenhuma despesa fixa cadastrada, a conta só tem o custo do produto: não serve para mudar preço
+  const semDespesas = totals(cfg).fixosCents === 0;
+
   async function aplicar() {
     if (!res?.ok) return;
+    if (prod!.venda != null && res.precoCents < prod!.venda) {
+      const ok = await confirm({ titulo: 'Baixar o preço?', mensagem: `“${prod!.nome}” custa hoje ${formatBRL(prod!.venda)} e passaria para ${formatBRL(res.precoCents)}. O catálogo muda na hora.`, confirmar: 'Baixar o preço', perigo: true });
+      if (!ok) return;
+    }
     act.precos([{ id: prod!.id, venda: res.precoCents }]);
     toast(`Preço de “${prod!.nome}” atualizado para ${formatBRL(res.precoCents)}.`);
   }
@@ -125,7 +132,7 @@ function AbaProduto() {
   return (
     <div className="calc">
       <section className="card calc-side">
-        <h2>Premissas</h2>
+        <h2>Como a conta é feita</h2>
         <Field label="Produto">
           {(fid) => (
             <select id={fid} value={prod.id} onChange={(e) => setId(e.target.value)}>
@@ -139,7 +146,7 @@ function AbaProduto() {
         </Field>
         <dl className="kv">
           <div>
-            <dt>Custo de aquisição</dt>
+            <dt>Quanto você paga</dt>
             <dd>{formatBRL(prod.custo)} / {prod.unidade}</dd>
           </div>
           <div>
@@ -179,7 +186,7 @@ function AbaProduto() {
         </Field>
         <dl className="kv">
           <div>
-            <dt>Custos fixos rateados</dt>
+            <dt>Parte das despesas fixas</dt>
             <dd>{fixedPercentOfPrice(cfg) == null ? 'informe o faturamento' : formatPercent(fixedPercentOfPrice(cfg) ?? 0)}</dd>
           </div>
           <div>
@@ -196,11 +203,21 @@ function AbaProduto() {
 
       <div className="calc-main">
         {res && !res.ok && <Notice tone="warn">{res.motivo}</Notice>}
+        {res?.ok && semDespesas && (
+          <Notice tone="warn">
+            Esta conta ainda está incompleta: faltam as despesas da loja (aluguel, energia, internet…). Sem elas o preço sai baixo demais. Faça a <strong>Configuração guiada</strong> antes de mudar algum preço.
+          </Notice>
+        )}
+        {res?.ok && !semDespesas && prod.venda != null && res.precoCents < prod.venda && (
+          <Notice tone="info">
+            O valor calculado é menor que o preço que você já cobra ({formatBRL(prod.venda)}). Se o produto vende bem assim, não precisa baixar.
+          </Notice>
+        )}
         {res?.ok && (
           <>
             <section className="price-hero">
               <div>
-                <span className="eyebrow light">Preço recomendado · {atual.label}</span>
+                <span className="eyebrow light">{semDespesas ? 'Conta incompleta' : 'Preço recomendado'} · {atual.label}</span>
                 <strong className="price-big">{formatBRL(res.precoCents)}</strong>
                 <span className="price-sub">
                   por {prod.unidade}
@@ -282,10 +299,10 @@ function AbaProduto() {
             </section>
 
             <div className="row-gap wrap">
-              <Button icon="check" onClick={aplicar}>
+              <Button icon="check" variant={semDespesas || (prod.venda != null && res.precoCents < prod.venda) ? 'secondary' : undefined} onClick={aplicar} disabled={semDespesas}>
                 Usar {formatBRL(res.precoCents)} como preço de venda de “{prod.nome}”
               </Button>
-              <Button variant="secondary" icon="sparkle" onClick={aplicarTodos}>
+              <Button variant="secondary" icon="sparkle" onClick={aplicarTodos} disabled={semDespesas}>
                 Ver sugestões para todos os produtos…
               </Button>
             </div>

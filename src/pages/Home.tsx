@@ -37,7 +37,7 @@ export default function Home() {
   const hoje = diaLocal(new Date());
   const r = resumoDoDia(state.config.vendas, state.lista.produtos, novos, hoje);
   // lucro só para quem vê custos (o caixa nunca vê)
-  const lucro = pode(papel, 'custos') && r.vendas ? resumoVendas((state.config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)).lucroBruto : null;
+  const lucro = pode(papel, 'custos') && r.vendas ? resumoVendas((state.config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)) : null;
   const atalhos = ATALHOS.filter((a) => !a.acao || pode(papel, a.acao));
   const cadastra = pode(papel, 'produtos');
   const escondidos = pode(papel, 'loja') ? foraPorEstoque(state.lista, state.loja) : [];
@@ -137,7 +137,7 @@ export default function Home() {
               <dd>{formatBRL(r.total)}</dd>
               <small>
                 {r.vendas === 0 ? 'Nenhuma venda ainda' : `${r.vendas} venda${r.vendas === 1 ? '' : 's'}`}
-                {lucro != null && ` · lucro estimado ${formatBRL(lucro)}`}
+                {lucro != null && (lucro.semCusto > 0 ? ` · lucro parcial ${formatBRL(lucro.lucroBruto)} (há produto sem custo)` : ` · lucro estimado ${formatBRL(lucro.lucroBruto)}`)}
               </small>
             </div>
             <div className={`kpi ${r.pedidosNovos ? 'warn' : ''}`}>
