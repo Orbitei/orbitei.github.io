@@ -298,7 +298,7 @@ export default function Pdv() {
     if (retro && !r.pagos.length) return toast('Escolha em “Receber em” como essa venda foi paga.', 'erro');
     if (fech.total <= 0 && !(await confirm({ titulo: 'Fechar a venda por R$ 0,00?', mensagem: 'O desconto cobriu tudo: a venda entra sem valor, mas o estoque sai. Confira se o desconto está certo.', confirmar: 'Fechar mesmo assim' }))) return;
     // sem pagamento lançado: assume que veio tudo na primeira forma escolhida (Pix)
-    const pagamentos = r.pagos.length ? fech : fecharPdv(itens.map((x) => x.it), r.desconto, [{ forma: 'pix', valor: fech.total }], config);
+    const pagamentos = r.pagos.length ? fech : fecharPdv(itens.map((x) => x.it), r.desconto, [{ forma: 'pix', valor: fech.total }], config, r.entrega ?? 0);
     if (r.pagos.length && fech.falta > 0) return toast(`Ainda falta receber ${formatBRL(fech.falta)}.`, 'erro');
     if (r.pagos.length && fech.excesso > 0) return toast(`O pagamento passou ${formatBRL(fech.excesso)} da conta e não há dinheiro para dar troco. Ajuste os valores.`, 'erro');
     const fiado = pagamentos.pagamentos.filter((p) => p.forma === 'fiado').reduce((a, p) => a + p.valor, 0);
@@ -413,7 +413,7 @@ export default function Pdv() {
 
   async function cancelar(v: Venda) {
     const jaPago = (config.contas ?? []).filter((c) => c.vendaId === v.id && !c.cancelada).reduce((a, c) => a + c.pagamentos.reduce((b, x) => b + x.valor, 0), 0);
-    const ok = await confirm({ titulo: 'Cancelar esta venda?', mensagem: `A venda de ${formatBRL(v.total)} sai dos totais e os produtos voltam para o estoque.${jaPago ? ` Atenção: o cliente já pagou ${formatBRL(jaPago)} deste fiado. Devolva esse valor a ele e, se sair da gaveta, registre uma retirada (sangria) no caixa.` : ''}`, confirmar: 'Cancelar venda', perigo: true });
+    const ok = await confirm({ titulo: 'Cancelar esta venda?', mensagem: `A venda de ${formatBRL(v.total)} sai dos totais e os produtos voltam para o estoque.${jaPago ? ` Atenção: o cliente já pagou ${formatBRL(jaPago)} deste fiado. Devolva esse valor a ele e, se sair da gaveta, registre em “Retirar dinheiro” no caixa.` : ''}`, confirmar: 'Cancelar venda', perigo: true });
     if (ok) act.cancelarVenda(v.id);
   }
 
@@ -489,7 +489,7 @@ export default function Pdv() {
 
   return (
     <div className="page">
-      <PageHeader titulo="Vendas (PDV)" subtitulo="Busque ou passe o código de barras, ajuste quantidades e descontos e receba em uma ou mais formas de pagamento. O estoque baixa sozinho. As vendas ficam para o seu controle: o PDV não emite nota fiscal (NFC-e)." />
+      <PageHeader titulo="Vendas (PDV)" subtitulo="Busque o produto e receba. O estoque baixa sozinho. O PDV é para o seu controle: não emite nota fiscal (NFC-e)." />
 
       <CaixaBarra />
 

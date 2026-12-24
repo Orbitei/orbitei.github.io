@@ -974,3 +974,9 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
 @media (min-width: 700px) { .nov-its.um .nov-it { grid-template-columns: minmax(0, 300px) 1fr; } }
 /* QA: no computador a sugestão fica no canto, sem cobrir os cartões */
 @media (min-width: 960px) { .ups { left: auto; right: 24px; bottom: 24px; margin: 0; width: 380px; } }
+
+/* celular: a frase do destaque fica inteira sobre a cor da loja (não por cima da foto) */
+@media (max-width: 719px) {
+  .r-hero-car .r-hero:has(.r-hero-arte.foto)::after { background: linear-gradient(90deg, var(--r-dest) 0%, var(--r-dest) 44%, color-mix(in srgb, var(--r-dest) 70%, transparent) 54%, transparent 72%); }
+  .r-hero-car .r-hero:not(.r-sem-foto) .r-hero-tx p { max-width: 9.5rem; }
+}

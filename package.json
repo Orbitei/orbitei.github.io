@@ -55,7 +55,7 @@
     "firebase": "13.2.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
-    "papaparse": "^5.7.0",
+    "papaparse": "^5.7.1",
     "pdfjs-dist": "4.10.38",
     "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
