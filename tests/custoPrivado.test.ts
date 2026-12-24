@@ -72,7 +72,9 @@ describe('custo privado: loja de antes', () => {
     const { ops, recusadas } = filtrarPorPapel('caixa', base, agora);
     expect(recusadas.map((o) => [o.caminho.join('/'), JSON.stringify(o.dados).slice(0, 300)])).toEqual([]);
     const raiz = ops.find((o) => o.caminho.length === 2)!;
-    expect(((raiz.dados!.config as Record<string, unknown>).margem as { valor: number }).valor).toBe(42);
+    // só a venda pausada vai; a margem que mora na raiz nem é tocada
+    expect(raiz.campos).toEqual([['config', 'vendasPausadas']]);
+    expect((aplicarOps(base, ops).legado.config.margem as { valor: number }).valor).toBe(42);
     const dia = ops.find((o) => o.caminho[2] === 'vendasDia')!;
     const v = (dia.dados!.v as Record<string, Venda>).v1;
     expect(v.itens[0].custo).toBe(120);

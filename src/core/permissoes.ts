@@ -77,7 +77,9 @@ export function podeGravar(papel: Papel | '', g: Gravacao, atual?: Record<string
   // raiz da loja: só vendas pausadas e lista de compras, dentro de config
   if (g.caminho.length === 2) {
     if (g.apagar || !atual || !g.campos) return false;
-    if (!g.campos.every((c) => c.length === 1 && c[0] === 'config')) return false;
+    if (!g.campos.length || !g.campos.every((c) => c.length <= 2 && c[0] === 'config')) return false;
+    // só algumas chaves de config (['config', chave]): basta conferir quais são
+    if (g.campos.every((c) => c.length === 2)) return so(g.campos.map((c) => c[1]), CONFIG_CAIXA);
     const antes = (atual.config ?? {}) as Record<string, unknown>;
     const depois = (g.dados?.config ?? {}) as Record<string, unknown>;
     const mudou = [...new Set([...Object.keys(antes), ...Object.keys(depois)])].filter((k) => !mesmo(antes[k], depois[k]));

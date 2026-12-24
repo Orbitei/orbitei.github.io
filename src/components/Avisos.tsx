@@ -59,6 +59,7 @@ export function Avisos() {
   }).length;
   if (sumidos) itens.push({ tom: 'info', texto: <><strong>{sumidos} cliente(s)</strong> não compram há mais de 60 dias. Uma mensagem traz de volta.</>, to: '/clientes', acao: 'Ver sumidos' });
   if (semBackup) itens.push({ tom: 'info', texto: <>Faz tempo que não baixa um backup. Sem a nuvem, ele é a sua segurança.</>, to: '/excel', acao: 'Fazer backup' });
+  if (state.config.copiaFalhou && fase === 'conectado') itens.push({ tom: 'warn', texto: <>A <strong>cópia automática</strong> desta loja não coube na nuvem. Baixe um backup e guarde no computador.</>, to: '/excel', acao: 'Baixar backup' });
   if (!itens.length) return null;
   return (
     <section className="card avisos" aria-label="Avisos de hoje">

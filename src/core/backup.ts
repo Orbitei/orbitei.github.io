@@ -88,6 +88,8 @@ function lerProduto(v: unknown): Product | null {
   if (str(v.alergenicos).trim()) p.alergenicos = str(v.alergenicos);
   if (str(v.modoUso).trim()) p.modoUso = str(v.modoUso);
   if (v.especiariaPura === true) p.especiariaPura = true;
+  if (v.esgotado === true) p.esgotado = true;
+  if (str(v.chamada).trim()) p.chamada = str(v.chamada).slice(0, 200);
   if (typeof v.foto === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v.foto) && v.foto.length < 60000) p.foto = v.foto;
   if (typeof v.cor === 'string' && /^#[0-9a-f]{6}$/i.test(v.cor)) p.cor = v.cor;
   if (typeof v.fotoG === 'string' && /^foto-[a-z0-9]{6,40}$/.test(v.fotoG)) p.fotoG = v.fotoG;
@@ -188,6 +190,7 @@ function lerVenda(raw: unknown): Venda | null {
   if (cent(raw.troco) > 0) v.troco = cent(raw.troco);
   if (typeof raw.cancelada === 'string') v.cancelada = raw.cancelada;
   if (typeof raw.lancadaEm === 'string') v.lancadaEm = raw.lancadaEm;
+  if (typeof raw.editada === 'string') v.editada = raw.editada;
   if (typeof raw.canal === 'string' && /^[a-z0-9-]{1,40}$/i.test(raw.canal)) v.canal = raw.canal;
   if (typeof raw.entrega === 'number' && raw.entrega > 0) v.entrega = Math.round(raw.entrega);
   return v;
@@ -197,11 +200,11 @@ function lerPausada(raw: unknown): VendaPausada | null {
   if (!isObj(raw) || !Array.isArray(raw.linhas)) return null;
   const linhas = raw.linhas.flatMap((l) =>
     isObj(l) && typeof l.produtoId === 'string' && num(l.qtd) != null && (l.qtd as number) > 0
-      ? [{ produtoId: l.produtoId, qtd: l.qtd as number, unidade: str(l.unidade) || 'un', ...(num(l.total) != null ? { total: l.total as number } : {}), ...(str(l.desconto) ? { desconto: str(l.desconto) } : {}) }]
+      ? [{ produtoId: l.produtoId, qtd: l.qtd as number, unidade: str(l.unidade) || 'un', ...(num(l.total) != null ? { total: l.total as number } : {}), ...(str(l.desconto) ? { desconto: str(l.desconto) } : {}), ...(str(l.extra) ? { extra: str(l.extra) } : {}), ...(cent(l.adCusto) > 0 ? { adCusto: cent(l.adCusto) } : {}) }]
       : [],
   );
   if (!linhas.length) return null;
-  return { id: str(raw.id) || newKey(), quando: str(raw.quando), cliente: str(raw.cliente), ...(str(raw.clienteId) ? { clienteId: str(raw.clienteId) } : {}), linhas, ...(num(raw.desconto) != null && (raw.desconto as number) > 0 ? { desconto: Math.round(raw.desconto as number) } : {}) };
+  return { id: str(raw.id) || newKey(), quando: str(raw.quando), cliente: str(raw.cliente), ...(str(raw.clienteId) ? { clienteId: str(raw.clienteId) } : {}), linhas, ...(num(raw.desconto) != null && (raw.desconto as number) > 0 ? { desconto: Math.round(raw.desconto as number) } : {}), ...(num(raw.descontoPct) != null && (raw.descontoPct as number) > 0 ? { descontoPct: raw.descontoPct as number } : {}) };
 }
 
 function lerCompras(raw: unknown): ListaCompras | null {
@@ -321,13 +324,54 @@ function lerLoja(raw: unknown): StoreInfo {
   };
 }
 
+const FOTO_FORA = '__foto-fora';
+/** Tira as imagens pesadas (cópia da nuvem de loja com muita foto); no lugar fica uma marca para repor ao restaurar. */
+export function semImagens<T>(v: T): T {
+  if (typeof v === 'string') return (/^data:(image|font|application)\//.test(v) && v.length > 400 ? FOTO_FORA : v) as T;
+  if (Array.isArray(v)) return v.map(semImagens) as T;
+  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, semImagens(x)])) as T;
+  return v;
+}
+/** Põe de volta, onde a cópia ficou sem imagem, a imagem que a loja tem hoje (mesmo item, mesmo campo). */
+export function reporImagens(v: unknown, atual: unknown): unknown {
+  if (v === FOTO_FORA) return typeof atual === 'string' && atual.startsWith('data:') ? atual : '';
+  if (Array.isArray(v)) {
+    const l = Array.isArray(atual) ? atual : [];
+    return v.map((x, i) => reporImagens(x, isObj(x) && 'id' in x ? l.find((y) => isObj(y) && y.id === x.id) : l[i]));
+  }
+  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, reporImagens(x, isObj(atual) ? atual[k] : undefined)]));
+  return v;
+}
+
+/** Registros do dia a dia que nunca somem ao restaurar. */
+const REGISTROS = ['vendas', 'clientes', 'contas', 'caixas', 'orcamentos', 'lotes'] as const;
+/**
+ * Restaurar volta produtos, preços, custos e configurações ao que eram na cópia, mas vendas, clientes, contas,
+ * caixas, orçamentos e compras feitos depois continuam. No que existe dos dois lados vale o de agora (mais novo).
+ */
+export function juntarRestaurado(atual: Settings, copia: Settings): Settings {
+  const r = { ...copia } as Settings;
+  for (const k of REGISTROS) {
+    const a = (atual[k] ?? []) as { id: string }[];
+    if (!a.length) continue;
+    const ids = new Set(a.map((x) => x.id));
+    const todos = [...a, ...((copia[k] ?? []) as { id: string }[]).filter((x) => !ids.has(x.id))];
+    if (k === 'vendas') (todos as unknown as Venda[]).sort((x, y) => y.quando.localeCompare(x.quando));
+    (r as unknown as Record<string, unknown>)[k] = todos;
+  }
+  if (atual.ultimaCopia) r.ultimaCopia = atual.ultimaCopia;
+  if (atual.ultimoDownload) r.ultimoDownload = atual.ultimoDownload;
+  return r;
+}
+
 /** Lê e valida o texto de um backup. Nunca lança: devolve o motivo em português quando não serve. */
-export function lerBackup(texto: string): ResultadoBackup {
+export function lerBackup(texto: string, atual?: { lista: ListState; loja: StoreInfo; config: Settings }): ResultadoBackup {
   const corte = texto.indexOf(SEPARADOR);
   const json = (corte >= 0 ? texto.slice(corte + SEPARADOR.length) : texto).trim();
   let dados: unknown;
   try {
     dados = JSON.parse(json);
+    if (json.includes(FOTO_FORA)) dados = reporImagens(dados, atual);
   } catch {
     return { ok: false, motivo: 'Este arquivo não parece ser um backup deste sistema, ou foi editado e ficou incompleto.' };
   }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../state/store';
+import { criarRascunho } from '../state/rascunhos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Empty, Field, MoneyInput, Notice, NumberInput, PageHeader, downloadBlob } from '../ui/ui';
 import { Icon } from '../ui/icons';
@@ -59,7 +60,7 @@ const vazio = (cfg: ConfigOrcamento): Rascunho => ({
   obs: '',
 });
 // O orçamento em edição sobrevive à troca de tela; salvo, ele fica na lista (e na nuvem).
-let rascunho: Rascunho | null = null;
+const rascunho = criarRascunho<Rascunho>();
 
 const fmtQtd = (n: number) => String(Number(n.toFixed(3))).replace('.', ',');
 const podeCompartilhar = (f: File) => typeof navigator !== 'undefined' && !!navigator.canShare && navigator.canShare({ files: [f] });
@@ -90,7 +91,7 @@ export default function Orcamento() {
   const { loja, config } = state;
   const cfg = cfgOrcamento(config.orcamentoCfg);
   const salvos = config.orcamentos ?? [];
-  const [r, setR] = useState<Rascunho>(() => rascunho ?? vazio(cfg));
+  const [r, setR] = useState<Rascunho>(() => rascunho.ler() ?? vazio(cfg));
   const [busca, setBusca] = useState('');
   const [escolha, setEscolha] = useState('');
   const [ocupado, setOcupado] = useState('');
@@ -99,8 +100,9 @@ export default function Orcamento() {
 
   const atualizar = (fn: (r: Rascunho) => Rascunho) =>
     setR((old) => {
-      rascunho = fn(old);
-      return rascunho;
+      const n = fn(old);
+      rascunho.gravar(n);
+      return n;
     });
   const setCfg = (patch: Partial<ConfigOrcamento>) => act.config((c) => ({ ...c, orcamentoCfg: { ...cfgOrcamento(c.orcamentoCfg), ...patch } }));
 
@@ -294,14 +296,14 @@ export default function Orcamento() {
       validade: o.validade,
       obs: o.obs,
     };
-    rascunho = n;
+    rascunho.gravar(n);
     setR(n);
     window.scrollTo({ top: 0 });
     if (n.itens.length < o.itens.length) toast('Alguns produtos deste orçamento não existem mais e ficaram de fora.', 'erro');
   }
   function novo() {
-    rascunho = vazio(cfg);
-    setR(rascunho);
+    rascunho.gravar(null);
+    setR(vazio(cfg));
   }
   const mudarSituacao = (id: string, situacao: SituacaoOrcamento) => {
     act.config((c) => ({ ...c, orcamentos: (c.orcamentos ?? []).map((x) => (x.id === id ? { ...x, situacao, atualizado: new Date().toISOString() } : x)) }));

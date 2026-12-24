@@ -30,7 +30,7 @@
     { q: 'Quanto lucro tenho em cada produto?', r: 'Em Ficha técnica você coloca os ingredientes e vê o custo, o lucro e o preço sugerido. Em Precificação você ajusta a margem da loja.', l: '#/ficha', t: 'Abrir Ficha técnica' },
     { q: 'Como controlo o fiado?', r: 'Em Contas e fiado você vê quem deve, quanto e desde quando, e registra os pagamentos.', l: '#/contas', t: 'Abrir Contas e fiado' },
     { q: 'Como coloco alguém da equipe?', r: 'Em Equipe você convida pelo e-mail e escolhe o papel: gerente ou caixa. O caixa só vende; não vê custos.', l: '#/equipe', t: 'Abrir Equipe' },
-    { q: 'Como troco o link da minha loja?', r: 'Em Minha loja, use "Trocar o link". O link antigo continua funcionando e leva para o novo.', l: '#/loja', t: 'Abrir Minha loja' },
+    { q: 'Como troco o link da minha loja?', r: 'A troca é feita pelo suporte do Orbitei, para nada se perder no caminho. Em Minha loja você vê o link de hoje.', l: '#/loja', t: 'Abrir Minha loja' },
     { q: 'Como guardo uma cópia de segurança?', r: 'No menu, toque em "Backup (.txt)". O arquivo tem tudo da loja. Guarde num lugar seguro e não compartilhe, porque ele tem seus custos.' },
     { q: 'Como dou desconto por fidelidade?', r: 'Em Clientes você liga o cartão fidelidade e define quantas compras dão o prêmio.', l: '#/clientes', t: 'Abrir Clientes' },
   ];

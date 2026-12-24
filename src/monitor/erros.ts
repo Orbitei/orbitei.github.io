@@ -5,6 +5,7 @@
  */
 import { AMBIENTE } from '../config/ambiente';
 import { limparEvento } from './limpar';
+import { VERSAO } from '../versao';
 
 type Sentry = typeof import('@sentry/browser');
 let carregando: Promise<Sentry | null> | null = null;
@@ -19,7 +20,7 @@ function carregar(): Promise<Sentry | null> {
     .then((S) => {
       S.init({
         dsn: AMBIENTE.sentryDsn,
-        release: (import.meta.env.VITE_VERSAO as string | undefined) || undefined,
+        release: VERSAO,
         environment: 'site',
         defaultIntegrations: false,
         integrations: [S.dedupeIntegration(), S.linkedErrorsIntegration(), S.httpContextIntegration(), S.functionToStringIntegration()],

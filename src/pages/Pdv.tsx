@@ -9,6 +9,7 @@ import { caixaAberto, vendasDoCaixa } from '../core/caixa';
 import { usePode, useQuem } from '../nuvem/NuvemProvider';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
+import { criarRascunho } from '../state/rascunhos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Empty, Indicadores, MoneyInput, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
@@ -53,25 +54,9 @@ interface Rascunho {
   editando?: Venda;
 }
 const vazio = (): Rascunho => ({ linhas: [], desconto: { tipo: 'valor', valor: null }, pagos: [], cliente: '' });
-let rascunho: Rascunho | null = null;
-// a venda aberta sobrevive a recarregar a página (nesta aba): pedido retomado não se perde
-const CHAVE_RASCUNHO = 'orbitei-pdv-rascunho';
-function lerRascunhoGuardado(): Rascunho | null {
-  try {
-    const r = JSON.parse(sessionStorage.getItem(CHAVE_RASCUNHO) || 'null') as Rascunho | null;
-    return r && Array.isArray(r.linhas) && Array.isArray(r.pagos) ? r : null;
-  } catch {
-    return null;
-  }
-}
-function guardarRascunho(r: Rascunho | null) {
-  try {
-    if (r && (r.linhas.length || r.pagos.length || r.editando)) sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(r));
-    else sessionStorage.removeItem(CHAVE_RASCUNHO);
-  } catch {
-    /* sem armazenamento */
-  }
-}
+// a venda aberta sobrevive a trocar de tela e a recarregar a página (nesta aba), sempre só na loja dela
+const rascunho = criarRascunho<Rascunho>('orbitei-pdv-rascunho', (v) => !!v && Array.isArray((v as Rascunho).linhas) && Array.isArray((v as Rascunho).pagos));
+const guardarRascunho = (r: Rascunho) => rascunho.gravar(r.linhas.length || r.pagos.length || r.editando ? r : null);
 
 const n3 = (n: number) => String(Number(n.toFixed(3))).replace('.', ',');
 const qtdTexto = (qtd: number, un: string) => (un === 'g' || un === 'ml' ? formatCounterQty(qtd, un) : `${n3(qtd)} ${un}`);
@@ -106,7 +91,7 @@ export default function Pdv() {
   const quem = useQuem();
   const { toast, confirm } = useFeedback();
   const { lista, config } = state;
-  const [r, setR0] = useState<Rascunho>(() => rascunho ?? lerRascunhoGuardado() ?? vazio());
+  const [r, setR0] = useState<Rascunho>(() => rascunho.ler() ?? vazio());
   const setR = (n: Rascunho) => {
     guardarRascunho(n);
     setR0(n);
@@ -114,7 +99,6 @@ export default function Pdv() {
   const atualizar = (fn: (x: Rascunho) => Rascunho) =>
     setR0((x) => {
       const n = fn(x);
-      rascunho = n;
       guardarRascunho(n);
       return n;
     });
@@ -280,7 +264,6 @@ export default function Pdv() {
     if (!r.linhas.length) return;
     const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra, adCusto }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}), ...(adCusto ? { adCusto } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}), ...(r.desconto.tipo === 'pct' && r.desconto.valor ? { descontoPct: r.desconto.valor } : {}) };
     act.config((s) => ({ ...s, vendasPausadas: [...(s.vendasPausadas ?? []), p] }));
-    rascunho = null;
     setR(vazio());
     toast('Venda pausada. Ela fica guardada aqui embaixo para você retomar.');
   }
@@ -295,13 +278,11 @@ export default function Pdv() {
       linhas: p.linhas.map((l) => ({ key: newId(), ...l, ...(l.extra && l.total != null && l.qtd > 0 ? { precoOrig: l.total / l.qtd } : {}) })),
       ...(p.descontoPct ? { desconto: { tipo: 'pct' as const, valor: p.descontoPct } } : p.desconto ? { desconto: { tipo: 'valor' as const, valor: p.desconto } } : {}),
     };
-    rascunho = n;
     setR(n);
   }
   async function cancelarAtual() {
     if (!r.linhas.length && !r.pagos.length) return;
     if (!(await confirm({ titulo: 'Cancelar esta venda?', mensagem: 'Os itens e os pagamentos lançados saem da tela. Nada foi registrado ainda.', confirmar: 'Cancelar venda', perigo: true }))) return;
-    rascunho = null;
     setR(vazio());
   }
 
@@ -362,14 +343,12 @@ export default function Pdv() {
     } else if (ed) act.config((s) => ({ ...s, contas: (s.contas ?? []).filter((c) => c.vendaId !== ed.id) }));
     if (ed) {
       act.editarVenda(venda);
-      rascunho = null;
       setR(vazio());
       setRetro('');
       return toast(`Venda corrigida: ${formatBRL(venda.total)}. O estoque foi acertado.`);
     }
     act.registrarVenda(venda);
     setFeita({ venda, baixos: estoqueBaixo(moverEstoque(lista.produtos, venda.itens, -1), venda.itens.map((i) => i.produtoId)) });
-    rascunho = null;
     setR(vazio());
     if (!manterData) setRetro('');
     setEsperado(null);
@@ -408,7 +387,6 @@ export default function Pdv() {
       valor: pg.forma === 'dinheiro' ? pg.valor + (v.troco ?? 0) : pg.valor,
     }));
     const n: Rascunho = { linhas, desconto: { tipo: 'valor', valor: v.desconto || null }, pagos, cliente: v.cliente, ...(v.clienteId ? { clienteId: v.clienteId } : {}), editando: v };
-    rascunho = n;
     setR(n);
     setRetro('');
     setFeita(null);
@@ -417,7 +395,6 @@ export default function Pdv() {
   }
 
   function pararEdicao() {
-    rascunho = null;
     setR(vazio());
   }
 

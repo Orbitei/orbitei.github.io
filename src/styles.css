@@ -1416,6 +1416,8 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 /* abertura ao recarregar com a sessão guardada (sem piscar a tela de entrar) */
 .abrindo { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--bg, #f7f6f2); color: var(--ink); }
 .abrindo p { margin: 0; font-weight: 600; color: #5d6a60; }
+.abrindo-ajuda { max-width: 420px; padding: 0 20px; text-align: center; font-weight: 400 !important; }
+.abrindo-acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 0 16px; }
 .abrindo-giro { width: 28px; height: 28px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--primary) 20%, transparent); border-top-color: var(--primary); animation: abrindo-giro 0.8s linear infinite; }
 @keyframes abrindo-giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .abrindo-giro { animation-duration: 2.4s; } }

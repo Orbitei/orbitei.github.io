@@ -30,6 +30,7 @@ import {
   getCountFromServer,
   doc,
   increment,
+  arrayUnion,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
@@ -54,7 +55,7 @@ import type { Pedido, Product, Registro, StoreInfo, Venda } from '../types';
 import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { novoAcesso, type Acesso } from '../core/lojas';
-import { COLECOES, COLECOES_GESTOR, DEL, INC, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
+import { COLECOES, COLECOES_GESTOR, DEL, INC, UNI, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
 
 // Projeto Firebase do Orbitei: vem das variáveis VITE_FB_* (arquivo .env ou segredos do GitHub).
 // Nunca usar o projeto da Temperei aqui: são dados de lojas diferentes.
@@ -145,6 +146,9 @@ export type Parte =
   | { parte: 'privCustos' | 'privConfig'; valor: Record<string, unknown> | null }
   | { parte: 'privVendas'; valor: Map<string, Record<string, (number | null)[]>> };
 
+/** O servidor já tem isto: não veio só da cópia do aparelho nem há gravação daqui esperando. */
+const confirmado = (m: { fromCache: boolean; hasPendingWrites: boolean }) => !m.fromCache && !m.hasPendingWrites;
+
 /** Ouve as partes da loja em tempo real. `servidor` diz se a resposta veio da internet (e não só da cópia do aparelho). */
 export function ouvir(inicioVendas: string, cb: (p: Parte, servidor: boolean) => void, erro: (e: Error) => void, gestor = true): () => void {
   const raiz = doc(db, 'lojas', LOJA_ID);
@@ -196,12 +200,12 @@ export function ouvir(inicioVendas: string, cb: (p: Parte, servidor: boolean) =>
     // custos e margens: só dono e gerente
     ...(gestor
       ? [
-          onSnapshot(doc(raiz, 'privado', 'custos'), opt, (s) => cb({ parte: 'privCustos', valor: s.exists() ? s.data() : null }, !s.metadata.fromCache), erro),
-          onSnapshot(doc(raiz, 'privado', 'config'), opt, (s) => cb({ parte: 'privConfig', valor: s.exists() ? s.data() : null }, !s.metadata.fromCache), erro),
+          onSnapshot(doc(raiz, 'privado', 'custos'), opt, (s) => cb({ parte: 'privCustos', valor: s.exists() ? s.data() : null }, confirmado(s.metadata)), erro),
+          onSnapshot(doc(raiz, 'privado', 'config'), opt, (s) => cb({ parte: 'privConfig', valor: s.exists() ? s.data() : null }, confirmado(s.metadata)), erro),
           onSnapshot(
             query(collection(raiz, 'custoVendas'), where('dia', '>=', inicioVendas)),
             opt,
-            (s) => cb({ parte: 'privVendas', valor: new Map(s.docs.filter((d) => d.data().v).map((d) => [d.id, d.data().v as Record<string, (number | null)[]>])) }, !s.metadata.fromCache),
+            (s) => cb({ parte: 'privVendas', valor: new Map(s.docs.filter((d) => d.data().v).map((d) => [d.id, d.data().v as Record<string, (number | null)[]>])) }, confirmado(s.metadata)),
             erro,
           ),
         ]
@@ -271,6 +275,7 @@ function converter(v: unknown): unknown {
   if (v && typeof v === 'object') {
     if (INC in v) return increment((v as Record<string, number>)[INC]);
     if (DEL in v) return deleteField();
+    if (UNI in v) return arrayUnion(...((v as Record<string, unknown[]>)[UNI].map(converter)));
     const o: Record<string, unknown> = {};
     for (const [k, x] of Object.entries(v)) o[k] = converter(x);
     return o;

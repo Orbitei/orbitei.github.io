@@ -12,7 +12,7 @@ import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { ehOminis, novoAcesso, papelDe, type Acesso, type Papel } from '../core/lojas';
 import { pode, podeGravar } from '../core/permissoes';
-import { LOJA_ID, COLECOES, COLECOES_GESTOR, DEL, INC, type ItemColecao, type Op, type Raiz } from './modelo';
+import { LOJA_ID, COLECOES, COLECOES_GESTOR, DEL, INC, UNI, juntarLista, type ItemColecao, type Op, type Raiz } from './modelo';
 import type { Parte } from './servico';
 
 const DB = 'falso.db';
@@ -141,6 +141,7 @@ export function ouvir(inicio: string, cb: (p: Parte, servidor: boolean) => void,
 function resolver(atual: unknown, v: unknown): unknown {
   if (v && typeof v === 'object' && INC in v) return (typeof atual === 'number' ? atual : 0) + (v as Record<string, number>)[INC];
   if (v && typeof v === 'object' && DEL in v) return undefined;
+  if (v && typeof v === 'object' && UNI in v) return juntarLista(atual, (v as Record<string, unknown[]>)[UNI]);
   return v;
 }
 
