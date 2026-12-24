@@ -40,7 +40,7 @@ export function CaixaBarra() {
       if (!valor) return toast('Digite o valor.', 'erro');
       const m: MovimentoCaixa = movimento(janela, valor, motivo, quem);
       salvar({ ...aberto, movimentos: [...aberto.movimentos, m] });
-      toast(janela === 'sangria' ? `Sangria de ${formatBRL(valor)} registrada.` : `Reforço de ${formatBRL(valor)} registrado.`);
+      toast(janela === 'sangria' ? `Retirada de ${formatBRL(valor)} registrada.` : `Entrada de ${formatBRL(valor)} registrada.`);
     } else if (janela === 'fechar' && aberto) {
       if (valor == null) return toast('Conte o dinheiro da gaveta e digite o valor.', 'erro');
       const f = fecharCaixa(aberto, vendas, valor, quem, motivo, new Date(), contas);
@@ -60,7 +60,7 @@ export function CaixaBarra() {
     }
   };
 
-  const titulo = { abrir: 'Abrir o caixa', sangria: 'Sangria (tirar dinheiro)', reforco: 'Reforço (pôr dinheiro)', fechar: 'Fechar o caixa' };
+  const titulo = { abrir: 'Abrir o caixa', sangria: 'Retirar dinheiro do caixa', reforco: 'Pôr dinheiro no caixa', fechar: 'Fechar o caixa' };
   const dif = janela === 'fechar' && r && valor != null ? valor - r.previsto : null;
 
   return (
@@ -83,10 +83,10 @@ export function CaixaBarra() {
             </div>
             <div className="row-gap wrap caixa-acoes">
               <Button variant="ghost" onClick={() => abrirJanela('sangria')}>
-                Sangria
+                Retirar dinheiro
               </Button>
               <Button variant="ghost" onClick={() => abrirJanela('reforco')}>
-                Reforço
+                Pôr dinheiro
               </Button>
               <Button variant="secondary" icon="check" onClick={() => abrirJanela('fechar')}>
                 Fechar caixa
@@ -131,13 +131,13 @@ export function CaixaBarra() {
             </li>
             {r.reforcos > 0 && (
               <li>
-                <span>Reforços</span>
+                <span>Dinheiro posto</span>
                 <span>+ {formatBRL(r.reforcos)}</span>
               </li>
             )}
             {r.sangrias > 0 && (
               <li>
-                <span>Sangrias</span>
+                <span>Dinheiro retirado</span>
                 <span>− {formatBRL(r.sangrias)}</span>
               </li>
             )}
