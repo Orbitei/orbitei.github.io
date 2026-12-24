@@ -1,3 +1,4 @@
+import { plural } from './plural';
 import type { Cliente, ListaCompras, Product, StoreInfo, Venda } from '../types';
 import { formatBRL } from './money';
 import { formatCounterQty } from './units';
@@ -72,7 +73,7 @@ export function resumoDiaTexto(res: ResumoVendas, dia: string, loja: StoreInfo, 
   const linhas = [
     `*Fechamento ${d}/${m}/${a}${loja.nomeFantasia ? ` · ${loja.nomeFantasia}` : ''}*`,
     '',
-    `💰 Faturado: ${formatBRL(res.total)} em ${res.vendas} venda(s)`,
+    `💰 Faturado: ${formatBRL(res.total)} em ${res.vendas} ${plural(res.vendas, 'venda', 'vendas')}`,
     `🧾 Ticket médio: ${formatBRL(res.ticketMedio)}`,
   ];
   if (pct != null) linhas.push(`${pct >= 0 ? '📈' : '📉'} ${pct >= 0 ? '+' : ''}${pct}% em relação à semana passada (${formatBRL(comp.total)})`);

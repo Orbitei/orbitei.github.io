@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import '../components/pacote.css';
 import { useEffect, useMemo, useState } from 'react';
 import { useNuvem } from '../nuvem/NuvemProvider';
@@ -38,10 +39,10 @@ function AvisoCusto({ estimados, semCusto }: { estimados: number; semCusto: numb
   if (!estimados && !semCusto) return null;
   return (
     <Notice tone={semCusto ? 'warn' : 'info'}>
-      {estimados > 0 && <>{estimados} item(ns) foram vendidos antes de o custo ser cadastrado: o lucro deles usa o custo de hoje. </>}
+      {estimados > 0 && <>{estimados} {plural(estimados, 'item foi vendido', 'itens foram vendidos')} antes de o custo ser cadastrado: o lucro usa o custo de hoje. </>}
       {semCusto > 0 && (
         <>
-          {semCusto} produto(s) vendidos ainda estão sem custo, então o lucro mostrado é maior que o real. <Link to="/produtos">Preencha o custo em Produtos</Link>.
+          {semCusto} {plural(semCusto, 'produto vendido ainda está', 'produtos vendidos ainda estão')} sem custo, então o lucro mostrado é maior que o real. <Link to="/produtos">Preencha o custo em Produtos</Link>.
         </>
       )}
     </Notice>
@@ -136,7 +137,7 @@ export default function Relatorios() {
       });
     if (!novos.length) return toast('Esses produtos já estão na lista de compras.');
     act.compras({ ...atual, itens: [...atual.itens, ...novos] });
-    toast(`${novos.length} produto(s) na lista de compras, com a quantidade de 1 mês de vendas.`);
+    toast(`${novos.length} ${plural(novos.length, 'produto', 'produtos')} na lista de compras, com a quantidade de 1 mês de vendas.`);
   }
 
   const venc = vencendo(config.lotes ?? [], lista.produtos, periodoDe('hoje').ate, 60);
@@ -222,7 +223,7 @@ export default function Relatorios() {
                     rotulo: d.dia,
                     eixo: pn.porDia.length <= 10 || i % Math.ceil(pn.porDia.length / 8) === 0 ? br(d.dia) : '',
                     valor: d.total,
-                    dica: `${brLongo(d.dia)}: ${formatBRL(d.total)} em ${d.vendas} venda(s)`,
+                    dica: `${brLongo(d.dia)}: ${formatBRL(d.total)} em ${d.vendas} ${plural(d.vendas, 'venda', 'vendas')}`,
                   }))}
                 />
               )}
@@ -231,7 +232,7 @@ export default function Relatorios() {
                 <Barras
                   titulo="Faturado por horário"
                   formatar={reais}
-                  dados={horasComVenda(pn.porHora).map((h, i) => ({ rotulo: `${h.hora}h`, eixo: h.hora % 2 && i > 0 ? '' : `${h.hora}h`, valor: h.total, dica: `${h.hora}h às ${h.hora + 1}h: ${formatBRL(h.total)} em ${h.vendas} venda(s)` }))}
+                  dados={horasComVenda(pn.porHora).map((h, i) => ({ rotulo: `${h.hora}h`, eixo: h.hora % 2 && i > 0 ? '' : `${h.hora}h`, valor: h.total, dica: `${h.hora}h às ${h.hora + 1}h: ${formatBRL(h.total)} em ${h.vendas} ${plural(h.vendas, 'venda', 'vendas')}` }))}
                 />
               </div>
               <p className="muted small">Toque ou passe o mouse numa barra para ver o valor.</p>
@@ -569,7 +570,7 @@ export default function Relatorios() {
               <h2>Ficaram de fora da conta</h2>
               {pot.semEstoqueInformado > 0 && (
                 <p className="muted small">
-                  {pot.semEstoqueInformado} produto(s) com preço não têm o estoque atual preenchido. Preencha em <Link to="/produtos">Produtos</Link> para entrarem.
+                  {pot.semEstoqueInformado} {plural(pot.semEstoqueInformado, 'produto com preço não tem', 'produtos com preço não têm')} o estoque atual preenchido. Preencha em <Link to="/produtos">Produtos</Link> para entrarem.
                 </p>
               )}
               {pot.faltam.length > 0 && (
@@ -590,7 +591,7 @@ export default function Relatorios() {
         <>
           <Indicadores
             itens={[
-              { rotulo: 'Dinheiro em estoque', valor: formatBRL(est.valorTotal), nota: est.semCusto ? `${est.semCusto} produto(s) sem custo ficaram de fora` : 'Estoque × custo de cada produto' },
+              { rotulo: 'Dinheiro em estoque', valor: formatBRL(est.valorTotal), nota: est.semCusto ? `${est.semCusto} ${plural(est.semCusto, 'produto sem custo ficou', 'produtos sem custo ficaram')} de fora` : 'Estoque × custo de cada produto' },
               { rotulo: 'Acabando', valor: est.acabando.length, nota: 'Zerados ou para menos de 14 dias', tom: est.acabando.length ? 'warn' : 'neutro' },
               { rotulo: 'Parados', valor: est.parados.length, nota: 'Com estoque e sem venda há 30 dias' },
               { rotulo: 'Com estoque controlado', valor: est.linhas.length, nota: `de ${lista.produtos.length} produtos` },
@@ -632,7 +633,7 @@ export default function Relatorios() {
                             <td className="num">
                               {num(l.vendido30)} {l.produto.unidade}
                             </td>
-                            <td className="num">{(l.produto.estoque ?? 0) <= 0 ? <strong className="rel-desce">acabou</strong> : l.diasRestantes != null ? `${l.diasRestantes} dia(s)` : '—'}</td>
+                            <td className="num">{(l.produto.estoque ?? 0) <= 0 ? <strong className="rel-desce">acabou</strong> : l.diasRestantes != null ? `${l.diasRestantes} ${plural(l.diasRestantes, 'dia', 'dias')}` : '—'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -650,7 +651,7 @@ export default function Relatorios() {
                         <span>
                           {v.nome} <small className="muted">· {v.lote}</small>
                         </span>
-                        <strong className={v.dias <= 7 ? 'rel-desce' : ''}>{v.dias < 0 ? `venceu ${brLongo(v.validade)}` : `${brLongo(v.validade)} · ${v.dias} dia(s)`}</strong>
+                        <strong className={v.dias <= 7 ? 'rel-desce' : ''}>{v.dias < 0 ? `venceu ${brLongo(v.validade)}` : `${brLongo(v.validade)} · ${v.dias} ${plural(v.dias, 'dia', 'dias')}`}</strong>
                       </li>
                     ))}
                   </ul>
@@ -699,7 +700,7 @@ export default function Relatorios() {
         <>
           <Indicadores
             itens={[
-              { rotulo: 'Gasto em compras', valor: formatBRL(cp.total), nota: `${cp.lotes} lote(s) aplicados no período` },
+              { rotulo: 'Gasto em compras', valor: formatBRL(cp.total), nota: `${cp.lotes} ${plural(cp.lotes, 'lote aplicado', 'lotes aplicados')} no período` },
               { rotulo: 'Fornecedores', valor: cp.porFornecedor.length, nota: 'No período' },
               { rotulo: 'Custos que subiram', valor: cp.precos.filter((p) => (p.variacao ?? 0) > 0).length, nota: 'Na última compra, todo o histórico', tom: cp.precos.some((p) => (p.variacao ?? 0) > 0) ? 'warn' : 'neutro' },
               { rotulo: 'Abaixo do preço sugerido', valor: cp.margemBaixa.length, nota: 'Com os custos de hoje', tom: cp.margemBaixa.length ? 'warn' : 'neutro' },
@@ -716,7 +717,7 @@ export default function Relatorios() {
                 {cp.porFornecedor.map((f) => (
                   <li key={f.nome}>
                     <span>
-                      {f.nome} <small className="muted">· {f.lotes} lote(s)</small>
+                      {f.nome} <small className="muted">· {f.lotes} {plural(f.lotes, 'lote', 'lotes')}</small>
                     </span>
                     <strong>{formatBRL(f.total)}</strong>
                   </li>

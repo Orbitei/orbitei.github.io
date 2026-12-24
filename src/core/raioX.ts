@@ -29,6 +29,12 @@ export interface RaioX {
   faturamentoAntes: number;
 }
 
+/** O dia no Brasil: depois das 21h o relógio UTC já virou o dia seguinte. */
+const diaBR = (iso: string): string => {
+  const t = iso.length > 10 ? Date.parse(iso) : NaN;
+  return Number.isNaN(t) ? iso.slice(0, 10) : new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+};
+
 export function diasAtras(hoje: string, n: number): string {
   const [a, m, d] = hoje.split('-').map(Number);
   return new Date(Date.UTC(a, m - 1, d - n)).toISOString().slice(0, 10);
@@ -60,7 +66,7 @@ export function raioX(vendasDia: Record<string, Record<string, Venda>>, pedidos:
       } else if (dia >= iniAntes && dia < ini) faturamentoAntes += t;
     }
   }
-  const noPeriodo = pedidos.filter((p) => p.criado.slice(0, 10) >= ini && p.situacao !== 'cancelado');
+  const noPeriodo = pedidos.filter((p) => diaBR(p.criado) >= ini && p.situacao !== 'cancelado');
   const visitas = Object.entries(visitasDia).reduce((a, [d, n]) => a + (d >= ini && d <= hoje ? n : 0), 0);
   return {
     dias,
@@ -89,6 +95,6 @@ export const SAUDE: Record<Saude, { nome: string; tom: 'ok' | 'warn' | 'bad' | '
 /** Saúde pelo último uso do sistema (venda, cadastro, mudança): até 3 dias usando, até 14 esfriando, depois parada. */
 export function saude(ultimoUso: string, hoje: string): { tipo: Saude; dias: number | null } {
   if (!ultimoUso) return { tipo: 'nova', dias: null };
-  const dias = Math.max(0, Math.round((Date.parse(hoje) - Date.parse(ultimoUso.slice(0, 10))) / 86400000));
+  const dias = Math.max(0, Math.round((Date.parse(hoje) - Date.parse(diaBR(ultimoUso))) / 86400000));
   return { tipo: dias <= 3 ? 'ativa' : dias <= 14 ? 'esfriando' : 'parada', dias };
 }

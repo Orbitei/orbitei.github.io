@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
@@ -139,7 +140,7 @@ export default function Adicionais() {
                     ) : verCusto ? (
                       <span className="muted small">{ins ? `Falta o preço de ${ins.nome} na Ficha técnica` : 'Ligue ao ingrediente para ver o custo'}</span>
                     ) : null}
-                    {vendidos.get(a.id) ? <span className="muted small">{vendidos.get(a.id)} vendido(s) este mês</span> : null}
+                    {vendidos.get(a.id) ? <span className="muted small">{vendidos.get(a.id)} {plural(vendidos.get(a.id)!, 'vendido', 'vendidos')} este mês</span> : null}
                     {!a.ativo && <span className="muted small">Desligado: não aparece para o cliente</span>}
                   </div>
                   {abrir && (
@@ -208,7 +209,7 @@ export default function Adicionais() {
       {ads.length > 0 && (
         <section className="card">
           <h2>Quais produtos aceitam</h2>
-          <p className="muted">{aceitam ? `${aceitam} produto(s) aceitam adicionais.` : 'Marque os produtos em que o cliente pode acrescentar.'} Ao marcar um produto, ele aceita todos os adicionais da lista; toque em “escolher” para limitar (o açaí aceita leite em pó, o Smash aceita bacon).</p>
+          <p className="muted">{aceitam ? `${aceitam} ${plural(aceitam, 'produto aceita', 'produtos aceitam')} adicionais.` : 'Marque os produtos em que o cliente pode acrescentar.'} Ao marcar um produto, ele aceita todos os adicionais da lista; toque em “escolher” para limitar (o açaí aceita leite em pó, o Smash aceita bacon).</p>
           {porCategoria.map(([cat, lista]) => {
             const todos = lista.every((p) => aceitaAdicionais(cfg, p.id).usa);
             return (

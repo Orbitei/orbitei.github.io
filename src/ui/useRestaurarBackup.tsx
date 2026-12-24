@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useApp } from '../state/store';
 import { useFeedback } from './feedback';
 import { lerBackup } from '../core/backup';
@@ -26,7 +27,7 @@ export function useRestaurarBackup() {
           <p>
             {n > 0 ? <>Isto <strong>substitui</strong> a lista atual ({n} produto{n === 1 ? '' : 's'}), os dados da loja, custos, estoque, taxas e margens. <strong>Vendas, clientes, contas e caixas feitos depois da cópia continuam.</strong> Baixe um backup de agora antes, se quiser poder voltar.</> : 'Produtos, dados da loja, custos, taxas e margens serão carregados.'}
           </p>
-          {r.ignorados > 0 && <p className="muted">{r.ignorados} item(ns) incompleto(s) do arquivo serão ignorados.</p>}
+          {r.ignorados > 0 && <p className="muted">{r.ignorados} {plural(r.ignorados, 'item incompleto do arquivo será ignorado', 'itens incompletos do arquivo serão ignorados')}.</p>}
         </>
       ),
     });

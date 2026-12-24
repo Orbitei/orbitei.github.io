@@ -252,7 +252,7 @@ export default function Equipe() {
             <Notice tone="warn">A equipe já tem {MAX_EQUIPE} pessoas, o máximo. Remova alguém para convidar outra pessoa.</Notice>
           ) : (
             <form className="eq-form" onSubmit={enviarConvite} noValidate>
-              <Field label="E-mail do Google da pessoa" erro={erro} hint="Não enviamos e-mail: avise a pessoa para entrar no Orbitei com essa conta Google.">
+              <Field label="E-mail da pessoa" erro={erro} hint="Não enviamos e-mail: avise a pessoa para entrar no Orbitei com este mesmo e-mail.">
                 {(id) => (
                   <input
                     id={id}

@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -837,7 +838,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                   <div className="om-ficha-dentro">
                     <dl className="om-ficha-meta">
                       <div><dt>Dono</dt><dd>{l.dono}</dd></div>
-                      <div><dt>Equipe</dt><dd>{new Set(l.equipe ?? []).size} pessoa(s)</dd></div>
+                      <div><dt>Equipe</dt><dd>{new Set(l.equipe ?? []).size} {plural(new Set(l.equipe ?? []).size, 'pessoa', 'pessoas')}</dd></div>
                       <div><dt>Criada em</dt><dd>{diaBR((l.criado ?? '').slice(0, 10)) || '—'}</dd></div>
                     </dl>
                     <div className="om-subabas" role="tablist">

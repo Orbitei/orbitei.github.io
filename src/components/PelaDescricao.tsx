@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useState } from 'react';
 import { useFeedback } from '../ui/feedback';
 import { Button } from '../ui/ui';
@@ -68,7 +69,7 @@ export function PelaDescricao({ produto, ft, salvar, produtos }: { produto: Prod
       return porNaReceita(out, produto.id, itens);
     });
     setResp({});
-    toast(novos ? `Receita montada. ${novos} ingrediente(s) novo(s): preencha quanto pagou em “Ingredientes”.` : 'Receita montada pela descrição.');
+    toast(novos ? `Receita montada. ${novos} ${plural(novos, 'ingrediente novo', 'ingredientes novos')}: preencha quanto pagou em “Ingredientes”.` : 'Receita montada pela descrição.');
   }
 
   const escolha = (i: number) => (

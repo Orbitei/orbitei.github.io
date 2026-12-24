@@ -94,7 +94,7 @@ export default function Home() {
             {escondidos.length} produto{escondidos.length === 1 ? ' está' : 's estão'} fora do catálogo
           </strong>{' '}
           porque o estoque está zerado no sistema (ex.: {escondidos.slice(0, 3).map((p) => p.nome).join(', ')}). Se tem na prateleira, lance a compra ou mostre mesmo assim.{' '}
-          <Link to="/pagina">Ver quais</Link>
+          <Link to="/pagina?aba=itens">Ver quais</Link>
         </p>
       )}
 
@@ -178,12 +178,10 @@ export default function Home() {
       <Avisos />
 
       {pode(papel, 'importar') && (
-        <section className="inicio-arquivo" aria-labelledby="inicio-arquivo-t">
-          <h2 id="inicio-arquivo-t" className="inicio-sub">
-            Trazer de um arquivo
-          </h2>
+        <details className="inicio-arquivo" open={total === 0}>
+          <summary className="inicio-sub">Trazer produtos de um arquivo</summary>
           <Entrada onNovaLista={novaLista} />
-        </section>
+        </details>
       )}
     </div>
   );

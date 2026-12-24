@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { PelaDescricao } from '../components/PelaDescricao';
 import { ligarCertinhos, pendentesDaDescricao } from '../core/descricaoFicha';
 import { useMemo, useState } from 'react';
@@ -122,8 +123,8 @@ export default function FichaTecnica() {
           )}
           {certinhos.itens > 0 && (
             <Notice tone="info">
-              A descrição de {certinhos.produtos} produto(s) tem ingredientes que você já cadastrou ({certinhos.itens} no total).{' '}
-              <button type="button" className="link-btn" onClick={() => { salvar((f) => ligarCertinhos(f, vendidos).ft); toast(`${certinhos.itens} ingrediente(s) ligado(s) em ${certinhos.produtos} produto(s). Confira as quantidades.`); }}>
+              A descrição de {certinhos.produtos} {plural(certinhos.produtos, 'produto tem ingredientes', 'produtos tem ingredientes')} que você já cadastrou ({certinhos.itens} no total).{' '}
+              <button type="button" className="link-btn" onClick={() => { salvar((f) => ligarCertinhos(f, vendidos).ft); toast(`${certinhos.itens} ${plural(certinhos.itens, 'ingrediente ligado', 'ingredientes ligados')} em ${certinhos.produtos} ${plural(certinhos.produtos, 'produto', 'produtos')}. Confira as quantidades.`); }}>
                 Ligar pela descrição
               </button>
             </Notice>

@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { diaLocal } from '../core/vendas';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
@@ -186,15 +187,15 @@ export default function Lotes() {
       mensagem: (
         <>
           <p>
-            Vão ser atualizados <strong>{previa.atualizados}</strong> produto(s) e criados <strong>{previa.novos}</strong> novo(s). O estoque soma as quantidades da nota, o custo passa a incluir frete e despesas{regra.modo !== 'manter' ? ' e o preço de venda segue a regra escolhida' : ''}.
-            {subiram > 0 && <> O custo sobe em {subiram} produto(s): revise os preços de venda depois.</>}
+            Vão ser atualizados <strong>{previa.atualizados}</strong> {plural(previa.atualizados, 'produto', 'produtos')} e criados <strong>{previa.novos}</strong> {plural(previa.novos, 'novo', 'novos')}. O estoque soma as quantidades da nota, o custo passa a incluir frete e despesas{regra.modo !== 'manter' ? ' e o preço de venda segue a regra escolhida' : ''}.
+            {subiram > 0 && <> O custo sobe em {subiram} {plural(subiram, 'produto', 'produtos')}: revise os preços de venda depois.</>}
           </p>
           {nIns > 0 && (
             <p>
-              Ingredientes da ficha técnica: <strong>{previaIns.atualizados}</strong> com preço novo e <strong>{previaIns.novos}</strong> novo(s). O custo dos pratos se atualiza sozinho.
+              Ingredientes da ficha técnica: <strong>{previaIns.atualizados}</strong> com preço novo e <strong>{previaIns.novos}</strong> {plural(previaIns.novos, 'novo', 'novos')}. O custo dos pratos se atualiza sozinho.
             </p>
           )}
-          {previa.ignorados > 0 && <p>{previa.ignorados} item(ns) com problema ficam de fora.</p>}
+          {previa.ignorados > 0 && <p>{previa.ignorados} {plural(previa.ignorados, 'item com problema fica', 'itens com problema ficam')} de fora.</p>}
           {jaAplicado && (
             <p>
               <strong>Atenção:</strong> uma nota {jaAplicado.numero} deste fornecedor já foi aplicada em {dataBR(jaAplicado.aplicadoEm ?? jaAplicado.data)}. Aplicar de novo soma o estoque em dobro.
@@ -210,7 +211,7 @@ export default function Lotes() {
     avisosRascunho.gravar(null);
     setAvisos([]);
     setLoteBruto(novoLote());
-    toast(regra.modo === 'manter' && previa.novos > 0 ? `Lote aplicado. ${previa.novos} produto(s) novo(s) estão sem preço de venda: defina em Produtos ou Precificação.` : `Lote aplicado: ${previa.atualizados} atualizado(s), ${previa.novos} novo(s), com estoque, custo e preço.`);
+    toast(regra.modo === 'manter' && previa.novos > 0 ? `Lote aplicado. ${previa.novos} ${plural(previa.novos, 'produto novo está', 'produtos novos estão')} sem preço de venda: defina em Produtos ou Precificação.` : `Lote aplicado: ${previa.atualizados} ${plural(previa.atualizados, 'atualizado', 'atualizados')}, ${previa.novos} ${plural(previa.novos, 'novo', 'novos')}, com estoque, custo e preço.`);
   }
 
   async function excluirRegistro(l: Lote) {
@@ -546,7 +547,7 @@ export default function Lotes() {
             <div className="card-head">
               <h2>7. Resumo e confirmação</h2>
               <span className="muted small">
-                {previa.atualizados} atualizado(s) · {previa.novos} novo(s){nIns > 0 && ` · ${nIns} ingrediente(s)`}{previa.ignorados > 0 && ` · ${previa.ignorados} com problema`}
+                {previa.atualizados} {plural(previa.atualizados, 'atualizado', 'atualizados')} · {previa.novos} {plural(previa.novos, 'novo', 'novos')}{nIns > 0 && ` · ${nIns} ${plural(nIns, 'ingrediente', 'ingredientes')}`}{previa.ignorados > 0 && ` · ${previa.ignorados} com problema`}
               </span>
             </div>
             <dl className="lote-resumo">

@@ -48,7 +48,7 @@ function unidadeDaNota(u: string): { unidade: string; ajustada: boolean } {
 function finalizar(base: Omit<NotaLida, 'avisos'>, ajustados: number, extras: string[] = []): ResultadoNota {
   if (base.itens.length === 0) return { ok: false, motivo: 'Não encontrei nenhum item nesta nota.' };
   const avisos = [...extras];
-  if (ajustados > 0) avisos.push(`${ajustados} item(ns) vieram como "UN" e foram tratados como kg. Confira a unidade na tabela.`);
+  if (ajustados > 0) avisos.push(`${ajustados} ${ajustados === 1 ? 'item veio como "UN" e foi tratado' : 'itens vieram como "UN" e foram tratados'} como kg. Confira a unidade na tabela.`);
   return { ok: true, ...base, avisos };
 }
 

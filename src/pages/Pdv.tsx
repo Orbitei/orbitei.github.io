@@ -1,3 +1,4 @@
+import { plural } from '../core/plural';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acharCliente, novoCliente } from '../core/clientes';
 import { contaFiado } from '../core/contas';
@@ -250,7 +251,7 @@ export default function Pdv() {
     });
     if (ped.cliente && !r.cliente) atualizar((x) => ({ ...x, cliente: ped.cliente }));
     setColar(null);
-    toast(ped.naoAchados.length ? `${ped.itens.length} item(ns) adicionados. Não achei: ${ped.naoAchados.join(', ')}.` : `${ped.itens.length} item(ns) do pedido adicionados.`, ped.naoAchados.length ? 'erro' : 'ok');
+    toast(ped.naoAchados.length ? `${ped.itens.length} ${plural(ped.itens.length, 'item adicionado', 'itens adicionados')}. Não achei: ${ped.naoAchados.join(', ')}.` : `${ped.itens.length} ${plural(ped.itens.length, 'item do pedido adicionado', 'itens do pedido adicionados')}.`, ped.naoAchados.length ? 'erro' : 'ok');
   }
 
   // ---------- pagamento ----------
@@ -455,7 +456,7 @@ export default function Pdv() {
   function porNaLista(ps: Product[]) {
     act.compras(porNaListaCompras(config.compras, ps));
     setFeita((f) => (f ? { ...f, baixos: [] } : f));
-    toast(`${ps.length} produto(s) na lista de compras.`);
+    toast(`${ps.length} ${plural(ps.length, 'produto', 'produtos')} na lista de compras.`);
   }
   function tocarRapido(p: Product) {
     setBusca(p.nome);
@@ -803,7 +804,7 @@ export default function Pdv() {
                         <strong>{p.cliente || 'Sem nome'}</strong>
                         <small className="muted">
                           {' '}
-                          · {p.linhas.length} item(ns) · {p.quando ? new Date(p.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}
+                          · {p.linhas.length} {plural(p.linhas.length, 'item', 'itens')} · {p.quando ? new Date(p.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}
                         </small>
                       </span>
                       <strong>{formatBRL(total)}</strong>
@@ -993,7 +994,7 @@ export default function Pdv() {
                 {
                   rotulo: 'Faturado',
                   valor: formatBRL(res.total),
-                  nota: `${res.vendas} venda(s)${res.canceladas ? ` · ${res.canceladas} cancelada(s)` : ''}${pctSemana != null ? ` · ${pctSemana >= 0 ? '+' : ''}${pctSemana}% vs. semana passada (${formatBRL(comp.total)})` : ''}`,
+                  nota: `${res.vendas} ${plural(res.vendas, 'venda', 'vendas')}${res.canceladas ? ` · ${res.canceladas} ${plural(res.canceladas, 'cancelada', 'canceladas')}` : ''}${pctSemana != null ? ` · ${pctSemana >= 0 ? '+' : ''}${pctSemana}% vs. semana passada (${formatBRL(comp.total)})` : ''}`,
                   tom: pctSemana == null ? undefined : pctSemana >= 0 ? 'ok' : 'warn',
                 },
                 { rotulo: 'Ticket médio', valor: formatBRL(res.ticketMedio), nota: 'Total ÷ número de vendas' },
