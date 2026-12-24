@@ -1,6 +1,7 @@
 import { diaLocal } from '../core/vendas';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
+import { criarRascunho } from '../state/rascunhos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Empty, Field, MoneyInput, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
@@ -21,8 +22,8 @@ const NOME_UNIDADE: Record<string, string> = { kg: 'Peso · kg', g: 'Peso · g',
 const EMBALAGEM = ['frasco', 'pacote', 'caixa'];
 
 // o rascunho sobrevive quando a pessoa troca de tela (some ao fechar a página)
-let rascunho: Lote | null = null;
-let avisosRascunho: string[] = [];
+const rascunho = criarRascunho<Lote>();
+const avisosRascunho = criarRascunho<string[]>();
 // nota que chegou pelo "Importar arquivo" e deve abrir já preenchida aqui
 let notaPendente: { nota: NotaLida; origem: string } | null = null;
 let manualPendente = false;
@@ -80,8 +81,8 @@ export default function Lotes() {
   // a regra de preço da última nota fica lembrada para a próxima
   const regraLembrada: RegraPreco = config.lotes?.[0]?.preco ?? REGRA_PADRAO;
   const novoLote = () => loteVazio(regraLembrada);
-  const [lote, setLoteBruto] = useState<Lote>(() => rascunho ?? novoLote());
-  const [avisos, setAvisos] = useState<string[]>(avisosRascunho);
+  const [lote, setLoteBruto] = useState<Lote>(() => rascunho.ler() ?? novoLote());
+  const [avisos, setAvisos] = useState<string[]>(() => avisosRascunho.ler() ?? []);
   const [colar, setColar] = useState('');
   const [mostrarColar, setMostrarColar] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -90,7 +91,7 @@ export default function Lotes() {
   const setLote = (fn: (l: Lote) => Lote) =>
     setLoteBruto((l) => {
       const n = fn(l);
-      rascunho = n;
+      rascunho.gravar(n);
       return n;
     });
   const mudar = (patch: Partial<Lote>) => setLote((l) => ({ ...l, ...patch }));
@@ -119,8 +120,8 @@ export default function Lotes() {
       return { ...it, produtoId: s ? s.id : null, categoria: s ? '' : sugerirCategoria(it.ncm, lista.categorias, it.nome) };
     });
     const l: Lote = { ...novoLote(), fornecedor: nota.fornecedor, numero: nota.numero, data: nota.data || diaLocal(new Date()), frete: nota.frete, desconto: nota.desconto, outras: nota.outras, itens };
-    rascunho = l;
-    avisosRascunho = nota.avisos;
+    rascunho.gravar(l);
+    avisosRascunho.gravar(nota.avisos);
     setLoteBruto(l);
     setAvisos(nota.avisos);
     const ligados = itens.filter((i) => i.produtoId || i.insumoId).length;
@@ -166,8 +167,8 @@ export default function Lotes() {
 
   async function descartar() {
     if (lote.itens.length > 0 && !(await confirm({ titulo: 'Descartar este lote?', mensagem: 'Os itens que você conferiu ou digitou serão apagados. Nada foi aplicado ao estoque ainda.', confirmar: 'Descartar', perigo: true }))) return;
-    rascunho = null;
-    avisosRascunho = [];
+    rascunho.gravar(null);
+    avisosRascunho.gravar(null);
     setAvisos([]);
     setLoteBruto(novoLote());
   }
@@ -205,8 +206,8 @@ export default function Lotes() {
     if (!ok) return;
     if (nIns > 0) act.config((s) => ({ ...s, fichas: { ...(s.fichas ?? FICHAS_VAZIAS), insumos: aplicarInsumos(lote, (s.fichas ?? FICHAS_VAZIAS).insumos).insumos } }));
     act.aplicarLote(previa.produtos, previa.categorias, { ...lote, numero: lote.numero.trim(), fornecedor: lote.fornecedor.trim(), aplicadoEm: new Date().toISOString() });
-    rascunho = null;
-    avisosRascunho = [];
+    rascunho.gravar(null);
+    avisosRascunho.gravar(null);
     setAvisos([]);
     setLoteBruto(novoLote());
     toast(regra.modo === 'manter' && previa.novos > 0 ? `Lote aplicado. ${previa.novos} produto(s) novo(s) estão sem preço de venda: defina em Produtos ou Precificação.` : `Lote aplicado: ${previa.atualizados} atualizado(s), ${previa.novos} novo(s), com estoque, custo e preço.`);

@@ -172,7 +172,7 @@ export default function Compras() {
 
         <section className="card compras-pedido">
           <h2>Pedido de cotação</h2>
-          <Field label="Fornecedor">{(id) => <input id={id} value={l.fornecedor} onChange={(e) => set({ fornecedor: e.target.value })} placeholder="Ex.: Reis Distribuidora" />}</Field>
+          <Field label="Fornecedor">{(id) => <input id={id} value={l.fornecedor} onChange={(e) => set({ fornecedor: e.target.value })} placeholder="Ex.: Distribuidora Central" />}</Field>
           <Field label="Telefone do fornecedor (opcional)">{(id) => <input id={id} value={l.telefone} onChange={(e) => set({ telefone: e.target.value })} inputMode="tel" />}</Field>
           <Field label="Observações (opcional)">{(id) => <textarea id={id} rows={2} value={l.obs} onChange={(e) => set({ obs: e.target.value })} placeholder="Ex.: entrega até sexta" />}</Field>
           {linhas.length === 0 ? (

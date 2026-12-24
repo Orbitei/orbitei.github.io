@@ -4,6 +4,7 @@ import { moverEstoque } from '../core/vendas';
 import { defaultSettings, defaultStore } from '../core/defaults';
 import { newId, norm } from '../core/normalize';
 import { undoImport } from '../import/plan';
+import { juntarRestaurado } from '../core/backup';
 import { applyTheme } from '../ui/theme';
 
 export interface AppState {
@@ -161,7 +162,7 @@ export function reducer(s: AppState, a: Action): AppState {
         lista: a.nomeLista && s.lista.produtos.length === 0 ? { ...s.lista, nome: a.nomeLista } : s.lista,
       });
     case 'restaurarBackup':
-      return touch({ lista: a.lista, loja: a.loja, config: a.config, ultimaImportacao: null });
+      return touch({ lista: a.lista, loja: a.loja, config: juntarRestaurado(s.config, a.config), ultimaImportacao: null });
     case 'aplicarLote':
       return touch({
         lista: { ...s.lista, produtos: a.produtos, categorias: a.categorias },

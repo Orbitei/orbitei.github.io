@@ -858,6 +858,8 @@ export interface Settings {
   ifood?: Record<string, unknown>;
   /** ISO da última cópia automática guardada na nuvem */
   ultimaCopia?: string;
+  /** ISO de quando a cópia automática não pôde ser feita (some quando volta a dar certo) */
+  copiaFalhou?: string;
   /** ISO do último backup .txt baixado */
   ultimoDownload?: string;
   /** caixas por dia (na nuvem ficam um por documento) */

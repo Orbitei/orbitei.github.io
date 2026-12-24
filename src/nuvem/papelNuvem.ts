@@ -8,7 +8,7 @@
  */
 import type { Papel } from '../core/lojas';
 import { CONFIG_CAIXA, podeGravar } from '../core/permissoes';
-import { aplicarOps, igual, planejarEscritas, type Nuvem, type Op, type Raiz } from './modelo';
+import { aplicarOps, del, igual, planejarEscritas, type Nuvem, type Op, type Raiz } from './modelo';
 
 /** O documento como a nuvem tem agora (no formato que as regras enxergam). */
 export function docDe(n: Nuvem, caminho: string[]): Record<string, unknown> | undefined {
@@ -90,14 +90,10 @@ function soConfigDoCaixa(caminho: string[], base: Nuvem, atual: Nuvem): Op | nul
   if (!base.raiz || !atual.raiz) return null;
   const antes = base.raiz.config as Record<string, unknown>;
   const depois = atual.raiz.config as Record<string, unknown>;
-  // loja de antes: margem e custos ainda na raiz ficam como estão
-  const config: Record<string, unknown> = { ...base.legado.config, ...antes };
-  for (const k of CONFIG_CAIXA) {
-    if (depois[k] === undefined) delete config[k];
-    else config[k] = depois[k];
-  }
-  if (igual(config, { ...base.legado.config, ...antes })) return null;
-  return { caminho, dados: { config }, campos: [['config']] };
+  const config: Record<string, unknown> = {};
+  for (const k of CONFIG_CAIXA) if (!igual(antes[k], depois[k])) config[k] = depois[k] === undefined ? del() : depois[k];
+  const chaves = Object.keys(config);
+  return chaves.length ? { caminho, dados: { config }, campos: chaves.map((k) => ['config', k]) } : null;
 }
 
 /** Recusa de permissão (Firestore e nuvem falsa). */

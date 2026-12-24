@@ -33,10 +33,10 @@ describe('repartir', () => {
   });
 });
 
-describe('nota XML (NF-e 598 real)', () => {
+describe('nota XML (modelo de NF-e com 50 itens)', () => {
   const n = ok(lerNFeXml(xml));
   it('lê fornecedor, número, data, frete e itens', () => {
-    expect(n.fornecedor).toBe('REIS DISTRIBUIDORA DE GRANEIS LTDA');
+    expect(n.fornecedor).toBe('DISTRIBUIDORA MODELO DE GRANEIS LTDA');
     expect(n.numero).toBe('598');
     expect(n.data).toBe('2026-09-30');
     expect(n.frete).toBe(55038);
@@ -67,7 +67,7 @@ describe('nota copiada do PDF (mesma NF-e 598)', () => {
   const x = ok(lerNFeXml(xml));
   it('acha os 50 itens, o frete e os dados da nota', () => {
     expect(t.itens).toHaveLength(50);
-    expect(t.fornecedor).toBe('REIS DISTRIBUIDORA DE GRANEIS LTDA');
+    expect(t.fornecedor).toBe('DISTRIBUIDORA MODELO DE GRANEIS LTDA');
     expect(t.numero).toBe('598');
     expect(t.data).toBe('2026-09-30');
     expect(t.frete).toBe(55038);

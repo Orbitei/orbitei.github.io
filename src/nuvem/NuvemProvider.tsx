@@ -5,7 +5,7 @@ import { montarCardapio } from '../core/vitrine';
 import { montarEntrada } from '../core/entrada';
 import { cfgOrcamento, dadosPix } from '../core/orcamentos';
 import { registrosDe } from '../core/historico';
-import { criarBackup } from '../core/backup';
+import { criarBackup, semImagens } from '../core/backup';
 import { compactar } from '../core/compactar';
 import { Button, Modal } from '../ui/ui';
 import { defaultSettings, defaultStore } from '../core/defaults';
@@ -14,10 +14,11 @@ import { pode, type Acao } from '../core/permissoes';
 import type { Papel } from '../core/lojas';
 import { desfazerOps, ehRecusa, enviarSeparando, filtrarPorPapel, oQueE } from './papelNuvem';
 import { EscolherLoja } from './EscolherLoja';
+import { apagarRascunhos, rascunhosDaLoja } from '../state/rascunhos';
 import { mensagemLogin } from '../core/errosLogin';
 import { Entrar } from './Entrar';
 import { OrbiteiCarregando } from '../components/OrbiteiCarregando';
-import { COLECOES, PARTES_PRIVADAS, aplicarOps, definirLoja, dividir, inicioJanela, juntar, limparLegado, mesmoRetrato, nuvemVazia, receberParte, semLegadoLimpo, type Estado, type Nuvem, type Op } from './modelo';
+import { COLECOES, PARTES_PRIVADAS, aplicarOps, definirLoja, dividir, inicioJanela, juntar, limparLegado, mesmoRetrato, nuvemVazia, receberParte, semLegadoLimpo, type Estado, type Nuvem, type Op, type Privado } from './modelo';
 import type { Parte } from './servico';
 import { lojaDaPorta, semLojaNoEndereco } from '../core/marcaLoja';
 
@@ -146,6 +147,10 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const base = useRef<Nuvem>(nuvemVazia());
   const recebido = useRef<Recebido>(nadaRecebido());
   const raizDoServidor = useRef(false);
+  /** custos e margens que o SERVIDOR confirmou ter (só com isto o custo antigo pode ser limpo) */
+  const confirmado = useRef<Privado>({ custos: {}, config: {}, vendas: new Map() });
+  /** loja cujos dados estão na tela (enquanto outra abre, o sistema fica coberto: ninguém vende na loja errada) */
+  const [naTela, setNaTela] = useState('');
   const pararOuvir = useRef<(() => void) | null>(null);
   const pararLogin = useRef<(() => void) | null>(null);
   const ultimoCardapio = useRef('');
@@ -174,6 +179,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const falhar = useCallback(
     (e: unknown) => {
       const code = (e as { code?: string }).code ?? '';
+      // sem internet não é defeito; o resto vai para o painel de erros (sem dados da loja)
+      if (code !== 'unavailable') reportar(e, { onde: 'nuvem', code: code || 'sem-codigo' });
       setErro(
         code === 'permission-denied'
           ? 'Sua conta não tem permissão para abrir esta loja agora. Peça ao dono da loja para conferir a equipe. Os dados continuam neste aparelho.'
@@ -226,13 +233,16 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   /** Envia o que mudou neste aparelho desde a última vez. */
   const enviar = useCallback(() => {
     const s = svc.current;
-    if (!s) return;
+    // só com a loja aberta: durante a troca, a tela e o endereço podem ser de lojas diferentes
+    if (!s || faseRef.current !== 'conectado') return;
+    const lojaDeste = lojaRef.current?.id ?? '';
     const papel = papelAgora();
     // o que o papel não pode mudar nem sai daqui: a tela volta e avisa
     const f = filtrarPorPapel(papel, base.current, dividirAgora(stateRef.current));
     const { recusadas } = f;
     // dono/gerente: depois que o custo já está em privado, limpa o custo dos documentos antigos (produto, venda, raiz)
-    const limpeza = pode(papel, 'custos') ? limparLegado(f.permitido) : [];
+    // (numa rodada à parte, só depois que o SERVIDOR confirmou os custos novos: se algo falhar antes, o antigo continua lá)
+    const limpeza = pode(papel, 'custos') && !f.ops.length && !noAr.current.size ? limparLegado(f.permitido, confirmado.current) : [];
     const ops = [...f.ops, ...limpeza];
     const permitido = limpeza.length ? semLegadoLimpo(aplicarOps(f.permitido, limpeza), limpeza) : f.permitido;
     if (recusadas.length) {
@@ -250,8 +260,16 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     for (const o of ops) noAr.current.add(o);
     // vendas num lote próprio; se a nuvem recusar algo, só aquilo fica de fora
     enviarSeparando(s.gravar, ops)
-      .then(({ recusadas: r }) => r.length && recusou(antes, r))
-      .catch(falhar)
+      .then(({ recusadas: r }) => {
+        if (!r.length) return;
+        reportar(new Error('A nuvem recusou gravações'), { onde: 'recusa', partes: [...new Set(r.map(oQueE))].join(', ').slice(0, 150) });
+        // a pessoa já está em outra loja: a recusa desta não pode mexer na tela da outra
+        if ((lojaRef.current?.id ?? '') === lojaDeste) recusou(antes, r);
+      })
+      .catch((e) => {
+        if ((lojaRef.current?.id ?? '') === lojaDeste) falhar(e);
+        else reportar(e, { onde: 'nuvem-outra-loja' });
+      })
       .finally(() => {
         for (const o of ops) noAr.current.delete(o);
         setPendentes((n) => n - 1);
@@ -276,12 +294,24 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       if (faseRef.current === 'conectado') enviar();
       // custos ainda não vistos no servidor (só a cópia do aparelho, vazia): espera a resposta de verdade,
       // para não tratar como "sem custo" o que a nuvem tem
-      if ((p.parte === 'privCustos' || p.parte === 'privConfig') && p.valor == null && !servidor) return;
+      // (o mesmo vale para os dados da loja: vazio que veio só da cópia do aparelho não quer dizer que não exista)
+      if ((p.parte === 'privCustos' || p.parte === 'privConfig' || p.parte === 'loja') && p.valor == null && !servidor) return;
       base.current = receberParte(base.current, p.parte, p.valor);
+      if (servidor && base.current.privado) {
+        const pv = base.current.privado;
+        if (p.parte === 'privCustos') confirmado.current = { ...confirmado.current, custos: pv.custos };
+        else if (p.parte === 'privConfig') confirmado.current = { ...confirmado.current, config: pv.config };
+        else if (p.parte === 'privVendas') confirmado.current = { ...confirmado.current, vendas: pv.vendas };
+      }
       recebido.current[p.parte] = true;
       if (p.parte === 'raiz' && servidor) raizDoServidor.current = true;
 
-      if (faseRef.current === 'conectado') return aplicar();
+      if (faseRef.current === 'conectado') {
+        aplicar();
+        // custos confirmados: hora de limpar o que sobrou nos documentos antigos
+        if (servidor && p.parte.startsWith('priv')) enviar();
+        return;
+      }
       if (faseRef.current !== 'sincronizando') return;
       if (!Object.values(recebido.current).every(Boolean)) return;
       if (base.current.raiz && trocou.current) {
@@ -326,6 +356,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     pararOuvir.current?.();
     const gestor = gestorAgora();
     base.current = nuvemVazia(gestor);
+    confirmado.current = { custos: {}, config: {}, vendas: new Map() };
     recebido.current = nadaRecebido(gestor);
     raizDoServidor.current = false;
     ultimoCardapio.current = '';
@@ -334,6 +365,15 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     ir('sincronizando');
     pararOuvir.current = svc.current!.ouvir(inicioJanela(), receber, falhar, gestor);
   }, [falhar, ir, receber, gestorAgora]);
+
+  /** Tela sem dados de loja nenhuma. */
+  const limparTela = useCallback(() => {
+    const vazio = { lista: { nome: 'Minha lista de preços', produtos: [], categorias: [] }, loja: defaultStore(), config: defaultSettings() };
+    stateRef.current = { ...stateRef.current, ...vazio, sujo: false, intacto: true, ultimaImportacao: null };
+    act.nuvem(vazio);
+    // volta a contar como "nada digitado", para a loja abrir sem perguntar qual lista vale
+    act.novaLista();
+  }, [act]);
 
   /** Abre uma loja: daqui para frente tudo é lido e gravado nela. */
   const abrir = useCallback(
@@ -346,6 +386,9 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       const aqui = lerLojaAqui();
       // aparelho que já tinha outra loja: não mistura. Aparelho novo com lista feita antes de entrar: aproveita.
       trocou.current = aqui ? aqui !== a.id : stateRef.current.intacto;
+      // a tela é esvaziada antes: nada da loja anterior fica à mão enquanto a outra carrega
+      if (trocou.current) limparTela();
+      rascunhosDaLoja(a.id);
       definirLoja(a.id);
       guardarLojaAqui(a.id);
       setAvisoPorta('');
@@ -362,7 +405,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       setLoja(a);
       ouvir();
     },
-    [ouvir],
+    [ouvir, limparTela],
   );
 
   const carregarLojas = useCallback(
@@ -408,6 +451,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         marcar(false);
         return;
       }
+      // outra pessoa entrou neste aparelho: o que a anterior digitava não aparece para ela
+      if (emailRef.current && emailRef.current !== u.email) apagarRascunhos();
       setEmail(u.email);
       setNome(u.nome ?? '');
       if (!u.verificado) {
@@ -432,6 +477,11 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       pararOuvir.current = null;
     };
   }, [iniciar, falhar]);
+
+  // a loja aberta terminou de chegar: agora sim a tela é dela
+  useEffect(() => {
+    if ((fase === 'conectado' || fase === 'escolher') && loja) setNaTela(loja.id);
+  }, [fase, loja]);
 
   // alterações feitas aqui sobem sozinhas, um instante depois
   useEffect(() => {
@@ -460,27 +510,38 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
 
   // uma vez por semana, guarda uma cópia compactada de tudo na própria nuvem (as 8 mais novas)
   useEffect(() => {
-    if (fase !== 'conectado') return;
+    if (fase !== 'conectado' || !pode(papelAgora(), 'copias')) return;
     const t = setTimeout(async () => {
       const s = svc.current;
       const st = stateRef.current;
       const ultima = st.config.ultimaCopia ? Date.parse(st.config.ultimaCopia) : 0;
       if (!s || !st.lista.produtos.length || Date.now() - ultima < 7 * 86400000) return;
       try {
-        const texto = criarBackup(st.lista, st.loja, st.config);
-        const gz = await compactar(texto);
-        if (!gz || gz.length > 900_000) return;
+        // o documento da nuvem aceita até 1 MiB: loja com muita foto guarda a cópia sem as imagens (elas continuam na loja)
+        const LIMITE = 900_000;
+        let gz = await compactar(criarBackup(st.lista, st.loja, st.config));
+        if (gz && gz.length > LIMITE) gz = await compactar(criarBackup(semImagens(st.lista), semImagens(st.loja), semImagens(st.config)));
+        if (!gz || gz.length > LIMITE) {
+          reportar(new Error('Cópia semanal não coube na nuvem'), { onde: 'copia', tamanho: String(gz?.length ?? 0) });
+          if (!st.config.copiaFalhou) act.config((c) => ({ ...c, copiaFalhou: new Date().toISOString() }));
+          return;
+        }
         const quando = new Date().toISOString();
         await s.salvarCopia({ id: quando.slice(0, 10), quando, produtos: st.lista.produtos.length, tamanho: gz.length, gz });
-        act.config((c) => ({ ...c, ultimaCopia: quando }));
+        act.config((c) => {
+          const { copiaFalhou: _f, ...resto } = c;
+          void _f;
+          return { ...resto, ultimaCopia: quando } as typeof c;
+        });
         const todas = await s.listarCopias();
         await Promise.all(todas.slice(8).map((c) => s.apagarCopia(c.id)));
-      } catch {
-        /* tenta de novo na próxima abertura */
+      } catch (e) {
+        // tenta de novo na próxima abertura; recusa ou defeito vai para o painel de erros
+        if ((e as { code?: string })?.code !== 'unavailable') reportar(e, { onde: 'copia' });
       }
     }, 8000);
     return () => clearTimeout(t);
-  }, [fase, act]);
+  }, [fase, act, papelAgora]);
 
   // loja que trocou de link (fica "… (link antigo)" na lista): o catálogo dela só leva para o link novo,
   // e quem abrir a antiga é levado para a nova (nada é publicado nem vendido no link velho)
@@ -603,9 +664,11 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   /** Fecha a lista de lojas e continua na loja que já estava aberta. */
   const voltarParaLoja = useCallback(() => {
     if (!lojaRef.current) return;
+    // desistiu de trocar enquanto a loja ainda abria: continua abrindo
+    if (!Object.values(recebido.current).every(Boolean)) return ouvir();
     ir('conectado');
     aplicar();
-  }, [aplicar, ir]);
+  }, [aplicar, ir, ouvir]);
 
   /** Escolheu na lista: a mesma loja só fecha a lista; outra é aberta do zero. */
   const escolherLoja = useCallback(
@@ -689,15 +752,14 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
 
   /** Tela limpa: nada da loja (produtos, custos, margens) fica à vista depois de sair. */
   const limpar = useCallback(() => {
-    const vazio = { lista: { nome: 'Minha lista de preços', produtos: [], categorias: [] }, loja: defaultStore(), config: defaultSettings() };
-    stateRef.current = { ...stateRef.current, ...vazio, sujo: false, intacto: true, ultimaImportacao: null };
-    act.nuvem(vazio);
-    // volta a contar como "nada digitado", para a próxima entrada abrir a loja sem perguntar qual lista vale
-    act.novaLista();
+    limparTela();
+    apagarRascunhos();
+    rascunhosDaLoja('');
+    setNaTela('');
     base.current = nuvemVazia();
     ultimoCardapio.current = '';
     ultimaEntrada.current = '';
-  }, [act]);
+  }, [limparTela]);
 
   /**
    * Sai da nuvem neste aparelho. Antes, manda o que falta e espera chegar;
@@ -732,14 +794,11 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     marcar(false);
     ir('desligado');
     limpar();
-    if (forcar) {
-      // aparelho emprestado: tira daqui também a fila que não chegou, e começa do zero
-      await s?.sair().catch(() => undefined);
-      await s?.descartarFila().catch(() => undefined);
-      window.location.reload();
-      return;
-    }
-    void s?.sair();
+    // sair tira deste aparelho a cópia dos dados da loja (clientes, vendas, custos): quem usar depois não acha nada.
+    // Tudo já chegou à nuvem; com "Sair mesmo assim", vai embora também a fila que não chegou.
+    await s?.sair().catch(() => undefined);
+    await s?.descartarFila().catch(() => undefined);
+    if (s) window.location.reload();
   }, [enviar, ir, limpar]);
 
   /** Quantas alterações se perdem se sair agora: as mandadas sem resposta e as que ainda nem saíram. */
@@ -792,6 +851,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     [fase, email, nome, online, pendentes, erro, servico, loja, lojas, trocarLoja, abrirLoja, mudarLink, entrar, sair, tentarDeNovo, recarregarLojas, saindo],
   );
 
+  // abrindo uma loja que ainda não é a da tela: cobre o sistema até ela chegar
+  const abrindo = !!loja && naTela !== loja.id && !(ehOminis(email) && rotaOminis) && (fase === 'sincronizando' || fase === 'erro' || fase === 'conectado');
   const nuvemTem = base.current.produtos.size;
   // painel da Ominis: abre direto, sem escolher loja antes
   const noPainel = ehOminis(email) && rotaOminis && (fase === 'lojas' || fase === 'conectado' || fase === 'sincronizando');
@@ -799,7 +860,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const naPorta = NUVEM_LIGADA && !loja && !noPainel && (fase === 'desligado' || fase === 'negado' || fase === 'confirmar' || fase === 'carregando' || fase === 'lojas' || fase === 'cadastro' || fase === 'erro');
   return (
     <Ctx.Provider value={value}>
-      {naPorta && fase === 'carregando' && lerMarca() ? <Abrindo /> : naPorta ? <Entrar fase={fase} email={email} erro={erro} entrar={entrar} tentarDeNovo={tentarDeNovo} sair={() => void sair()} {...acoesLogin} /> : children}
+      {naPorta && fase === 'carregando' && lerMarca() ? <Abrindo /> : naPorta ? <Entrar fase={fase} email={email} erro={erro} entrar={entrar} tentarDeNovo={tentarDeNovo} sair={() => void sair()} {...acoesLogin} /> : abrindo ? <AbrindoLoja nome={loja!.nome} erro={fase === 'erro' ? erro : ''} online={online} tentar={tentarDeNovo} outra={trocarLoja} sair={() => void sair()} /> : children}
       <EscolherLoja
         aberto={(fase === 'lojas' && !noPainel) || fase === 'cadastro'}
         cadastro={fase === 'cadastro'}
@@ -945,6 +1006,31 @@ export function usePapel(): Papel {
 /** Pode fazer isto na loja aberta? (src/core/permissoes.ts) */
 export function usePode(acao: Acao): boolean {
   return pode(usePapel(), acao);
+}
+
+/** Enquanto a loja escolhida não chega: nada de tela de outra loja por baixo. */
+function AbrindoLoja({ nome, erro, online, tentar, outra, sair }: { nome: string; erro: string; online: boolean; tentar: () => void; outra: () => void; sair: () => void }) {
+  const [demora, setDemora] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setDemora(true), 8000);
+    return () => clearTimeout(t);
+  }, [nome]);
+  return (
+    <div className="abrindo" role="status" aria-live="polite">
+      {!erro && <OrbiteiCarregando />}
+      <p>{erro || `Abrindo ${nome}…`}</p>
+      {(erro || demora) && (
+        <>
+          <p className="muted abrindo-ajuda">{online ? 'Está demorando mais que o normal. Confira a internet.' : 'O aparelho está sem internet. Para abrir esta loja pela primeira vez neste aparelho, conecte à internet.'}</p>
+          <div className="abrindo-acoes">
+            <Button onClick={tentar}>Tentar de novo</Button>
+            <Button variant="secondary" onClick={outra}>Escolher outra loja</Button>
+            <Button variant="ghost" onClick={sair}>Sair</Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
 
 /** Ao recarregar a página com a sessão guardada: tela de abertura, sem mostrar o formulário de entrar. */

@@ -24,10 +24,16 @@
   };
 
   // ---------- utilidades ----------
+  // endereço que vem dos dados da loja só vale se for de site, telefone, e-mail ou desta página (nunca javascript:)
+  function linkSeguro(u) {
+    var t = String(u).replace(/[\u0000-\u0020]/g, '');
+    return /^(https?:|tel:|mailto:|whatsapp:|blob:|data:image\/|#|\?|\.{0,2}\/)/i.test(t) || !/^[^\/?#]*:/.test(t);
+  }
   function h(tag, attrs) {
     var el = document.createElement(tag);
     if (attrs) for (var k in attrs) {
       if (attrs[k] == null || attrs[k] === false) continue;
+      if ((k === 'href' || k === 'src') && typeof attrs[k] === 'string' && !linkSeguro(attrs[k])) continue;
       if (k === 'class') el.className = attrs[k];
       else if (k === 'text') el.textContent = attrs[k];
       else if (k === 'style') el.setAttribute('style', attrs[k]);

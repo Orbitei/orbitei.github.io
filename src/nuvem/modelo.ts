@@ -23,7 +23,7 @@
  */
 import type { ListState, Lote, Product, Settings, StoreInfo, Venda } from '../types';
 import { diaLocal } from '../core/vendas';
-import { defaultSettings } from '../core/defaults';
+import { defaultSettings, defaultStore } from '../core/defaults';
 
 import { LOJA_ID } from '../core/lojaAtual';
 export { LOJA_ID, definirLoja } from '../core/lojaAtual';
@@ -103,8 +103,11 @@ export interface Estado {
 export type Valor = unknown;
 export const INC = '__inc';
 export const DEL = '__del';
+/** Acrescenta itens numa lista sem tocar nos que outro aparelho pôs lá (arrayUnion). */
+export const UNI = '__uni';
 export const inc = (n: number) => ({ [INC]: n });
 export const del = () => ({ [DEL]: true });
+export const uni = (itens: unknown[]) => ({ [UNI]: itens });
 
 /** Uma gravação: documento inteiro (sem `campos`), só alguns campos (com `campos`) ou exclusão. */
 export interface Op {
@@ -187,8 +190,9 @@ export function separarLegado(n: Nuvem): Nuvem {
 }
 
 /** Gravações que passam o legado para `privado` já confirmado e limpam os documentos antigos (só dono/gerente). */
-export function limparLegado(n: Nuvem): Op[] {
-  const p = n.privado;
+export function limparLegado(n: Nuvem, confirmado: Privado | null = n.privado): Op[] {
+  // `confirmado` é o que o SERVIDOR já disse que tem; o que só está na fila deste aparelho não conta
+  const p = confirmado;
   if (!p || !temLegado(n.legado)) return [];
   const ops: Op[] = [];
   for (const [id, c] of Object.entries(n.legado.custos)) {
@@ -197,7 +201,10 @@ export function limparLegado(n: Nuvem): Op[] {
     if (passou && n.produtos.has(id)) ops.push({ caminho: caminho('produtos', id), dados: { custo: del(), custosAdicionais: del() }, campos: [['custo'], ['custosAdicionais']] });
   }
   const cfgOk = Object.keys(n.legado.config).length && Object.keys(n.legado.config).every((k) => k in p.config);
-  if (cfgOk && n.raiz) ops.push({ caminho: raiz(), dados: { config: n.raiz.config }, campos: [['config']] });
+  if (cfgOk && n.raiz) {
+    const chaves = Object.keys(n.legado.config);
+    ops.push({ caminho: raiz(), dados: { config: Object.fromEntries(chaves.map((k) => [k, del()])) }, campos: chaves.map((k) => ['config', k]) });
+  }
   for (const [d, mapa] of n.legado.vendas) {
     const conf = p.vendas.get(d) ?? {};
     const ids = Object.keys(mapa).filter((id) => conf[id] && n.dias.get(d)?.[id]);
@@ -212,7 +219,7 @@ export function semLegadoLimpo(n: Nuvem, ops: Op[]): Nuvem {
   const legado: Legado = { custos: { ...n.legado.custos }, config: { ...n.legado.config }, vendas: new Map(n.legado.vendas) };
   for (const op of ops) {
     const [, , col, id] = op.caminho;
-    if (op.caminho.length === 2 && op.campos?.some((c) => c[0] === 'config')) legado.config = {};
+    if (op.caminho.length === 2 && op.campos?.some((c) => c[0] === 'config' && CONFIG_PRIVADA.includes(c[1] as (typeof CONFIG_PRIVADA)[number]))) legado.config = {};
     else if (col === 'produtos' && op.dados && DEL in ((op.dados.custo ?? {}) as object)) delete legado.custos[id];
     else if (col === 'vendasDia') {
       const m = { ...(legado.vendas.get(id) ?? {}) };
@@ -322,10 +329,11 @@ export function juntar(n: Nuvem, base: Estado): Estado {
   const fonte = defaultSettings() as unknown as Record<string, unknown>;
   const padraoPriv = Object.fromEntries(CONFIG_PRIVADA.map((k) => [k, fonte[k]]).filter(([, v]) => v !== undefined));
   const priv = n.privado ? { ...n.legado.config, ...n.privado.config } : n.legado.config;
-  const config = (n.raiz?.config ? { ...padraoPriv, ...priv, ...n.raiz.config } : { ...stripConfig(base.config), ...priv }) as Settings;
+  // a nuvem já tem esta loja: o que falta nela é o padrão, nunca o que está na tela (pode ser de outra loja)
+  const config = (n.raiz ? { ...padraoPriv, ...priv, ...(n.raiz.config ?? stripConfig(defaultSettings())) } : { ...stripConfig(base.config), ...priv }) as Settings;
   return {
     lista: { nome: n.raiz?.nome ?? base.lista.nome, categorias: n.raiz?.categorias ?? base.lista.categorias, produtos },
-    loja: n.loja ?? base.loja,
+    loja: n.loja ?? (n.raiz ? defaultStore() : base.loja),
     config: { ...config, ...(vendas.length ? { vendas } : {}), ...listas },
   };
 }
@@ -355,6 +363,20 @@ function opProduto(antes: Product | undefined, agora: Product): Op | null {
   return { caminho: caminho('produtos', agora.id), dados, campos: Object.keys(dados).map((k) => [k]) };
 }
 
+/** Só as chaves que mudaram; a que sumiu vira "apagar campo". Com `listas`, itens novos no fim de uma lista vão como acréscimo. */
+function camposMudados(a: Record<string, unknown>, b: Record<string, unknown>, listas = false): Record<string, Valor> {
+  const r: Record<string, Valor> = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const x = a[k];
+    const y = b[k];
+    if (igual(x, y)) continue;
+    if (y === undefined) r[k] = del();
+    else if (listas && Array.isArray(x) && Array.isArray(y) && y.length > x.length && x.every((i, n) => igual(i, y[n])) && y.slice(x.length).every((i) => !!i && typeof i === 'object' && 'id' in i)) r[k] = uni(y.slice(x.length));
+    else r[k] = y;
+  }
+  return r;
+}
+
 /** O que gravar para a nuvem passar de `antes` para `agora`. */
 export function planejarEscritas(antes: Nuvem, agora: Nuvem): Op[] {
   const ops: Op[] = [];
@@ -363,10 +385,20 @@ export function planejarEscritas(antes: Nuvem, agora: Nuvem): Op[] {
     if (!antes.raiz) ops.push({ caminho: raiz(), dados: agora.raiz as unknown as Record<string, Valor> });
     else {
       const dados: Record<string, Valor> = {};
-      for (const k of ['nome', 'categorias', 'ordem', 'config'] as const) if (!igual(antes.raiz[k], agora.raiz[k])) dados[k] = agora.raiz[k];
-      // loja de antes: a margem e os custos ainda moram na raiz; regravar a config não os apaga (a limpeza é à parte)
-      if (dados.config && Object.keys(antes.legado.config).length) dados.config = { ...antes.legado.config, ...(dados.config as object) };
-      ops.push({ caminho: raiz(), dados, campos: Object.keys(dados).map((k) => [k]) });
+      const campos: string[][] = [];
+      for (const k of ['nome', 'categorias', 'ordem'] as const)
+        if (!igual(antes.raiz[k], agora.raiz[k])) {
+          dados[k] = agora.raiz[k];
+          campos.push([k]);
+        }
+      // configurações: só as que mudaram, para dois aparelhos não apagarem a mudança um do outro
+      // (e a margem que ainda mora na raiz de lojas de antes fica como está)
+      const mud = camposMudados((antes.raiz.config ?? {}) as unknown as Record<string, unknown>, (agora.raiz.config ?? {}) as unknown as Record<string, unknown>);
+      if (Object.keys(mud).length) {
+        dados.config = mud;
+        for (const k of Object.keys(mud)) campos.push(['config', k]);
+      }
+      if (campos.length) ops.push({ caminho: raiz(), dados, campos });
     }
   }
   if (agora.loja && !igual(antes.loja, agora.loja)) ops.push({ caminho: caminho('meta', 'loja'), dados: agora.loja as unknown as Record<string, Valor> });
@@ -397,7 +429,19 @@ export function planejarEscritas(antes: Nuvem, agora: Nuvem): Op[] {
   for (const c of COLECOES) {
     const a = antes.col[c];
     const b = agora.col[c];
-    for (const x of b.values()) if (!igual(a.get(x.id), x)) ops.push({ caminho: caminho(c, x.id), dados: x as unknown as Record<string, Valor> });
+    for (const x of b.values()) {
+      const velho = a.get(x.id);
+      if (igual(velho, x)) continue;
+      if (!velho) {
+        ops.push({ caminho: caminho(c, x.id), dados: x as unknown as Record<string, Valor> });
+        continue;
+      }
+      // documento que já existe: só os campos que mudaram; sangria e pagamento novos são acrescentados à lista
+      const mud = camposMudados(velho as unknown as Record<string, unknown>, x as unknown as Record<string, unknown>, true);
+      // contas levam sempre o tipo: as regras conferem por ele se o caixa pode gravar
+      if (c === 'contas') mud.tipo = (x as unknown as Record<string, unknown>).tipo;
+      ops.push({ caminho: caminho(c, x.id), dados: mud, campos: Object.keys(mud).map((k) => [k]) });
+    }
     for (const id of a.keys()) if (!b.has(id)) ops.push({ caminho: caminho(c, id), apagar: true });
   }
 
@@ -425,6 +469,13 @@ export function planejarEscritas(antes: Nuvem, agora: Nuvem): Op[] {
   return ops;
 }
 
+/** Como o arrayUnion do Firestore: acrescenta só o que ainda não está na lista. */
+export function juntarLista(atual: unknown, novos: unknown[]): unknown[] {
+  const l = Array.isArray(atual) ? [...atual] : [];
+  for (const x of novos) if (!l.some((y) => igual(x, y))) l.push(x);
+  return l;
+}
+
 /** Aplica as gravações num retrato (o que a nuvem terá depois delas). Usado para seguir em frente sem esperar a resposta. */
 export function aplicarOps(n: Nuvem, ops: Op[]): Nuvem {
   const r: Nuvem = {
@@ -439,12 +490,28 @@ export function aplicarOps(n: Nuvem, ops: Op[]): Nuvem {
   const val = (atual: unknown, novo: unknown) => {
     if (novo && typeof novo === 'object' && INC in novo) return arred(((typeof atual === 'number' ? atual : 0) as number) + (novo as Record<string, number>)[INC]);
     if (novo && typeof novo === 'object' && DEL in novo) return undefined;
+    if (novo && typeof novo === 'object' && UNI in novo) return juntarLista(atual, (novo as Record<string, unknown[]>)[UNI]);
     return novo;
   };
   for (const op of ops) {
     const [, , col, id] = op.caminho;
     if (op.caminho.length === 2) {
-      r.raiz = (op.campos ? { ...r.raiz, ...op.dados } : op.dados) as unknown as Raiz;
+      if (!op.campos) r.raiz = op.dados as unknown as Raiz;
+      else {
+        const { config, ...resto } = op.dados as Record<string, unknown>;
+        const x = { ...r.raiz, ...resto } as Record<string, unknown>;
+        if (config !== undefined) {
+          // inteira (['config']) ou só as chaves que mudaram (['config', k])
+          const c = (op.campos.some((f) => f.length === 1 && f[0] === 'config') ? {} : { ...((r.raiz?.config ?? {}) as object) }) as Record<string, unknown>;
+          for (const [k, v] of Object.entries(config as Record<string, unknown>)) {
+            const y = val(c[k], v);
+            if (y === undefined) delete c[k];
+            else c[k] = y;
+          }
+          x.config = c;
+        }
+        r.raiz = x as unknown as Raiz;
+      }
     } else if (col === 'meta') {
       r.loja = op.dados as unknown as StoreInfo;
     } else if (col === 'produtos') {
@@ -466,7 +533,12 @@ export function aplicarOps(n: Nuvem, ops: Op[]): Nuvem {
     } else if ((COLECOES as readonly string[]).includes(col)) {
       const m = r.col[col as Colecao];
       if (op.apagar) m.delete(id);
-      else m.set(id, op.dados as unknown as ItemColecao);
+      else if (!op.campos) m.set(id, op.dados as unknown as ItemColecao);
+      else {
+        const x = { ...(m.get(id) as unknown as Record<string, unknown>) };
+        for (const [k, v] of Object.entries(op.dados!)) x[k] = val(x[k], v);
+        m.set(id, limpo({ ...x, id }) as unknown as ItemColecao);
+      }
     } else if (col === 'privado' && r.privado) {
       if (id === 'custos') {
         for (const [pid, c] of Object.entries((op.dados?.p ?? {}) as Record<string, unknown>)) {

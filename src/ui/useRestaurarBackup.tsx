@@ -8,7 +8,7 @@ export function useRestaurarBackup() {
   const { toast, confirm } = useFeedback();
   const n = state.lista.produtos.length;
   return async function restaurarTexto(texto: string): Promise<boolean> {
-    const r = lerBackup(texto);
+    const r = lerBackup(texto, state);
     if (!r.ok) {
       toast(r.motivo, 'erro');
       return false;
@@ -24,7 +24,7 @@ export function useRestaurarBackup() {
             Backup de <strong>{quando}</strong>: lista “{r.lista.nome}” com <strong>{r.lista.produtos.length}</strong> produto{r.lista.produtos.length === 1 ? '' : 's'}.
           </p>
           <p>
-            {n > 0 ? <>Isto <strong>substitui</strong> a lista atual ({n} produto{n === 1 ? '' : 's'}), os dados da loja, custos, taxas e margens. Salve um backup ou um Excel antes, se precisar do que está aqui.</> : 'Produtos, dados da loja, custos, taxas e margens serão carregados.'}
+            {n > 0 ? <>Isto <strong>substitui</strong> a lista atual ({n} produto{n === 1 ? '' : 's'}), os dados da loja, custos, estoque, taxas e margens. <strong>Vendas, clientes, contas e caixas feitos depois da cópia continuam.</strong> Baixe um backup de agora antes, se quiser poder voltar.</> : 'Produtos, dados da loja, custos, taxas e margens serão carregados.'}
           </p>
           {r.ignorados > 0 && <p className="muted">{r.ignorados} item(ns) incompleto(s) do arquivo serão ignorados.</p>}
         </>
@@ -32,7 +32,7 @@ export function useRestaurarBackup() {
     });
     if (!ok) return false;
     act.restaurarBackup(r.lista, r.loja, r.config);
-    toast('Backup restaurado. Salve em Excel para guardar este estado.');
+    toast('Backup restaurado. Confira o estoque: ele voltou ao que era na cópia.');
     return true;
   };
 }
