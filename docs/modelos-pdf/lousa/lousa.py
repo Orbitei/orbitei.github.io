@@ -21,7 +21,7 @@ pg=f'''<section class="pg"><img class="a" src="f/logo_c.png" style="left:11mm;to
 {foto('brutao',125,9,37,37,'32% 45%',-2,130)}{foto('smasho',162,11,37,37,'45% 55%',2.5,125)}
 <div class="a" style="left:11mm;top:48mm;width:93mm">{T('Hambúrgueres',12)}<ul>{it}</ul></div>
 {foto('xerife',111,55,88,92,'50% 62%',0,103,tag('Burguer do Xerife','22,99'))}
-{foto('combo',11,165,53,60,'60% 70%',-1.5,108,tag('Combo do Chef Individual','41,99').replace('<span>','<span style="font-size:4mm;white-space:nowrap">').replace('<b>','<b style="font-size:4.4mm;white-space:nowrap">'))}
+{foto('combo',11,165,53,60,'60% 70%',-1.5,108,tag('Combo do Chef Individual','41,99').replace('<span>','<span style="font-size:3.5mm;white-space:nowrap">').replace('<b>','<b style="font-size:4.2mm;white-space:nowrap">'))}
 <div class="a" style="left:73mm;top:160mm;width:126mm">{T('Combos',14)}<span style="font:400 6mm/1 G;color:{Y};margin-left:5mm;white-space:nowrap">todos com batata frita e refrigerante</span>{comb}</div>
 <div class="a" style="left:11mm;top:231mm;width:57mm">{T('Batatas')}<ul class="dl">{li(BT2)}</ul></div>
 <div class="a" style="left:75mm;top:231mm;width:80mm">{T('Adicionais')}<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:4mm"><ul class="dl">{li([(a,p) for a,p in AD[:4]],'+')}</ul><ul class="dl">{li([(a,p) for a,p in AD[4:]],'+')}</ul></div></div>
