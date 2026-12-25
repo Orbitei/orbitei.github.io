@@ -114,7 +114,12 @@ export async function gerarCardapioPdf(a: CardapioArquivo, loja: StoreInfo, op: 
 }
 
 /** Primeiras páginas como imagem, para a prévia (funciona também no celular, onde PDF não abre dentro da página). */
-export async function previaDoPdf(dados: ArrayBuffer, max = 4): Promise<{ paginas: string[]; total: number }> {
+/** Carrega antes o que a prévia usa, enquanto a pessoa ainda está olhando a tela. */
+export async function aquecerPrevia(): Promise<void> {
+  await Promise.all([import('pdfjs-dist'), import('./modelos/preparo')]).catch(() => undefined);
+}
+
+export async function previaDoPdf(dados: ArrayBuffer, max = 6, mostrar?: (paginas: string[], total: number) => void): Promise<{ paginas: string[]; total: number }> {
   const pdfjs = await import('pdfjs-dist');
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
@@ -122,12 +127,13 @@ export async function previaDoPdf(dados: ArrayBuffer, max = 4): Promise<{ pagina
   const paginas: string[] = [];
   for (let n = 1; n <= Math.min(max, doc.numPages); n++) {
     const p = await doc.getPage(n);
-    const v = p.getViewport({ scale: 560 / p.getViewport({ scale: 1 }).width });
+    const v = p.getViewport({ scale: (doc.numPages === 1 ? 1100 : 560) / p.getViewport({ scale: 1 }).width });
     const cv = document.createElement('canvas');
     cv.width = v.width;
     cv.height = v.height;
     await p.render({ canvasContext: cv.getContext('2d')!, viewport: v }).promise;
     paginas.push(cv.toDataURL('image/jpeg', 0.85));
+    mostrar?.([...paginas], doc.numPages);
   }
   const total = doc.numPages;
   void doc.destroy();

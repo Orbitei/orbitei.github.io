@@ -51,7 +51,7 @@ function temRecorte(d: ImageData): boolean {
 }
 
 /** Reduz para o tamanho de uso. JPEG quando é foto cheia; PNG (sem as bordas vazias) quando é recortada. */
-async function foto(src: string, lado: number): Promise<ImagemPdf | undefined> {
+async function tratarFoto(src: string, lado: number): Promise<ImagemPdf | undefined> {
   const im = await abrir(src);
   if (!im) return undefined;
   const e = Math.min(1, lado / Math.max(im.naturalWidth, im.naturalHeight));
@@ -81,7 +81,7 @@ async function foto(src: string, lado: number): Promise<ImagemPdf | undefined> {
 
 type RGB = [number, number, number];
 async function logoPdf(src: string, fundo: RGB): Promise<ImagemPdf | undefined> {
-  const i = await foto(src, 620);
+  const i = await tratarFoto(src, 620);
   if (!i?.alfa) return i;
   // logo recortada que some na cor do fundo volta para o disco branco
   const im = (await abrir(i.d))!;
@@ -133,7 +133,7 @@ function desfocar(a: Float32Array, w: number, h: number, r: number): Float32Arra
 }
 
 /** Transforma a foto em gravura antiga: contorno e linhas de tinta. Só conta, sem serviço de fora. */
-export async function gravura(src: string): Promise<ImagemPdf | undefined> {
+export async function fazerGravura(src: string): Promise<ImagemPdf | undefined> {
   const im = await abrir(src);
   if (!im) return undefined;
   const W = 900;
@@ -167,7 +167,7 @@ export async function gravura(src: string): Promise<ImagemPdf | undefined> {
   amostra.sort((a, b) => a - b);
   const lo = amostra[Math.floor(amostra.length * 0.03)] ?? 0;
   const hi = amostra[Math.floor(amostra.length * 0.93)] ?? 1;
-  for (let i = 0; i < cinza.length; i++) cinza[i] = dentro[i] ? Math.min(1, Math.max(0, (cinza[i] - lo) / (hi - lo || 1))) ** 0.8 : 1;
+  for (let i = 0; i < cinza.length; i++) cinza[i] = dentro[i] ? Math.min(1, Math.max(0, (cinza[i] - lo) / (hi - lo || 1))) ** (cheia ? 0.8 : 1.7) : 1; // recortada: puxa o traço para o pão claro não sumir
   const fino = desfocar(cinza, W, H, 1);
   const medio = desfocar(cinza, W, H, 2.4);
   const tinta = new Float32Array(W * H);
@@ -200,7 +200,8 @@ export async function gravura(src: string): Promise<ImagemPdf | undefined> {
   return { d: m.c.toDataURL('image/png'), w: m.c.width, h: m.c.height, alfa: true };
 }
 
-async function tingir(caminho: string, cor: RGB, w: number, h: number): Promise<ImagemPdf | undefined> {
+const tingir = (caminho: string, cor: RGB, w: number, h: number) => uma(`tingir|${caminho}|${cor}|${w}`, () => tingirAgora(caminho, cor, w, h));
+async function tingirAgora(caminho: string, cor: RGB, w: number, h: number): Promise<ImagemPdf | undefined> {
   const im = await abrir(`${import.meta.env.BASE_URL}${caminho}`);
   if (!im) return undefined;
   const { c, g } = tela(w, h);
@@ -217,7 +218,8 @@ async function tingir(caminho: string, cor: RGB, w: number, h: number): Promise<
   g.putImageData(d, 0, 0);
   return { d: c.toDataURL('image/png'), w: c.width, h: c.height };
 }
-const textura = async (nome: string): Promise<ImagemPdf | undefined> => {
+const textura = (nome: string) => uma(`textura|${nome}`, () => lerTextura(nome));
+const lerTextura = async (nome: string): Promise<ImagemPdf | undefined> => {
   const png = nome.endsWith('.png');
   const d = `data:image/${png ? 'png' : 'jpeg'};base64,${await arquivo(`pdf-modelos/${nome}`)}`;
   const im = await abrir(d);
@@ -232,11 +234,26 @@ async function estampa(cor: string, forca: number): Promise<ImagemPdf | undefine
   return { d: c.toDataURL('image/png'), w: 1120, h: 896 };
 }
 
-/** O produto da capa: o escolhido, senão o mais vendido com foto, senão o primeiro com foto. */
+/** O produto da capa: o escolhido; senão o de melhor foto (sem fundo, depois nítida), e entre eles o mais vendido. */
 export function produtoDestaque(a: CardapioArquivo, id?: string): ItemCardapio | undefined {
   const l = a.categorias.flatMap((c) => c.itens).filter((i) => !i.eg);
-  return l.find((i) => i.i === id) ?? l.find((i) => i.mv && i.f) ?? l.find((i) => i.f) ?? l[0];
+  const nota = (i: ItemCardapio) => (i.fd ? 8 : 0) + (i.fg ? 4 : 0) + (i.f ? 2 : 0) + (i.mv ? 1 : 0);
+  return l.find((i) => i.i === id) ?? l.reduce<ItemCardapio | undefined>((m, i) => (!m || nota(i) > nota(m) ? i : m), undefined);
 }
+
+/** Guarda o que já foi tratado: trocar de modelo não busca nem processa a mesma foto outra vez. */
+const prontas = new Map<string, Promise<ImagemPdf | undefined>>();
+function uma(chave: string, f: () => Promise<ImagemPdf | undefined>): Promise<ImagemPdf | undefined> {
+  let r = prontas.get(chave);
+  if (!r) {
+    if (prontas.size > 120) prontas.clear();
+    r = f();
+    prontas.set(chave, r);
+    r.then((i) => !i && prontas.delete(chave), () => prontas.delete(chave));
+  }
+  return r;
+}
+const grandes = new Map<string, Promise<string>>();
 
 export interface PedidoModelo {
   opcoes: OpcoesModelo;
@@ -257,7 +274,19 @@ export async function gerarModelo(a: CardapioArquivo, p: PedidoModelo): Promise<
   const cel = op.formato === 'celular';
   const img: ImagensModelo = {};
   const itens = a.categorias.flatMap((c) => c.itens).filter((i) => !i.eg);
-  const boa = async (i: ItemCardapio) => (i.fg && p.grande ? await p.grande(i.fg).catch(() => '') : '') || i.f || '';
+  const buscar = (nome?: string): Promise<string> => {
+    if (!nome || !p.grande) return Promise.resolve('');
+    let r = grandes.get(nome);
+    if (!r) {
+      r = p.grande(nome).catch(() => '');
+      grandes.set(nome, r);
+      void r.then((x) => !x && grandes.delete(nome));
+    }
+    return r;
+  };
+  const boa = async (i: ItemCardapio) => (await buscar(i.fg)) || i.f || '';
+  const foto = (src: string, lado: number) => uma(`foto|${lado}|${src}`, () => tratarFoto(src, lado));
+  const gravura = (src: string) => uma(`gravura|${src}`, () => fazerGravura(src));
   const capa = produtoDestaque(a, op.destaque);
   op.destaque = capa?.i;
 
@@ -265,7 +294,7 @@ export async function gerarModelo(a: CardapioArquivo, p: PedidoModelo): Promise<
   const fundo: RGB = m === 'lousa' ? fundoL.cor : m === 'kraft' ? [208, 166, 118] : m === 'pincelada' ? [18, 16, 17] : [238, 217, 160];
   const tarefas: Promise<unknown>[] = [];
   const por = (id: string, f: Promise<ImagemPdf | undefined>) => tarefas.push(f.then((i) => (img[id] = i)));
-  if (p.logo) por('logo', logoPdf(p.logo, fundo));
+  if (p.logo) por('logo', uma(`logo|${fundo}|${p.logo}`, () => logoPdf(p.logo!, fundo)));
   if (m === 'lousa') {
     por('gasto:fundo', tingir('pdf-modelos/gasto.png', fundo, 900, 450));
     if (fundoL.textura === 'madeira') por('madeira', textura('madeira.jpg'));
@@ -285,7 +314,9 @@ export async function gerarModelo(a: CardapioArquivo, p: PedidoModelo): Promise<
 
   let fotoCapa = 0;
   if (op.fotos) {
-    const srcCapa = p.fotoDestaque || (capa ? await boa(capa) : '');
+    // a Lousa põe a capa em moldura (foto normal); nos outros o produto sai solto quando há foto sem fundo
+    const solta = p.fotoDestaque || !capa || m === 'lousa' ? '' : await buscar(capa.fd);
+    const srcCapa = p.fotoDestaque || solta || (capa ? await boa(capa) : '');
     if (srcCapa) {
       por('destaque', foto(srcCapa, 1100).then((i) => ((fotoCapa = i ? Math.min(i.w, i.h) : 0), i)));
       if (m === 'kraft') por('gravura', gravura(srcCapa));

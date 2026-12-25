@@ -1837,3 +1837,5 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .dv-link img { display: block; border: 0; border-radius: 0; }
 .dv-link figcaption { display: grid; gap: 2px; padding: 8px 10px; }
 .dv-link small { color: var(--muted); }
+
+.cp-paginas.uma { grid-template-columns: minmax(0, 620px); justify-content: center; }

@@ -64,7 +64,11 @@ export function CardapioPdf() {
   const [previa, setPrevia] = useState<{ paginas: string[]; total: number } | null>(null);
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState('');
-  const pronto = useRef<{ chave: string; dados: ArrayBuffer } | null>(null);
+  // o que já foi montado nesta visita: voltar a um modelo é na hora
+  const pronto = useRef(new Map<string, { dados: ArrayBuffer; nota: typeof nota; paginas?: string[]; total?: number }>());
+  useEffect(() => {
+    void import('../export/cardapioPdfNavegador').then((m) => m.aquecerPrevia());
+  }, []);
 
   const a = useMemo(
     () => montarCardapio(lista, loja, loja.logo, new Date(), { vendas: config.vendas, lotes: config.lotes, pix: dadosPix(cfgOrcamento(config.orcamentoCfg)), fidelidade: config.fidelidade, restaurante: config.restaurante }).arquivo,
@@ -72,8 +76,8 @@ export function CardapioPdf() {
   );
   const nome = nomeDaLoja(loja, nuvem.loja?.nome);
   const arquivo = useMemo(() => ({ ...a, loja: { ...a.loja, nome } }), [a, nome]);
-  const op: OpcoesCardapio = useMemo(() => ({ formato, fundo, fotos, semCategorias: sem, link: linkCardapio(window.location.href, formato === 'celular' ? 'whatsapp' : undefined) }), [formato, fundo, fotos, sem]);
-  const chave = useMemo(() => JSON.stringify([{ ...arquivo, gerado: '' }, op, modelo === 'classico' ? fundo : { ...esc, fundo: modelo === 'lousa' ? esc.fundo : '', frase: modelo === 'faroeste' ? esc.frase : '' }, capa]), [arquivo, op, esc, modelo, fundo, capa]);
+  const op: OpcoesCardapio = useMemo(() => ({ formato: formato === 'celular' ? 'celular' : 'a4', fundo, fotos, semCategorias: sem, link: linkCardapio(window.location.href, formato === 'a4' ? undefined : 'whatsapp') }), [formato, fundo, fotos, sem]);
+  const chave = useMemo(() => JSON.stringify([{ ...arquivo, gerado: '' }, op, formato, modelo === 'classico' ? fundo : { ...esc, fundo: modelo === 'lousa' ? esc.fundo : '', frase: modelo === 'faroeste' ? esc.frase : '' }, capa]), [arquivo, op, formato, esc, modelo, fundo, capa]);
   const marca = useMemo(() => marcaDoCardapio(arquivo), [arquivo]);
   const temItens = arquivo.categorias.some((c) => c.itens.some((i) => !i.eg));
   const temFotos = arquivo.categorias.some((c) => c.itens.some((i) => i.f));
@@ -84,20 +88,26 @@ export function CardapioPdf() {
   const servico = nuvem.servico;
 
   async function gerar(): Promise<ArrayBuffer> {
-    if (pronto.current?.chave === chave) return pronto.current.dados;
+    const ja = pronto.current.get(chave);
+    if (ja) {
+      setNota(ja.nota);
+      return ja.dados;
+    }
     const grande = servico && nuvem.fase === 'conectado' ? servico.lerFotoGrande : undefined;
     let dados: ArrayBuffer;
+    let n: typeof nota = null;
     if (modelo === 'classico') {
       const m = await import('../export/cardapioPdfNavegador');
       dados = await m.gerarCardapioPdf(arquivo, loja, op, grande);
-      setNota(null);
     } else {
       const m = await import('../export/modelos/preparo');
       const r = await m.gerarModelo(arquivo, { opcoes: { modelo, formato, fundo: esc.fundo, destaque: esc.destaque, frase: esc.frase, umaFolha: esc.umaFolha, fotos, semCategorias: sem, link: op.link }, logo: loja.logo || logoInicial(loja), fotoDestaque: capa, grande });
       dados = r.pdf;
-      setNota({ semDescricao: r.semDescricao, fotoCapa: r.fotoCapa });
+      n = { semDescricao: r.semDescricao, fotoCapa: r.fotoCapa };
     }
-    pronto.current = { chave, dados };
+    setNota(n);
+    if (pronto.current.size > 11) pronto.current.clear();
+    pronto.current.set(chave, { dados, nota: n });
     return dados;
   }
 
@@ -109,15 +119,20 @@ export function CardapioPdf() {
       setErro('');
       try {
         const dados = await gerar();
+        const g = pronto.current.get(chave);
+        if (g?.paginas) {
+          if (vivo) setPrevia({ paginas: g.paginas, total: g.total ?? g.paginas.length });
+          return;
+        }
         const m = await import('../export/cardapioPdfNavegador');
-        const p = await m.previaDoPdf(dados);
-        if (vivo) setPrevia(p);
+        const p = await m.previaDoPdf(dados, 6, (paginas, total) => vivo && setPrevia({ paginas, total }));
+        if (g) Object.assign(g, p);
       } catch (e) {
         if (vivo) setErro(e instanceof Error ? e.message : 'Não consegui montar o PDF.');
       } finally {
         if (vivo) setGerando(false);
       }
-    }, 500);
+    }, pronto.current.has(chave) ? 0 : 200);
     return () => {
       vivo = false;
       clearTimeout(t);
@@ -193,8 +208,9 @@ export function CardapioPdf() {
         <fieldset className="opt-group">
           <legend>Para onde vai?</legend>
           <div className="cp-ops">
-            {opcao(formato === 'celular', 'WhatsApp', 'Páginas do tamanho do celular, com botão para pedir', () => { mudar({ formato: 'celular' }); setFundo('loja'); })}
+            {opcao(formato === 'whats', 'WhatsApp', 'Tudo em uma página, com botão para pedir', () => { mudar({ formato: 'whats' }); setFundo('loja'); })}
             {opcao(formato === 'a4', 'Impressão', 'Folha A4, com código para pedir pelo celular', () => { mudar({ formato: 'a4' }); setFundo('claro'); })}
+            {opcao(formato === 'celular', 'Em partes', 'Letra maior, dividido em telas de celular', () => { mudar({ formato: 'celular' }); setFundo('loja'); })}
           </div>
         </fieldset>
         {modelo === 'classico' && (
@@ -233,7 +249,7 @@ export function CardapioPdf() {
             <Field label="Produto da capa">
               {(id) => (
                 <select id={id} value={produtos.some((i) => i.i === esc.destaque) ? esc.destaque : ''} onChange={(e) => mudar({ destaque: e.target.value })}>
-                  <option value="">Automático (o mais vendido com foto)</option>
+                  <option value="">Automático (o de melhor foto)</option>
                   {produtos.map((i) => (
                     <option key={i.i} value={i.i}>{i.n}</option>
                   ))}
@@ -269,14 +285,14 @@ export function CardapioPdf() {
             )}
             {fotos && nota && nota.fotoCapa > 0 && nota.fotoCapa < 420 && <Notice tone="warn">A foto da capa é pequena e pode sair borrada. Coloque a original em “Usar outra foto na capa” ou no produto.</Notice>}
             {modelo === 'faroeste' && <Field label="Frase do cartaz" hint="Aparece embaixo de “Procurado”. Vazio = sem frase.">{(id) => <input id={id} value={esc.frase} maxLength={50} onChange={(e) => mudar({ frase: e.target.value })} />}</Field>}
-            {formato === 'a4' && (
+            {formato !== 'celular' && (
               <label className="check">
                 <input type="checkbox" checked={esc.umaFolha} onChange={(e) => mudar({ umaFolha: e.target.checked })} />
-                <span>Tentar caber em uma folha só</span>
+                <span>Tentar caber em uma página só</span>
               </label>
             )}
-            {formato === 'a4' && !!nota?.semDescricao.length && (
-              <Notice tone="info">Para caber em uma folha, {nota.semDescricao.join(', ').replace(/, ([^,]*)$/, ' e $1')} {nota.semDescricao.length === 1 ? 'saiu' : 'saíram'} sem as descrições. Nomes e preços estão completos.</Notice>
+            {formato !== 'celular' && !!nota?.semDescricao.length && (
+              <Notice tone="info">Para caber em uma página, {nota.semDescricao.join(', ').replace(/, ([^,]*)$/, ' e $1')} {nota.semDescricao.length === 1 ? 'saiu' : 'saíram'} sem as descrições. Nomes e preços estão completos.</Notice>
             )}
           </>
         )}
@@ -307,7 +323,7 @@ export function CardapioPdf() {
           <span className="muted small" role="status">{gerando ? 'Montando…' : previa ? `${previa.total} página${previa.total === 1 ? '' : 's'}` : ''}</span>
         </div>
         {erro && <Notice tone="bad">{erro}</Notice>}
-        <div className={`cp-paginas ${formato}`}>
+        <div className={`cp-paginas ${formato === 'celular' ? 'celular' : 'a4'}${previa?.total === 1 ? ' uma' : ''}`}>
           {(previa?.paginas ?? []).map((p, i) => (
             <img key={i} src={p} alt={`Página ${i + 1} do cardápio`} />
           ))}
