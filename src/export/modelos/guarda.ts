@@ -4,7 +4,9 @@ import type { FundoLousa, ModeloId } from './desenho';
 export type Modelo = ModeloId | 'classico';
 export interface EscolhasPdf {
   modelo: Modelo;
-  formato: 'celular' | 'a4';
+  formato: 'celular' | 'whats' | 'a4';
+  /** 2 = já abre com o cardápio inteiro em uma página */
+  v?: number;
   fundo: FundoLousa;
   destaque: string;
   frase: string;
@@ -12,7 +14,7 @@ export interface EscolhasPdf {
   fotos: boolean;
   sem: string[];
 }
-export const ESCOLHAS_PADRAO: EscolhasPdf = { modelo: 'lousa', formato: 'celular', fundo: 'marca', destaque: '', frase: 'por ser gostoso demais', umaFolha: true, fotos: true, sem: [] };
+export const ESCOLHAS_PADRAO: EscolhasPdf = { modelo: 'lousa', formato: 'whats', v: 2, fundo: 'marca', destaque: '', frase: 'por ser gostoso demais', umaFolha: true, fotos: true, sem: [] };
 const chave = (loja: string, q: string) => `orbitei.pdf.${q}.${loja || 'local'}`;
 const ler = <T,>(k: string): T | null => {
   try {
@@ -28,7 +30,12 @@ const gravar = (k: string, v: unknown) => {
     /* aparelho sem espaço: segue sem guardar */
   }
 };
-export const lerEscolhas = (loja: string): EscolhasPdf => ({ ...ESCOLHAS_PADRAO, ...(ler<Partial<EscolhasPdf>>(chave(loja, 'opcoes')) ?? {}) });
+export function lerEscolhas(loja: string): EscolhasPdf {
+  const g = ler<Partial<EscolhasPdf>>(chave(loja, 'opcoes')) ?? {};
+  // antes o padrão era repartido em páginas de celular: quem estava nele passa para a página única
+  if (g.v !== 2 && g.formato === 'celular') delete g.formato;
+  return { ...ESCOLHAS_PADRAO, ...g, v: 2 };
+}
 export const guardarEscolhas = (loja: string, e: EscolhasPdf) => gravar(chave(loja, 'opcoes'), e);
 
 /** O que estava escrito no último PDF baixado: serve para avisar quando um preço mudou depois. */

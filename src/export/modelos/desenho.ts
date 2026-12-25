@@ -13,7 +13,7 @@ export type ModeloId = 'lousa' | 'kraft' | 'pincelada' | 'faroeste';
 export type FundoLousa = 'marca' | 'desenhos' | 'preto' | 'vinho' | 'madeira' | 'creme';
 export interface OpcoesModelo {
   modelo: ModeloId;
-  formato: 'celular' | 'a4';
+  formato: 'celular' | 'whats' | 'a4';
   /** só na Lousa */
   fundo: FundoLousa;
   /** id do produto da capa */
@@ -156,7 +156,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
   const regua = novoDoc();
 
   /** Uma passada completa. seco = só mede (não desenha), para achar o tamanho que cabe. */
-  function passada(seco: boolean, s: number, vao: number) {
+  function passada(seco: boolean, s: number, vao: number, plano?: number[]) {
     const doc = seco ? regua : novoDoc();
     let paginas = 0;
     const escritos: string[] = [];
@@ -690,7 +690,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
       const ptT = ajuste('Procurado', 'cap', cel ? 34 : 34, dentro - 4);
       const frase = T(op.frase ?? 'por ser gostoso demais');
       const lf = frase ? quebrar(frase, 'forte', 12, dentro) : [];
-      const hf = op.fotos && img.destaque ? w * 0.58 : 0;
+      const hf = op.fotos && img.destaque ? w * (cel ? 0.58 : 0.4 + 0.2 * Math.min(1, s)) : 0;
       const nome = quebrar(heroi.nome, 'cap', ajuste(heroi.nome.split(' ').reduce((m, p) => (p.length > m.length ? p : m), ''), 'cap', 20, dentro), dentro);
       const ptN = ajuste(heroi.nome.split(' ').reduce((m, p) => (p.length > m.length ? p : m), ''), 'cap', 20, dentro);
       const desc = heroi.desc ? quebrar(heroi.desc, 'txt', 11.6, dentro) : [];
@@ -942,7 +942,10 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
       b.tipo === 'tabela' ? [{ ...b, linhas: b.linhas.slice(0, n) }, { ...b, linhas: b.linhas.slice(n) }] : [{ ...b, itens: b.itens.slice(0, n) }, { ...b, itens: b.itens.slice(n) }];
     const tam = (b: Bloco) => (b.tipo === 'tabela' ? b.linhas.length : b.itens.length);
 
-    for (const b0 of blocos) {
+    /** alturas dos blocos e início das colunas: base para achar a divisão que deixa tudo numa folha só */
+    const medidas = { inicio: cols.map((c) => c.y), alturas: [] as number[], fim };
+    if (seco && !cel && !plano) medidas.alturas = blocos.map((b, i) => altura(() => bloco(b, cols[i ? 1 : 0].x, i ? 0 : cols[0].y, larguraCol)));
+    for (const [ib, b0] of blocos.entries()) {
       let b: Bloco | null = b0;
       while (b) {
         const atual: Bloco = b;
@@ -951,7 +954,8 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
           const ini = c.y > c.topo ? c.y + vao : c.y;
           return ini + altura(() => bloco(x, c.x, ini, c.w)) <= fim;
         };
-        const c = ord.find((q) => cabeEm(q, atual));
+        const alvo = plano && paginas === 1 ? cols[plano[ib]] : undefined;
+        const c = (alvo && cabeEm(alvo, atual) ? alvo : undefined) ?? ord.find((q) => cabeEm(q, atual));
         if (c) {
           const ini = c.y > c.topo ? c.y + vao : c.y;
           c.y = ini + bloco(atual, c.x, ini, c.w);
@@ -1039,7 +1043,8 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
           continue;
         }
         const partes = [fone, insta, loja.entrega?.ativa && loja.entrega.retirada ? 'Entrega ou retirada' : loja.entrega?.ativa ? 'Fazemos entrega' : loja.entrega?.retirada ? 'Retirada na loja' : ''].filter(Boolean);
-        const lq = M === 'faroeste' ? 17 : 20;
+        const zapPdf = op.formato === 'whats';
+        const lq = zapPdf ? 46 : M === 'faroeste' ? 17 : 20;
         const m = M === 'kraft' ? 9 : M === 'faroeste' ? 14 : 11;
         const yq = H - (M === 'faroeste' ? 9 : 5) - lq;
         const faixa = M === 'lousa';
@@ -1055,12 +1060,19 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
         let x = m;
         for (const t of partes) {
           esc(t, x, yt, 'forte', pt, cor, { lh: 1 });
+          // tocar no telefone ou no perfil abre a conversa e o Instagram
+          const url = t === fone && loja.whatsapp ? `https://wa.me/${loja.whatsapp}` : t === insta ? loja.instagram : op.link;
+          doc.link(x, yt - 1.5, larg(t, 'forte', pt), 8, { url });
           x += larg(t, 'forte', pt) + sobra;
         }
         esc(paginas > 1 ? `${data} Folha ${p} de ${paginas}.` : data, m, yt + pt * PT + 2, 'txt', 9, cor, { lh: 1 });
-        desenharQr(W - m - lq, yq, lq);
+        if (zapPdf) {
+          const hb = 13;
+          const [cb, tb]: [RGB, RGB] = faixa ? [[29, 33, 38], [255, 255, 255]] : corBotao;
+          botao('Toque e peça', op.link, W - m - lq, faixa ? H - 14.5 : yb + 4, lq, hb, cb, tb);
+        } else desenharQr(W - m - lq, yq, lq);
       }
-    return { doc, paginas, escritos, fora, partidos };
+    return { doc, paginas, escritos, fora, partidos, medidas };
   }
 
   /** Produto das fotos soltas: f1, f2 e f3 seguem o que o preparo das imagens escolheu. */
@@ -1071,14 +1083,46 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
   }
 
   // ------------------------------------------------ escolhe o tamanho e desenha
-  const tentativas: [number, number][] = cel ? [[1, 8], [0.95, 7], [0.9, 6], [0.86, 6]] : [1.1, 1.04, 0.98, 0.93, 0.88, 0.84].flatMap((x) => [15, 11, 8].map((v) => [x, v] as [number, number]));
+  const tentativas: [number, number][] = cel ? [[1, 8], [0.95, 7], [0.9, 6], [0.86, 6]] : [1.1, 1.04, 0.98, 0.93, 0.88, 0.84, 0.8].flatMap((x) => [15, 11, 8].map((v) => [x, v] as [number, number]));
+  /** Divide os blocos em duas colunas, na ordem, para nada passar do pé da página e as duas terminarem parecidas. */
+  const dividir2 = (m: { inicio: number[]; alturas: number[]; fim: number }, vao: number): number[] | undefined => {
+    const n = m.alturas.length;
+    if (!n || n > 10) return undefined;
+    let melhorP: { p: number[]; c: number } | undefined;
+    for (let q = 0; q < 1 << n; q++) {
+      const p = m.alturas.map((_, i) => (q >> i) & 1);
+      const y = [...m.inicio];
+      const tem = [false, false];
+      p.forEach((c, i) => {
+        y[c] += m.alturas[i] + (tem[c] ? vao : 0);
+        tem[c] = true;
+      });
+      if (y[0] > m.fim + 0.01 || y[1] > m.fim + 0.01) continue;
+      // a leitura vem primeiro: cada volta para a outra coluna pesa um pouco
+      const voltas = p.reduce((t, c, i) => t + (i && c < p[i - 1] ? 1 : 0), 0);
+      const c = Math.abs(y[0] - y[1]) + voltas * 14;
+      if (!melhorP || c < melhorP.c) melhorP = { p, c };
+    }
+    return melhorP?.p;
+  };
   const escolher = () => {
-    let m = { t: tentativas[0], n: Infinity, custo: Infinity };
+    let m: { t: [number, number, number[]?]; n: number; custo: number } = { t: tentativas[0], n: Infinity, custo: Infinity };
     for (const t of tentativas) {
-      const q = passada(true, ...t);
+      let q = passada(true, ...t);
+      let plano: number[] | undefined;
+      if (!cel) {
+        const p = dividir2(q.medidas, t[1]);
+        if (p) {
+          const r = passada(true, ...t, p);
+          if (r.paginas <= q.paginas) {
+            q = r;
+            plano = p;
+          }
+        }
+      }
       // no celular, seção partida em duas páginas pesa como meia página
       const custo = q.paginas + (cel ? q.partidos * 0.5 : 0);
-      if (custo < m.custo) m = { t, n: q.paginas, custo };
+      if (custo < m.custo) m = { t: [...t, plano], n: q.paginas, custo };
       if (q.paginas === 1) break;
     }
     return m;
