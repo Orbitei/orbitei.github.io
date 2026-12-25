@@ -2344,7 +2344,8 @@
       marcarTopoR(id);
     }
     secs.forEach(function (sc, i) {
-      var com = sc.its.filter(function (x) { return x.f; })[0];
+      // sem foto nos produtos da seção, usa a do "Monte o seu" que está nela
+      var com = sc.its.filter(function (x) { return x.f; })[0] || (sc.monte && sc.monte.f ? sc.monte : null);
       var pote = !com && !COMIDA ? sc.its.filter(function (x) { return x.pk || x.pu; })[0] : null;
       var b = h('button', { class: 'r-cat' + (i === 0 ? ' on' : ''), type: 'button', onclick: function () {
         if (!COMIDA && !ui.abertas[sc.id]) { ui.abertas[sc.id] = true; desenharConteudo(true); }
