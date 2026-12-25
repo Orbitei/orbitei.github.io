@@ -8,7 +8,7 @@ import { PixBalcao } from '../components/PixQr';
 import VendaOutroDia, { conferir } from '../components/VendaOutroDia';
 import { caixaAberto, vendasDoCaixa } from '../core/caixa';
 import { usePode, useQuem } from '../nuvem/NuvemProvider';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { criarRascunho } from '../state/rascunhos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -284,6 +284,8 @@ export default function Pdv() {
       linhas: p.linhas.map((l) => ({ key: newId(), ...l, ...(l.extra && l.total != null && l.qtd > 0 ? { precoOrig: l.total / l.qtd } : {}) })),
       ...(p.descontoPct ? { desconto: { tipo: 'pct' as const, valor: p.descontoPct } } : p.desconto ? { desconto: { tipo: 'valor' as const, valor: p.desconto } } : {}),
       ...(p.entrega ? { entrega: p.entrega } : {}),
+      // pedido do catálogo: o pagamento que o cliente escolheu já vem lançado
+      ...(p.forma ? { pagos: [{ key: newId(), forma: p.forma, valor: p.linhas.reduce((a, l) => a + (l.total ?? 0), 0) - (p.desconto ?? 0) + (p.entrega ?? 0) }] } : {}),
     };
     setR(n);
   }
@@ -407,6 +409,18 @@ export default function Pdv() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (faltam.length) toast(`${faltam.map((i) => i.nome).join(', ')} não ${faltam.length === 1 ? 'existe' : 'existem'} mais na lista e ${faltam.length === 1 ? 'ficou' : 'ficaram'} de fora.`, 'erro');
   }
+
+  // veio de Pedidos → "Editar venda": abre a venda já em correção
+  const [param, setParam] = useSearchParams();
+  const pedirEdicao = param.get('editar');
+  useEffect(() => {
+    if (!pedirEdicao) return;
+    const v = (config.vendas ?? []).find((x) => x.id === pedirEdicao);
+    if (!v) return;
+    setParam({}, { replace: true });
+    if (verCusto && !v.cancelada) void editar(v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedirEdicao, config.vendas]);
 
   function pararEdicao() {
     setR(vazio());

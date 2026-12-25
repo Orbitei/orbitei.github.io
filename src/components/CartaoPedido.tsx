@@ -1,0 +1,183 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { Pedido, Venda } from '../types';
+import { formatBRL } from '../core/money';
+import { escolhaDoPedido } from '../core/pedidoVenda';
+import { formasPdv } from '../core/vendas';
+import { normalizarWhatsapp } from '../core/vitrine';
+import { useApp } from '../state/store';
+import { Icon } from '../ui/icons';
+import { Button, Chip, MoneyInput, Notice } from '../ui/ui';
+
+const gramas = (g: number) => (g >= 1000 ? `${String(g / 1000).replace('.', ',')} kg` : `${g} g`);
+export const quandoPedido = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const hoje = new Date().toDateString() === d.toDateString();
+  return `${hoje ? 'hoje' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+};
+const ORIGEM: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', panfleto: 'panfleto', placa: 'QR da loja' };
+
+interface Props {
+  p: Pedido;
+  cupomRepetido: boolean;
+  podeEditar: boolean;
+  podeExcluir: boolean;
+  ocupado: boolean;
+  entregar: (forma: string, entrega: number) => void;
+  desfazer: (v: Venda) => void;
+  avisar: (retirada: boolean) => void;
+  abrirNoPdv: (forma: string, entrega: number) => void;
+  cancelar: () => void;
+  voltar: () => void;
+  excluir: () => void;
+}
+
+/** Um pedido do catálogo: confere o pagamento e a entrega e, num toque, vira venda. */
+export function CartaoPedido({ p, cupomRepetido, podeEditar, podeExcluir, ocupado, entregar, desfazer, avisar, abrirNoPdv, cancelar, voltar, excluir }: Props) {
+  const { state } = useApp();
+  const e = escolhaDoPedido(p, state.config);
+  const [forma, setForma] = useState(e.forma);
+  const [entrega, setEntrega] = useState<number | null>(e.entrega);
+  const novo = p.situacao === 'novo';
+  const total = p.total + (novo ? entrega ?? 0 : 0);
+  const venda = p.vendaPausada ? (state.config.vendas ?? []).find((v) => v.id === p.vendaPausada) : undefined;
+  const pausada = !venda && !!p.vendaPausada && (state.config.vendasPausadas ?? []).some((v) => v.id === p.vendaPausada);
+  const feita = venda && !venda.cancelada;
+  return (
+    <article className={`card ped ${p.situacao}`}>
+      <header className="ped-topo">
+        <div>
+          <h2>
+            {p.nome || 'Sem nome'} {p.comConta && <Chip tone="info">Cliente com conta</Chip>}
+          </h2>
+          <small className="muted">
+            {quandoPedido(p.criado)}
+            {p.origem ? ` · veio do ${ORIGEM[p.origem] ?? p.origem}` : ''}
+          </small>
+        </div>
+        <strong className="ped-total">{formatBRL(feita ? venda.total : total)}</strong>
+      </header>
+      {(p.endereco || p.telefone) && (
+        <p className="ped-end">
+          {p.endereco}
+          {p.telefone && (
+            <>
+              {p.endereco ? <br /> : null}
+              <span className="muted">WhatsApp: {p.telefone}</span>
+            </>
+          )}
+        </p>
+      )}
+      <ul className="ped-itens">
+        {p.itens.map((i, k) => (
+          <li key={k}>
+            <span>
+              <strong>{i.u ? `${i.g} ×` : gramas(i.g)}</strong> {i.n}
+              {i.u ? <small className="muted"> ({i.u})</small> : null}
+            </span>
+            <span>{formatBRL(i.t)}</span>
+          </li>
+        ))}
+        {!!p.desconto && (
+          <li>
+            <span>Cupom {p.cupom}</span>
+            <span>− {formatBRL(p.desconto)}</span>
+          </li>
+        )}
+      </ul>
+      {e.recado && <p className="ped-obs">“{e.recado}”</p>}
+      {cupomRepetido && (
+        <Notice tone="warn">
+          O cupom <strong>{p.cupom}</strong> deste panfleto já foi usado em outro pedido. Confira antes de dar o desconto.
+        </Notice>
+      )}
+      {novo && (
+        <div className="ped-pag">
+          <label>
+            <span>Pagamento{e.troco ? ` · troco para ${e.troco}` : ''}</span>
+            <select value={forma} onChange={(x) => setForma(x.target.value)}>
+              {!forma && <option value="">Escolha</option>}
+              {formasPdv(state.config)
+                .filter((f) => f.id !== 'fiado')
+                .map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {!e.retirada && (
+            <div>
+              <span aria-hidden="true">Taxa de entrega</span>
+              <MoneyInput ariaLabel="Taxa de entrega" value={entrega} onChange={setEntrega} />
+            </div>
+          )}
+        </div>
+      )}
+      {p.situacao === 'entregue' && (
+        <p className={`ped-venda ${feita ? '' : 'falta'}`}>
+          {feita ? (
+            <>
+              <Icon name="check" size={16} /> Venda registrada · {venda.pagamentoLabel}
+              {venda.entrega ? ` · entrega ${formatBRL(venda.entrega)}` : ''}
+            </>
+          ) : pausada ? (
+            'Está no PDV esperando você receber.'
+          ) : venda?.cancelada ? (
+            'A venda deste pedido foi cancelada.'
+          ) : (
+            'Sem venda ligada a este pedido.'
+          )}
+        </p>
+      )}
+      <div className="row-gap wrap">
+        {novo && (
+          <Button icon="check" disabled={ocupado || !forma} onClick={() => entregar(forma, entrega ?? 0)}>
+            Entregue · {formatBRL(total)}
+          </Button>
+        )}
+        {novo && normalizarWhatsapp(p.telefone) && (
+          <Button variant="secondary" icon="send" onClick={() => avisar(e.retirada)}>
+            {e.retirada ? 'Avisar que está pronto' : 'Avisar que saiu'}
+          </Button>
+        )}
+        {novo && (
+          <Button variant="ghost" icon="cart" onClick={() => abrirNoPdv(forma, entrega ?? 0)}>
+            Mudar no PDV
+          </Button>
+        )}
+        {novo && (
+          <Button variant="ghost" icon="x" onClick={cancelar}>
+            Cancelar
+          </Button>
+        )}
+        {feita && podeEditar && (
+          <Link to={`/vendas?editar=${venda.id}`} className="btn btn-secondary">
+            <Icon name="edit" /> Editar venda
+          </Link>
+        )}
+        {feita && (
+          <Button variant="ghost" icon="undo" onClick={() => desfazer(venda)}>
+            Desfazer
+          </Button>
+        )}
+        {pausada && (
+          <Link to="/vendas" className="btn btn-secondary">
+            <Icon name="cart" /> Receber no PDV
+          </Link>
+        )}
+        {(p.situacao === 'cancelado' || (p.situacao === 'entregue' && !feita && !pausada)) && (
+          <Button variant="ghost" icon="undo" onClick={voltar}>
+            Voltar para novos
+          </Button>
+        )}
+        {podeExcluir && !novo && (
+          <Button variant="ghost" icon="trash" disabled={ocupado} onClick={excluir}>
+            Excluir
+          </Button>
+        )}
+      </div>
+    </article>
+  );
+}

@@ -514,6 +514,8 @@ export interface VendaPausada {
   descontoPct?: number;
   /** taxa de entrega cobrada do cliente, em centavos */
   entrega?: number;
+  /** forma de pagamento que o cliente escolheu no catálogo */
+  forma?: string;
 }
 
 export interface Venda {

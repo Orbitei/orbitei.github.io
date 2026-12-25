@@ -98,10 +98,8 @@ export function clientesDe(raw: unknown): Cliente[] | undefined {
 
 // ---------------------------------------------------------------- pedidos do catálogo
 
-export const SITUACOES_PEDIDO: { id: SituacaoPedido; rotulo: string; acao?: string }[] = [
-  { id: 'novo', rotulo: 'Novos', acao: 'Começar a separar' },
-  { id: 'separando', rotulo: 'Separando', acao: 'Marcar como pronto' },
-  { id: 'pronto', rotulo: 'Prontos' },
+export const SITUACOES_PEDIDO: { id: SituacaoPedido; rotulo: string }[] = [
+  { id: 'novo', rotulo: 'Novos' },
   { id: 'entregue', rotulo: 'Entregues' },
   { id: 'cancelado', rotulo: 'Cancelados' },
 ];
@@ -118,6 +116,7 @@ export function pedidoDe(id: string, raw: unknown): Pedido | null {
     return s(i.n, 120) && n(i.g) > 0 ? [{ ...(s(i.i, 64) ? { i: s(i.i, 64) } : {}), n: s(i.n, 120), g: n(i.g), t: Math.round(n(i.t)), ...(s(i.u, 40) ? { u: s(i.u, 40) } : {}) }] : [];
   });
   if (!itens.length) return null;
+  // "separando" e "pronto" não existem mais no painel: pedido parado neles volta a aparecer em Novos
   const sit = SITUACOES_PEDIDO.some((x) => x.id === o.situacao) ? (o.situacao as SituacaoPedido) : 'novo';
   const soma = itens.reduce((a, i) => a + i.t, 0);
   const cup = cupomDoTexto(s(o.obs, 500));
@@ -140,7 +139,7 @@ export function pedidoDe(id: string, raw: unknown): Pedido | null {
 }
 
 /** Pedido → venda pausada no PDV, com os mesmos valores. Itens que não existem mais ficam de fora. */
-export function pedidoParaPdv(p: Pedido, produtos: Product[], clienteId: string | null): { venda: VendaPausada; faltando: string[] } {
+export function pedidoParaPdv(p: Pedido, produtos: Product[], clienteId: string | null, escolha: { forma?: string; entrega?: number } = {}): { venda: VendaPausada; faltando: string[] } {
   const faltando: string[] = [];
   const linhas = p.itens.flatMap((i) => {
     const prod = (i.i && produtos.find((x) => x.id === i.i)) || produtos.find((x) => norm(x.nome) === norm(i.n));
@@ -153,7 +152,7 @@ export function pedidoParaPdv(p: Pedido, produtos: Product[], clienteId: string 
     return [{ produtoId: prod.id, qtd: i.g, unidade: i.u ? prod.unidade : 'g', total: i.t, ...(extra ? { extra } : {}) }];
   });
   return {
-    venda: { id: newId(), quando: new Date().toISOString(), cliente: p.nome || 'Cliente do catálogo', ...(clienteId ? { clienteId } : {}), linhas, ...(p.desconto ? { desconto: p.desconto } : {}) },
+    venda: { id: newId(), quando: new Date().toISOString(), cliente: p.nome || 'Cliente do catálogo', ...(clienteId ? { clienteId } : {}), linhas, ...(p.desconto ? { desconto: p.desconto } : {}), ...(escolha.entrega ? { entrega: escolha.entrega } : {}), ...(escolha.forma ? { forma: escolha.forma } : {}) },
     faltando,
   };
 }

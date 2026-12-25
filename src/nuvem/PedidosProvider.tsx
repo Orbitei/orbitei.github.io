@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../state/store';
 import { ligarCliente, pedidoParaPdv } from '../core/clientes';
-import type { Pedido, SituacaoPedido } from '../types';
+import type { Pedido, SituacaoPedido, Venda } from '../types';
+import { idDaVenda, vendaDoPedido } from '../core/pedidoVenda';
 import { cuponsDe, marcarUsados } from '../core/cupons';
 import { vitrineDe } from '../core/vitrine';
-import { useNuvem } from './NuvemProvider';
+import { useNuvem, useQuem } from './NuvemProvider';
 import { enviarEvento, eventoPedido, quer } from '../core/eventos';
 import { LOJA_ID } from '../core/lojaAtual';
 
@@ -16,8 +17,12 @@ interface Ctx {
   mudar: (id: string, situacao: SituacaoPedido) => void;
   /** apaga de vez; false = a nuvem não aceitou (nada some da tela) */
   apagar: (ids: string[]) => Promise<boolean>;
+  /** entrega o pedido: registra a venda (estoque e caixa) com o pagamento escolhido. null = já estava registrada */
+  entregar: (p: Pedido, forma: string, entrega: number) => Venda | null;
+  /** cancela a venda do pedido (o estoque volta) e ele volta para Novos */
+  desfazer: (p: Pedido, venda: Venda) => void;
   /** põe o pedido no PDV como venda pausada; devolve os itens que não existem mais */
-  paraPdv: (p: Pedido) => string[];
+  paraPdv: (p: Pedido, forma: string, entrega: number) => string[];
 }
 const PedCtx = createContext<Ctx | null>(null);
 
@@ -52,6 +57,7 @@ const desde = () => {
 export function PedidosProvider({ children }: { children: ReactNode }) {
   const { fase, servico } = useNuvem();
   const { state, act } = useApp();
+  const quem = useQuem();
   // automação: aviso para o webhook da loja (só quem está com o painel aberto manda; o id evita repetidos)
   const integRef = useRef(state.config.integracoes);
   integRef.current = state.config.integracoes;
@@ -128,10 +134,10 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef(state);
   stateRef.current = state;
   const paraPdv = useCallback(
-    (p: Pedido) => {
+    (p: Pedido, forma: string, entrega: number) => {
       const s = stateRef.current;
       const lig = ligarCliente(s.config.clientes ?? [], { nome: p.nome, telefone: p.telefone, endereco: p.endereco });
-      const { venda, faltando } = pedidoParaPdv(p, s.lista.produtos, lig.id);
+      const { venda, faltando } = pedidoParaPdv(p, s.lista.produtos, lig.id, { forma, entrega });
       act.config((c) => ({ ...c, clientes: lig.lista, vendasPausadas: [...(c.vendasPausadas ?? []), venda] }));
       setPedidos((l) => l.map((x) => (x.id === p.id ? { ...x, situacao: 'entregue', vendaPausada: venda.id } : x)));
       void servico?.mudarPedido(p.id, { situacao: 'entregue', vendaPausada: venda.id });
@@ -140,7 +146,35 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     [act, servico],
   );
 
-  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, apagar, paraPdv }), [pedidos, novos, ativo, mudar, apagar, paraPdv]);
+  const entregar = useCallback(
+    (p: Pedido, forma: string, entrega: number) => {
+      const s = stateRef.current;
+      const { id, jaFeita } = idDaVenda(p.id, s.config.vendas ?? []);
+      let venda: Venda | null = null;
+      if (!jaFeita) {
+        const lig = ligarCliente(s.config.clientes ?? [], { nome: p.nome, telefone: p.telefone, endereco: p.endereco === 'Retirada na loja' ? '' : p.endereco });
+        venda = vendaDoPedido(p, s.lista.produtos, s.config, { id, forma, entrega, clienteId: lig.id, por: quem });
+        act.config((c) => ({ ...c, clientes: lig.lista }));
+        act.registrarVenda(venda);
+      }
+      setPedidos((l) => l.map((x) => (x.id === p.id ? { ...x, situacao: 'entregue', vendaPausada: id } : x)));
+      void servico?.mudarPedido(p.id, { situacao: 'entregue', vendaPausada: id });
+      avisar('pedido.situacao', { ...p, situacao: 'entregue' });
+      return venda;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [act, servico, quem],
+  );
+  const desfazer = useCallback(
+    (p: Pedido, venda: Venda) => {
+      act.cancelarVenda(venda.id);
+      setPedidos((l) => l.map((x) => (x.id === p.id ? { ...x, situacao: 'novo' } : x)));
+      void servico?.mudarPedido(p.id, { situacao: 'novo' });
+    },
+    [act, servico],
+  );
+
+  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, apagar, entregar, desfazer, paraPdv }), [pedidos, novos, ativo, mudar, apagar, entregar, desfazer, paraPdv]);
   return <PedCtx.Provider value={value}>{children}</PedCtx.Provider>;
 }
 
