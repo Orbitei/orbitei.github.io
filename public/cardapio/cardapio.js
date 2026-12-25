@@ -1999,13 +1999,14 @@
       // prévia do sistema: voltou para empório sem recarregar a página. Limpa o que o restaurante pôs e refaz as cores de sempre.
       if (antes) {
         Object.keys(L.temaRestaurante({}, 'escuro').v).concat(Object.keys(VARS_R), ['--serif', '--sans']).forEach(function (k) { html.style.removeProperty(k); });
-        html.style.colorScheme = ''; html.removeAttribute('data-tema');
+        html.style.colorScheme = ''; html.removeAttribute('data-tema'); html.classList.remove('chapado');
         aplicarCores(lj.cores); aplicarLetra(lj.letra);
       }
       return;
     }
     var t = L.temaRestaurante(lj.cores, lj.tema);
     html.setAttribute('data-tema', t.escuro ? 'escuro' : 'claro');
+    html.classList.toggle('chapado', !!t.chapado);
     Object.keys(t.v).forEach(function (k) { html.style.setProperty(k, t.v[k]); });
     Object.keys(VARS_R).forEach(function (k) { html.style.setProperty(k, t.v[VARS_R[k]]); });
     // letra: "clássica" ou "simples" quando a loja escolhe; a padrão (slab) no restaurante é a Kanit do modo
@@ -2027,6 +2028,7 @@
     var bloco = iniR(nome, (cls || '') + ' r-ft');
     var img = h('img', { src: src, alt: '', loading: lazy === false ? null : 'lazy' });
     img.addEventListener('error', function () { if (img.parentNode) img.parentNode.removeChild(img); });
+    img.addEventListener('load', function () { img.classList.toggle('solta', semFundo(img)); });
     bloco.appendChild(img);
     return bloco;
   }
@@ -2175,6 +2177,39 @@
     // quem tem foto de verdade aparece primeiro
     return out.filter(function (x) { return x.f; }).concat(out.filter(function (x) { return !x.f; }));
   }
+  /** Foto do destaque. Produto sem fundo (PNG) fica solto sobre a cor; foto comum ocupa o lado direito inteiro. */
+  function fotoHero(src, n) {
+    if (!/^data:/.test(src)) return h('img', { src: src, alt: '', loading: n > 1 ? 'lazy' : null }); // arte do pote
+    var img = document.createElement('img');
+    img.alt = '';
+    img.addEventListener('load', function () { var a = img.parentNode; if (a) a.classList.toggle('recorte', semFundo(img)); });
+    if (n > 1) img.setAttribute('loading', 'lazy');
+    img.setAttribute('src', src);
+    if (FOTOG[src]) {
+      // a pequena tem fundo branco: no tema chapado espera a nítida para não piscar um quadrado
+      if (document.documentElement.classList.contains('chapado') && !fotosG[FOTOG[src]]) {
+        img.style.opacity = '0';
+        var mostra = function () { img.style.opacity = ''; };
+        img.addEventListener('load', function () { if (img.getAttribute('src') !== src) mostra(); });
+        setTimeout(mostra, 2500);
+      }
+      imgFotoG(img, FOTOG[src]);
+    }
+    return img;
+  }
+  var semFundoVisto = {};
+  function semFundo(img) {
+    var s = img.getAttribute('src') || '';
+    if (!/^data:image\/(png|webp)/.test(s)) return false;
+    var k = s.length + s.slice(-60);
+    if (semFundoVisto[k] != null) return semFundoVisto[k];
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 24;
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+      var d = x.getImageData(0, 0, 24, 24).data, vazios = [0, 23, 552, 575].filter(function (i) { return d[i * 4 + 3] < 40; }).length;
+      return (semFundoVisto[k] = vazios >= 3);
+    } catch (e) { return false; }
+  }
   function slideR(it, n, total) {
     var d = descR(it);
     var bt = it.eg ? repo(it, 'r') : porUn(it)
@@ -2182,7 +2217,7 @@
       : h('a', { class: 'r-hero-bt', href: '#/p/' + encodeURIComponent(it.chave) }, 'Escolher · ' + por100(it.pk) + ' / 100 g');
     var src = it.f || (!COMIDA && (it.pk || it.pu) ? poteURL(corDe(it), 480, 'transparente', tipoDe(it.n, it.cat)) : '');
     return h('article', { class: 'r-hero' + (src ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + it.n },
-      src ? h('div', { class: 'r-hero-arte' + (it.f ? ' foto' : ''), 'aria-hidden': 'true' }, h('img', { src: src, alt: '', loading: n > 1 ? 'lazy' : null })) : null,
+      src ? h('div', { class: 'r-hero-arte' + (it.f ? ' foto' : ''), 'aria-hidden': 'true' }, fotoHero(src, n)) : null,
       h('div', { class: 'r-hero-tx' },
         h('span', { class: 'r-hero-selo', text: it.s || (it.pa ? 'Oferta' : it.mv ? (COMIDA ? 'Mais pedido' : 'Mais vendido') : 'Destaque') }),
         h('h2', { class: 'r-hero-nome' }, h('a', { href: '#/p/' + encodeURIComponent(it.chave), text: it.n })),

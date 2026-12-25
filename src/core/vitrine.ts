@@ -1,4 +1,5 @@
 import { ehNomeFotoG } from '../ui/foto';
+import { temaDe } from './temas';
 import { lerGrupos } from './combosCardapio';
 import { LOJA_ID } from './lojaAtual';
 import type { AjusteMix, BotaoCartao, ConfigFidelidade, VisualCardapio, EntregaCardapio, HorarioDia, ListState, Product, StoreInfo, TipoBotao, Vitrine, Venda, Lote, ExtrasRestaurante } from '../types';
@@ -81,6 +82,7 @@ function visualDe(v: unknown): VisualCardapio | undefined {
   if (o.letra === 'slab' || o.letra === 'classica' || o.letra === 'simples') out.letra = o.letra;
   if (o.estilo === 'restaurante' || o.estilo === 'emporio' || o.estilo === 'vitrine') out.estilo = o.estilo;
   if (o.tema === 'escuro' || o.tema === 'claro') out.tema = o.tema;
+  if (temaDe(o.esquema)) out.esquema = o.esquema as string;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -301,7 +303,7 @@ export interface CardapioArquivo {
     slogan: string;
     logo: string | null;
     /** p = principal, d = destaque, f = papel, b = fundo da página, k = escuro */
-    cores: { p: string; d: string; f: string; k?: string; b?: string };
+    cores: { p: string; d: string; f: string; k?: string; b?: string; /** tema pronto: s = a cor forte; u = 1, ou 2 com a faixa do topo escura */ s?: string; u?: 1 | 2 };
     /** letra dos títulos */
     letra?: VisualCardapio['letra'];
     /** visual de cartões: restaurante (palavras de cardápio) ou vitrine (catálogo); sem isto: lista do empório */
@@ -520,6 +522,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   const cartoes = restaurante || vis.estilo === 'vitrine';
   const hs = v.horarios;
   const fid = extras.fidelidade;
+  const pronto = cartoes ? temaDe(vis.esquema) : undefined;
   return {
     arquivo: {
       v: 1,
@@ -528,7 +531,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
         nome: loja.nomeFantasia || 'Loja',
         slogan: v.slogan.trim() || loja.informacoes.trim(),
         logo,
-        cores: { p: vis.principal ?? cores.primaria, d: vis.destaque ?? cores.destaque, f: vis.papel ?? cores.fundo, b: vis.fundo ?? FUNDO_CARDAPIO, ...(cartoes && vis.escuro ? { k: vis.escuro } : v.entrada?.escuro ? { k: v.entrada.escuro } : {}) },
+        cores: { p: vis.principal ?? cores.primaria, d: vis.destaque ?? cores.destaque, f: vis.papel ?? cores.fundo, b: vis.fundo ?? FUNDO_CARDAPIO, ...(cartoes && vis.escuro ? { k: vis.escuro } : v.entrada?.escuro ? { k: v.entrada.escuro } : {}), ...(pronto ? { s: pronto.cor, u: pronto.faixaEscura ? (2 as const) : (1 as const) } : {}) },
         letra: vis.letra ?? 'slab',
         ...(restaurante ? { estilo: 'restaurante' as const, tema: vis.tema ?? 'escuro' } : vis.estilo === 'vitrine' ? { estilo: 'vitrine' as const, tema: vis.tema ?? 'claro' } : {}),
         ...(fid?.ativo && fid.compras > 0 && fid.premio.trim() ? { fid: { n: fid.compras, p: fid.premio.trim().slice(0, 80), m: fid.minimo } } : {}),

@@ -1067,3 +1067,18 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
   .ca-logo { width: 156px; height: 156px; }
 }
 @media (prefers-reduced-motion: reduce) { .ca, .ca * { transition: none !important; animation: none !important; } }
+
+/* ---------- temas prontos: cor chapada, sem degradê; o produto fica ao lado do texto ---------- */
+.chapado .r-hero-car .r-hero:has(.r-hero-arte.foto)::after { display: none; }
+.chapado .r-hero-arte.foto { width: 45%; -webkit-mask-image: none; mask-image: none; }
+.chapado .r-hero-car .r-hero:not(.r-sem-foto) .r-hero-tx { max-width: 52%; }
+.chapado .r-hero-car .r-hero:not(.r-sem-foto) .r-hero-tx p { max-width: none; }
+.chapado .r-hero-arte.recorte { width: 54%; right: -20px; align-items: center; }
+.chapado .r-hero-arte.recorte img { height: 94%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .32)); }
+.chapado .ca .cv-p { background: var(--r-dest); color: var(--r-dest-t); }
+@media (max-width: 719px) {
+  .chapado .r-hero-nome { font-size: clamp(1.45rem, 7vw, 1.9rem); overflow-wrap: anywhere; }
+  .chapado .r-hero-bt { padding: 0 14px; font-size: .86rem; }
+}
+@media (min-width: 720px) { .chapado .r-hero-arte.recorte { right: 2%; width: 44%; } }
+.rest img.solta { object-fit: contain; }
