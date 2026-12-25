@@ -22,8 +22,9 @@ const quando = (iso: string) => {
 
 export default function Pedidos() {
   useDocumentTitle('Pedidos');
-  const { pedidos, ativo, mudar, paraPdv } = usePedidos();
-  const { fase, entrar } = useNuvem();
+  const { pedidos, ativo, mudar, apagar, paraPdv } = usePedidos();
+  const { fase, entrar, papel } = useNuvem();
+  const [apagando, setApagando] = useState(false);
   const { state } = useApp();
   const { toast, confirm } = useFeedback();
   const nav = useNavigate();
@@ -33,6 +34,7 @@ export default function Pedidos() {
   const lotes = cuponsDe(vitrineDe(state.loja).cupons);
   const repetido = (p: Pedido) =>
     !!p.cupom && !!loteDoCodigo(lotes, p.cupom) && pedidos.some((x) => x.id !== p.id && x.cupom === p.cupom && x.situacao !== 'cancelado' && x.criado < p.criado);
+  const podeExcluir = papel !== 'caixa';
   const conta = (s: SituacaoPedido) => pedidos.filter((p) => p.situacao === s).length;
 
   async function levar(p: Pedido) {
@@ -42,6 +44,26 @@ export default function Pedidos() {
   }
   async function cancelar(p: Pedido) {
     if (await confirm({ titulo: `Cancelar o pedido de ${p.nome || 'cliente'}?`, mensagem: <p>Ele vai para “Cancelados”. Dá para voltar depois.</p>, confirmar: 'Cancelar pedido', perigo: true })) mudar(p.id, 'cancelado');
+  }
+  /** Apaga de vez: pedido de teste, repetido ou de brincadeira. Só dono e gerente. */
+  async function excluir(ps: Pedido[]) {
+    const um = ps.length === 1;
+    const ok = await confirm({
+      titulo: um ? `Excluir o pedido de ${ps[0].nome || 'cliente'}?` : `Excluir os ${ps.length} pedidos cancelados?`,
+      mensagem: (
+        <>
+          <p>{um ? `${formatBRL(ps[0].total)}, ${quando(ps[0].criado)}. Ele some` : 'Eles somem'} da lista e da contagem. <strong>Não dá para desfazer.</strong></p>
+          {ps.some((p) => p.situacao === 'entregue') && <p>Se ele já foi para o PDV, a venda continua lá. Cancele a venda no PDV também.</p>}
+        </>
+      ),
+      confirmar: um ? 'Excluir pedido' : `Excluir ${ps.length} pedidos`,
+      perigo: true,
+    });
+    if (!ok) return;
+    setApagando(true);
+    const foi = await apagar(ps.map((p) => p.id));
+    setApagando(false);
+    toast(foi ? (um ? 'Pedido excluído.' : `${ps.length} pedidos excluídos.`) : 'Não consegui excluir. Confira a internet e tente de novo.', foi ? undefined : 'erro');
   }
   const avisar = (p: Pedido) => {
     const w = normalizarWhatsapp(p.telefone);
@@ -71,6 +93,14 @@ export default function Pedidos() {
               {aba === 'novo' ? 'Quando um cliente finalizar no catálogo, o pedido aparece aqui. Mostramos os últimos 30 dias.' : 'Os pedidos passam por aqui conforme vocês avançam.'}
             </Empty>
           ) : (
+            <>
+            {aba === 'cancelado' && podeExcluir && lista.length > 1 && (
+              <div className="ped-limpar">
+                <Button variant="secondary" icon="trash" disabled={apagando} onClick={() => void excluir(lista)}>
+                  {apagando ? 'Excluindo…' : `Excluir os ${lista.length} cancelados`}
+                </Button>
+              </div>
+            )}
             <div className="ped-grade">
               {lista.map((p) => (
                 <article key={p.id} className={`card ped ${p.situacao}`}>
@@ -135,7 +165,7 @@ export default function Pedidos() {
                         Avisar que está pronto
                       </Button>
                     )}
-                    {(p.situacao === 'novo' || p.situacao === 'separando') && (
+                    {(p.situacao === 'novo' || p.situacao === 'separando' || p.situacao === 'pronto') && (
                       <Button variant="ghost" icon="x" onClick={() => cancelar(p)}>
                         Cancelar
                       </Button>
@@ -143,6 +173,11 @@ export default function Pedidos() {
                     {p.situacao === 'cancelado' && (
                       <Button variant="ghost" icon="undo" onClick={() => mudar(p.id, 'novo')}>
                         Voltar para novos
+                      </Button>
+                    )}
+                    {podeExcluir && (p.situacao === 'cancelado' || p.situacao === 'entregue') && (
+                      <Button variant="ghost" icon="trash" disabled={apagando} onClick={() => void excluir([p])}>
+                        Excluir
                       </Button>
                     )}
                     {p.situacao === 'entregue' && p.vendaPausada && (
@@ -154,6 +189,7 @@ export default function Pedidos() {
                 </article>
               ))}
             </div>
+            </>
           )}
           <Notice tone="info">No PDV, o pedido fica em “Vendas pausadas”: toque em “Retomar”, receba e finalize. Aí o estoque baixa e a venda entra no histórico do cliente.</Notice>
         </>

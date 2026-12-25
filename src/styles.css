@@ -850,6 +850,8 @@ ol.pdv-pag li strong { float: right; }
 .ped-end { margin: 0; font-size: 1rem; }
 .ped-itens { list-style: none; margin: 0; padding: 8px 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 4px; }
 .ped-itens li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.ped-itens li > span:last-child { white-space: nowrap; }
+.ped-limpar { margin-bottom: 16px; }
 .ped-obs { margin: 0; font-style: italic; color: var(--muted); }
 .linha-clicavel { cursor: pointer; }
 .linha-clicavel:hover td { background: var(--bg-2); }
