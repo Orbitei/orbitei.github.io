@@ -1068,13 +1068,29 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
 }
 @media (prefers-reduced-motion: reduce) { .ca, .ca * { transition: none !important; animation: none !important; } }
 
-/* ---------- temas prontos: cor chapada, sem degradê; o produto fica ao lado do texto ---------- */
+/* ---------- temas prontos: uma cor só, com luz suave atrás do produto (degradê no mesmo tom, nunca de uma cor para outra) ---------- */
+.chapado .r-hero { background:
+  radial-gradient(70% 95% at 82% 46%, color-mix(in oklab, var(--r-dest) 62%, #fff) 0%, color-mix(in oklab, var(--r-dest) 82%, #fff) 34%, transparent 72%),
+  linear-gradient(115deg, color-mix(in oklab, var(--r-dest) 96%, #000) 0%, var(--r-dest) 40%); }
 .chapado .r-hero-car .r-hero:has(.r-hero-arte.foto)::after { display: none; }
-.chapado .r-hero-arte.foto { width: 45%; -webkit-mask-image: none; mask-image: none; }
-.chapado .r-hero-car .r-hero:not(.r-sem-foto) .r-hero-tx { max-width: 52%; }
+/* foto comum: derrete devagar na cor, em curva suave, sem risco nem mancha */
+.chapado .r-hero-arte.foto { width: 66%;
+  --some: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .04) 10%, rgba(0, 0, 0, .14) 20%, rgba(0, 0, 0, .34) 31%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, .86) 53%, #000 66%);
+  -webkit-mask-image: var(--some); mask-image: var(--some); }
+.chapado .r-hero-car .r-hero:not(.r-sem-foto) .r-hero-tx { max-width: 54%; }
 .chapado .r-hero-car .r-hero:not(.r-sem-foto) .r-hero-tx p { max-width: none; }
-.chapado .r-hero-arte.recorte { width: 54%; right: -20px; align-items: center; }
-.chapado .r-hero-arte.recorte img { height: 94%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .32)); }
+/* produto sem fundo: solto, com brilho atrás e sombra no chão */
+.chapado .r-hero-arte.recorte { width: 56%; right: -18px; align-items: center; -webkit-mask-image: none; mask-image: none; }
+.chapado .r-hero-arte.recorte img { height: 100%; object-fit: contain; filter: drop-shadow(0 16px 14px rgba(0, 0, 0, .28)); }
+.chapado .r-hero-arte.recorte::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: 12%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .34), transparent); z-index: -1; }
+@media (prefers-reduced-motion: no-preference) {
+  .chapado .r-hero-arte.recorte img { animation: solto 5s ease-in-out infinite; }
+  @keyframes solto { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-5px); } }
+}
+/* cartões: a foto sem fundo ganha uma luz suave da cor do tema */
+.chapado .r-ft:has(> img.solta) { background: radial-gradient(75% 75% at 50% 46%, color-mix(in oklab, var(--r-dest) 34%, var(--r-sup)) 0%, color-mix(in oklab, var(--r-dest) 12%, var(--r-sup2)) 100%); }
+html[data-tema='escuro'].chapado .r-ft:has(> img.solta) { background: radial-gradient(70% 70% at 50% 46%, color-mix(in srgb, var(--r-sup2) 74%, #fff) 0%, var(--r-sup2) 100%); }
+.chapado .r-ft > img.solta { padding: 5%; filter: drop-shadow(0 7px 7px rgba(0, 0, 0, .26)); }
 .chapado .ca .cv-p { background: var(--r-dest); color: var(--r-dest-t); }
 @media (max-width: 719px) {
   .chapado .r-hero-nome { font-size: clamp(1.45rem, 7vw, 1.9rem); overflow-wrap: anywhere; }
