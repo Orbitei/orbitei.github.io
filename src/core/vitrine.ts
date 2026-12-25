@@ -323,6 +323,8 @@ export interface CardapioArquivo {
     fechamento: string;
     /** botões do cartão, na ordem: t = tipo, r = texto, u = link */
     botoes: { t: TipoBotao; r: string; u: string }[];
+    /** contatos que a loja desmarcou: o catálogo não os põe de volta sozinho */
+    oc?: TipoBotao[];
     entrega?: EntregaCardapio;
     pag?: { pix: boolean; cartao: boolean; dinheiro: boolean };
     /** domingo = 0: [abre, fecha] ou null quando fechado */
@@ -552,6 +554,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
           .filter((b) => b.ativo)
           .map((b) => ({ t: b.tipo, r: b.rotulo.trim() || TIPOS_BOTAO.find((x) => x.tipo === b.tipo)!.rotulo, u: linkBotao(b, v, loja) }))
           .filter((b) => b.u),
+        ...(botoesOcultos(v.botoes).length ? { oc: botoesOcultos(v.botoes) } : {}),
         entrega: v.entrega ?? ENTREGA_PADRAO,
         pag: v.pagamentos ?? PAGAMENTOS_PADRAO,
         ...(hs ? { horarios: hs.map((d) => (d.aberto ? ([d.abre, d.fecha] as [string, string]) : null)) } : {}),
@@ -597,6 +600,17 @@ const TIPOS = new Set(TIPOS_BOTAO.map((t) => t.tipo));
 
 export function botoesPadrao(): BotaoCartao[] {
   return (['cardapio', 'instagram', 'facebook', 'whatsapp'] as TipoBotao[]).map((tipo) => novoBotao(tipo));
+}
+
+/** Tipos que a loja desmarcou (nenhum botão desse tipo ligado). */
+export function botoesOcultos(b: BotaoCartao[] | undefined): TipoBotao[] {
+  const l = b ?? [];
+  return [...new Set(l.filter((x) => !x.ativo && !l.some((y) => y.tipo === x.tipo && y.ativo)).map((x) => x.tipo))];
+}
+
+/** Mostra ou esconde um tipo de botão; se ele ainda não está na lista, entra nela. */
+export function mostrarBotao(b: BotaoCartao[], tipo: TipoBotao, ativo: boolean): BotaoCartao[] {
+  return b.some((x) => x.tipo === tipo) ? b.map((x) => (x.tipo === tipo ? { ...x, ativo } : x)) : [...b, { ...novoBotao(tipo), ativo }];
 }
 
 export function novoBotao(tipo: TipoBotao): BotaoCartao {

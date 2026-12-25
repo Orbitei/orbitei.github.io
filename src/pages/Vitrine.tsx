@@ -373,7 +373,7 @@ export default function Vitrine() {
 
           {aba === 'visual' && (restaurante || visual.estilo === 'vitrine') && <CardapioVendaMais v={v} set={set} />}
 
-          {aba === 'contato' && <CartaoQueAbre v={v} set={(p) => { set(p); verNaPrevia('loja'); }} foto={fotoCapa} />}
+          {aba === 'contato' && <CartaoQueAbre loja={loja} v={v} set={(p) => { set(p); verNaPrevia('loja'); }} foto={fotoCapa} />}
 
           {aba === 'contato' && (
           <section className="card">

@@ -763,6 +763,8 @@
     if (/^tel:/i.test(href)) { a.removeAttribute('target'); a.removeAttribute('rel'); }
     return a;
   }
+  /** O que a loja desmarcou não volta sozinho. */
+  function marcarOcultos(tem) { (Array.isArray(dados.loja.oc) ? dados.loja.oc : []).forEach(function (t) { tem[t] = 1; }); }
   function acoes() {
     var lj = dados.loja;
     var nav = h('nav', { class: 'acoes', 'aria-label': 'Fale com a loja' });
@@ -772,6 +774,7 @@
       tem[b.t] = 1;
       nav.appendChild(botaoLink(ICONES[b.t] ? b.t : 'site', b.r, b.u));
     });
+    marcarOcultos(tem);
     if (!tem.whatsapp && lj.whatsapp) nav.insertBefore(botaoLink('whatsapp', 'WhatsApp', L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}! Vim pelo catálogo.', lj.nome))), nav.firstChild);
     if (!tem.instagram && lj.instagram) nav.appendChild(botaoLink('instagram', 'Instagram', lj.instagram));
     if (!tem.maps && lj.endereco) nav.appendChild(botaoLink('maps', 'Como chegar', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lj.endereco)));
@@ -1322,6 +1325,7 @@
       if (b.t === 'whatsapp') primeiro = false;
     });
     if (!tem.cardapio) nav.insertBefore(bt('cardapio', 'Ver catálogo e pedir', '#/', 'cv-p'), nav.firstChild);
+    marcarOcultos(tem);
     if (!tem.whatsapp && lj.whatsapp) nav.appendChild(bt('whatsapp', 'WhatsApp', L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}! Vim pelo cartão da loja.', lj.nome)), 'cv-d'));
     if (!tem.instagram && lj.instagram) nav.appendChild(bt('instagram', 'Instagram', lj.instagram, 'cv-o'));
     if (!tem.maps && lj.endereco) nav.appendChild(bt('maps', 'Como chegar', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lj.endereco), 'cv-o'));
