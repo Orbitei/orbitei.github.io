@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { Vitrine } from '../types';
+import type { StoreInfo, TipoBotao, Vitrine } from '../types';
+import { botoesOcultos, botoesPadrao, linkBotao, mostrarBotao, TIPOS_BOTAO } from '../core/vitrine';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useFeedback } from '../ui/feedback';
 import { adesivo } from '../ui/adesivo';
@@ -18,7 +19,7 @@ const FUNDOS = [
 ] as const;
 
 /** Modelo do cartão de visitas: o tradicional ou o que abre, com o produto de capa. */
-export function CartaoQueAbre({ v, set, foto }: { v: Vitrine; set: (p: Partial<Vitrine>) => void; foto: string }) {
+export function CartaoQueAbre({ v, set, foto, loja }: { v: Vitrine; set: (p: Partial<Vitrine>) => void; foto: string; loja: StoreInfo }) {
   const { servico, fase } = useNuvem();
   const { toast } = useFeedback();
   const [gravando, setGravando] = useState(false);
@@ -28,6 +29,13 @@ export function CartaoQueAbre({ v, set, foto }: { v: Vitrine; set: (p: Partial<V
     if (v.cartao) setQuerAbrir(false);
   }, [v.cartao]);
   const abre = !!v.cartao?.abre || querAbrir;
+  const botoes = v.botoes ?? botoesPadrao();
+  const ocultos = botoesOcultos(v.botoes);
+  // só os contatos que a loja tem: os outros não apareceriam de qualquer jeito
+  const contatos = TIPOS_BOTAO.filter(
+    (t) => t.tipo !== 'cardapio' && (botoes.some((b) => b.tipo === t.tipo && linkBotao(b, v, loja)) || (t.tipo === 'maps' && !!loja.endereco?.trim())),
+  );
+  const alternar = (tipo: TipoBotao, on: boolean) => set({ botoes: mostrarBotao(botoes, tipo, on) });
   async function escolher(f: File) {
     if (!servico || fase !== 'conectado') return toast('Entre na sua conta para guardar a foto.', 'erro');
     setGravando(true);
@@ -75,6 +83,18 @@ export function CartaoQueAbre({ v, set, foto }: { v: Vitrine; set: (p: Partial<V
           {!v.cartao && <Button variant="ghost" onClick={() => setQuerAbrir(false)}>Cancelar</Button>}
           <small className="muted">{v.cartao ? '' : 'O cartão só muda depois que a foto entrar. '}Fica melhor com PNG sem fundo: o contorno branco segue o produto. Foto comum sai em círculo.</small>
         </div>
+      )}
+      {contatos.length > 0 && (
+        <fieldset className="ca-mostrar">
+          <legend>Contatos que aparecem</legend>
+          {contatos.map((t) => (
+            <label key={t.tipo}>
+              <input type="checkbox" checked={!ocultos.includes(t.tipo)} onChange={(e) => alternar(t.tipo, e.target.checked)} />
+              {t.tipo === 'maps' ? 'Como chegar' : t.nome}
+            </label>
+          ))}
+          <small className="muted">Desmarcou, some do cartão e dos contatos do catálogo. Os pedidos continuam indo para o WhatsApp.</small>
+        </fieldset>
       )}
       {v.cartao?.abre && (
         <fieldset className="ca-cores ca-icones">

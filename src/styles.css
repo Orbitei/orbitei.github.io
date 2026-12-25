@@ -1773,6 +1773,11 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .cp-paginas img:only-child { grid-column: 1 / -1; max-width: 560px; }
 .ca-foto { margin-top: 14px; }
 .ca-foto img { width: 84px; height: 84px; object-fit: contain; background: var(--bg-2); }
+.ca-mostrar { border: 0; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
+.ca-mostrar legend { font-weight: 700; padding: 0; }
+.ca-mostrar label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.ca-mostrar input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--primary); }
+.ca-mostrar small { flex-basis: 100%; }
 .ca-cores { border: 0; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 10px 6px; }
 .ca-cores legend { font-weight: 700; margin-bottom: 10px; padding: 0; }
 .ca-cores button, .ca-cores label { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 6px 2px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 0.82rem; line-height: 1.2; text-align: center; cursor: pointer; position: relative; }

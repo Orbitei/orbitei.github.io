@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cartaoDe, montarCardapio, vitrineDe } from '../src/core/vitrine';
+import { botoesPadrao, cartaoDe, montarCardapio, mostrarBotao, vitrineDe } from '../src/core/vitrine';
 import { caixaVisivel } from '../src/ui/adesivo';
 
 const foto = 'foto-my3709r9qm67x0';
@@ -35,5 +35,15 @@ describe('cartão que abre', () => {
     expect(px((x, y) => x > 1 && x < 8 && y > 2 && y < 7)).toEqual({ x: 2, y: 3, w: 6, h: 4, recortada: true });
     expect(px(() => true)!.recortada).toBe(false);
     expect(px(() => false)).toBeNull();
+  });
+  it('contato desmarcado sai do cartão e volta quando marca de novo', () => {
+    const pub = (botoes: unknown) => montarCardapio({ produtos: [], categorias: [] } as never, { nomeFantasia: 'X', informacoes: '', telefone: '', endereco: 'Rua A', vitrine: { ...vitrineDe(null), whatsapp: '86999990000', botoes } } as never, null).arquivo.loja;
+    expect(pub(undefined).oc).toBeUndefined();
+    const sem = mostrarBotao(botoesPadrao(), 'maps', false);
+    expect(pub(sem).oc).toEqual(['maps']);
+    const semZap = mostrarBotao(sem, 'whatsapp', false);
+    expect(pub(semZap).oc).toEqual(['whatsapp', 'maps']);
+    expect(pub(semZap).botoes.some((b) => b.t === 'whatsapp')).toBe(false);
+    expect(pub(mostrarBotao(sem, 'maps', true)).oc).toBeUndefined();
   });
 });
