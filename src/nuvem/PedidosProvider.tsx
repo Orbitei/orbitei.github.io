@@ -14,6 +14,8 @@ interface Ctx {
   novos: number;
   ativo: boolean;
   mudar: (id: string, situacao: SituacaoPedido) => void;
+  /** apaga de vez; false = a nuvem não aceitou (nada some da tela) */
+  apagar: (ids: string[]) => Promise<boolean>;
   /** põe o pedido no PDV como venda pausada; devolve os itens que não existem mais */
   paraPdv: (p: Pedido) => string[];
 }
@@ -109,6 +111,20 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [servico]);
 
+  const apagar = useCallback(async (ids: string[]) => {
+    if (!servico || !ids.length) return false;
+    try {
+      // sem internet a nuvem guarda a ordem e apaga quando voltar: a tela não fica esperando
+      const envio = servico.apagarPedidos(ids);
+      envio.catch(() => undefined);
+      await Promise.race([envio, new Promise((ok) => setTimeout(ok, 5000))]);
+    } catch {
+      return false;
+    }
+    setPedidos((l) => l.filter((p) => !ids.includes(p.id)));
+    return true;
+  }, [servico]);
+
   const stateRef = useRef(state);
   stateRef.current = state;
   const paraPdv = useCallback(
@@ -124,7 +140,7 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     [act, servico],
   );
 
-  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, paraPdv }), [pedidos, novos, ativo, mudar, paraPdv]);
+  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, apagar, paraPdv }), [pedidos, novos, ativo, mudar, apagar, paraPdv]);
   return <PedCtx.Provider value={value}>{children}</PedCtx.Provider>;
 }
 

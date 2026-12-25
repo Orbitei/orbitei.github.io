@@ -321,6 +321,10 @@ export function ouvirPedidos(desde: string, cb: (lista: Pedido[]) => void, erro:
   );
 }
 
+/** Apaga pedidos de vez (só dono e gerente; as regras recusam o caixa). */
+export const apagarPedidos = async (ids: string[]): Promise<void> => {
+  await Promise.all(ids.map((id) => deleteDoc(doc(db, 'lojas', LOJA_ID, 'pedidos', id))));
+};
 export const mudarPedido = (id: string, patch: Partial<Pick<Pedido, 'situacao' | 'vendaPausada'>>) => updateDoc(doc(db, 'lojas', LOJA_ID, 'pedidos', id), patch);
 
 /** Grava o histórico de alterações (quem mudou o quê). */

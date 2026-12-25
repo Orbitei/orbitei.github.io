@@ -237,6 +237,13 @@ export function ouvirPedidos(desde: string, cb: (lista: Pedido[]) => void, erro?
   setTimeout(emitir, 20);
   return () => window.removeEventListener('storage', ao);
 }
+export async function apagarPedidos(ids: string[]) {
+  if (papelAqui() === 'caixa') throw negado();
+  const t = lerPedidos();
+  for (const id of ids) delete t[id];
+  localStorage.setItem(chave('pedidos'), JSON.stringify(t));
+  window.dispatchEvent(new StorageEvent('storage', { key: chave('pedidos') }));
+}
 export async function mudarPedido(id: string, patch: Partial<Pedido>) {
   const t = lerPedidos();
   const op = { caminho: ['lojas', LOJA_ID, 'pedidos', id], dados: patch as Record<string, unknown>, campos: Object.keys(patch).map((c) => [c]) };
