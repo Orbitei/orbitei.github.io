@@ -1839,3 +1839,36 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .dv-link small { color: var(--muted); }
 
 .cp-paginas.uma { grid-template-columns: minmax(0, 620px); justify-content: center; }
+
+/* editor do cardápio em PDF */
+.ed { display: grid; gap: 4px; }
+.ed details { border-top: 1px solid var(--line-2); padding: 4px 0; }
+.ed details:first-of-type { border-top: 0; }
+.ed summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.ed summary::before { content: '›'; width: 18px; font-size: 1.25rem; line-height: 1; color: var(--muted); transition: transform 0.15s; }
+.ed details[open] > summary::before { transform: rotate(90deg) translateX(2px); }
+.ed summary::-webkit-details-marker { display: none; }
+.ed-cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px 4px; }
+.ed-cor { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 6px 2px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 0.8125rem; line-height: 1.2; text-align: center; cursor: pointer; }
+.ed-cor i { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); overflow: hidden; position: relative; }
+.ed-cor[aria-pressed='true'], .ed-cor.on { font-weight: 700; }
+.ed-cor[aria-pressed='true'] i, .ed-cor.on i { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--primary); }
+.ed-cor input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ed-cor:focus-visible, .ed-cor:focus-within { outline: 3px solid var(--primary); outline-offset: 1px; }
+.ed-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
+.ed-chips button { min-height: 40px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 0.9375rem; cursor: pointer; }
+.ed-chips button[aria-pressed='true'] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--card)); font-weight: 600; }
+.ed-chips button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.ed-textos, .ed-partes { display: grid; gap: 10px; padding-bottom: 8px; }
+.ed-ordem { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 2px; }
+.ed-ordem li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
+/* a prévia acompanha a rolagem enquanto a pessoa edita */
+.cp { align-items: start; }
+.cp-previa.fixa { position: sticky; top: 16px; }
+.cp-previa.fixa .cp-paginas img { width: auto; max-width: 100%; max-height: calc(100dvh - 130px); margin: 0 auto; }
+@media (max-width: 900px) {
+  .cp-previa { order: -1; }
+  .cp-previa.fixa { top: 8px; z-index: 5; padding: 10px 14px; box-shadow: 0 8px 18px rgb(0 0 0 / 0.12); }
+  .cp-previa.fixa .card-head { margin-bottom: 6px; }
+  .cp-previa.fixa .cp-paginas img { max-height: 36dvh; }
+}

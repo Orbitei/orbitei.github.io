@@ -891,6 +891,8 @@ export interface Settings {
   etiquetas?: ModeloEtiqueta[];
   /** vendas pausadas no PDV, para retomar depois */
   vendasPausadas?: VendaPausada[];
+  /** ajustes da loja em cada modelo do cardápio em PDF */
+  cardapioPdf?: import('./export/modelos/edicao').Edicoes;
   /** vendas registradas no PDV (opcional) */
   vendas?: Venda[];
   /** lista de compras em montagem (opcional) */

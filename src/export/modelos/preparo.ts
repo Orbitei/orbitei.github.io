@@ -3,7 +3,8 @@ import type { CardapioArquivo, ItemCardapio } from '../../core/vitrine';
 import { qrMatriz } from '../../core/qr';
 import { contraste } from '../cardapioPdf';
 import { blocosDoCardapio } from './conteudo';
-import { LETRAS, desenharModelo, fundoDaLousa, type FontesModelo, type ImagemPdf, type ImagensModelo, type OpcoesModelo, type ResultadoModelo } from './desenho';
+import type { Parte } from './edicao';
+import { LETRAS, desenharModelo, temaDe, type FontesModelo, type ImagemPdf, type ImagensModelo, type OpcoesModelo, type ResultadoModelo } from './desenho';
 
 const guardado = new Map<string, Promise<string>>();
 function arquivo(caminho: string): Promise<string> {
@@ -133,7 +134,7 @@ function desfocar(a: Float32Array, w: number, h: number, r: number): Float32Arra
 }
 
 /** Transforma a foto em gravura antiga: contorno e linhas de tinta. Só conta, sem serviço de fora. */
-export async function fazerGravura(src: string): Promise<ImagemPdf | undefined> {
+export async function fazerGravura(src: string, papel: RGB = [222, 182, 140]): Promise<ImagemPdf | undefined> {
   const im = await abrir(src);
   if (!im) return undefined;
   const W = 900;
@@ -188,9 +189,9 @@ export async function fazerGravura(src: string): Promise<ImagemPdf | undefined> 
   const suave = desfocar(tinta, W, H, 0.6);
   for (let i = 0; i < suave.length; i++) {
     const q = Math.min(1, Math.max(0, (suave[i] - 0.25) * 2));
-    p[i * 4] = 222 * (1 - q) + 26 * q;
-    p[i * 4 + 1] = 182 * (1 - q) + 21 * q;
-    p[i * 4 + 2] = 140 * (1 - q) + 18 * q;
+    p[i * 4] = papel[0] * (1 - q) + 26 * q;
+    p[i * 4 + 1] = papel[1] * (1 - q) + 21 * q;
+    p[i * 4 + 2] = papel[2] * (1 - q) + 18 * q;
     p[i * 4 + 3] = dentro[i] ? 255 : 0;
   }
   g.putImageData(d, 0, 0);
@@ -225,6 +226,28 @@ const lerTextura = async (nome: string): Promise<ImagemPdf | undefined> => {
   const im = await abrir(d);
   return im ? { d, w: im.naturalWidth, h: im.naturalHeight } : undefined;
 };
+/** Troca a cor de uma textura e guarda as marcas dela (fibras, veios, falhas do pincel). */
+const colorir = (nome: string, c: RGB) =>
+  uma(`colorir|${nome}|${c}`, async () => {
+    const t = await textura(nome);
+    const im = t && (await abrir(t.d));
+    if (!im) return undefined;
+    const { c: tl, g } = tela(im.naturalWidth, im.naturalHeight);
+    g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, tl.width, tl.height);
+    const luz = (i: number) => d.data[i] * 0.299 + d.data[i + 1] * 0.587 + d.data[i + 2] * 0.114;
+    let soma = 0;
+    let n = 0;
+    for (let i = 0; i < d.data.length; i += 4 * 37) if (d.data[i + 3] > 200) (soma += luz(i)), n++;
+    const media = soma / (n || 1) || 1;
+    for (let i = 0; i < d.data.length; i += 4) {
+      const v = (luz(i) - media) / Math.max(media, 70);
+      for (let k = 0; k < 3; k++) d.data[i + k] = v < 0 ? c[k] * Math.max(0.4, 1 + v) : c[k] + (255 - c[k]) * Math.min(0.35, v * 0.5);
+    }
+    g.putImageData(d, 0, 0);
+    const png = nome.endsWith('.png');
+    return { d: tl.toDataURL(png ? 'image/png' : 'image/jpeg', 0.86), w: tl.width, h: tl.height, ...(png ? { alfa: true } : {}) };
+  });
 async function estampa(cor: string, forca: number): Promise<ImagemPdf | undefined> {
   const svg = atob(await arquivo('pdf-modelos/estampa.svg')).replace(/stroke="#[0-9A-Fa-f]{6}"/, `stroke="${cor}"`).replace(/stroke-opacity="[\d.]+"/, `stroke-opacity="${forca}"`);
   const im = await abrir(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
@@ -286,30 +309,34 @@ export async function gerarModelo(a: CardapioArquivo, p: PedidoModelo): Promise<
   };
   const boa = async (i: ItemCardapio) => (await buscar(i.fg)) || i.f || '';
   const foto = (src: string, lado: number) => uma(`foto|${lado}|${src}`, () => tratarFoto(src, lado));
-  const gravura = (src: string) => uma(`gravura|${src}`, () => fazerGravura(src));
   const capa = produtoDestaque(a, op.destaque);
   op.destaque = capa?.i;
 
-  const fundoL = fundoDaLousa(op.fundo, a.loja.cores.p);
-  const fundo: RGB = m === 'lousa' ? fundoL.cor : m === 'kraft' ? [208, 166, 118] : m === 'pincelada' ? [18, 16, 17] : [238, 217, 160];
+  const tema = temaDe(op, a);
+  const fundo: RGB = tema.fundo;
+  const ed = op.edicao ?? {};
+  const some = (x: Parte) => !!ed.esconder?.includes(x);
+  const papel: RGB = ed.cor && contraste([26, 21, 18], tema.fundo) > 7 ? tema.fundo : [222, 182, 140];
+  const gravura = (src: string) => uma(`gravura|${papel}|${src}`, () => fazerGravura(src, papel));
   const tarefas: Promise<unknown>[] = [];
   const por = (id: string, f: Promise<ImagemPdf | undefined>) => tarefas.push(f.then((i) => (img[id] = i)));
-  if (p.logo) por('logo', uma(`logo|${fundo}|${p.logo}`, () => logoPdf(p.logo!, fundo)));
-  if (m === 'lousa') {
-    por('gasto:fundo', tingir('pdf-modelos/gasto.png', fundo, 900, 450));
-    if (fundoL.textura === 'madeira') por('madeira', textura('madeira.jpg'));
-    if (fundoL.textura === 'estampa') por('estampa', estampa(fundoL.claro ? '#7A4A1E' : '#F6E7C4', fundoL.claro ? 0.13 : 0.1));
-  }
+  if (p.logo && !some('logo')) por('logo', uma(`logo|${fundo}|${p.logo}`, () => logoPdf(p.logo!, fundo)));
+  if (m === 'lousa' || m === 'kraft') por('gasto:fundo', tingir('pdf-modelos/gasto.png', fundo, 900, 450));
   if (m === 'kraft') {
-    por('kraft', textura('kraft.jpg'));
-    por('gasto:fundo', tingir('pdf-modelos/gasto.png', fundo, 900, 450));
-    por('gasto:destaque', tingir('pdf-modelos/gasto.png', [158, 31, 24], 900, 450));
-    por('gasto:tinta', tingir('pdf-modelos/gasto.png', [26, 21, 18], 900, 450));
+    por('gasto:destaque', tingir('pdf-modelos/gasto.png', tema.destaque, 900, 450));
+    por('gasto:tinta', tingir('pdf-modelos/gasto.png', tema.tinta, 900, 450));
   }
-  if (m === 'faroeste') por('palha', textura('palha.jpg'));
+  const arq = tema.textura === 'papel' ? (m === 'faroeste' ? 'palha.jpg' : 'kraft.jpg') : tema.textura === 'madeira' ? 'madeira.jpg' : '';
+  // a textura original serve para a cor original; nas outras cores ela é tingida
+  const daCasa = !ed.cor && ((arq === 'palha.jpg' && m === 'faroeste') || (arq === 'kraft.jpg' && m === 'kraft') || (arq === 'madeira.jpg' && m === 'lousa' && op.fundo === 'madeira'));
+  if (arq) por('fundo', daCasa ? textura(arq) : colorir(arq, fundo));
+  if (tema.textura === 'estampa') {
+    const claro = contraste([29, 25, 22], fundo) > contraste([255, 255, 255], fundo);
+    por('estampa', uma(`estampa|${claro}`, () => estampa(claro ? '#7A4A1E' : '#F6E7C4', claro ? 0.13 : 0.1)));
+  }
   if (m === 'pincelada') {
-    por('pincel', textura('pincel.png'));
-    por('pincel-grande', textura('pincel-grande.png'));
+    por('pincel', ed.destaque ? colorir('pincel.png', tema.destaque) : textura('pincel.png'));
+    por('pincel-grande', ed.destaque ? colorir('pincel-grande.png', tema.destaque) : textura('pincel-grande.png'));
   }
 
   let fotoCapa = 0;
@@ -318,7 +345,7 @@ export async function gerarModelo(a: CardapioArquivo, p: PedidoModelo): Promise<
     // a Lousa põe a capa em moldura (foto normal); nos outros o produto sai solto quando há foto sem fundo
     const solta = p.fotoDestaque || !capa || m === 'lousa' ? '' : await buscar(capa.fd);
     const srcCapa = p.fotoDestaque || solta || (capa ? await boa(capa) : '');
-    if (srcCapa) {
+    if (srcCapa && !some('capa')) {
       por('destaque', foto(srcCapa, 1100).then((i) => ((fotoCapa = i ? Math.min(i.w, i.h) : 0), i)));
       if (m === 'kraft') por('gravura', gravura(srcCapa));
     }
@@ -332,7 +359,7 @@ export async function gerarModelo(a: CardapioArquivo, p: PedidoModelo): Promise<
     const f2 = livre(visiveis);
     op.extras = {};
     for (const [k, it] of [['f1', f1], ['f2', f2], ['f3', f3]] as const) {
-      if (!it) continue;
+      if (!it || some('fotos')) continue;
       op.extras[k] = it.i;
       const src = await boa(it);
       if (m !== 'kraft') por(k, foto(src, 760));

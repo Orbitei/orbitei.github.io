@@ -12,6 +12,8 @@ import { logoInicial } from '../ui/logo';
 import { fotoCapaPdf } from '../ui/foto';
 import type { OpcoesCardapio } from '../export/cardapioPdf';
 import type { FundoLousa } from '../export/modelos/desenho';
+import { edicaoDe, type Edicao } from '../export/modelos/edicao';
+import { EditorPdf } from '../components/EditorPdf';
 import { marcaDoCardapio } from '../export/modelos/conteudo';
 import { guardarCapa, guardarEscolhas, guardarUltimoPdf, lerCapa, lerEscolhas, lerUltimoPdf, type EscolhasPdf, type Modelo } from '../export/modelos/guarda';
 
@@ -35,7 +37,7 @@ const podeMandar = (f: File) => typeof navigator !== 'undefined' && !!navigator.
 
 /** O cardápio da loja em PDF, montado do mesmo catálogo que o cliente vê. */
 export function CardapioPdf() {
-  const { state } = useApp();
+  const { state, act } = useApp();
   const { toast } = useFeedback();
   const nuvem = useNuvem();
   const { lista, loja, config } = state;
@@ -48,6 +50,16 @@ export function CardapioPdf() {
       return n;
     });
   const { modelo, formato, fotos, sem } = esc;
+  // os ajustes ficam com a loja (na nuvem): valem em qualquer aparelho
+  const edicao = useMemo(() => (modelo === 'classico' ? {} : edicaoDe(config.cardapioPdf?.[modelo])), [config.cardapioPdf, modelo]);
+  const editar = (p: Partial<Edicao> | null) => {
+    if (modelo === 'classico') return;
+    act.config((s) => {
+      const { [modelo]: antes, ...resto } = s.cardapioPdf ?? {};
+      const novo = p ? edicaoDe({ ...antes, ...p }) : {};
+      return { ...s, cardapioPdf: { ...resto, ...(Object.keys(novo).length ? { [modelo]: novo } : {}) } };
+    });
+  };
   const [fundo, setFundo] = useState<'loja' | 'claro'>('loja');
   const [capa, setCapa] = useState('');
   const [ultimo, setUltimo] = useState(() => lerUltimoPdf(idLoja));
@@ -77,7 +89,7 @@ export function CardapioPdf() {
   const nome = nomeDaLoja(loja, nuvem.loja?.nome);
   const arquivo = useMemo(() => ({ ...a, loja: { ...a.loja, nome } }), [a, nome]);
   const op: OpcoesCardapio = useMemo(() => ({ formato: formato === 'celular' ? 'celular' : 'a4', fundo, fotos, semCategorias: sem, link: linkCardapio(window.location.href, formato === 'a4' ? undefined : 'whatsapp') }), [formato, fundo, fotos, sem]);
-  const chave = useMemo(() => JSON.stringify([{ ...arquivo, gerado: '' }, op, formato, modelo === 'classico' ? fundo : { ...esc, fundo: modelo === 'lousa' ? esc.fundo : '', frase: modelo === 'faroeste' ? esc.frase : '' }, capa]), [arquivo, op, formato, esc, modelo, fundo, capa]);
+  const chave = useMemo(() => JSON.stringify([{ ...arquivo, gerado: '' }, op, formato, modelo === 'classico' ? fundo : { ...esc, fundo: modelo === 'lousa' ? esc.fundo : '', frase: modelo === 'faroeste' ? esc.frase : '' }, capa, edicao]), [arquivo, op, formato, esc, modelo, fundo, capa, edicao]);
   const marca = useMemo(() => marcaDoCardapio(arquivo), [arquivo]);
   const temItens = arquivo.categorias.some((c) => c.itens.some((i) => !i.eg));
   const temFotos = arquivo.categorias.some((c) => c.itens.some((i) => i.f));
@@ -101,7 +113,7 @@ export function CardapioPdf() {
       dados = await m.gerarCardapioPdf(arquivo, loja, op, grande);
     } else {
       const m = await import('../export/modelos/preparo');
-      const r = await m.gerarModelo(arquivo, { opcoes: { modelo, formato, fundo: esc.fundo, destaque: esc.destaque, frase: esc.frase, umaFolha: esc.umaFolha, fotos, semCategorias: sem, link: op.link }, logo: loja.logo || logoInicial(loja), fotoDestaque: capa, grande });
+      const r = await m.gerarModelo(arquivo, { opcoes: { modelo, formato, fundo: esc.fundo, destaque: esc.destaque, frase: esc.frase, umaFolha: esc.umaFolha, fotos, semCategorias: sem, link: op.link, edicao }, logo: loja.logo || logoInicial(loja), fotoDestaque: capa, grande });
       dados = r.pdf;
       n = { semDescricao: r.semDescricao, fotoCapa: r.fotoCapa };
     }
@@ -222,19 +234,23 @@ export function CardapioPdf() {
             </div>
           </fieldset>
         )}
-        {modelo === 'lousa' && (
-          <fieldset className="opt-group">
-            <legend>Cor do fundo</legend>
-            <div className="cp-fundos">
-              {FUNDOS.map((f) => (
-                <label key={f.id} className="radio simple">
-                  <input type="radio" name="cp-fundo" checked={esc.fundo === f.id} onChange={() => mudar({ fundo: f.id })} />
-                  <span className="cp-cor" style={{ background: f.cor || arquivo.loja.cores.p }} aria-hidden="true" />
-                  {f.nome}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+        {modelo !== 'classico' && (
+          <EditorPdf
+            modelo={modelo}
+            nome={MODELOS.find((m) => m.id === modelo)!.nome}
+            e={edicao}
+            mudar={editar}
+            fundos={modelo === 'lousa' ? FUNDOS.map((f) => ({ ...f, cor: f.cor || arquivo.loja.cores.p })) : undefined}
+            fundo={esc.fundo}
+            mudarFundo={(f) => mudar({ fundo: f as FundoLousa })}
+            corLoja={arquivo.loja.cores.d}
+            slogan={arquivo.loja.slogan ?? ''}
+            titulo={arquivo.loja.estilo === 'restaurante' ? 'Cardápio' : 'Catálogo'}
+            celular={formato === 'celular'}
+            cats={cats}
+            sem={sem}
+            mudarSem={(x) => mudar({ sem: x })}
+          />
         )}
         {temFotos ? (
           <label className="check">
@@ -296,7 +312,7 @@ export function CardapioPdf() {
             )}
           </>
         )}
-        {cats.length > 1 && (
+        {modelo === 'classico' && cats.length > 1 && (
           <details>
             <summary>Escolher categorias{sem.length ? ` (${cats.filter((c) => !sem.includes(c)).length} de ${cats.length})` : ''}</summary>
             <div className="cat-checks">
@@ -317,7 +333,7 @@ export function CardapioPdf() {
           Nome, descrição e preço saem iguais ao seu catálogo, e o sistema confere item por item antes de gerar. Produto em falta ou escondido fica de fora, e custo nunca aparece. Mudou um preço? Baixe de novo.
         </p>
       </section>
-      <section className="card cp-previa" aria-label="Prévia do cardápio" aria-busy={gerando}>
+      <section className={`card cp-previa${previa?.total === 1 ? ' fixa' : ''}`} aria-label="Prévia do cardápio" aria-busy={gerando}>
         <div className="card-head">
           <h2>Prévia</h2>
           <span className="muted small" role="status">{gerando ? 'Montando…' : previa ? `${previa.total} página${previa.total === 1 ? '' : 's'}` : ''}</span>
