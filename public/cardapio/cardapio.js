@@ -1362,7 +1362,7 @@
         horariosTexto() ? h('details', { class: 'ca-horas' }, h('summary', { text: 'Horários' }), horariosTexto()) : null));
     var cima = h('button', { class: 'ca-m ca-cima', type: 'button', 'aria-controls': 'ca-dentro', 'aria-expanded': 'false', 'aria-label': 'Abrir ou fechar o cartão' });
     var baixo = h('button', { class: 'ca-m ca-baixo', type: 'button', tabindex: '-1', 'aria-hidden': 'true' });
-    var c = h('article', { class: 'ca espera' }, cima, h('div', { class: 'ca-miolo' }, dentro), baixo, h('p', { class: 'ca-dica', 'aria-hidden': 'true', text: 'Toque para abrir' }));
+    var c = h('article', { class: 'ca espera' }, h('i', { class: 'ca-tr ca-t1', 'aria-hidden': 'true' }), h('i', { class: 'ca-tr ca-t2', 'aria-hidden': 'true' }), cima, h('div', { class: 'ca-miolo' }, dentro), baixo, h('p', { class: 'ca-dica', 'aria-hidden': 'true', text: 'Toque para abrir' }));
     c.style.setProperty('--r', String(Math.min(1.4, Math.max(0.4, Number(lj.cv.r) || 1))));
     function abrir(on) { c.classList.toggle('aberto', on); cima.setAttribute('aria-expanded', on ? 'true' : 'false'); }
     var tocou = false;
@@ -1387,7 +1387,18 @@
       pedirFotoG(lj.cv.f);
       setTimeout(semFoto, 1800);
     }
-    return h('div', { class: 'wrap cv ca-tela' }, c);
+    var tela = h('div', { class: 'wrap cv ca-tela' }, c);
+    // fundo escolhido pela loja: o texto e os traços se ajustam para aparecer em qualquer cor
+    if (/^#[0-9a-f]{6}$/i.test(lj.cv.b || '')) {
+      tela.style.setProperty('background', lj.cv.b, 'important');
+      var luz = function (cor) { var v = [1, 3, 5].map(function (i) { var x = parseInt(cor.substr(i, 2), 16) / 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      var razao = function (a, b) { return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+      var lf = luz(lj.cv.b), texto = razao(lf, luz('#211613')) >= razao(lf, 1) ? '#211613' : '#ffffff';
+      c.style.setProperty('--ca-texto', texto);
+      var pal = [lj.cores && lj.cores.d, lj.cores && lj.cores.p, texto].filter(function (x) { return /^#[0-9a-f]{6}$/i.test(x || '') && razao(lf, luz(x)) >= 1.7; });
+      c.style.setProperty('--ca-traco', pal[0] || texto);
+    }
+    return tela;
   }
 
   // ---------- cartão fidelidade (#/fidelidade): só a regra, nada do cliente ----------
