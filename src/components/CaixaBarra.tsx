@@ -6,6 +6,8 @@ import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import { abrirCaixa, caixaAberto, fecharCaixa, movimento, resumoCaixa, textoFechamento } from '../core/caixa';
 import { useQuem } from '../nuvem/NuvemProvider';
+import { usePedidos } from '../nuvem/PedidosProvider';
+import { diaLocal } from '../core/vendas';
 import type { Caixa, MovimentoCaixa } from '../types';
 
 type Janela = null | 'abrir' | 'sangria' | 'reforco' | 'fechar';
@@ -16,6 +18,7 @@ export function CaixaBarra() {
   const { state, act } = useApp();
   const { toast } = useFeedback();
   const quem = useQuem();
+  const { novos } = usePedidos();
   const caixas = state.config.caixas ?? [];
   const vendas = state.config.vendas ?? [];
   const contas = state.config.contas ?? [];
@@ -24,6 +27,9 @@ export function CaixaBarra() {
   const [valor, setValor] = useState<number | null>(null);
   const [motivo, setMotivo] = useState('');
   const [fechado, setFechado] = useState<Caixa | null>(null);
+  const pausadas = (state.config.vendasPausadas ?? []).length;
+  // esquecido aberto: as vendas de vários dias caem no mesmo caixa
+  const deOutroDia = !!aberto && diaLocal(aberto.abertoEm) !== diaLocal(new Date());
   const r = aberto ? resumoCaixa(aberto, vendas, contas) : null;
 
   const salvar = (c: Caixa) => act.config((s) => ({ ...s, caixas: [c, ...(s.caixas ?? []).filter((x) => x.id !== c.id)] }));
@@ -73,7 +79,7 @@ export function CaixaBarra() {
                 <Icon name="check" size={16} /> Caixa aberto
               </strong>
               <span className="muted small">
-                desde {hora(aberto.abertoEm)}
+                desde {deOutroDia ? `${new Date(aberto.abertoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, ` : ''}{hora(aberto.abertoEm)}
                 {aberto.abertoPor ? ` por ${aberto.abertoPor}` : ''}
               </span>
             </div>
@@ -105,6 +111,9 @@ export function CaixaBarra() {
           </>
         )}
       </section>
+      {deOutroDia && (
+        <Notice tone="warn">Este caixa ficou aberto de outro dia, e as vendas de hoje estão entrando nele. Confira o dinheiro, feche e abra um novo.</Notice>
+      )}
 
       <Modal
         open={!!janela}
@@ -119,6 +128,11 @@ export function CaixaBarra() {
           </>
         }
       >
+        {janela === 'fechar' && (novos > 0 || pausadas > 0) && (
+          <Notice tone="warn">
+            Ainda não entraram neste caixa: {[novos && `${novos} ${novos === 1 ? 'pedido novo' : 'pedidos novos'}`, pausadas && `${pausadas} ${pausadas === 1 ? 'venda pausada' : 'vendas pausadas'}`].filter(Boolean).join(' e ')}.
+          </Notice>
+        )}
         {janela === 'fechar' && r && (
           <ul className="pdv-pag">
             <li>

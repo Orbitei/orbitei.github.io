@@ -1,28 +1,21 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { Button, Chip, Empty, Notice, PageHeader } from '../ui/ui';
-import { Icon } from '../ui/icons';
+import { Button, Empty, Notice, PageHeader } from '../ui/ui';
+import { CartaoPedido, quandoPedido } from '../components/CartaoPedido';
+import { caixaAberto } from '../core/caixa';
 import { formatBRL } from '../core/money';
 import { SITUACOES_PEDIDO } from '../core/clientes';
 import { normalizarWhatsapp, vitrineDe } from '../core/vitrine';
 import { cuponsDe, loteDoCodigo } from '../core/cupons';
 import { usePedidos } from '../nuvem/PedidosProvider';
-import { useNuvem } from '../nuvem/NuvemProvider';
+import { useNuvem, usePode } from '../nuvem/NuvemProvider';
 import { useApp } from '../state/store';
-import type { Pedido, SituacaoPedido } from '../types';
-
-const gramas = (g: number) => (g >= 1000 ? `${String(g / 1000).replace('.', ',')} kg` : `${g} g`);
-const quando = (iso: string) => {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const hoje = new Date().toDateString() === d.toDateString();
-  return `${hoje ? 'hoje' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-};
+import type { Pedido, SituacaoPedido, Venda } from '../types';
 
 export default function Pedidos() {
   useDocumentTitle('Pedidos');
-  const { pedidos, ativo, mudar, apagar, paraPdv } = usePedidos();
+  const { pedidos, ativo, mudar, apagar, entregar, desfazer, paraPdv } = usePedidos();
   const { fase, entrar, papel } = useNuvem();
   const [apagando, setApagando] = useState(false);
   const { state } = useApp();
@@ -35,10 +28,11 @@ export default function Pedidos() {
   const repetido = (p: Pedido) =>
     !!p.cupom && !!loteDoCodigo(lotes, p.cupom) && pedidos.some((x) => x.id !== p.id && x.cupom === p.cupom && x.situacao !== 'cancelado' && x.criado < p.criado);
   const podeExcluir = papel !== 'caixa';
+  const podeEditar = usePode('custos');
   const conta = (s: SituacaoPedido) => pedidos.filter((p) => p.situacao === s).length;
 
-  async function levar(p: Pedido) {
-    const faltando = paraPdv(p);
+  async function levar(p: Pedido, forma: string, entrega: number) {
+    const faltando = paraPdv(p, forma, entrega);
     if (faltando.length) toast(`Fora do PDV (produto não existe mais): ${faltando.join(', ')}.`, 'erro');
     nav('/vendas');
   }
@@ -52,8 +46,8 @@ export default function Pedidos() {
       titulo: um ? `Excluir o pedido de ${ps[0].nome || 'cliente'}?` : `Excluir os ${ps.length} pedidos cancelados?`,
       mensagem: (
         <>
-          <p>{um ? `${formatBRL(ps[0].total)}, ${quando(ps[0].criado)}. Ele some` : 'Eles somem'} da lista e da contagem. <strong>Não dá para desfazer.</strong></p>
-          {ps.some((p) => p.situacao === 'entregue') && <p>Se ele já foi para o PDV, a venda continua lá. Cancele a venda no PDV também.</p>}
+          <p>{um ? `${formatBRL(ps[0].total)}, ${quandoPedido(ps[0].criado)}. Ele some` : 'Eles somem'} da lista e da contagem. <strong>Não dá para desfazer.</strong></p>
+          {ps.some((p) => p.situacao === 'entregue') && <p>A venda continua registrada. Se era teste, volte e toque em “Desfazer” antes de excluir.</p>}
         </>
       ),
       confirmar: um ? 'Excluir pedido' : `Excluir ${ps.length} pedidos`,
@@ -65,15 +59,24 @@ export default function Pedidos() {
     setApagando(false);
     toast(foi ? (um ? 'Pedido excluído.' : `${ps.length} pedidos excluídos.`) : 'Não consegui excluir. Confira a internet e tente de novo.', foi ? undefined : 'erro');
   }
-  const avisar = (p: Pedido) => {
+  function entregue(p: Pedido, forma: string, entrega: number) {
+    const v = entregar(p, forma, entrega);
+    if (!v) return toast('A venda deste pedido já estava registrada.');
+    const semCaixa = forma === 'dinheiro' && !caixaAberto(state.config.caixas ?? []);
+    toast(`Venda de ${formatBRL(v.total)} registrada (${v.pagamentoLabel}).${semCaixa ? ' O caixa está fechado: este dinheiro não entra na conferência.' : ''}`, semCaixa ? 'erro' : undefined);
+  }
+  async function voltarAtras(p: Pedido, v: Venda) {
+    if (await confirm({ titulo: 'Desfazer esta entrega?', mensagem: <p>A venda de {formatBRL(v.total)} é cancelada, os produtos voltam para o estoque e o pedido volta para “Novos”.</p>, confirmar: 'Desfazer entrega', perigo: true })) desfazer(p, v);
+  }
+  const avisar = (p: Pedido, retirada: boolean) => {
     const w = normalizarWhatsapp(p.telefone);
     const primeiro = p.nome.trim().split(/\s+/)[0];
-    window.open(`https://wa.me/${w}?text=${encodeURIComponent(`Oi${primeiro ? `, ${primeiro}` : ''}! Aqui é da ${state.loja.nomeFantasia} 🌿 Seu pedido de ${formatBRL(p.total)} está pronto.`)}`, '_blank', 'noopener');
+    window.open(`https://wa.me/${w}?text=${encodeURIComponent(`Oi${primeiro ? `, ${primeiro}` : ''}! Aqui é da ${state.loja.nomeFantasia}. Seu pedido ${retirada ? 'está pronto, pode vir buscar!' : 'está saindo para entrega!'}`)}`, '_blank', 'noopener');
   };
 
   return (
     <div className="page">
-      <PageHeader titulo="Pedidos" subtitulo="Os pedidos feitos no catálogo chegam aqui na hora, com um bip. Separe, avise o cliente e leve para o PDV para receber." />
+      <PageHeader titulo="Pedidos" subtitulo="Os pedidos do catálogo chegam aqui na hora, com um bip. Entregou? Toque em “Entregue”: a venda entra sozinha." />
       {!ativo ? (
         <Empty icon="cloud" titulo="Os pedidos chegam pela nuvem" acoes={fase === 'desligado' || fase === 'negado' ? <Button icon="cloud" onClick={entrar}>Entrar na nuvem</Button> : undefined}>
           {fase === 'sincronizando' || fase === 'carregando' ? 'Conectando…' : 'Entre na nuvem com o e-mail da loja para receber os pedidos do catálogo aqui.'}
@@ -90,7 +93,7 @@ export default function Pedidos() {
           </div>
           {lista.length === 0 ? (
             <Empty icon="cart" titulo={aba === 'novo' ? 'Nenhum pedido novo' : 'Nada aqui'}>
-              {aba === 'novo' ? 'Quando um cliente finalizar no catálogo, o pedido aparece aqui. Mostramos os últimos 30 dias.' : 'Os pedidos passam por aqui conforme vocês avançam.'}
+              {aba === 'novo' ? 'Quando um cliente finalizar no catálogo, o pedido aparece aqui. Mostramos os últimos 30 dias.' : 'Os pedidos aparecem aqui conforme vocês avançam.'}
             </Empty>
           ) : (
             <>
@@ -103,95 +106,26 @@ export default function Pedidos() {
             )}
             <div className="ped-grade">
               {lista.map((p) => (
-                <article key={p.id} className={`card ped ${p.situacao}`}>
-                  <header className="ped-topo">
-                    <div>
-                      <h2>
-                        {p.nome || 'Sem nome'} {p.comConta && <Chip tone="info">Cliente com conta</Chip>}
-                      </h2>
-                      <small className="muted">
-                        {quando(p.criado)}
-                        {p.origem ? ` · veio do ${({ instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', panfleto: 'panfleto', placa: 'QR da loja' } as Record<string, string>)[p.origem] ?? p.origem}` : ''}
-                      </small>
-                    </div>
-                    <strong className="ped-total">{formatBRL(p.total)}</strong>
-                  </header>
-                  {(p.endereco || p.telefone) && (
-                    <p className="ped-end">
-                      {p.endereco}
-                      {p.telefone && (
-                        <>
-                          {p.endereco ? <br /> : null}
-                          <span className="muted">WhatsApp: {p.telefone}</span>
-                        </>
-                      )}
-                    </p>
-                  )}
-                  <ul className="ped-itens">
-                    {p.itens.map((i, k) => (
-                      <li key={k}>
-                        <span>
-                          <strong>{i.u ? `${i.g} ×` : gramas(i.g)}</strong> {i.n}
-                          {i.u ? <small className="muted"> ({i.u})</small> : null}
-                        </span>
-                        <span>{formatBRL(i.t)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {p.obs && <p className="ped-obs">“{p.obs}”</p>}
-                  {repetido(p) && (
-                    <Notice tone="warn">
-                      O cupom <strong>{p.cupom}</strong> deste panfleto já foi usado em outro pedido. Confira antes de dar o desconto.
-                    </Notice>
-                  )}
-                  <div className="row-gap wrap">
-                    {p.situacao === 'novo' && (
-                      <Button icon="check" onClick={() => mudar(p.id, 'separando')}>
-                        Começar a separar
-                      </Button>
-                    )}
-                    {p.situacao === 'separando' && (
-                      <Button icon="check" onClick={() => mudar(p.id, 'pronto')}>
-                        Marcar como pronto
-                      </Button>
-                    )}
-                    {p.situacao === 'pronto' && (
-                      <Button icon="cart" onClick={() => levar(p)}>
-                        Levar para o PDV
-                      </Button>
-                    )}
-                    {(p.situacao === 'pronto' || p.situacao === 'separando') && normalizarWhatsapp(p.telefone) && (
-                      <Button variant="secondary" icon="copy" onClick={() => avisar(p)}>
-                        Avisar que está pronto
-                      </Button>
-                    )}
-                    {(p.situacao === 'novo' || p.situacao === 'separando' || p.situacao === 'pronto') && (
-                      <Button variant="ghost" icon="x" onClick={() => cancelar(p)}>
-                        Cancelar
-                      </Button>
-                    )}
-                    {p.situacao === 'cancelado' && (
-                      <Button variant="ghost" icon="undo" onClick={() => mudar(p.id, 'novo')}>
-                        Voltar para novos
-                      </Button>
-                    )}
-                    {podeExcluir && (p.situacao === 'cancelado' || p.situacao === 'entregue') && (
-                      <Button variant="ghost" icon="trash" disabled={apagando} onClick={() => void excluir([p])}>
-                        Excluir
-                      </Button>
-                    )}
-                    {p.situacao === 'entregue' && p.vendaPausada && (
-                      <Link to="/vendas" className="btn btn-ghost">
-                        <Icon name="cart" /> Ver no PDV
-                      </Link>
-                    )}
-                  </div>
-                </article>
+                <CartaoPedido
+                  key={`${p.id}-${p.situacao}`}
+                  p={p}
+                  cupomRepetido={repetido(p)}
+                  podeEditar={podeEditar}
+                  podeExcluir={podeExcluir}
+                  ocupado={apagando}
+                  entregar={(forma, entrega) => entregue(p, forma, entrega)}
+                  desfazer={(v) => void voltarAtras(p, v)}
+                  avisar={(retirada) => avisar(p, retirada)}
+                  abrirNoPdv={(forma, entrega) => levar(p, forma, entrega)}
+                  cancelar={() => void cancelar(p)}
+                  voltar={() => mudar(p.id, 'novo')}
+                  excluir={() => void excluir([p])}
+                />
               ))}
             </div>
             </>
           )}
-          <Notice tone="info">No PDV, o pedido fica em “Vendas pausadas”: toque em “Retomar”, receba e finalize. Aí o estoque baixa e a venda entra no histórico do cliente.</Notice>
+          <Notice tone="info">“Entregue” registra a venda com o pagamento do pedido, baixa o estoque e entra no caixa aberto. Errou? Em “Entregues” dá para editar ou desfazer.</Notice>
         </>
       )}
     </div>

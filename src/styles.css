@@ -851,6 +851,11 @@ ol.pdv-pag li strong { float: right; }
 .ped-itens { list-style: none; margin: 0; padding: 8px 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 4px; }
 .ped-itens li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .ped-itens li > span:last-child { white-space: nowrap; }
+.ped-pag { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.ped-pag > * { display: grid; gap: 4px; align-content: end; min-width: 0; }
+.ped-pag span:first-child { font-size: 0.875rem; font-weight: 600; }
+.ped-venda { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; color: var(--primary); }
+.ped-venda.falta { color: var(--muted); }
 .ped-limpar { margin-bottom: 16px; }
 .ped-obs { margin: 0; font-style: italic; color: var(--muted); }
 .linha-clicavel { cursor: pointer; }

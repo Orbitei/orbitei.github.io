@@ -205,7 +205,7 @@ function lerPausada(raw: unknown): VendaPausada | null {
       : [],
   );
   if (!linhas.length) return null;
-  return { id: str(raw.id) || newKey(), quando: str(raw.quando), cliente: str(raw.cliente), ...(str(raw.clienteId) ? { clienteId: str(raw.clienteId) } : {}), linhas, ...(num(raw.desconto) != null && (raw.desconto as number) > 0 ? { desconto: Math.round(raw.desconto as number) } : {}), ...(num(raw.descontoPct) != null && (raw.descontoPct as number) > 0 ? { descontoPct: raw.descontoPct as number } : {}), ...(cent(raw.entrega) > 0 ? { entrega: cent(raw.entrega) } : {}) };
+  return { id: str(raw.id) || newKey(), quando: str(raw.quando), cliente: str(raw.cliente), ...(str(raw.clienteId) ? { clienteId: str(raw.clienteId) } : {}), linhas, ...(num(raw.desconto) != null && (raw.desconto as number) > 0 ? { desconto: Math.round(raw.desconto as number) } : {}), ...(num(raw.descontoPct) != null && (raw.descontoPct as number) > 0 ? { descontoPct: raw.descontoPct as number } : {}), ...(cent(raw.entrega) > 0 ? { entrega: cent(raw.entrega) } : {}), ...(str(raw.forma) ? { forma: str(raw.forma) } : {}) };
 }
 
 function lerCompras(raw: unknown): ListaCompras | null {
