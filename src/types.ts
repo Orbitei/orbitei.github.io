@@ -313,6 +313,8 @@ export interface VisualCardapio {
   tema?: 'escuro' | 'claro';
   /** modo restaurante: fundo do tema escuro (vem do par de cores escolhido) */
   escuro?: string;
+  /** tema pronto (core/temas); mexer numa cor à mão tira o tema */
+  esquema?: string;
 }
 
 /** Um capítulo da página de entrada: um tempero que pinta a tela ao rolar. */

@@ -34,6 +34,8 @@ import { useNuvem } from '../nuvem/NuvemProvider';
 import { cfgOrcamento, contatosLoja, dadosPix } from '../core/orcamentos';
 import { logoSrc } from '../ui/logo';
 import { PALETAS } from '../core/entrada';
+import { temaDe, visualDoTema } from '../core/temas';
+import { EscolherTema } from '../components/EscolherTema';
 import { EntradaEditor } from '../components/EntradaEditor';
 import LinksCurtos from '../components/LinksCurtos';
 import { CartaoQueAbre } from '../components/CartaoQueAbre';
@@ -145,6 +147,8 @@ export default function Vitrine() {
   const coresLoja = loja.cores ?? LOGO_COLORS;
   const setVisual = (patch: Partial<VisualCardapio>) => {
     const n = { ...visual, ...patch };
+    // mexeu numa cor à mão: deixa de ser o tema pronto
+    if (!('esquema' in patch) && ['principal', 'destaque', 'papel', 'escuro', 'tema'].some((k) => k in patch)) delete n.esquema;
     (Object.keys(n) as (keyof VisualCardapio)[]).forEach((k) => n[k] === undefined && delete n[k]);
     set({ visual: Object.keys(n).length ? n : undefined });
   };
@@ -251,7 +255,17 @@ export default function Vitrine() {
             </Field>
             {cartoes && (
               <>
-                <Field label="Tema">
+                <h3 className="vit-sub">Tema</h3>
+                <p className="muted small">Cores que já combinam. A prévia muda na hora.</p>
+                <EscolherTema atual={visual.esquema} segmento={state.config.segmento} restaurante={restaurante} escolher={(t) => setVisual(visualDoTema(t))} />
+              </>
+            )}
+            {(() => {
+              const cores = (
+                <>
+            {cartoes && (
+              <>
+                <Field label="Fundo">
                   {(id) => (
                     <select id={id} value={visual.tema ?? (restaurante ? 'escuro' : 'claro')} onChange={(e) => setVisual({ tema: e.target.value === 'claro' ? 'claro' : 'escuro' })}>
                       <option value="escuro">Escuro</option>
@@ -308,6 +322,18 @@ export default function Vitrine() {
                 );
               })}
             </div>
+                </>
+              );
+              return cartoes ? (
+                <details className="vit-mais">
+                  <summary>Personalizar cores</summary>
+                  {temaDe(visual.esquema) && <p className="muted small">Mudar uma cor aqui troca o tema pronto pelas suas cores.</p>}
+                  {cores}
+                </details>
+              ) : (
+                cores
+              );
+            })()}
             {!cartoes && <Field label="Letra dos títulos">
               {(id) => (
                 <select id={id} value={visual.letra ?? 'slab'} onChange={(e) => setVisual({ letra: e.target.value as VisualCardapio['letra'] })}>

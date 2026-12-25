@@ -454,6 +454,16 @@
     var sup = escuro ? misturar(misturar(bg, p, 0.08), '#FFFFFF', 0.05) : misturar(bg, '#FFFFFF', 0.8);
     var sup2 = escuro ? misturar(misturar(bg, p, 0.12), '#FFFFFF', 0.11) : misturar(bg, '#000000', 0.08);
     var linha = escuro ? misturar(misturar(bg, p, 0.1), '#FFFFFF', 0.17) : misturar(bg, '#000000', 0.14);
+    // tema pronto: uma cor forte só, e o resto em preto, branco e cinza neutro
+    var forte = cores.u && corRgb(cores.s) ? rgbHex(corRgb(cores.s)) : '';
+    if (forte) {
+      noite = corRgb(cores.k) ? rgbHex(corRgb(cores.k)) : '#121212';
+      papel = corRgb(cores.f) ? rgbHex(corRgb(cores.f)) : '#FFFFFF';
+      bg = escuro ? noite : papel;
+      sup = escuro ? misturar(bg, '#FFFFFF', 0.055) : '#FFFFFF';
+      sup2 = escuro ? misturar(bg, '#FFFFFF', 0.11) : misturar(bg, '#000000', 0.05);
+      linha = escuro ? misturar(bg, '#FFFFFF', 0.17) : misturar(bg, '#000000', 0.11);
+    }
     var tinta = escuro ? papel : noite;
     var tintaClara = papel, tintaEscura = noite;
     // o texto também aparece nos cartões e nas bolinhas (sup2): confere contra a superfície mais difícil
@@ -466,8 +476,17 @@
     var ok = ajustarContraste(escuro ? '#6CCB8F' : '#2F7D4F', sup2, 4.5);
     var fechado = ajustarContraste(escuro ? '#FF8A7A' : '#A3261A', sup2, 4.5);
     var faixa = cheio(p, tintaClara, tintaEscura);
+    if (forte) {
+      dest = cheio(forte, '#FFFFFF', noite);
+      var pretoNoDest = dest.texto === noite;
+      selo = pretoNoDest ? { cor: noite, texto: '#FFFFFF' } : { cor: '#FFFFFF', texto: noite };
+      // cor clara (mostarda) some no fundo claro: aí o botão é preto
+      acao = contraste(dest.cor, bg) >= 3 ? dest : { cor: noite, texto: '#FFFFFF' };
+      faixa = cores.u === 2 ? { cor: noite, texto: '#FFFFFF' } : dest;
+    }
     return {
       escuro: escuro,
+      chapado: !!forte,
       v: {
         '--r-bg': bg, '--r-sup': sup, '--r-sup2': sup2, '--r-linha': linha,
         '--r-texto': texto, '--r-texto2': texto2,
