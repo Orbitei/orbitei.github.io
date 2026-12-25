@@ -2,6 +2,7 @@ import { plataformasDe } from './plataformas';
 import { ehRegime } from './regime';
 import { lerFichas } from './ficha';
 import type { FixedCost, InstallmentFee, ListaCompras, ListState, Lote, LoteItem, Product, Settings, StoreInfo, VariableCost, Venda, VendaItem, VendaPausada } from '../types';
+import { edicoesDe } from '../export/modelos/edicao';
 import { defaultSettings, defaultStore } from './defaults';
 import { etiquetasDe, nutricaoDe } from './etiquetas';
 import { estilosDe, fontesDe } from './estilosArte';
@@ -293,6 +294,8 @@ function lerConfig(raw: unknown): Settings {
       ...(typeof pa.cidade === 'string' && pa.cidade.trim() ? { cidade: pa.cidade.slice(0, 60) } : {}),
     };
   }
+  const pdf = edicoesDe(raw.cardapioPdf);
+  if (pdf) cfg.cardapioPdf = pdf;
   const fontes = fontesDe(raw.fontes);
   if (fontes?.length) cfg.fontes = fontes;
   const imagens = imagensDe(raw.imagens);

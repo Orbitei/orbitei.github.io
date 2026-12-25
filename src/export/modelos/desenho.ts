@@ -9,6 +9,8 @@ import { condicoes, contraste, horariosEmLinhas, limparTextoPdf } from '../carda
 import { formatBRL } from '../../core/money';
 import { blocosDoCardapio, itemPdf, type Bloco, type ItemPdf } from './conteudo';
 
+import { ordenar, type Edicao, type Parte, type Textura } from './edicao';
+
 export type ModeloId = 'lousa' | 'kraft' | 'pincelada' | 'faroeste';
 export type FundoLousa = 'marca' | 'desenhos' | 'preto' | 'vinho' | 'madeira' | 'creme';
 export interface OpcoesModelo {
@@ -25,6 +27,8 @@ export interface OpcoesModelo {
   umaFolha?: boolean;
   semCategorias?: string[];
   link: string;
+  /** ajustes da loja neste modelo */
+  edicao?: Edicao;
   /** produtos das fotos soltas (f1, f2, f3), escolhidos no preparo das imagens */
   extras?: Record<string, string>;
 }
@@ -64,7 +68,7 @@ interface Cores {
   linha: RGB;
   tit: RGB;
 }
-interface Tema extends Cores {
+export interface Tema extends Cores {
   fundo: RGB;
   textura?: string;
   destaque: RGB;
@@ -90,10 +94,40 @@ export function fundoDaLousa(f: FundoLousa, marca: string): { cor: RGB; textura?
   return { cor: escurecer(marca), textura: f === 'desenhos' ? 'estampa' : undefined };
 }
 
-function temaDe(op: OpcoesModelo, a: CardapioArquivo): Tema {
+const LETRA_CLARA: Record<ModeloId, RGB> = { lousa: [251, 247, 236], kraft: [247, 226, 192], pincelada: [255, 246, 226], faroeste: [255, 243, 214] };
+const LETRA_ESCURA: RGB = [29, 25, 22];
+/** Letra que se lê em cima de uma cor chapada (tarja, botão, etiqueta). */
+export const letraSobre = (c: RGB, m: ModeloId): RGB => (contraste(LETRA_CLARA[m], c) >= 3 ? LETRA_CLARA[m] : LETRA_ESCURA);
+const TEXTURA: Record<Textura, string | undefined> = { lisa: undefined, papel: 'papel', desenhos: 'estampa', madeira: 'madeira' };
+
+/** Cores do modelo com os ajustes da loja. A letra muda sozinha para continuar legível em qualquer fundo. */
+export function temaDe(op: OpcoesModelo, a: CardapioArquivo): Tema {
+  const t = { ...temaOriginal(op, a) };
+  const e = op.edicao ?? {};
+  if (e.textura) t.textura = TEXTURA[e.textura];
+  if (e.destaque) t.destaque = rgb(e.destaque);
+  if (e.cor) {
+    const f = rgb(e.cor);
+    const claro = contraste(LETRA_ESCURA, f) >= contraste(LETRA_CLARA[op.modelo], f);
+    t.fundo = f;
+    t.tinta = claro ? LETRA_ESCURA : LETRA_CLARA[op.modelo];
+    // cor do meio (nem clara nem escura): só o branco ou o preto puro dão leitura
+    if (contraste(t.tinta, f) < 4.6) t.tinta = contraste(BRANCO, f) >= contraste([0, 0, 0], f) ? BRANCO : [0, 0, 0];
+    t.tit = t.tinta;
+    t.suave = mix(t.tinta, f, contraste(t.tinta, f) > 9 ? 0.16 : 0);
+    t.linha = mix(f, t.tinta, 0.35);
+  }
+  if (e.cor || e.destaque) {
+    const vale = (c: RGB) => contraste(c, t.fundo) >= 3.2;
+    t.preco = op.modelo === 'pincelada' ? t.tinta : vale(t.destaque) ? t.destaque : t.tinta;
+    t.slogan = op.modelo === 'lousa' && vale(t.destaque) ? t.destaque : t.tinta;
+  }
+  return t;
+}
+function temaOriginal(op: OpcoesModelo, a: CardapioArquivo): Tema {
   if (op.modelo === 'kraft') {
     const t: RGB = [26, 21, 18];
-    return { fundo: [208, 166, 118], textura: 'kraft', tinta: t, suave: t, preco: [148, 24, 18], linha: t, tit: t, destaque: [158, 31, 24], slogan: t, caixaAlta: true, pt: { tit: 34, nome: 18.5, desc: 10.8, preco: 20, simples: 15 } };
+    return { fundo: [208, 166, 118], textura: 'papel', tinta: t, suave: t, preco: [148, 24, 18], linha: t, tit: t, destaque: [158, 31, 24], slogan: t, caixaAlta: true, pt: { tit: 34, nome: 18.5, desc: 10.8, preco: 20, simples: 15 } };
   }
   if (op.modelo === 'pincelada') {
     const f: RGB = [18, 16, 17];
@@ -102,7 +136,7 @@ function temaDe(op: OpcoesModelo, a: CardapioArquivo): Tema {
   }
   if (op.modelo === 'faroeste') {
     const t: RGB = [36, 23, 17];
-    return { fundo: [238, 217, 160], textura: 'palha', tinta: t, suave: t, preco: [168, 38, 26], linha: mix([238, 217, 160], t, 0.5), tit: t, destaque: [168, 38, 26], slogan: t, caixaAlta: false, pt: { tit: 23, nome: 15.5, desc: 11.4, preco: 14, simples: 12.6 } };
+    return { fundo: [238, 217, 160], textura: 'papel', tinta: t, suave: t, preco: [168, 38, 26], linha: mix([238, 217, 160], t, 0.5), tit: t, destaque: [168, 38, 26], slogan: t, caixaAlta: false, pt: { tit: 23, nome: 15.5, desc: 11.4, preco: 14, simples: 12.6 } };
   }
   const f = fundoDaLousa(op.fundo, a.loja.cores.p);
   const t: RGB = f.claro ? [31, 26, 20] : [251, 247, 236];
@@ -137,14 +171,24 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
   const M = op.modelo;
   const loja = a.loja;
   const palavra = loja.estilo === 'restaurante' ? 'Cardápio' : 'Catálogo';
-  const inteiros = blocosDoCardapio(a, op.semCategorias);
+  const ed = op.edicao ?? {};
+  const some = (p: Parte) => !!ed.esconder?.includes(p);
+  const tituloCapa = T(ed.titulo ?? '') || palavra;
+  const textoBotao = T(ed.botao ?? '');
+  const slogan = some('slogan') ? '' : T(ed.slogan ?? '') || T(loja.slogan);
+  const letra = (c: RGB) => letraSobre(c, M);
+  /** o destaque, quando dá para ler no fundo da página */
+  const realce = contraste(tema.destaque, tema.fundo) >= 2.6 ? tema.destaque : tema.tinta;
+  const inteiros = ordenar(blocosDoCardapio(a, op.semCategorias), (b) => b.titulo, ed.ordem)
+    .filter((b) => !(b.tipo === 'adicionais' && some('adicionais')))
+    .map((b) => (some('descricoes') && b.tipo === 'lista' ? { ...b, itens: b.itens.map((i) => ({ ...i, desc: '' })) } : b));
   let blocos = inteiros;
   const todos = a.categorias.flatMap((c) => c.itens).filter((i) => !i.eg);
   const estrela = todos.find((i) => i.i === op.destaque) ?? todos.find((i) => i.mv && i.f) ?? todos.find((i) => i.f) ?? todos[0];
-  const heroi = estrela ? itemPdf(estrela) : null;
-  const info = [...horariosEmLinhas(loja.horarios), ...condicoes(a), ...(loja.endereco ? [T(loja.endereco)] : []), ...(loja.fid ? [T(`Cartão fidelidade: a cada ${loja.fid.n} compras${loja.fid.m ? ` acima de ${formatBRL(loja.fid.m)}` : ''}, ganhe ${loja.fid.p}`)] : [])];
-  const fone = loja.whatsapp ? telefoneBonito(loja.whatsapp) : '';
-  const insta = arroba(loja.instagram);
+  const heroi = estrela && !some('capa') ? { ...itemPdf(estrela), ...(some('descricoes') ? { desc: '' } : {}) } : null;
+  const info = some('info') ? [] : [...horariosEmLinhas(loja.horarios), ...condicoes(a), ...(loja.endereco ? [T(loja.endereco)] : []), ...(loja.fid ? [T(`Cartão fidelidade: a cada ${loja.fid.n} compras${loja.fid.m ? ` acima de ${formatBRL(loja.fid.m)}` : ''}, ganhe ${loja.fid.p}`)] : [])];
+  const fone = loja.whatsapp && !some('contatos') ? telefoneBonito(loja.whatsapp) : '';
+  const insta = some('contatos') ? '' : arroba(loja.instagram);
   const semOrigem = op.link.replace(/&o=\w+/, '');
 
   const novoDoc = () => {
@@ -342,11 +386,13 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
     const titulo = (t0: string, x: number, y: number, w: number, C: Cores): number => {
       const t = M === 'kraft' ? CA(t0) : t0;
       if (M === 'pincelada') {
-        const pt = ajuste(t, 'tit', P.tit, w - 6, 13);
+        // letra escura em pincelada clara: o pincel vai mais longe, para a ponta falhada não ficar embaixo da letra
+        const troca = contraste(C.tit, tema.destaque) < 2.6;
+        const pt = ajuste(t, 'tit', P.tit, troca ? (w - 6) * 0.82 : w - 6, 11);
         const tw = larg(t, 'tit', pt);
         const h = pt * PT * 1.42;
-        if (!imagem('pincel', x - 5, y, tw + 19, h)) caixa(x - 4, y, tw + 8, h, tema.destaque);
-        esc(t, x, y + h * 0.12, 'tit', pt, C.tit, { lh: 1.05 });
+        if (!imagem('pincel', x - 5, y, troca ? tw * 1.28 + 19 : tw + 19, h)) caixa(x - 4, y, tw + 8, h, tema.destaque);
+        esc(t, x, y + h * 0.12, 'tit', pt, troca ? letra(tema.destaque) : C.tit, { lh: 1.05 });
         return h + 2.4;
       }
       if (M === 'faroeste') {
@@ -393,7 +439,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
           doc.lines([[2, -h / 2], [w + 2.6, 0], [0, h], [-w - 2.6, 0]], x1 - 2.4, y + pt * PT * 0.5 + 0.1, [1, 1], 'F', true);
         }
       }
-      const cor: RGB = etiqueta ? [255, 243, 214] : C.preco;
+      const cor: RGB = etiqueta ? letra(tema.destaque) : C.preco;
       if (i.antes) {
         const w = larg(i.antes, 'txt', pt * 0.7);
         const oy = pt * PT * 0.24;
@@ -423,7 +469,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
         cobre(`p:${i.id}`, x + 0.8, y + 0.8, mini - 1.6, mini - 1.6);
       }
       let ty = y + (temMini ? Math.max(0, (mini - hT) / 2) : 0);
-      if (i.selo) ty += esc(i.selo, tx, ty, 'forte', P.desc * 0.92, tema.destaque, { lh: 1.15 });
+      if (i.selo) ty += esc(i.selo, tx, ty, 'forte', P.desc * 0.92, realce, { lh: 1.15 });
       escreverPreco(i, x + w, ty + (ptN - ptP) * PT * 0.42, ptP, C, etq);
       esc(nome, tx, ty, 'nome', ptN, C.tinta, { lh: 1.08 });
       if (!comRisco || M === 'faroeste' && compacto || M === 'pincelada' && compacto) {
@@ -511,7 +557,8 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
       if (M === 'kraft') {
         const pad = 4.6;
         if (b.tipo === 'tabela') {
-          const C: Cores = { tinta: [247, 226, 192], suave: [247, 226, 192], preco: [247, 226, 192], linha: mix(tema.destaque, [247, 226, 192], 0.45), tit: [247, 226, 192] };
+          const L = letra(tema.destaque);
+          const C: Cores = { tinta: L, suave: L, preco: L, linha: mix(tema.destaque, L, 0.45), tit: L };
           const t = CA(b.titulo);
           const pt = ajuste(t, 'tit', P.tit * 1.3, w - 2 * pad, 14);
           const ht = alt(1, pt, 1);
@@ -540,7 +587,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
           caixa(x + 2, y + 2, tarja, hv - 4, cor);
           if (!seco) {
             usar('tit', ptV);
-            doc.setTextColor(247, 226, 192);
+            doc.setTextColor(...letra(cor));
             doc.text(t, x + 2 + tarja / 2 + ptV * PT * 0.35, y + hv / 2 + larg(t, 'tit', ptV) / 2, { angle: 90 });
             gasto(x + 2, y + 2, tarja, hv - 4, b.tipo === 'adicionais' ? 'destaque' : 'tinta');
           }
@@ -556,7 +603,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
         moldura(h);
         const tw = Math.max(...lt.map((q) => larg(q, 'tit', pt)));
         caixa(x + pad - 1, y + pad - 0.6, tw + 8, ht, tema.destaque);
-        esc(lt, x + pad + 3, y + pad - 0.6 + (ht - alt(lt.length, pt, 1)) / 2 + pt * PT * 0.06, 'tit', pt, [247, 226, 192], { lh: 1 });
+        esc(lt, x + pad + 3, y + pad - 0.6 + (ht - alt(lt.length, pt, 1)) / 2 + pt * PT * 0.06, 'tit', pt, letra(tema.destaque), { lh: 1 });
         gasto(x + pad - 1, y + pad - 0.6, tw + 8, ht, 'destaque');
         corpo(b, x + pad, y + pad - 0.6 + ht + 3 + folgaDes, w - 2 * pad, base);
         if (comDesenho) cabe('gravura', x + w - 40, y - 8, 39, 33);
@@ -601,7 +648,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
       caixa(0, 0, W, H, tema.fundo);
       if (tema.textura === 'estampa') {
         if (img.estampa) for (let py = 0; py < H; py += 70.4) for (let px = 0; px < W; px += 88) imagem('estampa', px, py, 88, 70.4);
-      } else if (tema.textura) cobre(tema.textura, 0, 0, W, H);
+      } else if (tema.textura) cobre('fundo', 0, 0, W, H);
       if (M === 'faroeste') {
         const m = cel ? 4 : 6;
         contorno(m, m, W - 2 * m, H - 2 * m, tema.tinta, 0.9);
@@ -687,6 +734,8 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
     };
     const cartaz = (x: number, y: number, w: number): number => {
       if (!heroi) return 0;
+      const LETRA_CARTAZ: RGB = [36, 23, 17];
+      const corPreco = contraste(tema.destaque, [248, 236, 200]) >= 3 ? tema.destaque : LETRA_CARTAZ;
       const pad = 6;
       const dentro = w - 2 * pad;
       const ptT = ajuste('Procurado', 'cap', cel ? 34 : 34, dentro - 4);
@@ -712,20 +761,20 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
           }
         }
         let ty = y + 7;
-        ty += esc('Procurado', x + w / 2, ty, 'cap', ptT, tema.tinta, { al: 'center', lh: 1 }) + 1;
-        ty += esc(lf, x + w / 2, ty, 'forte', 12, tema.tinta, { al: 'center' }) + 2.4;
+        ty += esc('Procurado', x + w / 2, ty, 'cap', ptT, LETRA_CARTAZ, { al: 'center', lh: 1 }) + 1;
+        ty += esc(lf, x + w / 2, ty, 'forte', 12, LETRA_CARTAZ, { al: 'center' }) + 2.4;
         if (hf) {
           caixa(x + pad, ty, dentro, hf, [221, 187, 114]);
           if (img.destaque!.alfa) cabe('destaque', x + pad + 2, ty + 1.5, dentro - 4, hf - 2.5, true);
           else cobre('destaque', x + pad, ty, dentro, hf);
-          contorno(x + pad, ty, dentro, hf, tema.tinta, 0.7);
+          contorno(x + pad, ty, dentro, hf, LETRA_CARTAZ, 0.7);
           ty += hf + 3;
         }
-        ty += esc(nome, x + w / 2, ty, 'cap', ptN, tema.tinta, { al: 'center', lh: 1.05 }) + 1.4;
-        ty += esc(desc, x + w / 2, ty, 'txt', 11.6, tema.tinta, { al: 'center' }) + 2.4;
+        ty += esc(nome, x + w / 2, ty, 'cap', ptN, LETRA_CARTAZ, { al: 'center', lh: 1.05 }) + 1.4;
+        ty += esc(desc, x + w / 2, ty, 'txt', 11.6, LETRA_CARTAZ, { al: 'center' }) + 2.4;
         const ptP = 27;
         const pr = `R$ ${heroi.preco}${heroi.un ? ` / ${heroi.un}` : ''}`;
-        esc(pr, x + w / 2, ty, 'cap', ajuste(pr, 'cap', ptP, dentro), tema.destaque, { al: 'center', lh: 1 });
+        esc(pr, x + w / 2, ty, 'cap', ajuste(pr, 'cap', ptP, dentro), corPreco, { al: 'center', lh: 1 });
       });
       return h;
     };
@@ -744,16 +793,18 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
     };
 
     // ---------------------------------------------- abertura de cada modelo
-    const frase = T(loja.slogan);
+    const frase = slogan;
     const fotosExtra = ['f1', 'f2'].filter((x) => img[x]);
     const botao = (t: string, url: string, x: number, y: number, w: number, h: number, cor: RGB, tinta: RGB) => {
-      caixa(x, y, w, h, cor, M === 'kraft' || M === 'faroeste' ? 0.8 : 2.4);
+      const canto = M === 'kraft' || M === 'faroeste' ? 0.8 : 2.4;
+      caixa(x, y, w, h, cor, canto);
+      if (contraste(cor, tema.fundo) < 1.3) contorno(x, y, w, h, tema.tinta, 0.4, canto);
       const f: Papel = M === 'lousa' ? 'forte' : 'tit';
       const pt = ajuste(t, f, 17, w - 8);
       esc(t, x + w / 2, y + (h - pt * PT) / 2 + (f === 'tit' && M === 'kraft' ? 0.5 : 0), f, pt, tinta, { al: 'center', lh: 1 });
       if (!seco) doc.link(x, y, w, h, { url });
     };
-    const corBotao: [RGB, RGB] = M === 'lousa' ? [tema.destaque, [29, 33, 38]] : [tema.destaque, [255, 246, 226]];
+    const corBotao: [RGB, RGB] = [tema.destaque, letra(tema.destaque)];
 
     const aberturaA4 = () => {
       const temHeroi = op.fotos && !!img.destaque && !!heroi;
@@ -783,8 +834,8 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
         logo(14, 12, 36, 36);
         const x = img.logo ? 54 : 14;
         const w = W - 14 - x;
-        const pt = ajuste(palavra, 'cap', 72, w - 4);
-        const h = esc(palavra, x + w / 2, 15, 'cap', pt, tema.destaque, { al: 'center', lh: 1 });
+        const pt = ajuste(tituloCapa, 'cap', 72, w - 4);
+        const h = esc(tituloCapa, x + w / 2, 15 + (72 - pt) * PT * 0.4, 'cap', pt, realce, { al: 'center', lh: 1 });
         if (frase) {
           const l = quebrar(frase, 'forte', 14.5, w - 16);
           esc(l, x + w / 2, 15 + h + 2.5, 'forte', 14.5, tema.tinta, { al: 'center' });
@@ -800,13 +851,13 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
       }
       if (M === 'kraft') {
         logo(9, 8, 37, 37);
-        carimbo(W - 9 - 37, 8, 37);
-        const [x1, x2] = [50, W - 50];
+        if (!some('carimbo')) carimbo(W - 9 - 37, 8, 37);
+        const [x1, x2] = [img.logo ? 50 : 9, some('carimbo') ? W - 9 : W - 50];
         reta(x1, 10.5, x2, 10.5, tema.tinta, 0.9);
         reta(x1, 11.8, x2, 11.8, tema.tinta, 0.25);
-        const t = palavra.toLocaleUpperCase('pt-BR');
+        const t = tituloCapa.toLocaleUpperCase('pt-BR');
         const pt = ajuste(t, 'cap', 74, x2 - x1 - 4);
-        esc(t, W / 2, 26.5 - (pt * PT) / 2 + 1.5, 'cap', pt, tema.tinta, { al: 'center', lh: 1 });
+        esc(t, (x1 + x2) / 2, 26.5 - (pt * PT) / 2 + 1.5, 'cap', pt, tema.tinta, { al: 'center', lh: 1 });
         gasto(x1, 13, x2 - x1, 28, 'fundo');
         reta(x1, 42, x2, 42, tema.tinta, 0.25);
         reta(x1, 43.3, x2, 43.3, tema.tinta, 0.9);
@@ -817,8 +868,8 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
       logo(11, 9, 36, 36);
       const x = img.logo ? 52 : 11;
       const lim = fotosExtra.length === 2 ? 122 : W - 11;
-      const pt = ajuste(palavra, 'cap', 48, lim - x - 2);
-      const h = esc(palavra, x, 9, 'cap', pt, tema.tinta, { lh: 1.2 });
+      const pt = ajuste(tituloCapa, 'cap', 48, lim - x - 2);
+      const h = esc(tituloCapa, x, 9, 'cap', pt, tema.tinta, { lh: 1.2 });
       if (frase) esc(quebrar(frase, 'tit', 16.5, lim - x), x + 1, 9 + h + 1, 'tit', 16.5, tema.slogan, { lh: 1.05 });
       if (fotosExtra.length === 2) {
         moldurada('f1', 125, 8, 37, 37, null, 2);
@@ -835,7 +886,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
     const capaCelular = () => {
       const temHeroi = op.fotos && !!img.destaque && !!heroi;
       const by = H - 26;
-      const pedir = () => botao(`Pedir pelo ${palavra.toLowerCase()}`, op.link, 15, by, W - 30, 14, ...corBotao);
+      const pedir = () => botao(textoBotao || `Pedir pelo ${palavra.toLowerCase()}`, op.link, 15, by, W - 30, 14, ...corBotao);
       if (M === 'pincelada') {
         girar(14, W / 2, 105, () => imagem('pincel-grande', -8, 72, 125, 62));
         logo(34, 6, 40, 38);
@@ -858,8 +909,8 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
       if (M === 'faroeste') {
         logo(W / 2 - 14, 7.5, 28, 26);
         const y = img.logo ? 35 : 14;
-        const pt = ajuste(palavra, 'cap', 38, W - 24);
-        const h = esc(palavra, W / 2, y, 'cap', pt, tema.destaque, { al: 'center', lh: 1 });
+        const pt = ajuste(tituloCapa, 'cap', 38, W - 24);
+        const h = esc(tituloCapa, W / 2, y, 'cap', pt, realce, { al: 'center', lh: 1 });
         const hc = altura(() => cartaz(16, 0, W - 32));
         const livre = by - 4 - (y + h + 4);
         if (heroi && hc <= livre) cartaz(16, y + h + 4 + (livre - hc) / 2, W - 32);
@@ -876,7 +927,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
         logo(W / 2 - 20, 7, 40, 37);
         const y = img.logo ? 48 : 14;
         reta(9, y, W - 9, y, tema.tinta, 0.8);
-        const t = palavra.toLocaleUpperCase('pt-BR');
+        const t = tituloCapa.toLocaleUpperCase('pt-BR');
         const pt = ajuste(t, 'cap', 60, W - 24);
         const h = esc(t, W / 2, y + 2.5, 'cap', pt, tema.tinta, { al: 'center', lh: 1.02 });
         gasto(9, y + 2, W - 18, h, 'fundo');
@@ -892,14 +943,14 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
           let ty = by - 5 - hb + 1;
           ty += esc(nome, W / 2, ty, 'tit', pn, tema.tinta, { al: 'center', lh: 1 }) + 1.5;
           ty += esc(ld, W / 2, ty, 'txt', 13, tema.tinta, { al: 'center' }) + 2;
-          precoGrande(heroi, W / 2, ty, 32, tema.destaque, 'center');
+          precoGrande(heroi, W / 2, ty, 32, realce, 'center');
         }
         return pedir();
       }
       logo(W / 2 - 20, 7, 40, 38);
       let y = img.logo ? 47 : 20;
-      const pt = ajuste(palavra, 'cap', 46, W - 20);
-      y += esc(palavra, W / 2, y, 'cap', pt, tema.tinta, { al: 'center', lh: 1.2 }) + 0.5;
+      const pt = ajuste(tituloCapa, 'cap', 46, W - 20);
+      y += esc(tituloCapa, W / 2, y, 'cap', pt, tema.tinta, { al: 'center', lh: 1.2 }) + 0.5;
       if (frase) y += esc(quebrar(frase, 'tit', 16, W - 20), W / 2, y, 'tit', 16, tema.slogan, { al: 'center', lh: 1.05 }) + 4;
       if (temHeroi) moldurada('destaque', 13, y, W - 26, by - 6 - y, heroi, 1.2);
       pedir();
@@ -933,9 +984,15 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
 
     novaFolha();
     if (cel) {
-      capaCelular();
-      novaFolha();
-      colunas([M === 'faroeste' ? 9.5 : 9]);
+      // sem produto em destaque não há capa: a logo abre a primeira página da lista
+      if (heroi) {
+        capaCelular();
+        novaFolha();
+        colunas([M === 'faroeste' ? 9.5 : 9]);
+      } else {
+        const com = logo(W / 2 - 17, M === 'faroeste' ? 9 : 7, 34, 28);
+        colunas([com ? 40 : M === 'faroeste' ? 9.5 : 9]);
+      }
     } else colunas(aberturaA4());
 
     const topoPagina = cel ? (M === 'faroeste' ? 9.5 : 9) : M === 'faroeste' ? 14 : 12;
@@ -1043,10 +1100,10 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
       for (let p = 1; p <= paginas; p++) {
         doc.setPage(p);
         if (cel) {
-          if (p === 1) continue;
+          if (p === 1 && heroi) continue;
           const y = H - (M === 'faroeste' ? 10.5 : 8);
           esc(data, mg, y, 'txt', 9.5, tema.suave);
-          esc(`${p - 1} de ${paginas - 1}`, W - mg, y, 'txt', 9.5, tema.suave, { al: 'right' });
+          esc(heroi ? `${p - 1} de ${paginas - 1}` : `${p} de ${paginas}`, W - mg, y, 'txt', 9.5, tema.suave, { al: 'right' });
           continue;
         }
         const partes = [fone, insta, loja.entrega?.ativa && loja.entrega.retirada ? 'Entrega ou retirada' : loja.entrega?.ativa ? 'Fazemos entrega' : loja.entrega?.retirada ? 'Retirada na loja' : ''].filter(Boolean);
@@ -1058,7 +1115,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
         const yb = M === 'faroeste' ? H - 27.5 : H - 25;
         if (faixa) caixa(0, H - 16, W, 16, tema.destaque);
         else reta(m, yb, W - m, yb, tema.tinta, M === 'pincelada' ? 0.2 : 0.4);
-        const cor: RGB = faixa ? [29, 33, 38] : tema.tinta;
+        const cor: RGB = faixa ? letra(tema.destaque) : tema.tinta;
         const lt = W - 2 * m - lq - 8;
         let pt = 15.5;
         while (pt > 8 && partes.reduce((x, t) => x + larg(t, 'forte', pt), 0) + (partes.length - 1) * 8 > lt) pt -= 0.5;
@@ -1075,8 +1132,8 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
         esc(paginas > 1 ? `${data} Folha ${p} de ${paginas}.` : data, m, yt + pt * PT + 2, 'txt', 9, cor, { lh: 1 });
         if (zapPdf) {
           const hb = 13;
-          const [cb, tb]: [RGB, RGB] = faixa ? [[29, 33, 38], [255, 255, 255]] : corBotao;
-          botao('Toque e peça', op.link, W - m - lq, faixa ? H - 14.5 : yb + 4, lq, hb, cb, tb);
+          const [cb, tb]: [RGB, RGB] = faixa ? [letra(tema.destaque), tema.destaque] : corBotao;
+          botao(textoBotao || 'Toque e peça', op.link, W - m - lq, faixa ? H - 14.5 : yb + 4, lq, hb, cb, tb);
         } else desenharQr(W - m - lq, yq, lq);
       }
     return { doc, paginas, escritos, fora, partidos, medidas, espacoVago };
