@@ -987,6 +987,8 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
 @font-face { font-family: 'Barlow C'; src: url(../fontes-pdf/barlowc-500.ttf) format('truetype'); font-weight: 500; font-display: swap; }
 @font-face { font-family: 'Barlow C'; src: url(../fontes-pdf/barlowc-700.ttf) format('truetype'); font-weight: 700; font-display: swap; }
 .wrap.ca-tela { max-width: none; }
+.wrap.ca-tela { min-height: 100vh; min-height: 100dvh; padding-top: max(34px, env(safe-area-inset-top, 0px)); padding-bottom: max(34px, env(safe-area-inset-bottom, 0px)); }
+.so-cartao body, .so-cartao #app { padding-top: 0; padding-bottom: 0; }
 .ca-tela { justify-content: center; padding-left: 10px; padding-right: 10px; overflow-x: clip; }
 .ca { --w: min(352px, 94vw, 88vw / var(--r)); --h: calc(var(--w) * var(--r)); --tinta: #211613; position: relative; width: var(--w); filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .22)); transition: opacity .25s; }
 .ca.espera { opacity: 0; }
@@ -1037,8 +1039,15 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
 .ca.aberto .ca-zap .ca-ico { animation: ca-toca 4.8s ease-in-out calc(1s + var(--i) * .7s) infinite; }
 .ca.aberto .ca-zap .ca-ico i { animation: ca-onda 4.8s ease-out calc(1s + var(--i) * .7s) infinite; }
 .ca.aberto .ca-insta .ca-ico { animation: ca-pulsa 4.8s ease-in-out calc(1s + var(--i) * .7s) infinite; }
-.ca.aberto .ca-insta .ca-ico i { background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .75) 50%, transparent 62%) 160% 0 / 260% 100% no-repeat; animation: ca-brilho 4.8s ease-in-out calc(1s + var(--i) * .7s) infinite; }
+.ca.aberto .ca-insta .ca-ico i { background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, var(--brilho, .75)) 50%, transparent 62%) 160% 0 / 260% 100% no-repeat; animation: ca-brilho 4.8s ease-in-out calc(1s + var(--i) * .7s) infinite; }
 .ca.aberto .ca-mapa .ca-ico i { animation: ca-pino 4.8s ease-in-out calc(1s + var(--i) * .7s) infinite; }
+.ca.ca-pretos { --brilho: .4; }
+.ca.ca-pretos .ca-ico { background: var(--tinta); }
+.ca.ca-pretos .ca-ico svg { width: 28px; height: 28px; }
+.ca.ca-pretos .ca-mapa .ca-ico i { display: none; }
+.ca.ca-pretos.aberto .ca-zap .ca-ico i { animation-name: ca-onda-preta; }
+.ca.ca-pretos.aberto .ca-mapa svg { animation: ca-pino 4.8s ease-in-out calc(1s + var(--i) * .7s) infinite; }
+@keyframes ca-onda-preta { 0% { box-shadow: 0 0 0 0 rgba(33, 22, 19, .45); } 24%, 100% { box-shadow: 0 0 0 9px rgba(33, 22, 19, 0); } }
 @keyframes ca-toca { 0%, 22%, 100% { transform: none; } 4%, 12% { transform: rotate(-7deg); } 8%, 16% { transform: rotate(7deg); } }
 @keyframes ca-onda { 0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, .6); } 24%, 100% { box-shadow: 0 0 0 9px rgba(37, 211, 102, 0); } }
 @keyframes ca-pulsa { 0%, 22%, 100% { transform: none; } 9% { transform: scale(1.07); } }

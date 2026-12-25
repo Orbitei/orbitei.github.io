@@ -129,7 +129,7 @@ export function cartaoDe(raw: unknown): Vitrine['cartao'] | undefined {
   if (!ehNomeFotoG(r.foto)) return undefined;
   const razao = typeof r.razao === 'number' && Number.isFinite(r.razao) ? Math.min(1.4, Math.max(0.4, r.razao)) : 1;
   const fundo = typeof r.fundo === 'string' && /^#[0-9a-f]{6}$/i.test(r.fundo) ? r.fundo.toUpperCase() : undefined;
-  return { abre: r.abre === true, foto: r.foto, razao, ...(fundo ? { fundo } : {}) };
+  return { abre: r.abre === true, foto: r.foto, razao, ...(fundo ? { fundo } : {}), ...(r.icones === 'preto' ? { icones: 'preto' as const } : {}) };
 }
 
 /** Novidade da casa: título, texto, até 3 produtos e até quando fica no ar (AAAA-MM-DD, vazio = até desligar). */
@@ -332,8 +332,8 @@ export interface CardapioArquivo {
     conv?: { t: string; x: string } | 0;
     /** 0 = não sugerir acompanhamentos ao adicionar (restaurante) */
     sg?: 0;
-    /** cartão de visitas que abre: f = foto (nome na nuvem), r = altura ÷ largura; b = cor do fundo; d = a própria foto (só na prévia do sistema) */
-    cv?: { f: string; r: number; b?: string; d?: string };
+    /** cartão de visitas que abre: f = foto (nome na nuvem), r = altura ÷ largura; b = cor do fundo; i = 1: logos das redes em preto; d = a própria foto (só na prévia do sistema) */
+    cv?: { f: string; r: number; b?: string; i?: 1; d?: string };
   };
   categorias: { nome: string; itens: ItemCardapio[] }[];
   mixes?: MixCardapio[];
@@ -552,7 +552,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
         ...(cupPub.length ? { cup: cupPub } : {}),
         ...(v.convite?.desligado ? { conv: 0 as const } : v.convite && (v.convite.titulo.trim() || v.convite.texto.trim()) ? { conv: { t: v.convite.titulo.trim(), x: v.convite.texto.trim() } } : {}),
         ...(restaurante && v.sugestoes === false ? { sg: 0 as const } : {}),
-        ...(cartaoDe(v.cartao)?.abre ? { cv: { f: v.cartao!.foto, r: v.cartao!.razao, ...(cartaoDe(v.cartao)!.fundo ? { b: cartaoDe(v.cartao)!.fundo } : {}) } } : {}),
+        ...(cartaoDe(v.cartao)?.abre ? { cv: { f: v.cartao!.foto, r: v.cartao!.razao, ...(cartaoDe(v.cartao)!.fundo ? { b: cartaoDe(v.cartao)!.fundo } : {}), ...(v.cartao!.icones === 'preto' ? { i: 1 as const } : {}) } } : {}),
       },
       categorias,
       ...(mixes.length ? { mixes } : {}),

@@ -223,7 +223,7 @@ export interface Vitrine {
   /** mostra os mixes prontos no catálogo (padrão: sim) */
   mixes?: boolean;
   /** cartão de visitas que abre (o produto é a capa): foto = nome da foto na nuvem, razao = altura ÷ largura, fundo = cor atrás do cartão (sem isto: a do catálogo) */
-  cartao?: { abre: boolean; foto: string; razao: number; fundo?: string };
+  cartao?: { abre: boolean; foto: string; razao: number; fundo?: string; icones?: 'preto' };
   /** ajustes de cada mix automático, pela id da receita: esconder, nome, descrição e gramas */
   mixesCfg?: Record<string, AjusteMix>;
   /** página de entrada (a "primeira impressão" do link da bio) */

@@ -18,6 +18,10 @@ describe('cartão que abre', () => {
     expect(publicado({ abre: true, foto, razao: 1, fundo: '#f3f0e9' })).toEqual({ f: foto, r: 1, b: '#F3F0E9' });
     expect(publicado({ abre: true, foto, razao: 1, fundo: 'url(x)' })).toEqual({ f: foto, r: 1 });
   });
+  it('logos pretas só quando a loja escolhe', () => {
+    expect(publicado({ abre: true, foto, razao: 1, icones: 'preto' })).toEqual({ f: foto, r: 1, i: 1 });
+    expect(publicado({ abre: true, foto, razao: 1, icones: 'rosa' })).toEqual({ f: foto, r: 1 });
+  });
   it('sobrevive ao backup e corrige proporção absurda', () => {
     expect(vitrineDe({ vitrine: { cartao: { abre: true, foto, razao: 99 } } } as never).cartao).toEqual({ abre: true, foto, razao: 1.4 });
     expect(cartaoDe({ abre: true, foto, razao: 'x' })!.razao).toBe(1);

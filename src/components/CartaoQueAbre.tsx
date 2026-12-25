@@ -77,6 +77,17 @@ export function CartaoQueAbre({ v, set, foto }: { v: Vitrine; set: (p: Partial<V
         </div>
       )}
       {v.cartao?.abre && (
+        <fieldset className="ca-cores ca-icones">
+          <legend>Logos das redes</legend>
+          {([['Coloridas', undefined], ['Pretas', 'preto']] as const).map(([nome, icones]) => (
+            <button key={nome} type="button" aria-pressed={v.cartao!.icones === icones} onClick={() => set({ cartao: { ...v.cartao!, icones } })}>
+              <i style={{ background: icones ? '#211613' : 'conic-gradient(#25d366 0 33%, #d62976 0 66%, #e5372b 0)' }} aria-hidden="true" />
+              {nome}
+            </button>
+          ))}
+        </fieldset>
+      )}
+      {v.cartao?.abre && (
         <fieldset className="ca-cores">
           <legend>Cor do fundo</legend>
           {([['Do catálogo', ''], ...FUNDOS] as const).map(([nome, cor]) => (

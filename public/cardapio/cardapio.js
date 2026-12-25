@@ -1350,6 +1350,10 @@
       a.style.setProperty('--i', i);
       a.firstChild.className.baseVal != null ? a.replaceChild(h('span', { class: 'ca-ico', 'aria-hidden': 'true' }, a.firstChild.cloneNode(true)), a.firstChild) : (a.firstChild.className = 'ca-ico');
       if (a.classList.contains('ca-mapa')) a.firstChild.textContent = '';
+      if (lj.cv.i) {
+        var qual = a.classList.contains('ca-zap') ? 'whatsapp' : a.classList.contains('ca-insta') ? 'instagram' : a.classList.contains('ca-mapa') ? 'maps' : '';
+        if (qual && ICONES[qual]) { a.firstChild.textContent = ''; a.firstChild.appendChild(icone(qual, 28)); }
+      }
       a.firstChild.appendChild(h('i'));
     });
     var en = entrega();
@@ -1387,10 +1391,12 @@
       pedirFotoG(lj.cv.f);
       setTimeout(semFoto, 1800);
     }
+    if (lj.cv.i) c.classList.add('ca-pretos');
     var tela = h('div', { class: 'wrap cv ca-tela' }, c);
     // fundo escolhido pela loja: o texto e os traços se ajustam para aparecer em qualquer cor
     if (/^#[0-9a-f]{6}$/i.test(lj.cv.b || '')) {
       tela.style.setProperty('background', lj.cv.b, 'important');
+      var mt = document.querySelector('meta[name="theme-color"]'); if (mt) setTimeout(function () { mt.setAttribute('content', lj.cv.b); }, 0);
       var luz = function (cor) { var v = [1, 3, 5].map(function (i) { var x = parseInt(cor.substr(i, 2), 16) / 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
       var razao = function (a, b) { return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
       var lf = luz(lj.cv.b), texto = razao(lf, luz('#211613')) >= razao(lf, 1) ? '#211613' : '#ffffff';
@@ -2368,7 +2374,11 @@
   // ---------- barra do pedido ----------
   function desenharBarra() {
     var velha = document.getElementById('barra'); if (velha) velha.remove();
-    var tl = rota().tela; if (tl === 'pedido' || tl === 'produto' || tl === 'grupo') return;
+    var tl = rota().tela;
+    // cartão que abre: a tela é só o cartão, sem barra em cima nem embaixo (o caminho é o botão do catálogo)
+    var soCartao = tl === 'loja' && !!(dados.loja.cv && dados.loja.cv.f);
+    document.documentElement.classList.toggle('so-cartao', soCartao);
+    if (soCartao || tl === 'pedido' || tl === 'produto' || tl === 'grupo') return;
     var its = itensDoPedido();
     var lj = dados.loja;
     function item(rotulo, ic, ativo, acao) {
