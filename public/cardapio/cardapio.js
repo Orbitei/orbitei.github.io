@@ -1324,6 +1324,7 @@
     if (!tem.whatsapp && lj.whatsapp) nav.appendChild(bt('whatsapp', 'WhatsApp', L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}! Vim pelo cartão da loja.', lj.nome)), 'cv-d'));
     if (!tem.instagram && lj.instagram) nav.appendChild(bt('instagram', 'Instagram', lj.instagram, 'cv-o'));
     if (!tem.maps && lj.endereco) nav.appendChild(bt('maps', 'Como chegar', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lj.endereco), 'cv-o'));
+    if (lj.cv && lj.cv.f) return cartaoAbre(lj, st, nav);
     // cartão: capa na cor da loja (logo grande, nome e frase) e, embaixo, os botões; no computador fica centralizado
     return h('div', { class: 'wrap cv' },
       h('article', { class: 'cv-cartao' },
@@ -1336,6 +1337,57 @@
           linhaEntrega(),
           lj.endereco ? h('p', { class: 'cv-end', text: lj.endereco }) : null,
           horariosTexto() ? h('details', { class: 'cv-horarios' }, h('summary', { text: 'Ver todos os horários' }), horariosTexto()) : null)));
+  }
+
+  /** Cartão que abre: o produto da loja, em adesivo, é a capa; os contatos ficam dentro. Sem a foto, aparece só o miolo. */
+  var cartaoJaAbriu = '';
+  function cartaoAbre(lj, st, nav) {
+    var pedir = [].filter.call(nav.children, function (a) { return a.classList.contains('cv-p'); })[0];
+    var redes = h('nav', { class: 'ca-redes', 'aria-label': 'Fale com a loja' });
+    [].slice.call(nav.children).forEach(function (a) { if (a !== pedir) redes.appendChild(a); });
+    [].forEach.call(redes.children, function (a, i) {
+      a.className = 'ca-rede ' + (a.classList.contains('cv-zap') ? 'ca-zap' : a.classList.contains('cv-insta') ? 'ca-insta' : /google\.[a-z.]+\/maps|maps\.app|goo\.gl\/maps/.test(a.href) ? 'ca-mapa' : 'ca-outro');
+      a.style.setProperty('--i', i);
+      a.firstChild.className.baseVal != null ? a.replaceChild(h('span', { class: 'ca-ico', 'aria-hidden': 'true' }, a.firstChild.cloneNode(true)), a.firstChild) : (a.firstChild.className = 'ca-ico');
+      if (a.classList.contains('ca-mapa')) a.firstChild.textContent = '';
+      a.firstChild.appendChild(h('i'));
+    });
+    var en = entrega();
+    var dentro = h('div', { class: 'ca-dentro', id: 'ca-dentro' },
+      h('section', { class: 'ca-aba ca-1' }, logoEl('ca-logo'), h('h1', { class: lj.logo ? 'ca-so-leitor' : null, text: lj.nome }), lj.slogan ? h('p', { class: 'ca-frase', text: lj.slogan }) : null, pedir || null),
+      h('section', { class: 'ca-aba ca-2' }, redes,
+        h('p', { class: 'ca-inf' },
+          st ? h('span', { class: 'ca-st' + (st.aberto ? ' aberto' : '') }, h('i'), st.aberto ? 'Aberto agora' : 'Fechado agora') : null,
+          h('span', { text: [en.ativa && en.retirada ? 'Entrega e retirada' : en.ativa ? 'Entrega' : en.retirada ? 'Retirada na loja' : ''].concat(lj.endereco || []).filter(Boolean).join(' · ') })),
+        horariosTexto() ? h('details', { class: 'ca-horas' }, h('summary', { text: 'Horários' }), horariosTexto()) : null));
+    var cima = h('button', { class: 'ca-m ca-cima', type: 'button', 'aria-controls': 'ca-dentro', 'aria-expanded': 'false', 'aria-label': 'Abrir ou fechar o cartão' });
+    var baixo = h('button', { class: 'ca-m ca-baixo', type: 'button', tabindex: '-1', 'aria-hidden': 'true' });
+    var c = h('article', { class: 'ca espera' }, cima, h('div', { class: 'ca-miolo' }, dentro), baixo, h('p', { class: 'ca-dica', 'aria-hidden': 'true', text: 'Toque para abrir' }));
+    c.style.setProperty('--r', String(Math.min(1.4, Math.max(0.4, Number(lj.cv.r) || 1))));
+    function abrir(on) { c.classList.toggle('aberto', on); cima.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+    var tocou = false;
+    cima.onclick = baixo.onclick = function () { tocou = true; abrir(!c.classList.contains('aberto')); };
+    var resolvido = false;
+    function comFoto(url) {
+      if (!/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(url || '')) return semFoto();
+      c.style.setProperty('--foto', 'url("' + url + '")');
+      c.classList.remove('espera', 'so-miolo');
+      if (resolvido) return;
+      resolvido = true;
+      // abre sozinho só na primeira vez; a prévia do sistema redesenha a cada letra digitada
+      if (cartaoJaAbriu === lj.cv.f) return abrir(true);
+      setTimeout(function () { cartaoJaAbriu = lj.cv.f; if (!tocou) abrir(true); }, 900);
+    }
+    function semFoto() { if (resolvido) return; resolvido = true; c.classList.remove('espera'); c.classList.add('so-miolo'); abrir(true); }
+    if (lj.cv.d) comFoto(lj.cv.d);
+    else {
+      var im = document.createElement('img');
+      im.addEventListener('load', function () { comFoto(im.getAttribute('src')); });
+      imgFotoG(im, lj.cv.f);
+      pedirFotoG(lj.cv.f);
+      setTimeout(semFoto, 1800);
+    }
+    return h('div', { class: 'wrap cv ca-tela' }, c);
   }
 
   // ---------- cartão fidelidade (#/fidelidade): só a regra, nada do cliente ----------

@@ -112,6 +112,7 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     ...(pesosDe(v.pesos) ? { pesos: pesosDe(v.pesos) } : {}),
     ...(conviteDe(v.convite) ? { convite: conviteDe(v.convite) } : {}),
     ...(novidadeDe(v.novidade) ? { novidade: novidadeDe(v.novidade) } : {}),
+    ...(cartaoDe(v.cartao) ? { cartao: cartaoDe(v.cartao) } : {}),
     ...(v.mixes === false ? { mixes: false } : {}),
     ...(mixesCfgDe(v.mixesCfg) ? { mixesCfg: mixesCfgDe(v.mixesCfg) } : {}),
     ...(entradaDe(v.entrada) ? { entrada: entradaDe(v.entrada) } : {}),
@@ -119,6 +120,15 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     ...(kitsDe(v.kits).length ? { kits: kitsDe(v.kits) } : {}),
     ...(cuponsDe(v.cupons).length ? { cupons: cuponsDe(v.cupons) } : {}),
   };
+}
+
+/** Cartão de visitas que abre: só vale com uma foto guardada na nuvem. */
+export function cartaoDe(raw: unknown): Vitrine['cartao'] | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  if (!ehNomeFotoG(r.foto)) return undefined;
+  const razao = typeof r.razao === 'number' && Number.isFinite(r.razao) ? Math.min(1.4, Math.max(0.4, r.razao)) : 1;
+  return { abre: r.abre === true, foto: r.foto, razao };
 }
 
 /** Novidade da casa: título, texto, até 3 produtos e até quando fica no ar (AAAA-MM-DD, vazio = até desligar). */
@@ -321,6 +331,8 @@ export interface CardapioArquivo {
     conv?: { t: string; x: string } | 0;
     /** 0 = não sugerir acompanhamentos ao adicionar (restaurante) */
     sg?: 0;
+    /** cartão de visitas que abre: f = foto (nome na nuvem), r = altura ÷ largura; d = a própria foto (só na prévia do sistema) */
+    cv?: { f: string; r: number; d?: string };
   };
   categorias: { nome: string; itens: ItemCardapio[] }[];
   mixes?: MixCardapio[];
@@ -539,6 +551,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
         ...(cupPub.length ? { cup: cupPub } : {}),
         ...(v.convite?.desligado ? { conv: 0 as const } : v.convite && (v.convite.titulo.trim() || v.convite.texto.trim()) ? { conv: { t: v.convite.titulo.trim(), x: v.convite.texto.trim() } } : {}),
         ...(restaurante && v.sugestoes === false ? { sg: 0 as const } : {}),
+        ...(cartaoDe(v.cartao)?.abre ? { cv: { f: v.cartao!.foto, r: v.cartao!.razao } } : {}),
       },
       categorias,
       ...(mixes.length ? { mixes } : {}),

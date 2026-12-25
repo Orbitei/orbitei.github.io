@@ -1771,3 +1771,5 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .cp-capa small { flex-basis: 100%; }
 .cp-capa .btn:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
 .cp-paginas img:only-child { grid-column: 1 / -1; max-width: 560px; }
+.ca-foto { margin-top: 14px; }
+.ca-foto img { width: 84px; height: 84px; object-fit: contain; background: var(--bg-2); }

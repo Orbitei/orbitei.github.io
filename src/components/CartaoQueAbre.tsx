@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react';
+import type { Vitrine } from '../types';
+import { useNuvem } from '../nuvem/NuvemProvider';
+import { useFeedback } from '../ui/feedback';
+import { adesivo } from '../ui/adesivo';
+import { Button } from '../ui/ui';
+
+/** Modelo do cartão de visitas: o tradicional ou o que abre, com o produto de capa. */
+export function CartaoQueAbre({ v, set, foto }: { v: Vitrine; set: (p: Partial<Vitrine>) => void; foto: string }) {
+  const { servico, fase } = useNuvem();
+  const { toast } = useFeedback();
+  const [gravando, setGravando] = useState(false);
+  // sem foto ainda: a pessoa escolheu o modelo e falta a capa (nada muda para o cliente até ela entrar)
+  const [querAbrir, setQuerAbrir] = useState(false);
+  useEffect(() => {
+    if (v.cartao) setQuerAbrir(false);
+  }, [v.cartao]);
+  const abre = !!v.cartao?.abre || querAbrir;
+  async function escolher(f: File) {
+    if (!servico || fase !== 'conectado') return toast('Entre na sua conta para guardar a foto.', 'erro');
+    setGravando(true);
+    try {
+      const a = await adesivo(f);
+      const nome = await servico.salvarFotoGrande(a.dados);
+      set({ cartao: { abre: true, foto: nome, razao: a.razao } });
+      toast(a.recortada ? 'Capa pronta. Veja na prévia.' : 'Capa pronta, em círculo. Com um PNG sem fundo, o contorno segue o produto.');
+    } catch {
+      toast('Não consegui usar esta foto. Confira a internet e tente em PNG ou JPG.', 'erro');
+    } finally {
+      setGravando(false);
+    }
+  }
+  return (
+    <section className="card">
+      <h2>Modelo do cartão</h2>
+      <div className="cp-ops" role="group" aria-label="Modelo do cartão">
+        <button type="button" className="cp-op" aria-pressed={!abre} onClick={() => { setQuerAbrir(false); if (v.cartao) set({ cartao: { ...v.cartao, abre: false } }); }}>
+          <strong>Tradicional</strong>
+          <small>Logo em cima e os botões embaixo</small>
+        </button>
+        <button type="button" className="cp-op" aria-pressed={abre} onClick={() => (v.cartao ? set({ cartao: { ...v.cartao, abre: true } }) : setQuerAbrir(true))}>
+          <strong>Cartão que abre</strong>
+          <small>Seu produto é a capa e abre com os contatos dentro</small>
+        </button>
+      </div>
+      {abre && (
+        <div className="cp-capa ca-foto">
+          {foto && <img src={foto} alt="Capa do cartão" />}
+          <label className={`btn btn-${v.cartao ? 'secondary' : 'primary'}`} aria-disabled={gravando}>
+            {gravando ? 'Preparando…' : v.cartao ? 'Trocar a foto da capa' : 'Escolher a foto da capa'}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={gravando}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) void escolher(f);
+              }}
+            />
+          </label>
+          {!v.cartao && <Button variant="ghost" onClick={() => setQuerAbrir(false)}>Cancelar</Button>}
+          <small className="muted">{v.cartao ? '' : 'O cartão só muda depois que a foto entrar. '}Fica melhor com PNG sem fundo: o contorno branco segue o produto. Foto comum sai em círculo.</small>
+        </div>
+      )}
+    </section>
+  );
+}

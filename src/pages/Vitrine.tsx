@@ -36,6 +36,7 @@ import { logoSrc } from '../ui/logo';
 import { PALETAS } from '../core/entrada';
 import { EntradaEditor } from '../components/EntradaEditor';
 import LinksCurtos from '../components/LinksCurtos';
+import { CartaoQueAbre } from '../components/CartaoQueAbre';
 
 const MOTIVO: Record<MotivoFora, string> = {
   oculto: 'oculto por você',
@@ -90,7 +91,20 @@ export default function Vitrine() {
   };
   const [tipoNovo, setTipoNovo] = useState<TipoBotao>('maps');
 
-  const naNuvem = useNuvem().fase === 'conectado';
+  const { fase, servico } = useNuvem();
+  const naNuvem = fase === 'conectado';
+  // capa do cartão que abre: vai junto com a prévia, sem esperar a publicação
+  const nomeCapa = v.cartao?.foto ?? '';
+  const [capa, setCapa] = useState({ nome: '', dados: '' });
+  useEffect(() => {
+    if (!nomeCapa || !naNuvem || !servico) return;
+    let vivo = true;
+    servico.lerFotoGrande(nomeCapa).then((dados) => vivo && setCapa({ nome: nomeCapa, dados }), () => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [nomeCapa, naNuvem, servico]);
+  const fotoCapa = capa.nome === nomeCapa ? capa.dados : '';
   const resultado = useMemo(() => montarCardapio(lista, loja, loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante }), [lista, loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante]);
   // loja sem produtos: a prévia mostra produtos de exemplo (só aqui, nunca no catálogo publicado)
   const semProdutos = lista.produtos.length === 0;
@@ -113,8 +127,9 @@ export default function Vitrine() {
     return () => window.removeEventListener('message', h);
   }, []);
   useEffect(() => {
-    if (pronto) frame.current?.contentWindow?.postMessage({ tipo: 'cardapio-previa', dados: previa }, window.location.origin);
-  }, [pronto, previa]);
+    const dados = previa.loja.cv && fotoCapa ? { ...previa, loja: { ...previa.loja, cv: { ...previa.loja.cv, d: fotoCapa } } } : previa;
+    if (pronto) frame.current?.contentWindow?.postMessage({ tipo: 'cardapio-previa', dados }, window.location.origin);
+  }, [pronto, previa, fotoCapa]);
   const [telaPrev, setTelaPrev] = useState<'' | 'loja' | 'fidelidade'>('');
   function verNaPrevia(t: '' | 'loja' | 'fidelidade') {
     setTelaPrev(t);
@@ -318,6 +333,8 @@ export default function Vitrine() {
           {aba === 'visual' && <NovidadeCasa v={v} set={set} />}
 
           {aba === 'visual' && (restaurante || visual.estilo === 'vitrine') && <CardapioVendaMais v={v} set={set} />}
+
+          {aba === 'contato' && <CartaoQueAbre v={v} set={(p) => { set(p); verNaPrevia('loja'); }} foto={fotoCapa} />}
 
           {aba === 'contato' && (
           <section className="card">
