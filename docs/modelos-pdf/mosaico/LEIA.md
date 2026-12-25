@@ -1,2 +1,2 @@
-# Modelo Mosaico (em avaliação)
-Blocos de cor e foto em tamanhos diferentes; todos os hambúrgueres com foto inteira. Uma folha A4. Demais fotos em `../lousa/f`.
+# Modelo Galeria (em avaliação)
+Nasceu do meio do Mosaico, que tinha cor demais. Um fundo claro, uma cor de destaque, todos os hambúrgueres com foto do mesmo tamanho. Uma folha A4.
