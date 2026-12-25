@@ -11,24 +11,25 @@ def card(i,x,a,pos,z='cover'):
     n,d,p=B[i]; return bx(x,107,46.75,73.5,f'<div class="fo" style="{bg(a,pos,z)}"></div><div class="tx"><h3>{n}</h3><p>{d}</p><strong>{p}</strong></div>','cd')
 li=lambda l,m='':'<ul>'+''.join(f'<li><b>{a}</b><strong>{m}{p}</strong></li>' for a,p in l)+'</ul>'
 comb='<table><tr><th></th><th>Individual</th><th>Casal</th><th>Família</th></tr>'+''.join(f'<tr><td>{a}<small>com {b}</small></td><td>{x}</td><td>{y}</td><td>{z}</td></tr>' for a,b,x,y,z in C)+'</table>'
-S=FONT+f'''@page{{size:210mm 297mm;margin:0}}*{{box-sizing:border-box;margin:0;padding:0}}ul{{list-style:none}}body{{font:500 3.700mm/1.22 C;color:{G};-webkit-print-color-adjust:exact}}
-.pg{{position:relative;width:210mm;height:297mm;overflow:hidden;background:#EFE3CB}}.bx{{position:absolute;border-radius:4mm;overflow:hidden;background-repeat:no-repeat}}
-h2{{font:800 9.500mm/.95 H;letter-spacing:-.035em}}h3{{font:800 5.300mm/1 H;letter-spacing:-.025em}}strong{{font:800 6mm/1 H;letter-spacing:-.012em;white-space:nowrap}}
-.lg{{position:absolute;left:0;right:0;bottom:0;padding:13mm 5mm 4mm;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;background:linear-gradient(#0000,#000a 60%)}}.lg b{{font:800 1em/.95 H;letter-spacing:-.035em;display:block}}.lg p{{font-size:4mm;margin-top:1.200mm}}.lg strong{{font-size:1.050em;color:{Y}}}
-.cd{{background:{CR}}}.fo{{height:38mm;background-repeat:no-repeat}}.tx{{padding:2.600mm 2.500mm 2.600mm 3.500mm}}.tx p{{font-size:3.200mm;line-height:1.170;margin-top:1mm;color:#3d4a40}}.tx strong{{position:absolute;left:3.500mm;bottom:2.600mm;color:{R};font-size:6.400mm}}
-table{{border-collapse:collapse;width:100%;table-layout:fixed}}th{{font:600 3.700mm/1 C;width:23mm;padding-bottom:1.500mm;color:#e9dfc6}}th:first-child{{width:auto}}td{{border-top:.25mm solid #ffffff3d;text-align:center;font:800 5.300mm/1 H;letter-spacing:-.012em;padding:.95mm 0;color:{Y}}}td:first-child{{text-align:left;color:#fff;font-size:4.700mm}}td small{{display:block;font:500 3.400mm/1 C;letter-spacing:0;color:#d9d3bd;margin-top:.7mm}}
-li{{display:flex;justify-content:space-between;align-items:baseline;gap:2mm;padding:.850mm 0}}li b{{font:600 3.700mm/1.1 C;white-space:nowrap}}li strong{{font-size:4mm}}ul{{margin-top:2.200mm}}'''
-pg=f'''<section class="pg">
-{bx(7,7,123,97,leg('Burguer do Xerife','22,99','Carne de 120 g, requeijão e farofa de bacon',11),'',bg('xerife','50% 44%'))}
-{bx(133,7,70,34,f'<img src="f/logo_c.png" style="position:absolute;left:4mm;top:2.200mm;width:30.500mm"><img src="qr.svg" style="position:absolute;right:4mm;top:4mm;width:26mm;border-radius:1.500mm">','',f'background-color:{G}')}
-{bx(133,44,70,60,f'<div class="fo" style="height:41.500mm;{bg("brutao","45% 62%","103%")}"></div><div class="tx" style="padding:2.600mm 4mm"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="font-size:6mm">Duplo Brutão</h3><strong style="position:static">37,99</strong></div><p>2 carnes de 120 g, requeijão, molho da casa e 2 fatias de bacon.</p></div>','cd')}
-{card(2,7,'classic','50% 28%','108%')}{card(3,56.75,'smashd','40% 45%')}{card(4,106.5,'smasho','60% 60%','112%')}{card(5,156.25,'basico','40% 72%','108%')}
-{bx(7,183.5,123,63.5,f'<div style="padding:4mm 6mm"><div style="display:flex;align-items:baseline;gap:4mm;margin-bottom:1mm"><h2 style="color:{Y}">Combos</h2><span style="color:#fff;font:600 4mm/1 C">com batata e refrigerante</span></div>{comb}</div>','',f'background-color:{G}')}
-{bx(133,183.5,70,63.5,leg('Combo do Chef','41,99','',6.4),'',bg('combo','50% 74%','112%'))}
-{bx(7,250,64,40,f'<div style="padding:4mm 5mm"><h2 style="font-size:7.500mm">Batatas</h2>{li([("Simples","11,99"),("Molho e bacon","17,99"),("Queijo e bacon","19,99"),("Queijo, bacon e calabresa","24,99")])}</div>','',f'background-color:{Y}')}
-{bx(74,250,78,40,f'<div style="padding:4mm 5mm"><h2 style="font-size:7.500mm;color:{R}">Turbine</h2><div style="display:grid;grid-template-columns:29mm 1fr;column-gap:4mm">{li([(a.replace("Queijo muçarela","Muçarela"),p) for a,p in AD[:4]],"+")}{li([(a.replace("Molho barbecue","Barbecue"),p) for a,p in AD[4:]],"+")}</div></div>','',f'background-color:{CR}')}
-{bx(155,250,48,40,f'<div style="padding:4mm 5mm;color:#fff"><h2 style="font-size:7.500mm">Bebidas</h2>{li(BE)}<p style="font:800 4.700mm/1 H;margin-top:2.200mm;white-space:nowrap;color:{Y}">(86) 99425-3258</p></div>','',f'background-color:{R}')}
-</section>'''
+R='#B3261A'
+def card2(i,cx,cy,a,pos,z='cover'):
+    n,d,p=B[i]; x=11+cx*64.5; y=42+cy*76
+    return f'<div class="cd" style="left:{x}mm;top:{y}mm"><div class="fo" style="{bg(a,pos,z)}"></div><div class="l"><h3>{n}</h3><strong>{p}</strong></div><p>{d}</p></div>'
+tit=lambda t,x='':f'<h2>{t}{x}</h2>'
+comb='<table><tr><th></th><th>Individual</th><th>Casal</th><th>Família</th></tr>'+''.join(f'<tr><td>{a}{'' if a==b else f'<small>{b}</small>'}</td><td>{x}</td><td>{y}</td><td>{z}</td></tr>' for a,b,x,y,z in C)+'</table>'
+S=FONT+f'''@page{{size:210mm 297mm;margin:0}}*{{box-sizing:border-box;margin:0;padding:0}}ul{{list-style:none}}body{{font:500 3.700mm/1.25 C;color:{G};-webkit-print-color-adjust:exact}}
+.pg{{position:relative;width:210mm;height:297mm;overflow:hidden;background:#FFFBF3}}.a{{position:absolute}}
+h1{{font:800 15mm/.95 H;letter-spacing:-.04em}}h2{{font:800 7mm/1 H;letter-spacing:-.025em;margin-bottom:2.600mm}}h2 span{{font:500 3.900mm/1 C;letter-spacing:0;margin-left:3mm;color:#5d6a60}}h3{{font:800 5.200mm/1 H;letter-spacing:-.02em}}strong{{font:800 5.200mm/1 H;letter-spacing:-.01em;color:{R};white-space:nowrap}}
+.cd{{position:absolute;width:59mm}}.fo{{height:49mm;border-radius:3mm;background-repeat:no-repeat}}.l{{display:flex;justify-content:space-between;align-items:baseline;margin:3mm 0 1.300mm}}.cd p{{font-size:3.450mm;line-height:1.250;color:#4d5a50}}
+table{{border-collapse:collapse;width:100%;table-layout:fixed}}th{{font:500 3.700mm/1 C;color:#5d6a60;width:19mm;padding-bottom:1.800mm;text-align:right}}th:first-child{{width:auto}}td{{border-top:.25mm solid #12301f2e;text-align:right;font:700 4.400mm/1 C;padding:2.050mm 0;white-space:nowrap}}td:first-child{{text-align:left}}td small{{font:500 3.600mm/1 C;color:#5d6a60;margin-left:2mm}}
+li{{display:flex;justify-content:space-between;align-items:baseline;gap:3mm;padding:1.450mm 0;border-top:.25mm solid #12301f2e}}li b{{font:500 3.950mm/1.1 C;white-space:nowrap}}li strong{{font:700 4.100mm/1 C;color:{G}}}'''
+pg=f'''<section class="pg"><img class="a" src="f/logo_c.png" style="left:11mm;top:8mm;width:29mm"><h1 class="a" style="left:45mm;top:15mm">Cardápio</h1>
+{card2(0,0,0,'xerife','50% 58%','104%')}{card2(1,1,0,'brutao','40% 45%','125%')}{card2(2,2,0,'classic','30% 9%','112%')}{card2(3,0,1,'smashd','40% 46%')}{card2(4,1,1,'smasho','60% 62%','108%')}{card2(5,2,1,'basico','40% 74%','104%')}
+<div class="a" style="left:11mm;top:197mm;width:112mm">{tit('Combos','<span>com batata e refrigerante</span>')}{comb}</div>
+<div class="a" style="left:134mm;top:197mm;width:65mm">{tit('Batatas')}{li([("Simples","11,99"),("Molho e bacon","17,99"),("Queijo e bacon","19,99"),("Queijo, bacon e calabresa","24,99")])}</div>
+<div class="a" style="left:11mm;top:248mm;width:112mm">{tit('Turbine')}<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:8mm">{li(AD[:4],"+")}{li(AD[4:],"+")}</div></div>
+<div class="a" style="left:134mm;top:248mm;width:34mm">{tit('Bebidas')}{li([('Coca lata','7,00'),('Guaraná lata','6,00'),('Guaraná 1 L','9,00')])}</div>
+<div class="a" style="right:11mm;top:248mm;width:25mm;text-align:center"><img src="qr.svg" style="width:25mm;display:block;mix-blend-mode:multiply"><p style="font:700 3.400mm/1.250 C;margin:1mm -3mm 0;white-space:nowrap">(86) 99425-3258</p></div></section>'''
 with sync_playwright() as p:
-    b=p.chromium.launch(); g=b.new_page(); open('mosaico.html','w').write(f'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Cardápio JottaV Burguer</title><style>{S}</style><body>{pg}')
-    g.goto('file:///tmp/men/mosaico.html'); g.wait_for_timeout(600); g.pdf(path='mosaico.pdf',prefer_css_page_size=True,print_background=True); b.close()
+    b=p.chromium.launch(); g=b.new_page(); open('calmo.html','w').write(f'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Cardápio JottaV Burguer</title><style>{S}</style><body>{pg}')
+    g.goto('file:///tmp/men/calmo.html'); g.wait_for_timeout(600); g.pdf(path='calmo.pdf',prefer_css_page_size=True,print_background=True); b.close()
