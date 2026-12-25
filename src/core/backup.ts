@@ -93,6 +93,7 @@ function lerProduto(v: unknown): Product | null {
   if (typeof v.foto === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v.foto) && v.foto.length < 60000) p.foto = v.foto;
   if (typeof v.cor === 'string' && /^#[0-9a-f]{6}$/i.test(v.cor)) p.cor = v.cor;
   if (typeof v.fotoG === 'string' && /^foto-[a-z0-9]{6,40}$/.test(v.fotoG)) p.fotoG = v.fotoG;
+  if (typeof v.fotoD === 'string' && /^foto-[a-z0-9]{6,40}$/.test(v.fotoD)) p.fotoD = v.fotoD;
   if (num(v.precoIfood) != null && (v.precoIfood as number) > 0) p.precoIfood = Math.round(v.precoIfood as number);
   if (isObj(v.precosApps)) {
     const pa = Object.fromEntries(Object.entries(v.precosApps).filter(([k, x]) => /^[a-z0-9-]{1,40}$/i.test(k) && typeof x === 'number' && x > 0).map(([k, x]) => [k, Math.round(x as number)]));

@@ -43,7 +43,7 @@ export async function fotoGrande(file: File): Promise<string> {
 export const ehNomeFotoG = (n: unknown): n is string => typeof n === 'string' && /^foto-[a-z0-9]{6,40}$/.test(n);
 
 /** Produto sem fundo (PNG recortado): inteiro, centralizado e transparente, para ficar solto sobre a cor do tema. '' = foto comum. */
-async function produtoSolto(file: File, lado: number): Promise<string> {
+export async function produtoSolto(file: File, lado: number): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();

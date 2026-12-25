@@ -39,6 +39,8 @@ export interface Product {
   foto?: string;
   /** foto grande e nítida, guardada à parte na nuvem (lojas/{loja}/publico/{fotoG}); o catálogo troca a pequena por ela */
   fotoG?: string;
+  /** produto sem fundo, só para a arte do destaque (lojas/{loja}/publico/{fotoD}); a lista continua com a foto normal */
+  fotoD?: string;
   /** preço em cada plataforma de venda (id da plataforma → centavos); vazio = o mesmo do balcão */
   precosApps?: Record<string, number>;
   /** antigo: preço no iFood (hoje fica em precosApps.ifood) */
@@ -204,6 +206,8 @@ export interface Vitrine {
   grupos?: import('./core/combosCardapio').GrupoVitrine[];
   /** restaurante: sugerir batata, bebida… quando o cliente põe algo no pedido (padrão: sim) */
   sugestoes?: boolean;
+  /** arte do destaque: produto solto, foto que se mistura na cor ou foto inteira ('cartao') (sem isto: variado) */
+  artes?: 'recorte' | 'mescla' | 'cartao';
   /** mostra "Mais vendidos" e "Chegou agora" no topo do catálogo (padrão: sim) */
   destaques?: boolean;
   /** botões do cartão, na ordem em que aparecem (sem isto: Catálogo, Instagram, Facebook e WhatsApp) */

@@ -134,6 +134,7 @@
     return { chave: it.i ? 'i:' + it.i : cat + '|' + it.n, cat: cat, i: it.i, n: it.n, pk: un ? 0 : it.pk, pu: un ? un.pu : 0, ud: un ? un.ud : '', pa: it.pa, s: it.s,
       f: /^data:image\/(jpeg|png|webp);base64,/.test(it.f || '') ? it.f : null,
       fg: /^foto-[a-z0-9]{6,40}$/.test(it.fg || '') ? it.fg : '',
+      fd: /^foto-[a-z0-9]{6,40}$/.test(it.fd || '') ? it.fd : '',
       u: it.u, ig: it.ig, gl: it.gl, al: it.al, mv: it.mv, j: Array.isArray(it.j) ? it.j : [],
       c: /^#[0-9a-f]{6}$/i.test(it.c || '') ? it.c : null,
       ch: typeof it.ch === 'string' ? it.ch.slice(0, 80) : '', ua: it.ua === 1 ? true : Array.isArray(it.ua) ? it.ua.filter(function (x) { return typeof x === 'string'; }).slice(0, 60) : false, gi: typeof it.gi === 'string' ? it.gi : '', eg: it.eg === 1 };
@@ -200,7 +201,7 @@
   /** Slide do carrossel para o "Monte o seu". */
   function slideMonteR(m, n, total) {
     return h('article', { class: 'r-hero' + (m.f ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + m.n },
-      m.f ? h('div', { class: 'r-hero-arte foto', 'aria-hidden': 'true' }, h('img', { src: m.f, alt: '', loading: n > 1 ? 'lazy' : null })) : null,
+      m.f ? h('div', { class: 'r-hero-arte foto' + arteDaVez(false), 'aria-hidden': 'true' }, fotoHero(m.f, n)) : null,
       h('div', { class: 'r-hero-tx' },
         h('span', { class: 'r-hero-selo', text: 'Do seu jeito' }),
         h('h2', { class: 'r-hero-nome' }, h('a', { href: '#/m/' + m.idx, text: m.n })),
@@ -2178,11 +2179,33 @@
     return out.filter(function (x) { return x.f; }).concat(out.filter(function (x) { return !x.f; }));
   }
   /** Foto do destaque. Produto sem fundo (PNG) fica solto sobre a cor; foto comum ocupa o lado direito inteiro. */
+  var vezArte = 0;
+  /** Classe da arte deste destaque: produto solto quando há foto sem fundo; senão alterna foto na cor e foto inteira. */
+  function arteDaVez(temRecorte) {
+    if (!document.documentElement.classList.contains('chapado')) return '';
+    var a = dados.loja.ha;
+    if (temRecorte && a !== 'mescla' && a !== 'cartao') return ' recorte';
+    if (a === 'mescla' || a === 'recorte') return '';
+    return a === 'cartao' || vezArte++ % 2 ? ' cheia' : '';
+  }
+  /** Produto sem fundo, lido à parte; enquanto não chega (ou se faltar), nada pisca: entra a foto normal. */
+  function fotoSolta(nome, src, n) {
+    var img = document.createElement('img');
+    img.alt = ''; img.style.opacity = '0';
+    img.addEventListener('load', function () { img.style.opacity = ''; });
+    imgFotoG(img, nome); pedirFotoG(nome);
+    setTimeout(function () {
+      if (img.getAttribute('src') || !img.parentNode) return;
+      if (!src) return;
+      img.parentNode.classList.remove('recorte'); img.parentNode.replaceChild(fotoHero(src, n), img);
+    }, 3500);
+    return img;
+  }
   function fotoHero(src, n) {
     if (!/^data:/.test(src)) return h('img', { src: src, alt: '', loading: n > 1 ? 'lazy' : null }); // arte do pote
     var img = document.createElement('img');
     img.alt = '';
-    img.addEventListener('load', function () { var a = img.parentNode; if (a) a.classList.toggle('recorte', semFundo(img)); });
+    img.addEventListener('load', function () { var a = img.parentNode; if (!a) return; var solta = semFundo(img); a.classList.toggle('recorte', solta); if (solta) a.classList.remove('cheia'); });
     if (n > 1) img.setAttribute('loading', 'lazy');
     img.setAttribute('src', src);
     if (FOTOG[src]) {
@@ -2215,9 +2238,11 @@
     var bt = it.eg ? repo(it, 'r') : porUn(it)
       ? h('button', { class: 'r-hero-bt', type: 'button', onclick: function () { add(it.chave, 1); ui.heroFoco = it.chave; desenharConteudo(true); desenharBarra(); sugerirApos(it); } }, 'Adicionar · ' + L.brl(it.pu))
       : h('a', { class: 'r-hero-bt', href: '#/p/' + encodeURIComponent(it.chave) }, 'Escolher · ' + por100(it.pk) + ' / 100 g');
+    var usaSolta = it.fd && document.documentElement.classList.contains('chapado') ? arteDaVez(true) === ' recorte' : false;
     var src = it.f || (!COMIDA && (it.pk || it.pu) ? poteURL(corDe(it), 480, 'transparente', tipoDe(it.n, it.cat)) : '');
-    return h('article', { class: 'r-hero' + (src ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + it.n },
-      src ? h('div', { class: 'r-hero-arte' + (it.f ? ' foto' : ''), 'aria-hidden': 'true' }, fotoHero(src, n)) : null,
+    return h('article', { class: 'r-hero' + (src || usaSolta ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + it.n },
+      usaSolta ? h('div', { class: 'r-hero-arte foto recorte', 'aria-hidden': 'true' }, fotoSolta(it.fd, src, n))
+        : src ? h('div', { class: 'r-hero-arte' + (it.f ? ' foto' + arteDaVez(false) : ''), 'aria-hidden': 'true' }, fotoHero(src, n)) : null,
       h('div', { class: 'r-hero-tx' },
         h('span', { class: 'r-hero-selo', text: it.s || (it.pa ? 'Oferta' : it.mv ? (COMIDA ? 'Mais pedido' : 'Mais vendido') : 'Destaque') }),
         h('h2', { class: 'r-hero-nome' }, h('a', { href: '#/p/' + encodeURIComponent(it.chave), text: it.n })),
@@ -2227,6 +2252,7 @@
   }
   /** Carrossel de destaques: passa sozinho a cada 5 s, para quando a pessoa mexe, e não anda para quem pediu menos movimento. */
   function heroR() {
+    vezArte = 0;
     clearInterval(heroR.t);
     var nvIds = dados.nv && Array.isArray(dados.nv.i) ? dados.nv.i.map(function (id) { return 'i:' + id; }) : [];
     var lista = destaquesR().filter(function (x) { return escondeMonte[x.chave] == null && nvIds.indexOf(x.chave) < 0; });
@@ -2970,6 +2996,7 @@
     indisponivel('Montando a prévia…');
     window.addEventListener('message', function (e) {
       if (e.origin !== location.origin || !e.data || e.data.tipo !== 'cardapio-previa') return;
+      if (e.data.fotos && typeof e.data.fotos === 'object') Object.keys(e.data.fotos).forEach(function (k) { if (/^foto-[a-z0-9]{6,40}$/.test(k) && /^data:image\/(webp|png|jpeg);base64,/.test(e.data.fotos[k])) fotosG[k] = e.data.fotos[k]; });
       // várias mudanças seguidas (digitando no sistema) viram um desenho só
       var novos = e.data.dados;
       clearTimeout(iniciar.t);

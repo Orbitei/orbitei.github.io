@@ -36,6 +36,7 @@ import { logoSrc } from '../ui/logo';
 import { PALETAS } from '../core/entrada';
 import { temaDe, visualDoTema } from '../core/temas';
 import { EscolherTema } from '../components/EscolherTema';
+import { ArteDestaque } from '../components/ArteDestaque';
 import { EntradaEditor } from '../components/EntradaEditor';
 import LinksCurtos from '../components/LinksCurtos';
 import { CartaoQueAbre } from '../components/CartaoQueAbre';
@@ -107,6 +108,17 @@ export default function Vitrine() {
     };
   }, [nomeCapa, naNuvem, servico]);
   const fotoCapa = capa.nome === nomeCapa ? capa.dados : '';
+  // fotos sem fundo do destaque: a prévia não lê a nuvem, então elas vão junto
+  const [soltas, setSoltas] = useState<Record<string, string>>({});
+  const nomesSoltas = lista.produtos.flatMap((p) => (p.fotoD ? [p.fotoD] : [])).slice(0, 12).join(' ');
+  useEffect(() => {
+    if (!nomesSoltas || !naNuvem || !servico) return;
+    let vivo = true;
+    void Promise.all(nomesSoltas.split(' ').map(async (n) => [n, await servico.lerFotoGrande(n).catch(() => '')] as const)).then((r) => vivo && setSoltas(Object.fromEntries(r.filter((x) => x[1]))));
+    return () => {
+      vivo = false;
+    };
+  }, [nomesSoltas, naNuvem, servico]);
   const resultado = useMemo(() => montarCardapio(lista, loja, loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante }), [lista, loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante]);
   // loja sem produtos: a prévia mostra produtos de exemplo (só aqui, nunca no catálogo publicado)
   const semProdutos = lista.produtos.length === 0;
@@ -130,8 +142,8 @@ export default function Vitrine() {
   }, []);
   useEffect(() => {
     const dados = previa.loja.cv && fotoCapa ? { ...previa, loja: { ...previa.loja, cv: { ...previa.loja.cv, d: fotoCapa } } } : previa;
-    if (pronto) frame.current?.contentWindow?.postMessage({ tipo: 'cardapio-previa', dados }, window.location.origin);
-  }, [pronto, previa, fotoCapa]);
+    if (pronto) frame.current?.contentWindow?.postMessage({ tipo: 'cardapio-previa', dados, fotos: soltas }, window.location.origin);
+  }, [pronto, previa, fotoCapa, soltas]);
   const [telaPrev, setTelaPrev] = useState<'' | 'loja' | 'fidelidade'>('');
   function verNaPrevia(t: '' | 'loja' | 'fidelidade') {
     setTelaPrev(t);
@@ -258,6 +270,7 @@ export default function Vitrine() {
                 <h3 className="vit-sub">Tema</h3>
                 <p className="muted small">Cores que já combinam. A prévia muda na hora.</p>
                 <EscolherTema atual={visual.esquema} segmento={state.config.segmento} restaurante={restaurante} escolher={(t) => setVisual(visualDoTema(t))} />
+                {temaDe(visual.esquema) && <ArteDestaque atual={v.artes} cor={temaDe(visual.esquema)!.cor} escolher={(artes) => set({ artes })} />}
               </>
             )}
             {(() => {
