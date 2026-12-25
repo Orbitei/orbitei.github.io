@@ -13,7 +13,7 @@ li=lambda l,m='':'<ul>'+''.join(f'<li><b>{a}</b><strong>{m}{p}</strong></li>' fo
 comb='<table><tr><th></th><th>Individual</th><th>Casal</th><th>Família</th></tr>'+''.join(f'<tr><td>{a}<small>com {b}</small></td><td>{x}</td><td>{y}</td><td>{z}</td></tr>' for a,b,x,y,z in C)+'</table>'
 R='#B3261A'
 def card2(i,cx,cy,a,pos,z='cover'):
-    n,d,p=B[i]; x=11+cx*64.5; y=42+cy*76
+    n,d,p=B[i]; x=11+cx*64.5; y=41+cy*75
     return f'<div class="cd" style="left:{x}mm;top:{y}mm"><div class="fo" style="{bg(a,pos,z)}"></div><div class="l"><h3>{n}</h3><strong>{p}</strong></div><p>{d}</p></div>'
 tit=lambda t,x='':f'<h2>{t}{x}</h2>'
 comb='<table><tr><th></th><th>Individual</th><th>Casal</th><th>Família</th></tr>'+''.join(f'<tr><td>{a}{'' if a==b else f'<small>{b}</small>'}</td><td>{x}</td><td>{y}</td><td>{z}</td></tr>' for a,b,x,y,z in C)+'</table>'
@@ -24,12 +24,12 @@ h1{{font:800 15mm/.95 H;letter-spacing:-.04em}}h2{{font:800 7mm/1 H;letter-spaci
 table{{border-collapse:collapse;width:100%;table-layout:fixed}}th{{font:500 3.700mm/1 C;color:#5d6a60;width:19mm;padding-bottom:1.800mm;text-align:right}}th:first-child{{width:auto}}td{{border-top:.25mm solid #12301f2e;text-align:right;font:700 4.400mm/1 C;padding:2.050mm 0;white-space:nowrap}}td:first-child{{text-align:left}}td small{{font:500 3.600mm/1 C;color:#5d6a60;margin-left:2mm}}
 li{{display:flex;justify-content:space-between;align-items:baseline;gap:3mm;padding:1.450mm 0;border-top:.25mm solid #12301f2e}}li b{{font:500 3.950mm/1.1 C;white-space:nowrap}}li strong{{font:700 4.100mm/1 C;color:{G}}}'''
 pg=f'''<section class="pg"><img class="a" src="f/logo_c.png" style="left:11mm;top:8mm;width:29mm"><h1 class="a" style="left:45mm;top:15mm">Cardápio</h1>
-{card2(0,0,0,'xerife','50% 58%','104%')}{card2(1,1,0,'brutao','40% 45%','125%')}{card2(2,2,0,'classic','30% 9%','112%')}{card2(3,0,1,'smashd','40% 46%')}{card2(4,1,1,'smasho','60% 62%','108%')}{card2(5,2,1,'basico','40% 74%','104%')}
-<div class="a" style="left:11mm;top:197mm;width:112mm">{tit('Combos','<span>com batata e refrigerante</span>')}{comb}</div>
-<div class="a" style="left:134mm;top:197mm;width:65mm">{tit('Batatas')}{li([("Simples","11,99"),("Molho e bacon","17,99"),("Queijo e bacon","19,99"),("Queijo, bacon e calabresa","24,99")])}</div>
-<div class="a" style="left:11mm;top:248mm;width:112mm">{tit('Turbine')}<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:8mm">{li(AD[:4],"+")}{li(AD[4:],"+")}</div></div>
-<div class="a" style="left:134mm;top:248mm;width:34mm">{tit('Bebidas')}{li([('Coca lata','7,00'),('Guaraná lata','6,00'),('Guaraná 1 L','9,00')])}</div>
-<div class="a" style="right:11mm;top:248mm;width:25mm;text-align:center"><img src="qr.svg" style="width:25mm;display:block;mix-blend-mode:multiply"><p style="font:700 3.400mm/1.250 C;margin:1mm -3mm 0;white-space:nowrap">(86) 99425-3258</p></div></section>'''
+{card2(0,0,0,'xerife','50% 58%','104%')}{card2(1,1,0,'brutao','40% 45%','125%')}{card2(2,2,0,'classic','30% 21%','104%')}{card2(3,0,1,'smashd','40% 46%')}{card2(4,1,1,'smasho','60% 62%','108%')}{card2(5,2,1,'basico','40% 74%','104%')}
+<div class="a" style="left:11mm;top:194mm;width:112mm">{tit('Combos','<span>com batata e refrigerante</span>')}{comb}</div>
+<div class="a" style="left:134mm;top:194mm;width:65mm">{tit('Batatas')}{li([("Simples","11,99"),("Molho e bacon","17,99"),("Queijo e bacon","19,99"),("Queijo, bacon e calabresa","24,99")])}</div>
+<div class="a" style="left:11mm;top:250.5mm;width:112mm">{tit('Turbine')}<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:8mm">{li(AD[:4],"+")}{li(AD[4:],"+")}</div></div>
+<div class="a" style="left:134mm;top:250.5mm;width:34mm">{tit('Bebidas')}{li([('Coca lata','7,00'),('Guaraná lata','6,00'),('Guaraná 1 L','9,00')])}</div>
+<div class="a" style="right:11mm;top:250.5mm;width:25mm;text-align:center"><img src="qr.svg" style="width:25mm;display:block;mix-blend-mode:multiply"><p style="font:700 3.400mm/1.250 C;margin:1mm -3mm 0;white-space:nowrap">(86) 99425-3258</p></div></section>'''
 with sync_playwright() as p:
     b=p.chromium.launch(); g=b.new_page(); open('calmo.html','w').write(f'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Cardápio JottaV Burguer</title><style>{S}</style><body>{pg}')
     g.goto('file:///tmp/men/calmo.html'); g.wait_for_timeout(600); g.pdf(path='calmo.pdf',prefer_css_page_size=True,print_background=True); b.close()
