@@ -1111,3 +1111,23 @@ html[data-tema='escuro'].chapado .r-ft:has(> img.solta) { background: radial-gra
   .chapado .r-hero-arte.foto:not(.recorte) { width: 48%; }
   .chapado .r-hero-car .r-hero:has(.r-hero-arte.cheia)::after { background: linear-gradient(90deg, var(--tom) 0%, var(--tom) 52%, color-mix(in srgb, var(--tom) 86%, transparent) 57%, color-mix(in srgb, var(--tom) 52%, transparent) 63%, color-mix(in srgb, var(--tom) 18%, transparent) 70%, transparent 77%); }
 }
+
+/* ---------- destaque em tela larga: a foto (quase sempre quadrada) aparece inteira, em vez de esticar até cortar metade ---------- */
+@media (min-width: 720px) {
+  .r-hero-car .r-hero { min-height: 330px; }
+  .r-hero-car .r-hero .r-hero-arte.foto:not(.recorte) { width: auto; height: 100%; aspect-ratio: 1.14;
+    --some: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .12) 7%, rgba(0, 0, 0, .42) 16%, rgba(0, 0, 0, .8) 26%, #000 36%);
+    -webkit-mask-image: var(--some); mask-image: var(--some); }
+  .r-hero-car .r-hero .r-hero-arte.cheia:not(.recorte) { aspect-ratio: 1.3; }
+  .r-hero-car .r-hero .r-hero-arte.cheia:not(.recorte) img { object-position: 50% 50%; }
+  .chapado .r-hero-car .r-hero:has(.r-hero-arte.cheia)::after { display: none; }
+}
+/* produto sem fundo: inteiro, com respiro, sem passar da borda nem encostar no texto */
+.chapado .r-hero-car .r-hero-arte.recorte { width: 47%; right: 3px; justify-content: center; }
+.chapado .r-hero-car .r-hero-arte.recorte img { width: 100%; height: auto; max-height: 92%; aspect-ratio: 1; object-fit: contain; }
+@media (min-width: 720px) {
+  .chapado .r-hero-car .r-hero-arte.recorte { width: 40%; right: 3%; }
+  .chapado .r-hero-car .r-hero-arte.recorte img { width: auto; height: 92%; }
+}
+/* cartão da lista em tela larga: quase quadrado, para não cortar o topo e a base do produto */
+@media (min-width: 720px) { .chapado .r-card-foto { aspect-ratio: 10 / 9; } }
