@@ -37,3 +37,24 @@ export function fotoGrande(file: File): Promise<string> {
 
 /** Nome válido de uma foto grande guardada na nuvem. */
 export const ehNomeFotoG = (n: unknown): n is string => typeof n === 'string' && /^foto-[a-z0-9]{6,40}$/.test(n);
+
+/** Foto da capa do cardápio em PDF: grande e sem cortar; PNG e WebP mantêm o fundo transparente. */
+export async function fotoCapaPdf(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise<void>((ok, erro) => {
+      img.onload = () => ok();
+      img.onerror = () => erro(new Error('Este arquivo não parece ser uma imagem.'));
+      img.src = url;
+    });
+    const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    return /png|webp/.test(file.type) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.88);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

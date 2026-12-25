@@ -3,12 +3,33 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useFeedback } from '../ui/feedback';
-import { Button, Empty, Notice, downloadBlob } from '../ui/ui';
+import { Button, Empty, Field, Notice, downloadBlob } from '../ui/ui';
 import { slug } from '../core/normalize';
 import { cfgOrcamento, dadosPix } from '../core/orcamentos';
 import { linkCardapio, montarCardapio } from '../core/vitrine';
 import { nomeDaLoja } from '../components/MarcaDaLoja';
-import type { FormatoCardapio, OpcoesCardapio } from '../export/cardapioPdf';
+import { logoInicial } from '../ui/logo';
+import { fotoCapaPdf } from '../ui/foto';
+import type { OpcoesCardapio } from '../export/cardapioPdf';
+import type { FundoLousa } from '../export/modelos/desenho';
+import { marcaDoCardapio } from '../export/modelos/conteudo';
+import { guardarCapa, guardarEscolhas, guardarUltimoPdf, lerCapa, lerEscolhas, lerUltimoPdf, type EscolhasPdf, type Modelo } from '../export/modelos/guarda';
+
+const MODELOS: { id: Modelo; nome: string; texto: string }[] = [
+  { id: 'lousa', nome: 'Lousa', texto: 'Letra de giz e fotos com moldura. Serve para qualquer loja' },
+  { id: 'kraft', nome: 'Kraft', texto: 'Papel rústico; as fotos viram desenho' },
+  { id: 'pincelada', nome: 'Pincelada', texto: 'Preto e vermelho, com um produto gigante' },
+  { id: 'faroeste', nome: 'Faroeste', texto: 'Papel antigo e cartaz de procurado' },
+  { id: 'classico', nome: 'Clássico', texto: 'Simples, com as cores da loja' },
+];
+const FUNDOS: { id: FundoLousa; nome: string; cor: string }[] = [
+  { id: 'marca', nome: 'Cor da loja', cor: '' },
+  { id: 'desenhos', nome: 'Cor da loja com desenhos', cor: '' },
+  { id: 'preto', nome: 'Preto', cor: '#141414' },
+  { id: 'vinho', nome: 'Vinho', cor: '#5E1512' },
+  { id: 'madeira', nome: 'Madeira', cor: '#2F2118' },
+  { id: 'creme', nome: 'Creme (gasta menos tinta)', cor: '#FFF3DC' },
+];
 
 const podeMandar = (f: File) => typeof navigator !== 'undefined' && !!navigator.canShare && navigator.canShare({ files: [f] });
 
@@ -18,10 +39,28 @@ export function CardapioPdf() {
   const { toast } = useFeedback();
   const nuvem = useNuvem();
   const { lista, loja, config } = state;
-  const [formato, setFormato] = useState<FormatoCardapio>('celular');
+  const idLoja = nuvem.loja?.id ?? '';
+  const [esc, setEsc] = useState<EscolhasPdf>(() => lerEscolhas(idLoja));
+  const mudar = (p: Partial<EscolhasPdf>) =>
+    setEsc((e) => {
+      const n = { ...e, ...p };
+      guardarEscolhas(idLoja, n);
+      return n;
+    });
+  const { modelo, formato, fotos, sem } = esc;
   const [fundo, setFundo] = useState<'loja' | 'claro'>('loja');
-  const [fotos, setFotos] = useState(true);
-  const [sem, setSem] = useState<string[]>([]);
+  const [capa, setCapa] = useState('');
+  const [ultimo, setUltimo] = useState(() => lerUltimoPdf(idLoja));
+  const [nota, setNota] = useState<{ semDescricao: string[]; fotoCapa: number } | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    setEsc(lerEscolhas(idLoja));
+    setUltimo(lerUltimoPdf(idLoja));
+    void lerCapa(idLoja).then((c) => vivo && setCapa(c));
+    return () => {
+      vivo = false;
+    };
+  }, [idLoja]);
   const [previa, setPrevia] = useState<{ paginas: string[]; total: number } | null>(null);
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState('');
@@ -34,7 +73,8 @@ export function CardapioPdf() {
   const nome = nomeDaLoja(loja, nuvem.loja?.nome);
   const arquivo = useMemo(() => ({ ...a, loja: { ...a.loja, nome } }), [a, nome]);
   const op: OpcoesCardapio = useMemo(() => ({ formato, fundo, fotos, semCategorias: sem, link: linkCardapio(window.location.href, formato === 'celular' ? 'whatsapp' : undefined) }), [formato, fundo, fotos, sem]);
-  const chave = useMemo(() => JSON.stringify([{ ...arquivo, gerado: '' }, op]), [arquivo, op]);
+  const chave = useMemo(() => JSON.stringify([{ ...arquivo, gerado: '' }, op, modelo === 'classico' ? fundo : { ...esc, fundo: modelo === 'lousa' ? esc.fundo : '', frase: modelo === 'faroeste' ? esc.frase : '' }, capa]), [arquivo, op, esc, modelo, fundo, capa]);
+  const marca = useMemo(() => marcaDoCardapio(arquivo), [arquivo]);
   const temItens = arquivo.categorias.some((c) => c.itens.some((i) => !i.eg));
   const temFotos = arquivo.categorias.some((c) => c.itens.some((i) => i.f));
   const escuro = arquivo.loja.estilo === 'restaurante' && arquivo.loja.tema !== 'claro';
@@ -45,8 +85,18 @@ export function CardapioPdf() {
 
   async function gerar(): Promise<ArrayBuffer> {
     if (pronto.current?.chave === chave) return pronto.current.dados;
-    const m = await import('../export/cardapioPdfNavegador');
-    const dados = await m.gerarCardapioPdf(arquivo, loja, op, servico && nuvem.fase === 'conectado' ? servico.lerFotoGrande : undefined);
+    const grande = servico && nuvem.fase === 'conectado' ? servico.lerFotoGrande : undefined;
+    let dados: ArrayBuffer;
+    if (modelo === 'classico') {
+      const m = await import('../export/cardapioPdfNavegador');
+      dados = await m.gerarCardapioPdf(arquivo, loja, op, grande);
+      setNota(null);
+    } else {
+      const m = await import('../export/modelos/preparo');
+      const r = await m.gerarModelo(arquivo, { opcoes: { modelo, formato, fundo: esc.fundo, destaque: esc.destaque, frase: esc.frase, umaFolha: esc.umaFolha, fotos, semCategorias: sem, link: op.link }, logo: loja.logo || logoInicial(loja), fotoDestaque: capa, grande });
+      dados = r.pdf;
+      setNota({ semDescricao: r.semDescricao, fotoCapa: r.fotoCapa });
+    }
     pronto.current = { chave, dados };
     return dados;
   }
@@ -75,9 +125,15 @@ export function CardapioPdf() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, temItens]);
 
+  /** Guarda o que este PDF diz, para avisar se um preço mudar depois. */
+  function anotar() {
+    guardarUltimoPdf(idLoja, marca);
+    setUltimo(lerUltimoPdf(idLoja));
+  }
   async function baixar() {
     try {
       downloadBlob(await gerar(), nomeArquivo, 'application/pdf');
+      anotar();
       toast('Cardápio baixado. É só mandar para os clientes.');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Não consegui montar o PDF.', 'erro');
@@ -86,8 +142,11 @@ export function CardapioPdf() {
   async function mandar() {
     try {
       const f = new File([await gerar()], nomeArquivo, { type: 'application/pdf' });
-      if (podeMandar(f)) await navigator.share({ files: [f], title: `Cardápio ${nome}` });
-      else {
+      if (podeMandar(f)) {
+        await navigator.share({ files: [f], title: `Cardápio ${nome}` });
+        anotar();
+      } else {
+        anotar();
         downloadBlob(await gerar(), nomeArquivo, 'application/pdf');
         toast('Este aparelho não compartilha arquivo direto. O PDF foi baixado: anexe na conversa.');
       }
@@ -109,38 +168,125 @@ export function CardapioPdf() {
       <small>{texto}</small>
     </button>
   );
+  const produtos = arquivo.categorias.filter((c) => !topo.includes(c.nome)).flatMap((c) => c.itens).filter((i) => !i.eg);
+  const mudou = !!ultimo && ultimo.marca !== marca;
   return (
     <div className="pdf-layout cp">
       <section className="card pdf-form">
+        {mudou && (
+          <Notice tone="warn">
+            Algo mudou no cardápio depois do último PDF, de {new Date(ultimo.quando).toLocaleDateString('pt-BR')}. Baixe de novo e troque o que você já mandou ou imprimiu.
+          </Notice>
+        )}
+        <fieldset className="opt-group">
+          <legend>Escolha o modelo</legend>
+          <div className="cp-modelos">
+            {MODELOS.map((m) => (
+              <button key={m.id} type="button" className="cp-modelo" aria-pressed={modelo === m.id} onClick={() => mudar({ modelo: m.id })}>
+                <img src={`${import.meta.env.BASE_URL}pdf-modelos/mini-${m.id}.jpg`} alt="" loading="lazy" width={108} height={153} />
+                <strong>{m.nome}</strong>
+                <small>{m.texto}</small>
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <fieldset className="opt-group">
           <legend>Para onde vai?</legend>
           <div className="cp-ops">
-            {opcao(formato === 'celular', 'WhatsApp', 'Páginas do tamanho do celular, com botão para pedir', () => { setFormato('celular'); setFundo('loja'); })}
-            {opcao(formato === 'a4', 'Impressão', 'Folha A4, com código para pedir pelo celular', () => { setFormato('a4'); setFundo('claro'); })}
+            {opcao(formato === 'celular', 'WhatsApp', 'Páginas do tamanho do celular, com botão para pedir', () => { mudar({ formato: 'celular' }); setFundo('loja'); })}
+            {opcao(formato === 'a4', 'Impressão', 'Folha A4, com código para pedir pelo celular', () => { mudar({ formato: 'a4' }); setFundo('claro'); })}
           </div>
         </fieldset>
-        <fieldset className="opt-group">
-          <legend>Fundo</legend>
-          <div className="cp-ops">
-            {opcao(fundo === 'loja', escuro ? 'Escuro, como o catálogo' : 'Como o catálogo', 'As cores da loja', () => setFundo('loja'))}
-            {opcao(fundo === 'claro', 'Branco', 'Gasta menos tinta', () => setFundo('claro'))}
-          </div>
-        </fieldset>
+        {modelo === 'classico' && (
+          <fieldset className="opt-group">
+            <legend>Fundo</legend>
+            <div className="cp-ops">
+              {opcao(fundo === 'loja', escuro ? 'Escuro, como o catálogo' : 'Como o catálogo', 'As cores da loja', () => setFundo('loja'))}
+              {opcao(fundo === 'claro', 'Branco', 'Gasta menos tinta', () => setFundo('claro'))}
+            </div>
+          </fieldset>
+        )}
+        {modelo === 'lousa' && (
+          <fieldset className="opt-group">
+            <legend>Cor do fundo</legend>
+            <div className="cp-fundos">
+              {FUNDOS.map((f) => (
+                <label key={f.id} className="radio simple">
+                  <input type="radio" name="cp-fundo" checked={esc.fundo === f.id} onChange={() => mudar({ fundo: f.id })} />
+                  <span className="cp-cor" style={{ background: f.cor || arquivo.loja.cores.p }} aria-hidden="true" />
+                  {f.nome}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         {temFotos ? (
           <label className="check">
-            <input type="checkbox" checked={fotos} onChange={(e) => setFotos(e.target.checked)} />
+            <input type="checkbox" checked={fotos} onChange={(e) => mudar({ fotos: e.target.checked })} />
             <span>Mostrar as fotos dos produtos</span>
           </label>
         ) : (
           <p className="muted small">Produtos com foto deixam o cardápio bem mais bonito. Coloque em <Link to="/produtos">Produtos</Link>.</p>
         )}
+        {modelo !== 'classico' && (
+          <>
+            <Field label="Produto da capa">
+              {(id) => (
+                <select id={id} value={produtos.some((i) => i.i === esc.destaque) ? esc.destaque : ''} onChange={(e) => mudar({ destaque: e.target.value })}>
+                  <option value="">Automático (o mais vendido com foto)</option>
+                  {produtos.map((i) => (
+                    <option key={i.i} value={i.i}>{i.n}</option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            {fotos && (
+              <div className="cp-capa">
+                {capa && <img src={capa} alt="Foto escolhida para a capa" />}
+                <label className="btn btn-secondary">
+                  {capa ? 'Trocar a foto da capa' : 'Usar outra foto na capa'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!f) return;
+                      try {
+                        const d = await fotoCapaPdf(f);
+                        setCapa(d);
+                        await guardarCapa(idLoja, d);
+                      } catch {
+                        toast('Não consegui abrir esta foto. Tente em JPG ou PNG.', 'erro');
+                      }
+                    }}
+                  />
+                </label>
+                {capa && <Button variant="ghost" onClick={() => { setCapa(''); void guardarCapa(idLoja, ''); }}>Tirar</Button>}
+                <small className="muted">Foto grande e bem iluminada. {modelo === 'pincelada' || modelo === 'faroeste' ? 'Se for PNG sem fundo, o produto sai solto na página. ' : ''}Fica só neste aparelho.</small>
+              </div>
+            )}
+            {fotos && nota && nota.fotoCapa > 0 && nota.fotoCapa < 420 && <Notice tone="warn">A foto da capa é pequena e pode sair borrada. Coloque a original em “Usar outra foto na capa” ou no produto.</Notice>}
+            {modelo === 'faroeste' && <Field label="Frase do cartaz" hint="Aparece embaixo de “Procurado”. Vazio = sem frase.">{(id) => <input id={id} value={esc.frase} maxLength={50} onChange={(e) => mudar({ frase: e.target.value })} />}</Field>}
+            {formato === 'a4' && (
+              <label className="check">
+                <input type="checkbox" checked={esc.umaFolha} onChange={(e) => mudar({ umaFolha: e.target.checked })} />
+                <span>Tentar caber em uma folha só</span>
+              </label>
+            )}
+            {formato === 'a4' && !!nota?.semDescricao.length && (
+              <Notice tone="info">Para caber em uma folha, {nota.semDescricao.join(', ').replace(/, ([^,]*)$/, ' e $1')} {nota.semDescricao.length === 1 ? 'saiu' : 'saíram'} sem as descrições. Nomes e preços estão completos.</Notice>
+            )}
+          </>
+        )}
         {cats.length > 1 && (
           <details>
-            <summary>Escolher categorias{sem.length ? ` (${cats.length - sem.length} de ${cats.length})` : ''}</summary>
+            <summary>Escolher categorias{sem.length ? ` (${cats.filter((c) => !sem.includes(c)).length} de ${cats.length})` : ''}</summary>
             <div className="cat-checks">
               {cats.map((c) => (
                 <label key={c} className="check">
-                  <input type="checkbox" checked={!sem.includes(c)} disabled={!sem.includes(c) && sem.length === cats.length - 1} onChange={(e) => setSem((x) => (e.target.checked ? x.filter((y) => y !== c) : [...x, c]))} />
+                  <input type="checkbox" checked={!sem.includes(c)} disabled={!sem.includes(c) && cats.filter((x) => !sem.includes(x)).length === 1} onChange={(e) => mudar({ sem: e.target.checked ? sem.filter((y) => y !== c) : [...sem, c] })} />
                   <span>{c}</span>
                 </label>
               ))}
@@ -152,7 +298,7 @@ export function CardapioPdf() {
           <Button variant="secondary" icon="send" onClick={mandar} disabled={gerando}>Compartilhar</Button>
         </div>
         <p className="muted small">
-          Entra o que está no seu catálogo: preço, foto, descrição, adicionais, horários e entrega. Produto em falta ou escondido fica de fora, e custo nunca aparece. Mudou um preço? Baixe de novo.
+          Nome, descrição e preço saem iguais ao seu catálogo, e o sistema confere item por item antes de gerar. Produto em falta ou escondido fica de fora, e custo nunca aparece. Mudou um preço? Baixe de novo.
         </p>
       </section>
       <section className="card cp-previa" aria-label="Prévia do cardápio" aria-busy={gerando}>

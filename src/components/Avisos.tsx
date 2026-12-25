@@ -1,6 +1,11 @@
 import { plural } from '../core/plural';
 import { Link } from 'react-router-dom';
+import { useMemo } from 'react';
 import { useApp } from '../state/store';
+import { montarCardapio } from '../core/vitrine';
+import { marcaDoCardapio } from '../export/modelos/conteudo';
+import { lerUltimoPdf } from '../export/modelos/guarda';
+import { pode } from '../core/permissoes';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { usePedidos } from '../nuvem/PedidosProvider';
 import { vencendo } from '../core/validade';
@@ -15,9 +20,17 @@ const br = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
 /** O que pede atenção hoje: pedidos novos, contas vencendo, mercadoria vencendo e backup. */
 export function Avisos() {
   const { state } = useApp();
-  const { fase } = useNuvem();
+  const { fase, papel, loja: aberta } = useNuvem();
   const { novos } = usePedidos();
   const hoje = diaLocal(new Date());
+  // preço, nome ou produto mudou depois do último PDF baixado neste aparelho
+  const { lista, loja, config } = state;
+  const pdfVelho = useMemo(() => {
+    const u = lerUltimoPdf(aberta?.id ?? '');
+    if (!u || !pode(papel, 'loja')) return '';
+    const a = montarCardapio(lista, loja, null, new Date(), { vendas: config.vendas, lotes: config.lotes, restaurante: config.restaurante }).arquivo;
+    return marcaDoCardapio(a) === u.marca ? '' : new Date(u.quando).toLocaleDateString('pt-BR');
+  }, [aberta?.id, papel, lista, loja, config.vendas, config.lotes, config.restaurante]);
   const venc = vencendo(state.config.lotes ?? [], state.lista.produtos, hoje, 30);
   const contas = (state.config.contas ?? []).filter((c) => c.tipo === 'pagar' && saldo(c) > 0 && c.vencimento <= hoje);
   const semBackup =
@@ -59,6 +72,7 @@ export function Avisos() {
     return d != null && d >= 60;
   }).length;
   if (sumidos) itens.push({ tom: 'info', texto: <><strong>{sumidos} {plural(sumidos, 'cliente', 'clientes')}</strong> não compram há mais de 60 dias. Uma mensagem traz de volta.</>, to: '/clientes', acao: 'Ver sumidos' });
+  if (pdfVelho) itens.push({ tom: 'warn', texto: <>O cardápio mudou depois do <strong>PDF de {pdfVelho}</strong>. Quem recebeu o arquivo está vendo o antigo.</>, to: '/pdf', acao: 'Baixar o novo' });
   if (semBackup) itens.push({ tom: 'info', texto: <>Faz tempo que não baixa um backup. Sem a nuvem, ele é a sua segurança.</>, to: '/excel', acao: 'Fazer backup' });
   if (state.config.copiaFalhou && fase === 'conectado') itens.push({ tom: 'warn', texto: <>A <strong>cópia automática</strong> desta loja não coube na nuvem. Baixe um backup e guarde no computador.</>, to: '/excel', acao: 'Baixar backup' });
   if (!itens.length) return null;
