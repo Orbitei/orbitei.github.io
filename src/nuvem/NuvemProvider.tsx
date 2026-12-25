@@ -9,6 +9,7 @@ import { criarBackup, semImagens } from '../core/backup';
 import { compactar } from '../core/compactar';
 import { Button, Modal } from '../ui/ui';
 import { defaultSettings, defaultStore } from '../core/defaults';
+import { lojaEmBranco } from '../core/lojaVazia';
 import { ehOminis, linkDe, papelDe, problemaNoLink, sugestoes, suporteLigado, type Acesso } from '../core/lojas';
 import { pode, type Acao } from '../core/permissoes';
 import type { Papel } from '../core/lojas';
@@ -563,7 +564,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
 
   // o catálogo do cliente se atualiza sozinho (só nome, categoria e preço)
   useEffect(() => {
-    if (fase !== 'conectado' || linkAntigo || !podePublicar(lojaRef.current, emailRef.current)) return;
+    if (fase !== 'conectado' || linkAntigo || lojaEmBranco(state.loja) || !podePublicar(lojaRef.current, emailRef.current)) return;
     const t = setTimeout(() => {
       const { arquivo } = montarCardapio(state.lista, state.loja, state.loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante });
       const chave = JSON.stringify({ ...arquivo, gerado: '' });
@@ -589,7 +590,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
 
   // a página de entrada (link da bio) também se atualiza sozinha
   useEffect(() => {
-    if (fase !== 'conectado' || linkAntigo || !podePublicar(lojaRef.current, emailRef.current)) return;
+    if (fase !== 'conectado' || linkAntigo || lojaEmBranco(state.loja) || !podePublicar(lojaRef.current, emailRef.current)) return;
     const t = setTimeout(() => {
       const json = JSON.stringify(montarEntrada(state.loja, state.config.imagens).arquivo);
       if (json === ultimaEntrada.current) return;

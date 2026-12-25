@@ -9,7 +9,7 @@ import { formatQtyUnit } from '../core/units';
 import { slug } from '../core/normalize';
 import { logoDataUrl } from '../ui/logo';
 import { useSaveBackup, useSaveExcel, XLSX_MIME } from '../export/useSave';
-import { useRestaurarBackup } from '../ui/useRestaurarBackup';
+import { useRestaurarBackup, useRestaurarLoja } from '../ui/useRestaurarBackup';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import type { PdfLayout, PdfOptions, PriceMode } from '../export/pdf';
 import { suggestedCents } from '../core/pricing';
@@ -126,6 +126,7 @@ function CopiasNuvem() {
   const { state } = useApp();
   const { toast } = useFeedback();
   const restaurarTexto = useRestaurarBackup();
+  const restaurarLoja = useRestaurarLoja();
   const [lista, setLista] = useState<{ id: string; quando: string; produtos: number; tamanho: number }[] | null>(null);
   useEffect(() => {
     if (fase !== 'conectado' || !servico) return;
@@ -145,6 +146,13 @@ function CopiasNuvem() {
   async function voltar(id: string) {
     try {
       await restaurarTexto(await texto(id));
+    } catch {
+      toast('Não foi possível abrir esta cópia.', 'erro');
+    }
+  }
+  async function voltarLoja(id: string) {
+    try {
+      await restaurarLoja(await texto(id));
     } catch {
       toast('Não foi possível abrir esta cópia.', 'erro');
     }
@@ -174,6 +182,9 @@ function CopiasNuvem() {
               <span className="row-gap">
                 <Button variant="ghost" icon="download" onClick={() => baixar(c.id)}>
                   Baixar
+                </Button>
+                <Button variant="ghost" icon="store" onClick={() => voltarLoja(c.id)}>
+                  Só os dados da loja
                 </Button>
                 <Button variant="secondary" icon="undo" onClick={() => voltar(c.id)}>
                   Voltar para esta

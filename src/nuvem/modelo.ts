@@ -24,6 +24,7 @@
 import type { ListState, Lote, Product, Settings, StoreInfo, Venda } from '../types';
 import { diaLocal } from '../core/vendas';
 import { defaultSettings, defaultStore } from '../core/defaults';
+import { lojaEmBranco } from '../core/lojaVazia';
 
 import { LOJA_ID } from '../core/lojaAtual';
 export { LOJA_ID, definirLoja } from '../core/lojaAtual';
@@ -404,7 +405,8 @@ export function planejarEscritas(antes: Nuvem, agora: Nuvem): Op[] {
       if (campos.length) ops.push({ caminho: raiz(), dados, campos });
     }
   }
-  if (agora.loja && !igual(antes.loja, agora.loja)) ops.push({ caminho: caminho('meta', 'loja'), dados: agora.loja as unknown as Record<string, Valor> });
+  // cadastro em branco nunca sobe para uma loja que já existe (apagaria nome, logo e WhatsApp do catálogo)
+  if (agora.loja && !igual(antes.loja, agora.loja) && !(antes.raiz && lojaEmBranco(agora.loja))) ops.push({ caminho: caminho('meta', 'loja'), dados: agora.loja as unknown as Record<string, Valor> });
 
   for (const p of agora.produtos.values()) {
     const op = opProduto(antes.produtos.get(p.id), p);
