@@ -313,6 +313,7 @@ export async function gerarModelo(a: CardapioArquivo, p: PedidoModelo): Promise<
   }
 
   let fotoCapa = 0;
+  const desenhos: [string, string][] = [];
   if (op.fotos) {
     // a Lousa põe a capa em moldura (foto normal); nos outros o produto sai solto quando há foto sem fundo
     const solta = p.fotoDestaque || !capa || m === 'lousa' ? '' : await buscar(capa.fd);
@@ -334,8 +335,8 @@ export async function gerarModelo(a: CardapioArquivo, p: PedidoModelo): Promise<
       if (!it) continue;
       op.extras[k] = it.i;
       const src = await boa(it);
-      por(k, foto(src, 760));
-      if (m === 'kraft') por(`g:${k}`, gravura(src));
+      if (m !== 'kraft') por(k, foto(src, 760));
+      if (m === 'kraft') desenhos.push([`g:${k}`, src]);
     }
     if (cel && m !== 'kraft')
       for (let i = 0; i < visiveis.length; i += 8)
@@ -345,5 +346,13 @@ export async function gerarModelo(a: CardapioArquivo, p: PedidoModelo): Promise<
   const fontes = {} as FontesModelo;
   tarefas.push(...(Object.keys(nomes) as (keyof FontesModelo)[]).map(async (k) => (fontes[k] = await arquivo(`fontes-pdf/${nomes[k]}.ttf`))));
   await Promise.all(tarefas);
-  return { ...desenharModelo(a, fontes, img, qrMatriz(op.link.replace(/&o=\w+/, '')), op), fotoCapa };
+  const desenhar = () => desenharModelo(a, fontes, img, qrMatriz(op.link.replace(/&o=\w+/, '')), op);
+  let r = desenhar();
+  // Kraft: transformar foto em gravura demora; só faz as que têm lugar na página
+  for (const [id, src] of desenhos) {
+    if (!r.espacoVago) break;
+    img[id] = await gravura(src);
+    r = desenhar();
+  }
+  return { ...r, fotoCapa };
 }

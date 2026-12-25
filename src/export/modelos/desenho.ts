@@ -126,6 +126,8 @@ export interface ResultadoModelo {
   escritos: string[];
   /** seções que saíram sem descrição para caber em uma folha */
   semDescricao: string[];
+  /** sobrou lugar para mais uma foto ou desenho */
+  espacoVago: boolean;
 }
 
 export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: ImagensModelo, qr: boolean[][], op: OpcoesModelo, quando = new Date()): ResultadoModelo {
@@ -906,11 +908,16 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
     // ---------------------------------------------- distribuição
     /** Sobrou espaço no pé da coluna: entra uma foto (ou desenho) de outro produto, com nome e preço. */
     const cand = (M === 'lousa' && !cel ? ['f3'] : ['f3', 'f1', 'f2']).filter((f) => img[M === 'kraft' ? `g:${f}` : f]);
+    let espacoVago = false;
     const enfeitar = () => {
       if (!op.fotos) return;
       for (const c of cols) {
         const livre = fim - c.y - vao;
-        if (livre < (cel ? 46 : 38) || !cand.length) continue;
+        if (livre < (cel ? 46 : 38)) continue;
+        if (!cand.length) {
+          espacoVago = true;
+          continue;
+        }
         const f = cand.shift()!;
         if (M === 'kraft') cabe(`g:${f}`, c.x + 4, c.y + vao * 0.8, c.w - 8, Math.min(livre - 1, 66));
         else {
@@ -1072,7 +1079,7 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
           botao('Toque e peça', op.link, W - m - lq, faixa ? H - 14.5 : yb + 4, lq, hb, cb, tb);
         } else desenharQr(W - m - lq, yq, lq);
       }
-    return { doc, paginas, escritos, fora, partidos, medidas };
+    return { doc, paginas, escritos, fora, partidos, medidas, espacoVago };
   }
 
   /** Produto das fotos soltas: f1, f2 e f3 seguem o que o preparo das imagens escolheu. */
@@ -1157,5 +1164,5 @@ export function desenharModelo(a: CardapioArquivo, fontes: FontesModelo, img: Im
   const falha = esperado.filter((id) => conta.get(id) !== 1);
   if (falha.length || conta.size !== esperado.length || r.fora.length) throw new Error(`A conferência do cardápio achou um problema${r.fora.length ? ` em “${r.fora[0]}”` : ''} e o PDF não foi gerado. Tente outro modelo e avise o suporte.`);
   r.doc.setProperties({ title: `${palavra} ${T(loja.nome)}`, subject: T(loja.slogan), creator: 'Orbitei' });
-  return { pdf: r.doc.output('arraybuffer'), paginas: r.paginas, escritos: r.escritos, semDescricao };
+  return { pdf: r.doc.output('arraybuffer'), paginas: r.paginas, escritos: r.escritos, semDescricao, espacoVago: r.espacoVago };
 }
