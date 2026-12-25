@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/marcar-site.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/marcar-site.mjs && node scripts/paginas-lojas.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

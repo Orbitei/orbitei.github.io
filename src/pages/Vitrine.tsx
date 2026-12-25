@@ -41,6 +41,8 @@ import { EntradaEditor } from '../components/EntradaEditor';
 import LinksCurtos from '../components/LinksCurtos';
 import { CartaoQueAbre } from '../components/CartaoQueAbre';
 import { Divulgar } from '../components/Divulgar';
+import { linkDivulgar } from '../core/divulga';
+import { LOJA_ID } from '../core/lojaAtual';
 
 const MOTIVO: Record<MotivoFora, string> = {
   oculto: 'oculto por você',
@@ -211,8 +213,8 @@ export default function Vitrine() {
   // ---------- links e arquivo ----------
   const baseSistema = typeof window !== 'undefined' ? window.location.href : '';
   const links: { rotulo: string; url: string }[] = [
-    { rotulo: 'Link geral', url: linkCardapio(baseSistema) },
-    { rotulo: 'Cartão de visitas (link da bio)', url: `${linkCardapio(baseSistema, 'instagram')}#/loja` },
+    { rotulo: 'Link geral', url: linkDivulgar(baseSistema, LOJA_ID, linkCardapio(baseSistema), false) },
+    { rotulo: 'Cartão de visitas (link da bio)', url: linkDivulgar(baseSistema, LOJA_ID, linkCardapio(baseSistema, 'instagram'), true, 'instagram') },
     ...ORIGENS.map((o: { id: Origem; label: string }) => ({ rotulo: `Para o ${o.label}`, url: linkCardapio(baseSistema, o.id) })),
   ];
 
@@ -767,7 +769,7 @@ export default function Vitrine() {
             </div>
           </section>
           )}
-          {aba === 'contato' && <Divulgar v={v} set={set} loja={loja.nomeFantasia} link={linkCardapio(baseSistema, 'whatsapp')} restaurante={restaurante} />}
+          {aba === 'contato' && <Divulgar v={v} set={set} loja={loja.nomeFantasia} base={baseSistema} restaurante={restaurante} />}
           {aba === 'contato' && (
           <section className="card">
             <h2>Publicar e divulgar</h2>
