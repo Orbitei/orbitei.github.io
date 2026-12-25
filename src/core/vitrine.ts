@@ -104,6 +104,7 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     ...(Array.isArray(v.mostrarSemEstoque) ? { mostrarSemEstoque: v.mostrarSemEstoque.filter((x): x is string => typeof x === 'string') } : {}),
     ...(lerGrupos(v.grupos).length ? { grupos: lerGrupos(v.grupos) } : {}),
     ...(v.sugestoes === false ? { sugestoes: false } : {}),
+    ...(v.artes === 'recorte' || v.artes === 'mescla' || v.artes === 'cartao' ? { artes: v.artes } : {}),
     ...(v.destaques === false ? { destaques: false } : {}),
     ...(Array.isArray(v.botoes) ? { botoes: lerBotoes(v.botoes) } : {}),
     ...(entregaDe(v.entrega) ? { entrega: entregaDe(v.entrega) } : {}),
@@ -227,6 +228,8 @@ export interface ItemCardapio {
   f?: string;
   /** nome da foto grande (publico/{fg}); o catálogo troca a pequena por ela quando aparece */
   fg?: string;
+  /** produto sem fundo para a arte do destaque (publico/{fd}) */
+  fd?: string;
   /** modo de usar / combina com */
   u?: string;
   /** ingredientes */
@@ -334,6 +337,8 @@ export interface CardapioArquivo {
     conv?: { t: string; x: string } | 0;
     /** 0 = não sugerir acompanhamentos ao adicionar (restaurante) */
     sg?: 0;
+    /** arte do destaque (sem isto: variado) */
+    ha?: 'recorte' | 'mescla' | 'cartao';
     /** cartão de visitas que abre: f = foto (nome na nuvem), r = altura ÷ largura; b = cor do fundo; i = 1: logos das redes em preto; d = a própria foto (só na prévia do sistema) */
     cv?: { f: string; r: number; b?: string; i?: 1; d?: string };
   };
@@ -431,6 +436,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
     const ua = usaAdicionais.get(p.id);
     if (ua) item.ua = ua;
     if (produto.esgotado) item.eg = 1;
+    if (ehNomeFotoG(produto.fotoD)) item.fd = produto.fotoD;
     if (produto.foto) {
       if (fotos + produto.foto.length <= LIMITE_FOTOS) {
         item.f = produto.foto;
@@ -555,6 +561,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
         ...(cupPub.length ? { cup: cupPub } : {}),
         ...(v.convite?.desligado ? { conv: 0 as const } : v.convite && (v.convite.titulo.trim() || v.convite.texto.trim()) ? { conv: { t: v.convite.titulo.trim(), x: v.convite.texto.trim() } } : {}),
         ...(restaurante && v.sugestoes === false ? { sg: 0 as const } : {}),
+        ...(pronto && v.artes ? { ha: v.artes } : {}),
         ...(cartaoDe(v.cartao)?.abre ? { cv: { f: v.cartao!.foto, r: v.cartao!.razao, ...(cartaoDe(v.cartao)!.fundo ? { b: cartaoDe(v.cartao)!.fundo } : {}), ...(v.cartao!.icones === 'preto' ? { i: 1 as const } : {}) } } : {}),
       },
       categorias,

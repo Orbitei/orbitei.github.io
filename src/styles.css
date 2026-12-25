@@ -1797,3 +1797,16 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .vit-sub { margin: 14px 0 2px; font-size: 1.05rem; }
 .vit-mais { margin-top: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
 .vit-mais > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: list-item; line-height: 44px; }
+.pf-foto img.pf-solta { object-fit: contain; background: var(--bg-2); }
+.ad-lista { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); margin-top: 8px; }
+.ad-lista small { font-weight: 400; }
+.ad-pag { position: relative; display: block; height: 62px; border-radius: 8px; overflow: hidden; }
+.ad-pag i { position: absolute; display: block; }
+.ad-pag::before { content: ''; position: absolute; left: 9px; top: 18px; width: 30%; height: 6px; border-radius: 3px; background: rgb(0 0 0 / 0.75); box-shadow: 0 11px 0 -1px rgb(0 0 0 / 0.4); }
+.ad-r i:first-child { right: 9px; top: 11px; width: 40px; height: 40px; border-radius: 50%; background: #7a4a26; box-shadow: 0 6px 7px rgb(0 0 0 / 0.3); }
+.ad-m i:first-child { inset: 0 0 0 38%; background: linear-gradient(90deg, transparent, #7a4a26 62%); }
+.ad-c i:first-child { inset: 0; background: radial-gradient(circle at 68% 50%, #b9783c 0 26%, #7a4a26 27% 100%); }
+.ad-c i + i { inset: 0; background: linear-gradient(90deg, #14110f 16%, transparent 78%); }
+.ad-c::before { z-index: 1; background: #fff; box-shadow: 0 11px 0 -1px rgb(255 255 255 / 0.6); }
+.ad-v i:first-child { inset: 0 0 0 50%; background: linear-gradient(90deg, transparent, #7a4a26 80%); }
+.ad-v i + i { right: 9px; top: 14px; width: 34px; height: 34px; border-radius: 50%; background: #a5682f; box-shadow: 0 6px 7px rgb(0 0 0 / 0.3); }

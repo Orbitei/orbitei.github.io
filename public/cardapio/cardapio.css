@@ -1077,7 +1077,7 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
 .chapado .r-hero-arte.foto { width: 66%;
   --some: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .04) 10%, rgba(0, 0, 0, .14) 20%, rgba(0, 0, 0, .34) 31%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, .86) 53%, #000 66%);
   -webkit-mask-image: var(--some); mask-image: var(--some); }
-.chapado .r-hero-car .r-hero:not(.r-sem-foto) .r-hero-tx { max-width: 54%; }
+.chapado .r-hero-car .r-hero:not(.r-sem-foto) .r-hero-tx { max-width: 51%; }
 .chapado .r-hero-car .r-hero:not(.r-sem-foto) .r-hero-tx p { max-width: none; }
 /* produto sem fundo: solto, com brilho atrás e sombra no chão */
 .chapado .r-hero-arte.recorte { width: 56%; right: -18px; align-items: center; -webkit-mask-image: none; mask-image: none; }
@@ -1087,6 +1087,14 @@ html.rest .ultimo { background: var(--r-sup, #fff); color: var(--r-texto, inheri
   .chapado .r-hero-arte.recorte img { animation: solto 5s ease-in-out infinite; }
   @keyframes solto { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-5px); } }
 }
+/* foto inteira: a foto grande é o cartão; uma sombra suave só do lado do texto */
+.chapado .r-hero:has(.r-hero-arte.cheia) { --tom: color-mix(in oklab, var(--r-dest) 9%, #0c0c0c); background: var(--tom); color: #fff; }
+.chapado .r-hero-arte.cheia { width: 72%; right: 0; -webkit-mask-image: none; mask-image: none; }
+.chapado .r-hero-arte.cheia img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
+.chapado .r-hero-car .r-hero:has(.r-hero-arte.cheia)::after { display: block; background:
+  linear-gradient(90deg, var(--tom) 0%, var(--tom) 28%, color-mix(in srgb, var(--tom) 88%, transparent) 36%, color-mix(in srgb, var(--tom) 62%, transparent) 46%, color-mix(in srgb, var(--tom) 28%, transparent) 57%, color-mix(in srgb, var(--tom) 6%, transparent) 68%, transparent 76%),
+  linear-gradient(0deg, color-mix(in srgb, var(--tom) 30%, transparent), transparent 34%); }
+.chapado .r-hero:has(.r-hero-arte.cheia) .r-hero-selo, .chapado .r-hero:has(.r-hero-arte.cheia) .r-hero-bt { background: var(--r-dest); color: var(--r-dest-t); }
 /* cartões: a foto sem fundo ganha uma luz suave da cor do tema */
 .chapado .r-ft:has(> img.solta) { background: radial-gradient(75% 75% at 50% 46%, color-mix(in oklab, var(--r-dest) 34%, var(--r-sup)) 0%, color-mix(in oklab, var(--r-dest) 12%, var(--r-sup2)) 100%); }
 html[data-tema='escuro'].chapado .r-ft:has(> img.solta) { background: radial-gradient(70% 70% at 50% 46%, color-mix(in srgb, var(--r-sup2) 74%, #fff) 0%, var(--r-sup2) 100%); }
@@ -1098,3 +1106,8 @@ html[data-tema='escuro'].chapado .r-ft:has(> img.solta) { background: radial-gra
 }
 @media (min-width: 720px) { .chapado .r-hero-arte.recorte { right: 2%; width: 44%; } }
 .rest img.solta { object-fit: contain; }
+/* computador: o cartão é bem largo, então a foto ocupa só a direita e não fica com zoom demais */
+@media (min-width: 720px) {
+  .chapado .r-hero-arte.foto:not(.recorte) { width: 48%; }
+  .chapado .r-hero-car .r-hero:has(.r-hero-arte.cheia)::after { background: linear-gradient(90deg, var(--tom) 0%, var(--tom) 52%, color-mix(in srgb, var(--tom) 86%, transparent) 57%, color-mix(in srgb, var(--tom) 52%, transparent) 63%, color-mix(in srgb, var(--tom) 18%, transparent) 70%, transparent 77%); }
+}

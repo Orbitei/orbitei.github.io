@@ -41,3 +41,17 @@ describe('temas prontos do catálogo', () => {
     expect(temasDoRamo('emporio', false).do.map((t) => t.familia)).toEqual(Array(3).fill('natural'));
   });
 });
+
+describe('arte do destaque', () => {
+  it('publica a foto sem fundo à parte e a escolha da arte só com tema pronto', () => {
+    const visual = { estilo: 'restaurante', ...visualDoTema(TEMAS[0]) };
+    const p = { id: 'a', nome: 'X', categoria: 'L', unidade: 'un', venda: 1000, propQtd: null, propUnidade: null, observacoes: '', foto: 'data:image/jpeg;base64,AA', fotoG: 'foto-normal1', fotoD: 'foto-solta11' };
+    const pub = (v: object) => montarCardapio({ produtos: [p], categorias: ['L'] } as never, { ...defaultStore(), vitrine: { ...vitrineDe(null), ...v } } as never, null).arquivo;
+    const a = pub({ visual, artes: 'cartao' });
+    expect(a.loja.ha).toBe('cartao');
+    expect(a.categorias[0].itens[0]).toMatchObject({ fg: 'foto-normal1', fd: 'foto-solta11' });
+    expect(pub({ visual }).loja).not.toHaveProperty('ha');
+    expect(pub({ visual: { estilo: 'restaurante' }, artes: 'mescla' }).loja).not.toHaveProperty('ha');
+    expect(vitrineDe({ vitrine: { artes: 'zz' } } as never)).not.toHaveProperty('artes');
+  });
+});
