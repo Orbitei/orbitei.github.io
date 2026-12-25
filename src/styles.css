@@ -1770,4 +1770,4 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .cp-capa img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .cp-capa small { flex-basis: 100%; }
 .cp-capa .btn:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
-.cp-paginas img:only-child, .cp-paginas > :only-child { width: 100%; max-width: 560px; flex: 0 1 auto; height: auto; }
+.cp-paginas img:only-child { grid-column: 1 / -1; max-width: 560px; }
