@@ -43,6 +43,9 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(req)
       .then((res) => {
+        const raiz = new URL('./', self.location).pathname;
+        // só a página do sistema vira a cópia de abrir sem internet (as das lojas e do site, não)
+        if (req.mode === 'navigate' && url.pathname !== raiz && url.pathname !== `${raiz}index.html`) return res;
         if (res.ok && (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/'))) {
           const copia = res.clone();
           caches.open(CACHE).then((c) => c.put(req.mode === 'navigate' ? './index.html' : req, copia));

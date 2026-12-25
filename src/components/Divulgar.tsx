@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { Vitrine } from '../types';
 import { useNuvem } from '../nuvem/NuvemProvider';
-import { MENSAGEM_PADRAO, MENSAGEM_PADRAO_LOJA, mensagemPronta } from '../core/divulga';
+import { linkDivulgar, MENSAGEM_CARTAO, MENSAGEM_PADRAO, MENSAGEM_PADRAO_LOJA, mensagemPronta, previaDa } from '../core/divulga';
+import { LOJA_ID } from '../core/lojaAtual';
+import { linkCardapio } from '../core/vitrine';
 import { slug } from '../core/normalize';
 import { useFeedback } from '../ui/feedback';
 import { arteDivulgacao } from '../ui/foto';
 import { Button, Field, downloadBlob } from '../ui/ui';
 
 /** Mandar o link do catálogo junto com uma arte e uma mensagem, num toque. */
-export function Divulgar({ v, set, loja, link, restaurante }: { v: Vitrine; set: (p: Partial<Vitrine>) => void; loja: string; link: string; restaurante: boolean }) {
+export function Divulgar({ v, set, loja, base, restaurante }: { v: Vitrine; set: (p: Partial<Vitrine>) => void; loja: string; base: string; restaurante: boolean }) {
   const { servico, fase } = useNuvem();
   const { toast } = useFeedback();
   const ligado = fase === 'conectado' && !!servico;
@@ -25,7 +27,10 @@ export function Divulgar({ v, set, loja, link, restaurante }: { v: Vitrine; set:
     };
   }, [nome, ligado, servico, ver.nome]);
   const arte = nome && ver.nome === nome ? ver.dados : '';
-  const pronta = mensagemPronta(texto, loja, link, restaurante);
+  const cartao = v.divulga?.para !== 'catalogo';
+  const previa = previaDa(LOJA_ID);
+  const padrao = cartao ? MENSAGEM_CARTAO : restaurante ? MENSAGEM_PADRAO : MENSAGEM_PADRAO_LOJA;
+  const pronta = mensagemPronta(texto, loja, linkDivulgar(base, LOJA_ID, linkCardapio(base, 'whatsapp'), cartao, 'whatsapp'), padrao);
   const mudar = (p: Partial<NonNullable<Vitrine['divulga']>>) => set({ divulga: { ...v.divulga, ...p } });
 
   // pronto antes do toque: o celular só deixa compartilhar na hora do clique
@@ -75,13 +80,34 @@ export function Divulgar({ v, set, loja, link, restaurante }: { v: Vitrine; set:
   return (
     <section className="card">
       <h2>Divulgar com arte</h2>
-      <p className="muted small">Guarde uma arte e uma mensagem uma vez. Depois é só tocar em Compartilhar: vão a arte, a mensagem e o link juntos.</p>
+      <p className="muted small">
+        {previa ? 'A arte da loja já aparece no próprio link, no WhatsApp, e tocar nela abre a loja.' : 'Guarde uma arte e uma mensagem uma vez. Depois é só tocar em Compartilhar: vão a arte, a mensagem e o link juntos.'}
+      </p>
+      <div className="seg-mini dv-para" role="group" aria-label="O que mandar">
+        {([[true, 'Cartão de visitas'], [false, restaurante ? 'Cardápio' : 'Catálogo']] as const).map(([c, r]) => (
+          <button key={r} type="button" aria-pressed={cartao === c} className={cartao === c ? 'on' : ''} onClick={() => mudar({ para: c ? undefined : 'catalogo' })}>
+            {r}
+          </button>
+        ))}
+      </div>
       <div className="dv">
         <div className="dv-arte">
-          {arte ? <img src={arte} alt="Arte de divulgação" /> : <span aria-hidden="true">{nome ? 'Carregando…' : 'Sem arte'}</span>}
+          {arte ? (
+            <img src={arte} alt="Arte de divulgação" />
+          ) : previa && !nome ? (
+            <figure className="dv-link">
+              <img src={`${import.meta.env.BASE_URL}${previa.arte}`} alt="Arte que aparece no link" />
+              <figcaption>
+                <strong>{previa.titulo}</strong>
+                <small>{cartao ? previa.cartao : previa.catalogo}</small>
+              </figcaption>
+            </figure>
+          ) : (
+            <span aria-hidden="true">{nome ? 'Carregando…' : 'Sem arte'}</span>
+          )}
           <div className="row-gap wrap">
             <label className="btn btn-secondary">
-              {gravando ? 'Guardando…' : nome ? 'Trocar arte' : 'Pôr arte'}
+              {gravando ? 'Guardando…' : nome ? 'Trocar arte' : previa ? 'Mandar outra arte' : 'Pôr arte'}
               <input
                 type="file"
                 accept="image/*"
@@ -102,8 +128,8 @@ export function Divulgar({ v, set, loja, link, restaurante }: { v: Vitrine; set:
           </div>
         </div>
         <div className="dv-texto">
-          <Field label="Mensagem" hint="{loja} vira o nome da loja e {link} vira o link do catálogo.">
-            {(id) => <textarea id={id} rows={4} maxLength={600} value={texto} placeholder={restaurante ? MENSAGEM_PADRAO : MENSAGEM_PADRAO_LOJA} onChange={(e) => mudar({ texto: e.target.value })} />}
+          <Field label="Mensagem" hint="{loja} vira o nome da loja e {link} vira o link.">
+            {(id) => <textarea id={id} rows={4} maxLength={600} value={texto} placeholder={padrao} onChange={(e) => mudar({ texto: e.target.value })} />}
           </Field>
           <div className="dv-pronta">
             <small className="muted">O cliente recebe:</small>
