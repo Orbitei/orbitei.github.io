@@ -5,6 +5,18 @@ import { useFeedback } from '../ui/feedback';
 import { adesivo } from '../ui/adesivo';
 import { Button } from '../ui/ui';
 
+const FUNDOS = [
+  ['Branco pérola', '#F3F0E9'],
+  ['Cinza névoa', '#E3E6E8'],
+  ['Areia', '#DDCDB4'],
+  ['Verde sálvia', '#B9C7B1'],
+  ['Mostarda', '#EFB02E'],
+  ['Terracota', '#B4512F'],
+  ['Azul petróleo', '#12414A'],
+  ['Vinho', '#4B1320'],
+  ['Grafite', '#24272B'],
+] as const;
+
 /** Modelo do cartão de visitas: o tradicional ou o que abre, com o produto de capa. */
 export function CartaoQueAbre({ v, set, foto }: { v: Vitrine; set: (p: Partial<Vitrine>) => void; foto: string }) {
   const { servico, fase } = useNuvem();
@@ -22,7 +34,7 @@ export function CartaoQueAbre({ v, set, foto }: { v: Vitrine; set: (p: Partial<V
     try {
       const a = await adesivo(f);
       const nome = await servico.salvarFotoGrande(a.dados);
-      set({ cartao: { abre: true, foto: nome, razao: a.razao } });
+      set({ cartao: { ...v.cartao, abre: true, foto: nome, razao: a.razao } });
       toast(a.recortada ? 'Capa pronta. Veja na prévia.' : 'Capa pronta, em círculo. Com um PNG sem fundo, o contorno segue o produto.');
     } catch {
       toast('Não consegui usar esta foto. Confira a internet e tente em PNG ou JPG.', 'erro');
@@ -63,6 +75,23 @@ export function CartaoQueAbre({ v, set, foto }: { v: Vitrine; set: (p: Partial<V
           {!v.cartao && <Button variant="ghost" onClick={() => setQuerAbrir(false)}>Cancelar</Button>}
           <small className="muted">{v.cartao ? '' : 'O cartão só muda depois que a foto entrar. '}Fica melhor com PNG sem fundo: o contorno branco segue o produto. Foto comum sai em círculo.</small>
         </div>
+      )}
+      {v.cartao?.abre && (
+        <fieldset className="ca-cores">
+          <legend>Cor do fundo</legend>
+          {([['Do catálogo', ''], ...FUNDOS] as const).map(([nome, cor]) => (
+            <button key={nome} type="button" aria-pressed={(v.cartao!.fundo ?? '') === cor} onClick={() => set({ cartao: { ...v.cartao!, fundo: cor || undefined } })}>
+              <i className={cor ? '' : 'ca-auto'} style={cor ? { background: cor } : undefined} aria-hidden="true" />
+              {nome}
+            </button>
+          ))}
+          <label className={v.cartao.fundo && !FUNDOS.some((f) => f[1] === v.cartao!.fundo) ? 'on' : ''}>
+            <i style={{ background: v.cartao.fundo ?? '#FFFFFF' }}>
+              <input type="color" value={(v.cartao.fundo ?? '#F3F0E9').toLowerCase()} onChange={(e) => set({ cartao: { ...v.cartao!, fundo: e.target.value.toUpperCase() } })} />
+            </i>
+            Outra cor
+          </label>
+        </fieldset>
       )}
     </section>
   );
