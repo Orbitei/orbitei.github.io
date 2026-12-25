@@ -32,6 +32,35 @@ export async function fotoProduto(file: File, lado = 200, quadrado = true, forma
   }
 }
 
+/** Arte de divulgação: inteira, sem cortar, em JPEG (WebP viraria figurinha no WhatsApp), até caber na nuvem. */
+export async function arteDivulgacao(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise<void>((ok, erro) => {
+      img.onload = () => ok();
+      img.onerror = () => erro(new Error('Este arquivo não parece ser uma imagem.'));
+      img.src = url;
+    });
+    for (const [lado, q] of [[1600, 0.88], [1280, 0.85], [1080, 0.78], [900, 0.7]] as const) {
+      const k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const x = c.getContext('2d')!;
+      x.imageSmoothingQuality = 'high';
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0, c.width, c.height);
+      const u = c.toDataURL('image/jpeg', q);
+      if (u.length < 700_000) return u;
+    }
+    throw new Error('Arte grande demais.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** Foto grande (quadrada, 640 px, WebP): nítida no destaque e nos cartões em tela retina; uns 40 KB. */
 export async function fotoGrande(file: File): Promise<string> {
   const solta = /png|webp/.test(file.type) ? await produtoSolto(file, 640) : '';

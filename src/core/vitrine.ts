@@ -1,3 +1,4 @@
+import { divulgaDe } from './divulga';
 import { ehNomeFotoG } from '../ui/foto';
 import { temaDe } from './temas';
 import { lerGrupos } from './combosCardapio';
@@ -115,6 +116,7 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     ...(pesosDe(v.pesos) ? { pesos: pesosDe(v.pesos) } : {}),
     ...(conviteDe(v.convite) ? { convite: conviteDe(v.convite) } : {}),
     ...(novidadeDe(v.novidade) ? { novidade: novidadeDe(v.novidade) } : {}),
+    ...(divulgaDe(v.divulga) ? { divulga: divulgaDe(v.divulga) } : {}),
     ...(cartaoDe(v.cartao) ? { cartao: cartaoDe(v.cartao) } : {}),
     ...(v.mixes === false ? { mixes: false } : {}),
     ...(mixesCfgDe(v.mixesCfg) ? { mixesCfg: mixesCfgDe(v.mixesCfg) } : {}),

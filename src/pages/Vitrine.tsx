@@ -40,6 +40,7 @@ import { ArteDestaque } from '../components/ArteDestaque';
 import { EntradaEditor } from '../components/EntradaEditor';
 import LinksCurtos from '../components/LinksCurtos';
 import { CartaoQueAbre } from '../components/CartaoQueAbre';
+import { Divulgar } from '../components/Divulgar';
 
 const MOTIVO: Record<MotivoFora, string> = {
   oculto: 'oculto por você',
@@ -766,6 +767,7 @@ export default function Vitrine() {
             </div>
           </section>
           )}
+          {aba === 'contato' && <Divulgar v={v} set={set} loja={loja.nomeFantasia} link={linkCardapio(baseSistema, 'whatsapp')} restaurante={restaurante} />}
           {aba === 'contato' && (
           <section className="card">
             <h2>Publicar e divulgar</h2>
