@@ -224,6 +224,8 @@ export interface Vitrine {
   novidade?: { ativo: boolean; titulo: string; texto: string; produtos: string[]; ate?: string };
   /** convite para criar conta, depois do pedido enviado (vazio = texto padrão; desligado = não aparece) */
   convite?: { titulo: string; texto: string; desligado?: boolean };
+  /** arte (nome da foto na nuvem) e mensagem para mandar junto com o link do catálogo */
+  divulga?: { foto?: string; texto?: string };
   /** mostra os mixes prontos no catálogo (padrão: sim) */
   mixes?: boolean;
   /** cartão de visitas que abre (o produto é a capa): foto = nome da foto na nuvem, razao = altura ÷ largura, fundo = cor atrás do cartão (sem isto: a do catálogo) */

@@ -1815,3 +1815,13 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .ad-c::before { z-index: 1; background: #fff; box-shadow: 0 11px 0 -1px rgb(255 255 255 / 0.6); }
 .ad-v i:first-child { inset: 0 0 0 50%; background: linear-gradient(90deg, transparent, #7a4a26 80%); }
 .ad-v i + i { right: 9px; top: 14px; width: 34px; height: 34px; border-radius: 50%; background: #a5682f; box-shadow: 0 6px 7px rgb(0 0 0 / 0.3); }
+
+/* divulgar com arte */
+.dv { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 20px; margin: 14px 0 16px; align-items: start; }
+.dv-arte { display: grid; gap: 10px; }
+.dv-arte img { width: 100%; height: auto; max-height: 300px; object-fit: contain; border-radius: var(--radius); border: 1px solid var(--line); }
+.dv-arte > span { display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); }
+.dv-arte label:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
+.dv-texto { display: grid; gap: 12px; min-width: 0; }
+.dv-pronta p { margin: 4px 0 0; padding: 10px 12px; border-radius: var(--radius); background: var(--bg); white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .dv { grid-template-columns: minmax(0, 1fr); } }
