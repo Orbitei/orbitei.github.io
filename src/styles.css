@@ -1782,3 +1782,4 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .ca-cores [aria-pressed='true'], .ca-cores .on { font-weight: 700; }
 .ca-cores [aria-pressed='true'] i, .ca-cores .on i { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--primary); }
 .ca-cores button:focus-visible, .ca-cores label:focus-within { outline: 3px solid var(--primary); outline-offset: 1px; }
+.ca-icones { grid-template-columns: repeat(auto-fill, 90px); }
