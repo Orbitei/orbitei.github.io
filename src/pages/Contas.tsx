@@ -1,3 +1,4 @@
+import { linkZapTexto } from '../core/zapLink';
 import { usePapel } from '../nuvem/NuvemProvider';
 import { pode } from '../core/permissoes';
 import { useState } from 'react';
@@ -103,7 +104,7 @@ export default function Contas() {
   }
   const cobrar = (d: Devedor) => {
     const pix = cfgOrc.pixChave.trim() ? pixCopiaECola(cfgOrc, d.saldo, 'FIADO') : null;
-    window.open(`https://wa.me/${normalizarWhatsapp(d.cliente?.telefone ?? '')}?text=${encodeURIComponent(textoCobranca(d, state.loja.nomeFantasia, pix))}`, '_blank', 'noopener');
+    window.open(linkZapTexto(normalizarWhatsapp(d.cliente?.telefone ?? ''), textoCobranca(d, state.loja.nomeFantasia, pix)), '_blank', 'noopener');
   };
 
   return (

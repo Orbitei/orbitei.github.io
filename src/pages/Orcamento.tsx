@@ -1,3 +1,4 @@
+import { linkZapTexto } from '../core/zapLink';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../state/store';
@@ -233,7 +234,7 @@ export default function Orcamento() {
     }
   }
   const whatsCliente = normalizarWhatsapp(r.cliente.telefone);
-  const abrirWhats = (t: string) => window.open(`https://wa.me/${whatsCliente}?text=${encodeURIComponent(t)}`, '_blank', 'noopener');
+  const abrirWhats = (t: string) => window.open(linkZapTexto(whatsCliente, t), '_blank', 'noopener');
 
   const compartilharImagem = () =>
     executar('imagem', async (o) => {

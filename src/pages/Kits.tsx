@@ -1,3 +1,4 @@
+import { linkZapTexto } from '../core/zapLink';
 import { Link } from 'react-router-dom';
 import { unidadeDeVenda } from '../core/vendas';
 import { useMemo, useState } from 'react';
@@ -355,7 +356,7 @@ export default function Kits() {
                   <Button variant="secondary" icon="copy" onClick={() => copiar(msg)}>
                     Copiar mensagem
                   </Button>
-                  <a className="btn btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer">
+                  <a className="btn btn-ghost" href={linkZapTexto('', msg)} target="_blank" rel="noopener noreferrer">
                     <Icon name="send" /> Mandar no WhatsApp
                   </a>
                 </div>

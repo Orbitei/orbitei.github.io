@@ -1,3 +1,4 @@
+import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -253,7 +254,7 @@ export default function Ominis() {
       const st = situacao(f, hoje, cat);
       const vence = st.tipo === 'atrasado' || st.tipo === 'vence-logo' ? st.vence : st.tipo === 'em-dia' ? st.proximo : f.inicio;
       const texto = mensagemCobranca(l.nome, valorCobranca(f, cat), vence, st.tipo === 'atrasado' ? st.dias : 0, { anual: f.ciclo === 'anual', meses: st.tipo === 'atrasado' ? st.meses : 1 });
-      const url = `https://wa.me/${w.length <= 11 ? '55' + w : w}?text=${encodeURIComponent(texto)}`;
+      const url = linkZapTexto(w.length <= 11 ? '55' + w : w, texto);
       if (janela) janela.location.href = url;
       else window.location.href = url;
     } catch {

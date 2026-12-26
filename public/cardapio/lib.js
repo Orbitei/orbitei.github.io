@@ -618,7 +618,8 @@
   function chaveConta(loja) { return 'cardapio-conta-' + String(loja || ''); }
 
   function urlWhatsapp(numero, texto) {
-    return 'https://wa.me/' + String(numero).replace(/\D/g, '') + '?text=' + encodeURIComponent(texto);
+    // wa.me troca os emojis por "\uFFFD" no redirecionamento; o endereço completo entrega o texto inteiro
+    return 'https://api.whatsapp.com/send?phone=' + String(numero).replace(/\D/g, '') + '&text=' + encodeURIComponent(texto);
   }
 
   var lib = {

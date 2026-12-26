@@ -1,3 +1,4 @@
+import { linkZapTexto } from './zapLink';
 /** Orçamentos salvos: números, totais, Pix copia e cola, texto do WhatsApp e passagem para o PDV. */
 import type { ConfigOrcamento, ItemOrcamento, OrcamentoSalvo, SituacaoOrcamento, StoreInfo, VendaPausada } from '../types';
 import { formatBRL } from './money';
@@ -152,7 +153,7 @@ export function contatosLoja(loja: StoreInfo): { whats: string; insta: string } 
 /** Link para o cliente confirmar pelo WhatsApp da loja (vai no QR do PDF e do cupom). */
 export function linkConfirmar(o: OrcamentoSalvo, loja: StoreInfo): string | null {
   const w = whatsLoja(loja);
-  return w ? `https://wa.me/${w}?text=${encodeURIComponent(`Olá! Quero confirmar o orçamento nº ${o.numero}.`)}` : null;
+  return w ? linkZapTexto(w, `Olá! Quero confirmar o orçamento nº ${o.numero}.`) : null;
 }
 
 // ---------------------------------------------------------------- Pix (BR Code estático)

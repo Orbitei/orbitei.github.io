@@ -300,7 +300,7 @@ a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px
 <script>
 // Contato do Orbitei: preencha o WhatsApp (só números, com DDD) para o botão aparecer. Veja docs/MIGRACAO.md.
 var ZAP_ORBITEI = '';
-(function () { var a = document.getElementById('zap-orbitei'); if (a && ZAP_ORBITEI) { a.href = 'https://wa.me/55' + ZAP_ORBITEI.replace(/\D/g, '') + '?text=' + encodeURIComponent('Oi! Quero saber mais sobre o Orbitei.'); a.hidden = false; } })();
+(function () { var a = document.getElementById('zap-orbitei'); if (a && ZAP_ORBITEI) { a.href = 'https://api.whatsapp.com/send?phone=55' + ZAP_ORBITEI.replace(/\D/g, '') + '&text=' + encodeURIComponent('Oi! Quero saber mais sobre o Orbitei.'); a.hidden = false; } })();
 
 (function(){var v=document.getElementById('vendas'),bs=document.querySelectorAll('.calc-planos button'),p=12;
 function brl(n){return 'R$ '+Math.round(n).toLocaleString('pt-BR')}

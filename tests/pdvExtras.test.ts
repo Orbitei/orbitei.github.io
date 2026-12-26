@@ -9,8 +9,8 @@ const venda = (o: Partial<Venda> & { id: string; quando: string }): Venda => ({ 
 
 describe('extras do PDV', () => {
   it('link do WhatsApp com 55 e sem número', () => {
-    expect(linkWhatsapp('(11) 98888-7777', 'oi')).toBe('https://wa.me/5511988887777?text=oi');
-    expect(linkWhatsapp('', 'a b')).toBe('https://wa.me/?text=a%20b');
+    expect(linkWhatsapp('(11) 98888-7777', 'oi')).toBe('https://api.whatsapp.com/send?phone=5511988887777&text=oi');
+    expect(linkWhatsapp('', 'a b')).toBe('https://api.whatsapp.com/send?text=a%20b');
   });
   it('recibo com itens, total e pagamento', () => {
     const t = reciboTexto(venda({ id: 'v', quando: '2026-11-22T15:00:00Z', cliente: 'Bruna Lima', troco: 100 }), { ...defaultStore(), nomeFantasia: 'Temperei' });
