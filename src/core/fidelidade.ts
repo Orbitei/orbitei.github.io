@@ -40,7 +40,7 @@ export function cartaoDe(c: Cliente, vendas: Venda[], cfg: ConfigFidelidade): Ca
 
 /** Linha para o recibo: "Cartão fidelidade: 4 de 10" ou "prêmio liberado". */
 export function linhaCartao(k: Cartao, cfg: ConfigFidelidade): string {
-  return k.premioPronto ? `🎁 Cartão fidelidade completo! Na próxima visita você ganha: ${cfg.premio}.` : `⭐ Cartão fidelidade: ${k.contadas} de ${k.meta} compras. Faltam ${k.faltam} para ganhar ${cfg.premio}.`;
+  return k.premioPronto ? `Cartão fidelidade completo! Na próxima visita você ganha: ${cfg.premio}.` : `Cartão fidelidade: ${k.contadas} de ${k.meta} compras. Faltam ${k.faltam} para ganhar ${cfg.premio}.`;
 }
 
 /** Bolinhas do cartão (●●●○○○). */
@@ -66,5 +66,5 @@ export function aniversariantes(clientes: Cliente[], hoje = new Date(), dias = 7
 /** Mensagem de parabéns, com o mimo do cartão fidelidade se estiver ativo. */
 export function mensagemAniversario(c: Cliente, loja: string, presente?: string): string {
   const primeiro = c.nome.trim().split(/\s+/)[0] || '';
-  return `Feliz aniversário${primeiro ? `, ${primeiro}` : ''}! 🎉 Toda a equipe da ${loja} deseja um dia cheio de sabor.${presente ? ` Passa aqui esta semana que tem um presente para você: ${presente}. 🎁` : ''}`;
+  return `Feliz aniversário${primeiro ? `, ${primeiro}` : ''}! Toda a equipe da ${loja} deseja um dia cheio de sabor.${presente ? ` Passa aqui esta semana que tem um presente para você: ${presente}.` : ''}`;
 }

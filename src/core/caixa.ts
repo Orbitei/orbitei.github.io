@@ -71,19 +71,21 @@ export const caixaAberto = (caixas: Caixa[]) => [...caixas].sort((a, b) => b.abe
 export function textoFechamento(c: Caixa, todas: Venda[], loja: string, contas: Conta[] = []): string {
   const r = resumoCaixa(c, todas, contas);
   const linhas = [
-    `*${loja}* · Fechamento do caixa ${c.dia.split('-').reverse().join('/')}`,
-    `Aberto por ${c.abertoPor || '—'}${c.fechadoPor ? ` · fechado por ${c.fechadoPor}` : ''}`,
+    '*FECHAMENTO DO CAIXA*',
+    `_${loja} · ${c.dia.split('-').reverse().join('/')}_`,
+    `Aberto por ${c.abertoPor || 'não informado'}${c.fechadoPor ? ` · fechado por ${c.fechadoPor}` : ''}`,
     '',
-    `Vendas: ${r.vendas.vendas} · ${formatBRL(r.vendas.total)}`,
-    ...r.vendas.porPagamento.map((p) => `• ${p.label}: ${formatBRL(p.total)}`),
+    `*Vendas:* ${r.vendas.vendas} · *${formatBRL(r.vendas.total)}*`,
+    ...r.vendas.porPagamento.map((p) => `- ${p.label}: ${formatBRL(p.total)}`),
     '',
-    `Troco inicial: ${formatBRL(c.trocoInicial)}`,
-    ...(r.reforcos ? [`Reforços: + ${formatBRL(r.reforcos)}`] : []),
-    ...(r.sangrias ? [`Sangrias: − ${formatBRL(r.sangrias)}`] : []),
-    `Dinheiro das vendas e fiado recebido: + ${formatBRL(r.dinheiro)}`,
-    `Dinheiro previsto: ${formatBRL(c.previsto ?? r.previsto)}`,
-    ...(c.contado != null ? [`Dinheiro contado: ${formatBRL(c.contado)}`, `Diferença: ${!r.diferenca ? 'nenhuma ✅' : r.diferenca > 0 ? `sobrou ${formatBRL(r.diferenca)}` : `faltou ${formatBRL(-r.diferenca)}`}`] : []),
-    ...(c.obs ? ['', c.obs] : []),
+    '*Dinheiro na gaveta*',
+    `- Troco inicial: ${formatBRL(c.trocoInicial)}`,
+    ...(r.reforcos ? [`- Reforços: + ${formatBRL(r.reforcos)}`] : []),
+    ...(r.sangrias ? [`- Sangrias: -${formatBRL(r.sangrias)}`] : []),
+    `- Dinheiro das vendas e fiado recebido: + ${formatBRL(r.dinheiro)}`,
+    `- Dinheiro previsto: *${formatBRL(c.previsto ?? r.previsto)}*`,
+    ...(c.contado != null ? [`- Dinheiro contado: *${formatBRL(c.contado)}*`, `> *Diferença: ${!r.diferenca ? 'nenhuma' : r.diferenca > 0 ? `sobrou ${formatBRL(r.diferenca)}` : `faltou ${formatBRL(-r.diferenca)}`}*`] : []),
+    ...(c.obs ? ['', `_${c.obs.trim()}_`] : []),
   ];
   return linhas.join('\n');
 }

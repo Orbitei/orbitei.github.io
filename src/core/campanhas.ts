@@ -30,15 +30,15 @@ export interface Modelo {
 }
 
 export const MODELOS: Modelo[] = [
-  { id: 'dia-fraco', titulo: 'Promoção do dia fraco', quando: 'Segunda a quarta, para encher o dia parado', publico: 'todos', para: 'comida', texto: 'Oi, {nome}! Hoje na {loja} tem promoção só para quem é cliente 😋{cupom}\nPeça por aqui: {link}' },
-  { id: 'fim-semana', titulo: 'Combo do fim de semana', quando: 'Quinta ou sexta, antes do movimento', publico: 'todos', para: 'comida', texto: 'Oi, {nome}! O fim de semana chegou e o combo da {loja} está te esperando 🍔🍟{cupom}\nMonte seu pedido: {link}' },
-  { id: 'chegou', titulo: 'Chegou novidade', quando: 'Quando chegar produto novo ou reposição', publico: 'todos', para: 'loja', texto: 'Oi, {nome}! Chegou novidade aqui na {loja} ✨ Separei o catálogo atualizado para você dar uma olhada:{cupom}\n{link}' },
+  { id: 'dia-fraco', titulo: 'Promoção do dia fraco', quando: 'Segunda a quarta, para encher o dia parado', publico: 'todos', para: 'comida', texto: 'Oi, {nome}! Hoje na {loja} tem promoção só para quem é cliente!{cupom}\nPeça por aqui: {link}' },
+  { id: 'fim-semana', titulo: 'Combo do fim de semana', quando: 'Quinta ou sexta, antes do movimento', publico: 'todos', para: 'comida', texto: 'Oi, {nome}! O fim de semana chegou e o combo da {loja} está te esperando!{cupom}\nMonte seu pedido: {link}' },
+  { id: 'chegou', titulo: 'Chegou novidade', quando: 'Quando chegar produto novo ou reposição', publico: 'todos', para: 'loja', texto: 'Oi, {nome}! Chegou novidade aqui na {loja}! Separei o catálogo atualizado para você dar uma olhada:{cupom}\n{link}' },
   { id: 'oferta-semana', titulo: 'Ofertas da semana', quando: 'Começo da semana', publico: 'todos', texto: 'Oi, {nome}! Saíram as ofertas da semana da {loja}. Corre que é por pouco tempo:{cupom}\n{link}' },
-  { id: 'saudade', titulo: 'Sentimos sua falta', quando: 'Para trazer de volta quem sumiu', publico: 'sumidos', texto: 'Oi, {nome}! Aqui é da {loja}. Faz um tempinho que você não aparece e a gente sentiu sua falta 💛{cupom}\nDá uma olhada no que tem hoje: {link}' },
+  { id: 'saudade', titulo: 'Sentimos sua falta', quando: 'Para trazer de volta quem sumiu', publico: 'sumidos', texto: 'Oi, {nome}! Aqui é da {loja}. Faz um tempinho que você não aparece e a gente sentiu sua falta.{cupom}\nDá uma olhada no que tem hoje: {link}' },
   { id: 'primeira', titulo: 'Primeira compra', quando: 'Para quem se cadastrou e ainda não comprou', publico: 'nunca', texto: 'Oi, {nome}! Que bom ter você com a gente na {loja}. Para a sua primeira compra:{cupom}\nNosso catálogo: {link}' },
-  { id: 'vip', titulo: 'Obrigado, cliente fiel', quando: 'Para agradecer quem sempre compra', publico: 'fieis', texto: 'Oi, {nome}! Você é um dos clientes mais especiais da {loja} e a gente quis agradecer 🙏{cupom}\nQuando quiser: {link}' },
-  { id: 'aniversario', titulo: 'Feliz aniversário', quando: 'Na semana do aniversário', publico: 'aniversario', texto: 'Feliz aniversário, {nome}! 🎉 Toda a equipe da {loja} deseja um dia muito especial.{cupom}\n{link}' },
-  { id: 'premio', titulo: 'Seu prêmio está liberado', quando: 'Cartão fidelidade completo', publico: 'premio', texto: 'Oi, {nome}! Seu cartão fidelidade da {loja} está completo 🎁 Na próxima compra o prêmio é seu.\n{link}' },
+  { id: 'vip', titulo: 'Obrigado, cliente fiel', quando: 'Para agradecer quem sempre compra', publico: 'fieis', texto: 'Oi, {nome}! Você é um dos clientes mais especiais da {loja} e a gente quis agradecer!{cupom}\nQuando quiser: {link}' },
+  { id: 'aniversario', titulo: 'Feliz aniversário', quando: 'Na semana do aniversário', publico: 'aniversario', texto: 'Feliz aniversário, {nome}! Toda a equipe da {loja} deseja um dia muito especial.{cupom}\n{link}' },
+  { id: 'premio', titulo: 'Seu prêmio está liberado', quando: 'Cartão fidelidade completo', publico: 'premio', texto: 'Oi, {nome}! Seu cartão fidelidade da {loja} está completo! Na próxima compra o prêmio é seu.\n{link}' },
 ];
 
 export function modelosPara(comida: boolean): Modelo[] {

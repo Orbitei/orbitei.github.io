@@ -204,38 +204,39 @@
 
   /**
    * Mensagem do pedido para o WhatsApp: abertura, um item por linha (nome inteiro, peso e valor),
-   * totais, dados do cliente com ícones e fechamento.
+   * totais, dados do cliente e fechamento. Só letras, números e traços: emoji pode chegar quebrado no WhatsApp.
    * dados: { loja, abertura, fechamento, itens: [{ n, g, total }], nome, telefone?, endereco, obs, origem,
    *          modo?: 'entrega' | 'retirada', taxa?: centavos (0 = a combinar), pagamento?: 'pix' | 'cartao' | 'dinheiro', troco? }
    */
   function montarMensagem(d) {
     var abertura = comLoja(d.abertura, d.loja);
     var n = d.itens.length;
-    var linhas = ['🛒 *Pedido · ' + n + (n === 1 ? ' item' : ' itens') + '*', ''];
+    var linhas = ['*Pedido · ' + n + (n === 1 ? ' item' : ' itens') + '*', ''];
     for (var i = 0; i < n; i++) {
       var it = d.itens[i];
-      if (it.kit) linhas.push('🎁 ' + (it.g > 1 ? it.g + 'x ' : '') + String(it.n).trim() + ' · *' + brl(it.total) + '*' + (it.desc ? '\n     ' + String(it.desc).trim() : ''));
-      else linhas.push('▪️ ' + String(it.n).trim() + ' · ' + fmtQtd(it) + ' · *' + brl(it.total) + '*');
+      if (it.kit) linhas.push((i + 1) + '. ' + '*' + (it.g > 1 ? it.g + 'x ' : '') + String(it.n).trim() + '* · ' + brl(it.total) + (it.desc ? '\n     ' + String(it.desc).trim() : ''));
+      else linhas.push((i + 1) + '. ' + '*' + String(it.n).trim() + '* · ' + fmtQtd(it) + ' · ' + brl(it.total));
     }
     var sub0 = subtotal(d.itens);
     var desc = descontoDe(d, sub0);
     var sub = sub0 - desc;
     linhas.push('');
-    linhas.push('Subtotal: ' + brl(sub0));
-    if (desc) linhas.push('🏷️ Cupom ' + d.cupom + ': − ' + brl(desc));
-    if (d.modo === 'retirada') { linhas.push('🏪 Retirada na loja'); linhas.push('💰 *Total: ' + brl(sub) + '*'); }
-    else if (d.gratis) { linhas.push('🛵 Entrega: grátis'); linhas.push('💰 *Total: ' + brl(sub) + '*'); }
-    else if (d.taxa > 0) { linhas.push('🛵 Entrega: ' + brl(d.taxa)); linhas.push('💰 *Total: ' + brl(sub + d.taxa) + '*'); }
-    else { linhas.push('🛵 Entrega: a combinar'); linhas.push('💰 *Total: ' + brl(sub) + ' + entrega*'); }
+    linhas.push('- Subtotal: ' + brl(sub0));
+    if (desc) linhas.push('- Cupom ' + d.cupom + ': -' + brl(desc));
+    if (d.modo === 'retirada') { linhas.push('- Retirada na loja'); linhas.push('> *Total: ' + brl(sub) + '*'); }
+    else if (d.gratis) { linhas.push('- Entrega: grátis'); linhas.push('> *Total: ' + brl(sub) + '*'); }
+    else if (d.taxa > 0) { linhas.push('- Entrega: ' + brl(d.taxa)); linhas.push('> *Total: ' + brl(sub + d.taxa) + '*'); }
+    else { linhas.push('- Entrega: a combinar'); linhas.push('> *Total: ' + brl(sub) + ' + entrega*'); }
 
     var partes = [abertura, '', linhas.join('\n'), ''];
-    partes.push('👤 *' + String(d.nome || '').trim() + '*');
-    if (String(d.telefone || '').trim()) partes.push('📱 ' + fmtTelefone(d.telefone));
-    if (d.modo !== 'retirada') partes.push('📍 ' + String(d.endereco || '').trim());
-    if (PAGAMENTOS[d.pagamento]) partes.push('💳 ' + PAGAMENTOS[d.pagamento] + (d.pagamento === 'dinheiro' && String(d.troco || '').trim() ? ' (troco para ' + String(d.troco).trim() + ')' : ''));
-    if (String(d.obs || '').trim()) partes.push('📝 ' + String(d.obs).trim());
+    partes.push('*Cliente*');
+    partes.push('- Nome: *' + String(d.nome || '').trim() + '*');
+    if (String(d.telefone || '').trim()) partes.push('- WhatsApp: ' + fmtTelefone(d.telefone));
+    if (d.modo !== 'retirada') partes.push('- Endereço: ' + String(d.endereco || '').trim());
+    if (PAGAMENTOS[d.pagamento]) partes.push('- Pagamento: ' + PAGAMENTOS[d.pagamento] + (d.pagamento === 'dinheiro' && String(d.troco || '').trim() ? ' (troco para ' + String(d.troco).trim() + ')' : ''));
+    if (String(d.obs || '').trim()) partes.push('- Observação: *' + String(d.obs).trim().replace(/\s*\n\s*/g, ' ') + '*');
     var o = normalizarOrigem(d.origem);
-    if (o) partes.push('📲 Cheguei pelo ' + ROTULO_ORIGEM[o]);
+    if (o) partes.push('- _Cheguei pelo ' + ROTULO_ORIGEM[o] + '_');
     if (String(d.fechamento || '').trim()) {
       partes.push('');
       partes.push(String(d.fechamento).trim());

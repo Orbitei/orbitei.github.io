@@ -43,7 +43,7 @@ describe('kits: chamadas e mensagem', () => {
   it('mensagem com de/por e link', () => {
     const c = contaKit(kit, produtos);
     const m = mensagemKit(kit, c, sugerirChamadas(kit, c)[0], 'https://x/cardapio/');
-    expect(m).toContain('De R$ 17,85 por *R$ 15,90*');
+    expect(m).toContain('De ~R$ 17,85~ por *R$ 15,90*');
     expect(m).toContain('Peça pelo catálogo: https://x/cardapio/');
   });
 });

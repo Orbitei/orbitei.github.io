@@ -78,7 +78,7 @@ export function historico(c: Cliente, vendas: Venda[], orcamentos: OrcamentoSalv
 /** Mensagem curta para chamar de volta quem não compra há um tempo. */
 export function mensagemSaudade(c: Cliente, loja: string, favorito?: string): string {
   const primeiro = c.nome.trim().split(/\s+/)[0] || '';
-  return `Oi${primeiro ? `, ${primeiro}` : ''}! Aqui é da ${loja} 🌿 Faz um tempinho que você não passa por aqui.${favorito ? ` Seu ${favorito} já está acabando?` : ''} Chegaram novidades fresquinhas, quer que eu separe algo para você?`;
+  return `Oi${primeiro ? `, ${primeiro}` : ''}! Aqui é da ${loja}. Faz um tempinho que você não passa por aqui.${favorito ? ` Seu ${favorito} já está acabando?` : ''} Chegaram novidades fresquinhas, quer que eu separe algo para você?`;
 }
 
 export function clientesDe(raw: unknown): Cliente[] | undefined {

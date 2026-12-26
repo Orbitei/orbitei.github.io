@@ -15,7 +15,7 @@ describe('extras do PDV', () => {
   it('recibo com itens, total e pagamento', () => {
     const t = reciboTexto(venda({ id: 'v', quando: '2026-11-22T15:00:00Z', cliente: 'Bruna Lima', troco: 100 }), { ...defaultStore(), nomeFantasia: 'Temperei' });
     expect(t).toContain('Oi, Bruna!');
-    expect(t).toContain('• Páprica (50 g) — R$');
+    expect(t).toContain('- *Páprica* (50 g): R$');
     expect(t).toContain('*Total: R$');
     expect(t).toContain('Pagamento: Pix');
     expect(t).toContain('Troco: R$');
@@ -37,7 +37,7 @@ describe('extras do PDV', () => {
     expect(variacao(1500, 1000)).toBe(50);
     expect(variacao(10, 0)).toBeNull();
     const t = resumoDiaTexto(resumoVendas([vs[1]]), '2026-11-22', { ...defaultStore(), nomeFantasia: 'Temperei' }, comp);
-    expect(t).toContain('*Fechamento 22/11/2026 · Temperei*');
+    expect(t).toContain('*FECHAMENTO DO DIA*\n_Temperei · 22/11/2026_');
     expect(t).toContain('+50% em relação à semana passada');
   });
   it('estoque baixo e lista de compras', () => {

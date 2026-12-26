@@ -175,15 +175,15 @@ describe('página do cliente: lib.js', () => {
       origem: 'instagram',
     });
     expect(txt.startsWith('Olá, Temperei! Pedido:')).toBe(true);
-    expect(txt).toContain('🛒 *Pedido · 2 itens*');
-    expect(txt).toContain('▪️ Açafrão em Pó Puro · 100 g · *R$ 5,25*');
+    expect(txt).toContain('*Pedido · 2 itens*');
+    expect(txt).toContain('1. *Açafrão em Pó Puro* · 100 g · R$ 5,25');
     expect(txt).toContain('Subtotal: R$ 24,15');
     expect(txt).toContain('Entrega: a combinar');
     expect(txt).toContain('*Total: R$ 24,15 + entrega*');
-    expect(txt).toContain('👤 *Samara*');
-    expect(txt).toContain('📍 Quadra M2, casa 07');
+    expect(txt).toContain('- Nome: *Samara*');
+    expect(txt).toContain('- Endereço: Quadra M2, casa 07');
     expect(txt).toContain('Cheguei pelo Instagram');
-    expect(txt).not.toContain('📝');
+    expect(txt).not.toContain('Observação');
     expect(txt).not.toContain('```');
     expect(txt.trim().endsWith('Obrigado!')).toBe(true);
   });
@@ -191,7 +191,7 @@ describe('página do cliente: lib.js', () => {
   it('origem desconhecida é ignorada e o link do WhatsApp é seguro', () => {
     const txt = L.montarMensagem({ loja: 'X', abertura: 'a', fechamento: '', itens: [{ n: 'A', g: 100, total: 100 }], nome: 'N', endereco: 'E', obs: 'sem sal', origem: '<script>' });
     expect(txt).not.toContain('Cheguei');
-    expect(txt).toContain('📝 sem sal');
+    expect(txt).toContain('- Observação: *sem sal*');
     const url = L.urlWhatsapp('+55 (86) 99999-1234', 'olá & tudo\nbem');
     expect(url).toBe('https://api.whatsapp.com/send?phone=5586999991234&text=ol%C3%A1%20%26%20tudo%0Abem');
   });
@@ -250,9 +250,9 @@ describe('vendido por unidade', () => {
   it('a mensagem e o pedido da nuvem levam a quantidade e o que é', () => {
     const itens = [{ i: 'm', n: 'Mel', g: 2, total: 5000, ud: 'frasco 500 ml' }, { i: 'r', n: 'Rapé', g: 1, total: 700, ud: 'unidade' }, { i: 'l', n: 'Leite', g: 3, total: 900, ud: 'litro' }];
     const t = L.montarMensagem({ loja: 'T', abertura: '', fechamento: '', itens, nome: 'A', endereco: '', obs: '', origem: '', modo: 'retirada' });
-    expect(t).toContain('▪️ Mel · 2 × frasco 500 ml · *R$ 50,00*');
-    expect(t).toContain('▪️ Rapé · 1 unidade · *R$ 7,00*');
-    expect(t).toContain('▪️ Leite · 3 litros · *R$ 9,00*');
+    expect(t).toContain('1. *Mel* · 2 × frasco 500 ml · R$ 50,00');
+    expect(t).toContain('2. *Rapé* · 1 unidade · R$ 7,00');
+    expect(t).toContain('3. *Leite* · 3 litros · R$ 9,00');
     const doc = L.pedidoNuvem({ itens, nome: 'A', telefone: '', endereco: '', obs: '', origem: '', modo: 'retirada' }) as { fields: { itens: { arrayValue: { values: { mapValue: { fields: Record<string, { stringValue?: string }> } }[] } } } };
     expect(doc.fields.itens.arrayValue.values[0].mapValue.fields.u.stringValue).toBe('frasco 500 ml');
   });
