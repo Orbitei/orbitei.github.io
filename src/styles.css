@@ -1872,3 +1872,8 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
   .cp-previa.fixa .card-head { margin-bottom: 6px; }
   .cp-previa.fixa .cp-paginas img { max-height: 36dvh; }
 }
+
+.aviso-versao { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); font-weight: 600; max-width: calc(100vw - 24px); }
+@media print { .aviso-versao { display: none; } }
+.pdv-resumos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; }
+.pdv-resumos > small { flex-basis: 100%; }

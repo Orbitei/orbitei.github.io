@@ -33,9 +33,4 @@ describe('mensagens do sistema para o WhatsApp', () => {
     expect(r.naoAchados).toEqual([]);
     expect(r.cliente).toBe('Maria');
   });
-  it('o fechamento do dia sai só com símbolos simples', async () => {
-    const { resumoDiaTexto } = await import('../src/core/pdvExtras');
-    const t = resumoDiaTexto({ total: 9598, vendas: 2, ticketMedio: 4799, lucroBruto: 7903, descontos: 0, taxas: 0, porPagamento: [{ label: 'Pix', total: 9598, vendas: 2 }], maisVendidos: [{ nome: 'Combo do Chef Casal', total: 6399 }] } as never, '2026-12-25', { nomeFantasia: 'JottaV Burguer' } as never, { total: 5000 });
-    expect(t).not.toMatch(/[^\n\x20-\u017F]/);
-  });
 });

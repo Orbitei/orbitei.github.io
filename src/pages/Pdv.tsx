@@ -1,3 +1,4 @@
+import { resumoZapTexto, type TipoResumo } from '../core/resumoZap';
 import { plural } from '../core/plural';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acharCliente, novoCliente } from '../core/clientes';
@@ -16,7 +17,7 @@ import { Button, Empty, Indicadores, MoneyInput, Notice, PageHeader } from '../u
 import { Icon } from '../ui/icons';
 import { comDesconto, descontoDoTexto, diaLocal, fecharPdv, formasPdv, itemVenda, lerPedidoWhatsapp, moverEstoque, qtdNoProduto, qtdPorValor, resumoVendas, unidadeDeVenda } from '../core/vendas';
 import { bolinhas, cartaoDe, fidelidadeDaLoja, linhaCartao } from '../core/fidelidade';
-import { clienteDaVenda, estoqueBaixo, linkWhatsapp, maisVendidos, porNaListaCompras, reciboTexto, resumoDiaTexto, semanaPassada, ultimaCompra, variacao } from '../core/pdvExtras';
+import { clienteDaVenda, estoqueBaixo, linkWhatsapp, maisVendidos, porNaListaCompras, reciboTexto, semanaPassada, ultimaCompra, variacao } from '../core/pdvExtras';
 import { balancaDe, lerEtiquetaBalanca } from '../core/balanca';
 import { formatBRL, parseNumberBR } from '../core/money';
 import { norm, newId } from '../core/normalize';
@@ -464,8 +465,8 @@ export default function Pdv() {
     });
     toast('Itens da última compra adicionados. Ajuste o que mudou.');
   }
-  function mandarResumo() {
-    window.open(linkWhatsapp('', resumoDiaTexto(res, dia, state.loja, comp).split('\n').filter((l) => verCusto || !l.includes('Lucro bruto')).join('\n')), '_blank', 'noopener');
+  function mandarResumo(tipo: TipoResumo) {
+    window.open(linkWhatsapp('', resumoZapTexto(tipo, dia, config.vendas ?? [], lista.produtos, state.loja, verCusto)), '_blank', 'noopener');
   }
   function porNaLista(ps: Product[]) {
     act.compras(porNaListaCompras(config.compras, ps));
@@ -997,6 +998,24 @@ export default function Pdv() {
             <input type="date" value={dia} onChange={(e) => setDia(e.target.value || diaLocal(new Date()))} style={{ maxWidth: 170 }} />
           </label>
         </div>
+        <div className="pdv-resumos" role="group" aria-label="Mandar resumo no WhatsApp">
+          <strong>Mandar resumo no WhatsApp:</strong>
+          <Button variant="secondary" icon="send" onClick={() => mandarResumo('dia')} disabled={doDia.length === 0}>
+            Do dia
+          </Button>
+          {/* faturamento de semana e mês é só de quem vê custos */}
+          {verCusto && (
+            <>
+              <Button variant="secondary" icon="send" onClick={() => mandarResumo('semana')}>
+                Da semana
+              </Button>
+              <Button variant="secondary" icon="send" onClick={() => mandarResumo('mes')}>
+                Do mês
+              </Button>
+              <small className="muted">A semana conta de segunda até o dia escolhido acima. O mês, do dia 1 até ele.</small>
+            </>
+          )}
+        </div>
         {doDia.length === 0 ? (
           <Empty icon="cart" titulo="Nenhuma venda neste dia">
             As vendas registradas aparecem aqui, com o fechamento do caixa.
@@ -1017,11 +1036,6 @@ export default function Pdv() {
                 ...(verCusto ? [{ rotulo: res.semCusto > 0 ? 'Lucro parcial' : 'Lucro bruto estimado', valor: formatBRL(res.lucroBruto), nota: res.semCusto > 0 ? `Falta o custo de ${formatBRL(res.semCusto)} em vendas: o lucro real é menor` : 'Total − custo dos produtos − taxas (sem despesas fixas)', tom: res.lucroBruto > 0 ? ('ok' as const) : ('warn' as const) }] : []),
               ]}
             />
-            <div className="row-gap wrap">
-              <Button variant="secondary" icon="send" onClick={mandarResumo}>
-                Mandar resumo do dia no WhatsApp
-              </Button>
-            </div>
             <div className="pdv-fecha">
               <div>
                 <h3>Fechamento por forma de pagamento</h3>
@@ -1043,9 +1057,9 @@ export default function Pdv() {
                 </ul>
               </div>
               <div>
-                <h3>Mais vendidos</h3>
+                <h3>Top 3 do dia</h3>
                 <ol className="pdv-pag">
-                  {res.maisVendidos.map((p) => (
+                  {res.maisVendidos.slice(0, 3).map((p) => (
                     <li key={p.nome}>
                       <span>{p.nome}</span>
                       <strong>{formatBRL(p.total)}</strong>
