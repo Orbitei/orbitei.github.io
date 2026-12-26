@@ -1,3 +1,4 @@
+import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -205,7 +206,7 @@ export default function Clientes() {
                       {filtro === 'sumidos' && normalizarWhatsapp(c.telefone) && (
                         <a
                           className="btn btn-secondary btn-sm volta-convidar"
-                          href={`https://wa.me/${normalizarWhatsapp(c.telefone)}?text=${encodeURIComponent(msgVolta(c, h.favoritos[0]?.nome))}`}
+                          href={linkZapTexto(normalizarWhatsapp(c.telefone), msgVolta(c, h.favoritos[0]?.nome))}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
@@ -342,12 +343,12 @@ export default function Clientes() {
                   <Icon name="copy" /> Abrir WhatsApp
                 </a>
                 {aberto.aniversario && (
-                  <a className="btn btn-ghost" href={`https://wa.me/${wa}?text=${encodeURIComponent(mensagemAniversario(aberto, state.loja.nomeFantasia, fid.ativo ? fid.premio : undefined))}`} target="_blank" rel="noopener noreferrer">
+                  <a className="btn btn-ghost" href={linkZapTexto(wa, mensagemAniversario(aberto, state.loja.nomeFantasia, fid.ativo ? fid.premio : undefined))} target="_blank" rel="noopener noreferrer">
                     <Icon name="sparkle" /> Mandar parabéns
                   </a>
                 )}
                 {hAberto && hAberto.compras > 0 && (
-                  <a className="btn btn-ghost" href={`https://wa.me/${wa}?text=${encodeURIComponent(msgVolta(aberto, hAberto.favoritos[0]?.nome))}`} target="_blank" rel="noopener noreferrer">
+                  <a className="btn btn-ghost" href={linkZapTexto(wa, msgVolta(aberto, hAberto.favoritos[0]?.nome))} target="_blank" rel="noopener noreferrer">
                     <Icon name="sparkle" /> Mandar mensagem de saudade
                   </a>
                 )}

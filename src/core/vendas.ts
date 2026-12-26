@@ -293,7 +293,7 @@ export function lerPedidoWhatsapp(texto: string, produtos: Product[]): PedidoLid
   }
   // formato atual do catálogo: "▪️ Smash + Bacon · 2 unidades · *R$ 45,80*" e "250 g" para quem é por peso
   for (const linha of linhas) {
-    const m = linha.match(/^\s*▪️?\s*(.+?)\s+·\s+(.+?)\s+·\s+\*?R\$\s*([\d.,]+)\*?\s*$/);
+    const m = linha.match(/^\s*(?:▪️?|\uFFFD+)?\s*(.+?)\s+·\s+(.+?)\s+·\s+\*?R\$\s*([\d.,]+)\*?\s*$/);
     if (!m) continue;
     const nomeBruto = m[1].trim();
     const total = Math.round(Number(m[3].replace(/\./g, '').replace(',', '.')) * 100);
@@ -326,6 +326,6 @@ export function lerPedidoWhatsapp(texto: string, produtos: Product[]): PedidoLid
     }
     itens.push({ produtoId: p.id, qtd: q, unidade: unidadeDeVenda(p), ...(total > 0 && (extra || total !== Math.round((p.venda ?? 0) * q)) ? { total } : {}), ...(extra ? { extra } : {}) });
   }
-  const cli = texto.match(/\*Nome:\*\s*(.+)/) ?? texto.match(/^\s*👤\s*\*?([^*\n]+)\*?\s*$/m);
+  const cli = texto.match(/\*Nome:\*\s*(.+)/) ?? texto.match(/^\s*👤\s*\*?([^*\n]+)\*?\s*$/m) ?? texto.match(/^\s*\uFFFD+\s*\*(?!Pedido|Total)([^*\n]+)\*\s*$/m);
   return { itens, naoAchados, cliente: cli ? cli[1].trim() : '' };
 }

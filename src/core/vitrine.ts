@@ -1,3 +1,4 @@
+import { linkZapTexto } from './zapLink';
 import { divulgaDe } from './divulga';
 import { ehNomeFotoG } from '../ui/foto';
 import { temaDe } from './temas';
@@ -649,7 +650,7 @@ export function linkBotao(b: BotaoCartao, v: Vitrine, loja: Pick<StoreInfo, 'tel
       return '#cardapio';
     case 'whatsapp': {
       const n = normalizarWhatsapp(b.valor) || normalizarWhatsapp(v.whatsapp) || normalizarWhatsapp(loja.telefone);
-      return n ? `https://wa.me/${n}?text=${encodeURIComponent(`Olá, ${loja.nomeFantasia || 'tudo bem'}! Vim pelo cartão da loja.`)}` : '';
+      return n ? linkZapTexto(n, `Olá, ${loja.nomeFantasia || 'tudo bem'}! Vim pelo cartão da loja.`) : '';
     }
     case 'instagram':
       return normalizarInstagram(b.valor) || normalizarInstagram(v.instagram);

@@ -1,3 +1,4 @@
+import { linkZapTexto } from './zapLink';
 import { plural } from './plural';
 import type { Cliente, ListaCompras, Product, StoreInfo, Venda } from '../types';
 import { formatBRL } from './money';
@@ -13,7 +14,7 @@ const dataBR = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day:
 export function linkWhatsapp(telefone: string | undefined, texto: string): string {
   let n = (telefone ?? '').replace(/\D/g, '');
   if (n.length === 10 || n.length === 11) n = '55' + n;
-  return `https://wa.me/${n.length >= 12 ? n : ''}?text=${encodeURIComponent(texto)}`;
+  return linkZapTexto(n.length >= 12 ? n : '', texto);
 }
 
 /** Recibo da venda para mandar ao cliente. */

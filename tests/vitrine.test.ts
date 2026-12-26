@@ -193,7 +193,7 @@ describe('página do cliente: lib.js', () => {
     expect(txt).not.toContain('Cheguei');
     expect(txt).toContain('📝 sem sal');
     const url = L.urlWhatsapp('+55 (86) 99999-1234', 'olá & tudo\nbem');
-    expect(url).toBe('https://wa.me/5586999991234?text=ol%C3%A1%20%26%20tudo%0Abem');
+    expect(url).toBe('https://api.whatsapp.com/send?phone=5586999991234&text=ol%C3%A1%20%26%20tudo%0Abem');
   });
 });
 
@@ -204,8 +204,8 @@ describe('botões do cartão (link na bio)', () => {
 
   it('monta o link certo para cada tipo', () => {
     expect(linkBotao(b('cardapio'), v, loja)).toBe('#cardapio');
-    expect(linkBotao(b('whatsapp'), v, loja)).toMatch(/^https:\/\/wa\.me\/5586999991234\?text=/);
-    expect(linkBotao(b('whatsapp', '86 98888-7777'), v, loja)).toMatch(/^https:\/\/wa\.me\/5586988887777/);
+    expect(linkBotao(b('whatsapp'), v, loja)).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?phone=5586999991234&text=/);
+    expect(linkBotao(b('whatsapp', '86 98888-7777'), v, loja)).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?phone=5586988887777/);
     expect(linkBotao(b('instagram'), v, loja)).toBe('https://instagram.com/temperei');
     expect(linkBotao(b('facebook'), v, loja)).toBe(''); // sem Facebook: o botão não aparece
     expect(linkBotao(b('maps', 'Rua Santa Rita, 579, Parnaíba'), v, loja)).toBe('https://www.google.com/maps/search/?api=1&query=Rua%20Santa%20Rita%2C%20579%2C%20Parna%C3%ADba');

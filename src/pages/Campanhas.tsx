@@ -1,3 +1,4 @@
+import { linkZapTexto } from '../core/zapLink';
 import { diaLocal } from '../core/vendas';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -71,7 +72,7 @@ export default function Campanhas() {
 
   function enviar(l: LinhaPublico) {
     const num = whatsDoCliente(l.c.telefone);
-    window.open(`https://wa.me/${num}?text=${encodeURIComponent(mensagem(l.c.nome))}`, '_blank', 'noopener');
+    window.open(linkZapTexto(num, mensagem(l.c.nome)), '_blank', 'noopener');
     const novo = [...new Set([...enviados, l.c.id])];
     setEnviados(novo);
     try {

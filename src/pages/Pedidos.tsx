@@ -1,3 +1,4 @@
+import { linkZapTexto } from '../core/zapLink';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -71,7 +72,7 @@ export default function Pedidos() {
   const avisar = (p: Pedido, retirada: boolean) => {
     const w = normalizarWhatsapp(p.telefone);
     const primeiro = p.nome.trim().split(/\s+/)[0];
-    window.open(`https://wa.me/${w}?text=${encodeURIComponent(`Oi${primeiro ? `, ${primeiro}` : ''}! Aqui é da ${state.loja.nomeFantasia}. Seu pedido ${retirada ? 'está pronto, pode vir buscar!' : 'está saindo para entrega!'}`)}`, '_blank', 'noopener');
+    window.open(linkZapTexto(w, `Oi${primeiro ? `, ${primeiro}` : ''}! Aqui é da ${state.loja.nomeFantasia}. Seu pedido ${retirada ? 'está pronto, pode vir buscar!' : 'está saindo para entrega!'}`), '_blank', 'noopener');
   };
 
   return (
