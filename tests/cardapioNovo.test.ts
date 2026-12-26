@@ -80,18 +80,18 @@ describe('catálogo novo: página do cliente', () => {
   it('mensagem com retirada, taxa fixa e pagamento; pedido na nuvem com o resumo em observações', () => {
     const itens = [{ i: 'p', n: 'Páprica', g: 100, total: 470 }];
     const ret = L.montarMensagem({ loja: 'T', abertura: 'Oi', fechamento: '', itens, nome: 'Maria', telefone: '86 9', endereco: 'Rua X', modo: 'retirada', pagamento: 'pix' });
-    expect(ret).toContain('🏪 Retirada na loja');
+    expect(ret).toContain('- Retirada na loja');
     expect(ret).toContain('*Total: R$ 4,70*');
-    expect(ret).toContain('📱 86 9');
+    expect(ret).toContain('- WhatsApp: 86 9');
     expect(ret).not.toContain('Rua X');
-    expect(ret).toContain('💳 Pix');
+    expect(ret).toContain('- Pagamento: Pix');
     const ent = L.montarMensagem({ loja: 'T', abertura: 'Oi', fechamento: '', itens, nome: 'Maria', endereco: 'Rua X', modo: 'entrega', taxa: 500, pagamento: 'dinheiro', troco: '50' });
-    expect(ent).toContain('🛵 Entrega: R$ 5,00');
+    expect(ent).toContain('- Entrega: R$ 5,00');
     expect(ent).toContain('*Total: R$ 9,70*');
     expect(ent).toContain('troco para 50');
     const antigo = L.montarMensagem({ loja: 'T', abertura: 'Oi', fechamento: '', itens, nome: 'M', endereco: 'E' });
     expect(antigo).toContain('Entrega: a combinar');
-    expect(L.montarMensagem({ loja: 'T', abertura: '', fechamento: '', itens, nome: 'M', telefone: '86994953216', endereco: 'E' })).toContain('📱 (86) 99495-3216');
+    expect(L.montarMensagem({ loja: 'T', abertura: '', fechamento: '', itens, nome: 'M', telefone: '86994953216', endereco: 'E' })).toContain('- WhatsApp: (86) 99495-3216');
     const nv = L.pedidoNuvem({ itens, nome: 'Maria', telefone: '86', endereco: 'Rua', obs: 'sem pressa', modo: 'retirada', pagamento: 'cartao' });
     expect(nv.fields.endereco.stringValue).toBe('Retirada na loja');
     expect(nv.fields.obs.stringValue).toBe('Retirada na loja · Pagamento: Cartão na entrega\nsem pressa');
@@ -145,7 +145,7 @@ describe('kits no catálogo', () => {
   const Lx = L as any;
   it('a mensagem mostra o kit numa linha só, com os itens embaixo', () => {
     const t = Lx.montarMensagem({ itens: [{ kit: true, n: 'Churrasco no ponto', g: 2, total: 3180, desc: 'Páprica 100 g · Chimichurri 100 g' }, { n: 'Curry', g: 100, total: 375 }], nome: 'Ana', modo: 'retirada', pagamento: 'pix', abertura: 'Olá', loja: 'T' });
-    expect(t).toContain('🎁 2x Churrasco no ponto · *R$ 31,80*');
+    expect(t).toContain('*2x Churrasco no ponto* · R$ 31,80');
     expect(t).toContain('Páprica 100 g · Chimichurri 100 g');
     expect(t).toContain('Total: R$ 35,55');
   });
@@ -162,7 +162,7 @@ describe('entrega grátis', () => {
   it('mensagem e resumo mostram entrega grátis e o total sem taxa', () => {
     const d = { itens: [{ n: 'Curry', g: 1000, total: 3750 }], nome: 'Ana', endereco: 'Rua A', modo: 'entrega', taxa: 0, gratis: true, pagamento: 'pix', abertura: 'Olá', loja: 'T' };
     const t = Lx.montarMensagem(d);
-    expect(t).toContain('🛵 Entrega: grátis');
+    expect(t).toContain('- Entrega: grátis');
     expect(t).toContain('Total: R$ 37,50*');
     expect(t).not.toContain('+ entrega');
     expect(Lx.resumoEntrega(d)).toContain('Entrega (grátis)');

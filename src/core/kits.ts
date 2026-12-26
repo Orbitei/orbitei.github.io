@@ -157,7 +157,7 @@ export function sugerirChamadas(k: KitCardapio, c: ContaKit, variacao = 0): Cham
   const economia: Chamada = c.economia > 0
     ? [
         { jeito: 'Pela economia', titulo: `Leve ${c.partes.length}, pague menos`, linha: `Economize ${formatBRL(c.economia)} levando o kit.` },
-        { jeito: 'Pela economia', titulo: `${c.economiaPct}% mais barato no kit`, linha: `De ${formatBRL(c.separado)} por ${preco}.` },
+        { jeito: 'Pela economia', titulo: `${c.economiaPct}% mais barato no kit`, linha: `De ~${formatBRL(c.separado)}~ por ${preco}.` },
         { jeito: 'Pela economia', titulo: 'Junto sai mais em conta', linha: `${qtdTxt} por ${preco}. Separado: ${formatBRL(c.separado)}.` },
       ][v % 3]
     : { jeito: 'Pelo preço', titulo: `Tudo por ${preco}`, linha: `${qtdTxt}, prontos para usar.` };
@@ -171,11 +171,11 @@ export function sugerirChamadas(k: KitCardapio, c: ContaKit, variacao = 0): Cham
 export function mensagemKit(k: KitCardapio, c: ContaKit, chamada: Chamada | null, link: string): string {
   const nomes = c.partes.map((p) => `${p.produto.nome.trim()} (${p.gramas} g)`);
   const linhas = [`*${(chamada?.titulo || k.nome).trim()}*`, `${k.nome.trim()}: ${listaNomes(nomes)}.`];
-  if (k.preco > 0 && c.economia > 0) linhas.push(`De ${formatBRL(c.separado)} por *${formatBRL(k.preco)}*.`);
+  if (k.preco > 0 && c.economia > 0) linhas.push(`De ~${formatBRL(c.separado)}~ por *${formatBRL(k.preco)}*.`);
   else if (k.preco > 0) linhas.push(`Por *${formatBRL(k.preco)}*.`);
   if (k.ate) {
     const [, m, d] = k.ate.split('-');
-    linhas.push(`Válido até ${d}/${m}.`);
+    linhas.push(`_Válido até ${d}/${m}._`);
   }
   if (link) linhas.push('', `Peça pelo catálogo: ${link}`);
   return linhas.join('\n');

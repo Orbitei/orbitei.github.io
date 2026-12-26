@@ -67,7 +67,7 @@ describe('pedido com cupom', () => {
   it('a mensagem mostra o cupom e o total certo', () => {
     const t = L.montarMensagem({ loja: 'Temperei', abertura: '', fechamento: '', ...base });
     expect(t).toContain('Subtotal: R$ 35,00');
-    expect(t).toContain('🏷️ Cupom PRIMEIRA10: − R$ 3,50');
+    expect(t).toContain('- Cupom PRIMEIRA10: -R$ 3,50');
     expect(t).toContain('*Total: R$ 36,50*');
   });
 

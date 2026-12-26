@@ -12,7 +12,7 @@ export function linkDivulgar(baseDoSistema: string, loja: string, completo: stri
 }
 
 export const MENSAGEM_CARTAO = 'Oi! Este é o cartão da {loja}. Abra para ver tudo e fazer seu pedido:\n{link}';
-export const MENSAGEM_PADRAO = 'Oi! 😋 O cardápio da {loja} está aqui. Escolha e peça pelo link:\n{link}';
+export const MENSAGEM_PADRAO = 'Oi! O cardápio da {loja} está aqui. Escolha e peça pelo link:\n{link}';
 export const MENSAGEM_PADRAO_LOJA = 'Oi! O catálogo da {loja} está aqui. Escolha e peça pelo link:\n{link}';
 
 /** Arte e mensagem de divulgação guardadas pela loja (nada disto vai para o catálogo). */

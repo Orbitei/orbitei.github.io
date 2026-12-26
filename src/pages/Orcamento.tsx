@@ -243,7 +243,7 @@ export default function Orcamento() {
       else {
         downloadBlob(f, f.name, f.type);
         toast('Imagem baixada. No WhatsApp Web, arraste a imagem para a conversa do cliente.');
-        abrirWhats(`Olá${o.cliente.nome ? `, ${o.cliente.nome.split(' ')[0]}` : ''}! Segue o seu orçamento nº ${o.numero} 👇`);
+        abrirWhats(`Olá${o.cliente.nome ? `, ${o.cliente.nome.split(' ')[0]}` : ''}! Segue o seu orçamento nº ${o.numero}:`);
       }
     });
   const enviarTexto = () =>

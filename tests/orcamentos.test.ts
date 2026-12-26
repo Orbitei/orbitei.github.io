@@ -52,12 +52,12 @@ describe('texto do WhatsApp', () => {
     expect(bloco).toContain('  250 g ' + '.'.repeat(13) + ' R$ 11,00');
     expect(bloco.at(-1)).toBe('TOTAL' + ' '.repeat(17) + 'R$ 35,00');
     expect(t).toContain('*TEMPEREI* · Orçamento nº 15');
-    expect(t).toContain('Você economiza R$ 2,40');
+    expect(t).toContain('Você economiza *R$ 2,40*');
     expect(t).toContain('Preços garantidos até domingo, 22/11');
     expect(t).not.toContain('no cartão');
   });
   it('parcelamento só quando oferecido', () => {
-    expect(textoWhatsapp(orc({ parcelas: 3 }), defaultStore(), CFG_PADRAO, null)).toContain('ou 3× de R$ 11,66 no cartão');
+    expect(textoWhatsapp(orc({ parcelas: 3 }), defaultStore(), CFG_PADRAO, null)).toContain('Ou 3× de R$ 11,66 no cartão');
   });
 });
 

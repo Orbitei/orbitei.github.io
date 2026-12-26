@@ -25,7 +25,7 @@ const n3 = (n: number) => String(Number(n.toFixed(3))).replace('.', ',');
 export function textoCotacao(l: ListaCompras, linhas: LinhaCompra[], nomeLoja: string): string {
   const ola = l.fornecedor.trim() ? `Olá, ${l.fornecedor.trim()}!` : 'Olá!';
   const partes = [`${ola} Gostaria de uma cotação destes itens:`, ''];
-  for (const x of linhas) partes.push(`• ${x.produto.nome} — ${n3(x.qtd)} ${x.unidade}`);
+  for (const x of linhas) partes.push(`- *${x.produto.nome}*: ${n3(x.qtd)} ${x.unidade}`);
   partes.push('');
   if (l.obs.trim()) partes.push(l.obs.trim(), '');
   partes.push('Por favor, me envie o preço de cada item, o prazo de entrega e o valor do frete. Obrigado!');

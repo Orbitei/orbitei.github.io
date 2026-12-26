@@ -23,13 +23,13 @@ export function reciboTexto(v: Venda, loja: StoreInfo, extra?: string): string {
   const primeiro = v.cliente.trim().split(/\s+/)[0];
   const linhas = [
     `Oi${primeiro ? `, ${primeiro}` : ''}! Aqui está o seu recibo da *${nomeLoja}*`,
-    `🗓️ ${dataBR(v.quando)}`,
+    `_${dataBR(v.quando)}_`,
     '',
-    ...v.itens.map((i) => `• ${i.nome} (${qtdTxt(i.qtd, i.unidade)}) — ${formatBRL(i.total)}`),
+    ...v.itens.map((i) => `- *${i.nome}* (${qtdTxt(i.qtd, i.unidade)}): ${formatBRL(i.total)}`),
   ];
-  if (v.desconto > 0) linhas.push(`Desconto: − ${formatBRL(v.desconto)}`);
+  if (v.desconto > 0) linhas.push(`Desconto: -${formatBRL(v.desconto)}`);
   if (v.entrega) linhas.push(`Entrega: ${formatBRL(v.entrega)}`);
-  linhas.push('', `*Total: ${formatBRL(v.total)}*`, `Pagamento: ${v.pagamentoLabel}`);
+  linhas.push('', `> *Total: ${formatBRL(v.total)}*`, `Pagamento: ${v.pagamentoLabel}`);
   if (v.troco) linhas.push(`Troco: ${formatBRL(v.troco)}`);
   if (extra) linhas.push('', extra);
   linhas.push('', 'Obrigado pela preferência!', '_Recibo de controle: não é documento fiscal._');
@@ -72,19 +72,21 @@ export function resumoDiaTexto(res: ResumoVendas, dia: string, loja: StoreInfo, 
   const [a, m, d] = dia.split('-');
   const pct = variacao(res.total, comp.total);
   const linhas = [
-    `*Fechamento ${d}/${m}/${a}${loja.nomeFantasia ? ` · ${loja.nomeFantasia}` : ''}*`,
+    '*FECHAMENTO DO DIA*',
+    `_${loja.nomeFantasia ? `${loja.nomeFantasia} · ` : ''}${d}/${m}/${a}_`,
     '',
-    `💰 Faturado: ${formatBRL(res.total)} em ${res.vendas} ${plural(res.vendas, 'venda', 'vendas')}`,
-    `🧾 Ticket médio: ${formatBRL(res.ticketMedio)}`,
+    '*Resumo*',
+    `- Faturado: *${formatBRL(res.total)}* em ${res.vendas} ${plural(res.vendas, 'venda', 'vendas')}`,
+    `- Ticket médio: *${formatBRL(res.ticketMedio)}*`,
   ];
-  if (pct != null) linhas.push(`${pct >= 0 ? '📈' : '📉'} ${pct >= 0 ? '+' : ''}${pct}% em relação à semana passada (${formatBRL(comp.total)})`);
-  if (res.descontos > 0) linhas.push(`🏷️ Descontos: ${formatBRL(res.descontos)}`);
-  linhas.push(`✅ Lucro bruto estimado: ${formatBRL(res.lucroBruto)}`, '', '*Por forma de pagamento*');
-  for (const p of res.porPagamento) linhas.push(`• ${p.label}: ${formatBRL(p.total)} (${p.vendas})`);
-  if (res.taxas > 0) linhas.push(`• Taxas (maquininhas e apps): − ${formatBRL(res.taxas)}`);
+  if (pct != null) linhas.push(`- _${pct >= 0 ? '+' : ''}${pct}% em relação à semana passada (${formatBRL(comp.total)})_`);
+  if (res.descontos > 0) linhas.push(`- Descontos: ${formatBRL(res.descontos)}`);
+  linhas.push(`- Lucro bruto estimado: *${formatBRL(res.lucroBruto)}*`, '', '*Por forma de pagamento*');
+  for (const p of res.porPagamento) linhas.push(`- ${p.label}: *${formatBRL(p.total)}* (${p.vendas})`);
+  if (res.taxas > 0) linhas.push(`- Taxas (maquininhas e apps): -${formatBRL(res.taxas)}`);
   if (res.maisVendidos.length) {
     linhas.push('', '*Mais vendidos*');
-    res.maisVendidos.slice(0, 5).forEach((p, i) => linhas.push(`${i + 1}. ${p.nome}: ${formatBRL(p.total)}`));
+    res.maisVendidos.slice(0, 5).forEach((p, i) => linhas.push(`${i + 1}. ${p.nome}: *${formatBRL(p.total)}*`));
   }
   return linhas.join('\n');
 }

@@ -113,9 +113,10 @@ export function totais(contas: Conta[], hoje = diaLocal(new Date())) {
 export function textoCobranca(d: Devedor, loja: string, pix: string | null): string {
   const nome = d.cliente?.nome.trim().split(/\s+/)[0] ?? '';
   const linhas = [
-    `Oi${nome ? `, ${nome}` : ''}! Tudo bem? Aqui é da ${loja} 🌿`,
-    `Passando para lembrar do seu saldo em aberto: *${formatBRL(d.saldo)}*.`,
-    ...d.contas.map((c) => `• ${c.descricao}: ${formatBRL(saldo(c))} (vence ${c.vencimento.split('-').reverse().join('/')})`),
+    `Oi${nome ? `, ${nome}` : ''}! Tudo bem? Aqui é da ${loja}.`,
+    `Passando para lembrar do seu saldo em aberto:`,
+    `> *${formatBRL(d.saldo)}*`,
+    ...d.contas.map((c) => `- ${c.descricao}: ${formatBRL(saldo(c))} _(vence ${c.vencimento.split('-').reverse().join('/')})_`),
   ];
   if (pix) linhas.push('', 'Se preferir, é só pagar pelo Pix copia e cola (valor já preenchido):', pix);
   linhas.push('', 'Qualquer dúvida, é só chamar. Obrigado!');

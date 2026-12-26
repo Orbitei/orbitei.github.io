@@ -124,13 +124,13 @@ export function textoWhatsapp(o: OrcamentoSalvo, loja: StoreInfo, cfg: ConfigOrc
   partes.push('');
   partes.push('```' + bloco.join('\n') + '```');
   partes.push('');
-  if (t.desconto > 0) partes.push(`🎁 Você economiza ${brl(t.desconto)}`);
-  if (o.parcelas > 1) partes.push(`💳 ou ${o.parcelas}× de ${brl(installments(t.total, o.parcelas)[0])} no cartão`);
-  if (cfg.formas.trim()) partes.push(`Pagamento: ${cfg.formas.trim()}`);
-  if (o.validade) partes.push(`⏰ Preços garantidos até ${validadeTexto(o.validade)}`);
+  if (t.desconto > 0) partes.push(`- Você economiza *${brl(t.desconto)}*`);
+  if (o.parcelas > 1) partes.push(`- Ou ${o.parcelas}× de ${brl(installments(t.total, o.parcelas)[0])} no cartão`);
+  if (cfg.formas.trim()) partes.push(`- Pagamento: ${cfg.formas.trim()}`);
+  if (o.validade) partes.push(`- _Preços garantidos até ${validadeTexto(o.validade)}_`);
   if (o.obs.trim()) partes.push('', o.obs.trim());
   if (pix) partes.push('', 'Pix copia e cola (valor já preenchido):', pix);
-  if (cfg.mensagem.trim()) partes.push('', cfg.mensagem.trim() + ' 🙂');
+  if (cfg.mensagem.trim()) partes.push('', cfg.mensagem.trim());
   return partes.join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
