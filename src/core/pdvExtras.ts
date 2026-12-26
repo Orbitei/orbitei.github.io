@@ -1,9 +1,8 @@
 import { linkZapTexto } from './zapLink';
-import { plural } from './plural';
 import type { Cliente, ListaCompras, Product, StoreInfo, Venda } from '../types';
 import { formatBRL } from './money';
 import { formatCounterQty } from './units';
-import { diaLocal, type ResumoVendas } from './vendas';
+import { diaLocal } from './vendas';
 
 /** Extras do PDV: recibo e resumo pelo WhatsApp, última compra do cliente, mais vendidos e estoque baixo. */
 
@@ -66,30 +65,6 @@ export function semanaPassada(vendas: Venda[], dia: string): { dia: string; tota
 
 /** Variação em % (null quando não há base). */
 export const variacao = (agora: number, antes: number) => (antes > 0 ? Math.round(((agora - antes) / antes) * 100) : null);
-
-/** Resumo do dia para mandar no WhatsApp. */
-export function resumoDiaTexto(res: ResumoVendas, dia: string, loja: StoreInfo, comp: { total: number }): string {
-  const [a, m, d] = dia.split('-');
-  const pct = variacao(res.total, comp.total);
-  const linhas = [
-    '*FECHAMENTO DO DIA*',
-    `_${loja.nomeFantasia ? `${loja.nomeFantasia} · ` : ''}${d}/${m}/${a}_`,
-    '',
-    '*Resumo*',
-    `- Faturado: *${formatBRL(res.total)}* em ${res.vendas} ${plural(res.vendas, 'venda', 'vendas')}`,
-    `- Ticket médio: *${formatBRL(res.ticketMedio)}*`,
-  ];
-  if (pct != null) linhas.push(`- _${pct >= 0 ? '+' : ''}${pct}% em relação à semana passada (${formatBRL(comp.total)})_`);
-  if (res.descontos > 0) linhas.push(`- Descontos: ${formatBRL(res.descontos)}`);
-  linhas.push(`- Lucro bruto estimado: *${formatBRL(res.lucroBruto)}*`, '', '*Por forma de pagamento*');
-  for (const p of res.porPagamento) linhas.push(`- ${p.label}: *${formatBRL(p.total)}* (${p.vendas})`);
-  if (res.taxas > 0) linhas.push(`- Taxas (maquininhas e apps): -${formatBRL(res.taxas)}`);
-  if (res.maisVendidos.length) {
-    linhas.push('', '*Mais vendidos*');
-    res.maisVendidos.slice(0, 5).forEach((p, i) => linhas.push(`${i + 1}. ${p.nome}: *${formatBRL(p.total)}*`));
-  }
-  return linhas.join('\n');
-}
 
 /** Produtos da venda que ficaram no estoque mínimo ou abaixo (só os que têm estoque e mínimo cadastrados). */
 export function estoqueBaixo(produtos: Product[], idsVendidos: string[]): Product[] {

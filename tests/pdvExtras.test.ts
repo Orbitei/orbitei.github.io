@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { estoqueBaixo, linkWhatsapp, maisVendidos, porNaListaCompras, reciboTexto, resumoDiaTexto, semanaPassada, ultimaCompra, variacao } from '../src/core/pdvExtras';
-import { resumoVendas } from '../src/core/vendas';
+import { estoqueBaixo, linkWhatsapp, maisVendidos, porNaListaCompras, reciboTexto, semanaPassada, ultimaCompra, variacao } from '../src/core/pdvExtras';
+
 import { defaultStore } from '../src/core/defaults';
 import type { Product, Venda } from '../src/types';
 
@@ -36,9 +36,6 @@ describe('extras do PDV', () => {
     expect(comp).toMatchObject({ dia: '2026-11-15', total: 1000, vendas: 1 });
     expect(variacao(1500, 1000)).toBe(50);
     expect(variacao(10, 0)).toBeNull();
-    const t = resumoDiaTexto(resumoVendas([vs[1]]), '2026-11-22', { ...defaultStore(), nomeFantasia: 'Temperei' }, comp);
-    expect(t).toContain('*FECHAMENTO DO DIA*\n_Temperei · 22/11/2026_');
-    expect(t).toContain('+50% em relação à semana passada');
   });
   it('estoque baixo e lista de compras', () => {
     const ps = [prod({ id: 'a', nome: 'Páprica', estoque: 0.2, estoqueMinimo: 0.5 }), prod({ id: 'b', nome: 'Alho', estoque: 3, estoqueMinimo: 1 }), prod({ id: 'c', nome: 'Sem mínimo', estoque: 0 })];

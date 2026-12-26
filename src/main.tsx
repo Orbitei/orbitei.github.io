@@ -1,3 +1,4 @@
+import { AvisoVersao } from './components/AvisoVersao';
 import { recarregarUmaVez } from './ui/lazyNovo';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -45,6 +46,7 @@ createRoot(document.getElementById('root')!).render(
             <PedidosProvider>
               <TelaDeErro>
                 <App />
+                <AvisoVersao />
               </TelaDeErro>
             </PedidosProvider>
           </NuvemProvider>
