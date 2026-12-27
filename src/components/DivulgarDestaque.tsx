@@ -37,6 +37,7 @@ export function DivulgarDestaque({ d, loja, link, ligar }: { d: DestaqueCasa; lo
   const [pronto, setPronto] = useState(false);
   const [img, setImg] = useState('');
   const pedido = useRef(0);
+  const feita = useRef('');
   useEffect(() => {
     const ouvir = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
@@ -49,6 +50,10 @@ export function DivulgarDestaque({ d, loja, link, ligar }: { d: DestaqueCasa; lo
   }, []);
   useEffect(() => {
     if (!pronto || faltam) return;
+    // a loja sincroniza o tempo todo: só monta de novo se algo da arte mudou de verdade
+    const chave = JSON.stringify([formato, dados.dc, dados.categorias, dados.loja.cores, dados.loja.tema, Object.keys(fotos)]);
+    if (chave === feita.current) return;
+    feita.current = chave;
     setImg('');
     const n = ++pedido.current;
     frame.current?.contentWindow?.postMessage({ tipo: 'cardapio-previa', dados: { ...dados, img: formato, pedido: n }, fotos }, window.location.origin);
