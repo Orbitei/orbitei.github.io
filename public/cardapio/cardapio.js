@@ -1266,6 +1266,20 @@
         h('span', { class: 'r-preco' }, h('small', { class: 'r-apartir', text: 'a partir de ' }), L.brl(g.min))),
       h('a', { class: 'r-mais', href: href, 'aria-label': 'Escolher o ' + g.n }, icone('mais', 22)));
   }
+  /** O mesmo combo em pé, para a grade de duas colunas (Mais pedidos): foto em cima, como os lanches. */
+  function cartaoGrupoR(g) {
+    var href = '#/g/' + encodeURIComponent(g.id);
+    var noPed = g.o.some(function (o) { return Object.keys(carrinho).some(function (k) { return k === o.it.chave || k.indexOf(o.it.chave + '|') === 0; }); });
+    return h('article', { class: 'r-card' + (noPed ? ' no-pedido' : '') },
+      h('a', { class: 'r-card-link', href: href },
+        g.f ? fotoR(g.f, g.n, 'r-card-foto') : h('span', { class: 'r-card-foto r-sem-ft', 'aria-hidden': 'true' }),
+        g.s ? h('em', { class: 'r-selo', text: g.s }) : null,
+        h('strong', { class: 'r-card-nome', text: g.n }),
+        g.d ? h('span', { class: 'r-card-desc', text: g.d }) : null),
+      h('div', { class: 'r-card-pe' },
+        h('span', { class: 'r-preco' }, h('small', { class: 'r-apartir', text: 'a partir de ' }), L.brl(g.min)),
+        h('a', { class: 'r-mais', href: href, 'aria-label': 'Escolher o ' + g.n }, icone('mais', 22))));
+  }
   function telaGrupo(id) {
     var g = gruposR[id];
     if (!g) return h('div', { class: 'wrap' }, topo('Combo', ''), h('p', { class: 'vazio', text: 'Este combo não está mais no catálogo.' }));
@@ -2694,7 +2708,7 @@
       if (fileira && sc.its.length > 2) corpo.className = 'r-grade r-fileira';
       var its = sc.its.slice(0, lim), resto = sc.its.length - its.length;
       if (sc.kits) kits.forEach(function (kt) { corpo.appendChild(linhaKitR(kt, kitsTx)); });
-      else its.forEach(function (it) { corpo.appendChild(it.grupo ? linhaGrupoR(it.grupo, sc.texto) : sc.lista || sc.texto ? linhaR(it, sc.texto) : cartaoR(it)); });
+      else its.forEach(function (it) { corpo.appendChild(it.grupo ? (sc.lista || sc.texto ? linhaGrupoR(it.grupo, sc.texto) : cartaoGrupoR(it.grupo)) : sc.lista || sc.texto ? linhaR(it, sc.texto) : cartaoR(it)); });
       var cab = h('div', { class: 'r-tit-linha' }, h('h2', { class: 'r-tit', text: sc.nome }),
         resto > 0 ? h('button', { class: 'r-ver-todos', type: 'button', 'aria-label': 'Ver todos os ' + sc.its.length + ' de ' + sc.nome, onclick: function () { ui.abertas[sc.id] = true; desenharConteudo(true); } }, 'Ver todos (' + sc.its.length + ')') : null);
       var sec = h('section', { class: 'r-secao', id: sc.id, 'aria-label': sc.nome }, cab, sc.monte ? cartaoMonteR(sc.monte) : null, sc.its.length ? corpo : null);

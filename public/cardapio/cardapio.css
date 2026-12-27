@@ -1341,3 +1341,35 @@ html.arte-story .dc .dc-foto.com-br > img:first-child { max-width: 61%; }
 html.arte-story .dc .dc-foto.quadro { bottom: 178px; }
 html.arte-story .dc .dc-foto.quadro > * { width: 232px; height: 232px; }
 .brinde-nota { display: block; margin: 2px 0 4px; font-size: .8rem; line-height: 1.35; opacity: .8; }
+/* ---------- ajuste a qualquer tela ---------- */
+/* lista deitada: quantas colunas couberem com espaço para ler, em vez de um número fixo por tela */
+@media (min-width: 600px) { .r-lista, .r-secao:has(.r-monte) .r-lista { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); } }
+/* cartão em pé: preço e botão sempre na mesma linha */
+.r-card-pe:has(> .r-mais) { flex-wrap: nowrap; gap: 6px; }
+.r-card-pe .r-preco { min-width: 0; }
+.r-card-pe .r-apartir { display: block; font-size: .72rem; line-height: 1.2; white-space: nowrap; }
+.r-card .r-card-nome { overflow-wrap: break-word; }
+.r-card .r-selo { max-width: calc(100% - 36px); }
+@media (max-width: 359px) {
+  .r-grade { gap: 8px; }
+  .r-card { padding: 8px; }
+  .r-card-pe .r-preco { font-size: .98rem; }
+  .r-linha { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; }
+  .r-linha-foto { width: 72px; height: 72px; }
+}
+/* nome comprido de categoria (Acompanhamentos) aparece inteiro */
+.r-cat { max-width: 132px; }
+.brinde-tag { max-width: 100%; box-sizing: border-box; border-radius: 11px; font-size: .72rem; padding: 3px 8px; }
+/* escolha de retirada ou entrega: ícone em cima quando falta largura */
+.seg button { min-width: 0; padding: 6px 8px; line-height: 1.25; }
+.seg button svg { flex: none; }
+@media (max-width: 419px) { .seg button { flex-direction: column; gap: 3px; min-height: 58px; } }
+/* banner com três linhas: o lanche não cobre a última */
+@media (max-width: 719px) {
+  .dc .dc-tit.tres, .dc .dc-tit.tres.ac { --max: 66; }
+  .dc.dc-l-rabisco .dc-tit.tres { --max: 56; }
+  .dc.dc-tres .dc-foto { height: 178px; }
+  html.arte-post .dc .dc-tit.tres, html.arte-story .dc .dc-tit.tres { --max: 74; }
+}
+.dc-selo small { font-size: .72rem; }
+@media (min-width: 440px) and (max-width: 719px) { .dc-tres .dc-muro path:nth-child(5) { display: none; } }
