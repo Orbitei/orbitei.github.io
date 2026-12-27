@@ -106,7 +106,7 @@ export function Divulgar({ v, set, loja, base, restaurante }: { v: Vitrine; set:
           key={destaque.id}
           d={destaque}
           loja={loja}
-          link={linkDivulgar(base, LOJA_ID, linkCardapio(base, 'whatsapp'), false, 'whatsapp')}
+          link={linkDivulgar(base, LOJA_ID, linkCardapio(base, 'whatsapp'), true, 'whatsapp')}
           ligar={() => { const hoje = diaLocal(new Date()); set({ casa: (v.casa ?? []).map((x) => (x.id === destaque.id ? { ...x, ativo: true, ...(x.ate && x.ate < hoje ? { ate: hoje } : {}) } : x)) }); }}
         />
       ) : (

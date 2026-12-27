@@ -67,6 +67,25 @@ export function DivulgarDestaque({ d, loja, link, ligar }: { d: DestaqueCasa; lo
   const arquivo = () => new File([Uint8Array.from(atob(arte.split(',')[1]), (c) => c.charCodeAt(0))], `${slug([d.linha1, d.linha2].join(' ')) || 'destaque'}-${formato}.jpg`, { type: 'image/jpeg' });
   const copiar = () => navigator.clipboard.writeText(pronta).then(() => true, () => false);
 
+  /** No computador: a arte vai para a área de transferência e cola direto na conversa (Ctrl+V). */
+  async function copiarArte() {
+    try {
+      const png = (async () => {
+        const i = new Image();
+        i.src = arte;
+        await i.decode();
+        const c = document.createElement('canvas');
+        c.width = i.naturalWidth;
+        c.height = i.naturalHeight;
+        c.getContext('2d')!.drawImage(i, 0, 0);
+        return await new Promise<Blob>((ok, erro) => c.toBlob((b) => (b ? ok(b) : erro(new Error('png'))), 'image/png'));
+      })();
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      toast('Arte copiada. Cole na conversa com Ctrl+V, volte aqui e copie a mensagem para pôr na legenda.');
+    } catch {
+      toast('Este navegador não deixou copiar a arte. Use “Baixar arte” e anexe na conversa.', 'erro');
+    }
+  }
   async function compartilhar() {
     const files = [arquivo()];
     // alguns aparelhos mandam só a arte e descartam o texto: a mensagem já fica copiada para colar
@@ -118,9 +137,15 @@ export function DivulgarDestaque({ d, loja, link, ligar }: { d: DestaqueCasa; lo
           </div>
         </div>
       </div>
+      <p className="muted small">
+        <strong>No celular:</strong> toque em Compartilhar. <strong>No computador:</strong> Copiar arte, cole na conversa (Ctrl+V), depois Copiar mensagem e cole na legenda, antes de enviar.
+      </p>
       <div className="row-gap wrap">
         <Button icon="send" onClick={() => void compartilhar()} disabled={!arte || !noAr}>
           Compartilhar
+        </Button>
+        <Button variant="secondary" icon="copy" disabled={!arte || !noAr} onClick={() => void copiarArte()}>
+          Copiar arte
         </Button>
         <Button variant="secondary" icon="copy" onClick={() => void copiar().then((ok) => toast(ok ? 'Mensagem copiada.' : 'Não consegui copiar. Selecione a mensagem e copie à mão.', ok ? undefined : 'erro'))}>
           Copiar mensagem
