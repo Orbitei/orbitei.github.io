@@ -31,6 +31,8 @@ export interface Product {
   ingredientes?: string;
   /** frase curta que chama o cliente no catálogo, ex.: "Pra quem chega com fome de verdade." */
   chamada?: string;
+  /** lançamento: aparece na "Novidade da casa", no topo do catálogo, até este dia (AAAA-MM-DD) */
+  novo?: string;
   /** acabou e a loja vai repor: continua no catálogo como "Em reposição", sem poder pôr no pedido */
   esgotado?: boolean;
   /** informação nutricional por 100 g (opcional; só para o rótulo) */

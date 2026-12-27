@@ -1,3 +1,4 @@
+import { diaLocal } from '../core/vendas';
 import { sugerirChamada } from '../core/combosCardapio';
 import { useMemo, useRef, useState } from 'react';
 import { fotoGrande, fotoProduto } from '../ui/foto';
@@ -497,6 +498,15 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
           <label className="check">
             <input type="checkbox" checked={!!d.esgotado} onChange={(e) => set({ esgotado: e.target.checked || undefined })} /> Acabou, vou repor (aparece no catálogo como “Em reposição”, sem poder pedir)
           </label>
+          <label className="check">
+            <input type="checkbox" checked={!!d.novo} onChange={(e) => set({ novo: e.target.checked ? diaLocal(new Date(Date.now() + 14 * 864e5)) : undefined })} /> É novidade (aparece no topo do cardápio, com o preço normal)
+          </label>
+          {d.novo && (
+            <div className="form-grid">
+              <Field label="Fica como novidade até" hint="Depois desse dia ele sai do topo sozinho e continua na lista.">{(id) => <input id={id} type="date" value={d.novo} min={diaLocal(new Date())} onChange={(e) => e.target.value && set({ novo: e.target.value })} />}</Field>
+              <p className="muted small">O cartão usa a foto, o nome e a frase que você já preencheu aqui em cima.</p>
+            </div>
+          )}
           <label className="check">
             <input type="checkbox" checked={!!d.promo} onChange={(e) => set({ promo: e.target.checked ? { preco: d.venda ? Math.round(d.venda * 0.9) : 0, ate: '', selo: 'Oferta' } : null })} /> Em promoção
           </label>

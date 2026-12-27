@@ -1151,3 +1151,17 @@ html[data-tema='escuro'].chapado .r-ft:has(> img.solta) { background: radial-gra
 .pad-corpo .ad { margin-top: 4px; }
 .pad-pe { padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
 .pad-pe .b { margin: 0; width: 100%; }
+
+/* novidade com um produto só: cartão grande, na cor forte da loja */
+.nov-um { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); padding: 0; border: 0; overflow: hidden; background: var(--r-acao, var(--p)); color: var(--r-acao-t, #fff); min-height: 230px; }
+.nov-um-foto { display: block; position: relative; min-height: 230px; }
+.nov-um-foto > * { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.nov-um-foto img { width: 100%; height: 100%; object-fit: cover; }
+.nov-um-tx { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 6px; padding: 18px; }
+.nov-um .nov-selo { background: var(--r-dest, var(--d)); color: var(--r-dest-t, #111); }
+.nov-um .nov-tit { margin: 4px 0 0; font-size: 1.45rem; line-height: 1.12; }
+.nov-um .nov-tit a { color: inherit; text-decoration: none; }
+.nov-um .nov-texto { margin: 0; font-size: .92rem; line-height: 1.4; opacity: .9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nov-bt { margin-top: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--r-dest, var(--d)); color: var(--r-dest-t, #111); font: 700 .92rem var(--sans, inherit); cursor: pointer; white-space: nowrap; }
+@media (min-width: 720px) { .nov-um { min-height: 300px; } .nov-um-tx { padding: 34px 40px; gap: 10px; } .nov-um .nov-tit { font-size: 2.3rem; } .nov-um .nov-texto { font-size: 1.05rem; max-width: 42ch; } }
+@media (max-width: 420px) { .nov-um { grid-template-columns: minmax(0, 43%) minmax(0, 1fr); } .nov-um .nov-tit { font-size: 1.25rem; } .nov-um-tx { padding: 14px 12px; } .nov-bt { padding: 0 11px; font-size: .8rem; } }

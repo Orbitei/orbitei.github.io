@@ -736,7 +736,22 @@
     if (!nv || !Array.isArray(nv.i) || ui.busca) return null;
     var its = nv.i.map(function (id) { return mapa['i:' + id]; }).filter(function (x) { return x && !x.dv; }).slice(0, 3);
     if (!its.length) return null;
-    var lista = h('ul', { class: 'nov-its' + (its.length === 1 ? ' um' : '') });
+    // um lançamento só: cartão grande, foto de um lado e o botão que já pede
+    if (its.length === 1 && porUn(its[0])) {
+      var u = its[0], hrefU = '#/p/' + encodeURIComponent(u.chave), textoU = nv.x || u.ch || descR(u);
+      return h('section', { class: 'nov nov-um', 'aria-label': 'Novidade da casa' },
+        h('a', { class: 'nov-um-foto', href: hrefU, tabindex: '-1', 'aria-hidden': 'true' }, u.f ? fotoR(u.f, '') : foto(u, 'nov-foto')),
+        h('div', { class: 'nov-um-tx' },
+          h('span', { class: 'nov-selo', text: 'Novo na casa' }),
+          h('h2', { class: 'nov-tit' }, h('a', { href: hrefU, text: nv.t || u.n })),
+          textoU ? h('p', { class: 'nov-texto', text: textoU }) : null,
+          u.eg ? repo(u, 'r') : h('button', { class: 'nov-bt', type: 'button', onclick: function () {
+            function pos() { desenharConteudo(true); desenharBarra(); }
+            if (adsDo(u).length) return perguntarAdicionais(u, pos);
+            if (add(u.chave, 1)) { pos(); sugerirApos(u); }
+          } }, 'Quero provar · ' + L.brl(u.pu))));
+    }
+    var lista = h('ul', { class: 'nov-its' });
     its.forEach(function (x) {
       var href = '#/p/' + encodeURIComponent(x.chave);
       lista.appendChild(h('li', null, h('a', { class: 'nov-it', href: href },
