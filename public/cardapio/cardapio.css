@@ -1296,3 +1296,14 @@ html.so-arte .dc-vazio { display: grid; place-items: center; height: 300px; bord
   .dc-muro { left: auto; right: 0; width: 44%; }
 }
 @media (min-width: 720px) { .dc-setas path:nth-child(odd), .dc-muro path:nth-child(1), .dc-muro path:nth-child(2), .dc-muro path:nth-child(5), .dc-muro path:nth-child(7) { display: none; } }
+/* três cores: dominante, base e contraste */
+.dc.tri { --d: var(--k); --t2: var(--l2); --cr: var(--giz); background: var(--esc); }
+.dc.tri-claro .dc-tex { filter: invert(1); opacity: .4; }
+.dc.tri.dc-g-raios .dc-tex { filter: none; color: var(--t1); opacity: .13; }
+.dc.tri.dc-l-spray .dc-tit { color: var(--l2); }
+.dc.tri .dc-selo svg { fill: var(--k); }
+.dc.tri .dc-selo span { color: var(--kt); }
+.dc.tri .dc-bt { background: var(--bt); color: var(--btt); }
+.dc.tri.dc-l-spray .dc-foto:not(.quadro) > img { --cont: var(--l2); }
+.dc.tri.dc-r .dc-bt { background: var(--bk); color: var(--bkt); }
+.dc .dc-tit.tem-0:not(.tres) > .dc-1 { color: var(--l2); }

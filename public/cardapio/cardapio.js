@@ -2377,6 +2377,19 @@
     var escura = con(d, E) < 3;
     return { '--d': d, '--dt': t, '--t2': escura ? C : d, '--b2': escura ? C : E, '--b2t': escura ? E : C };
   }
+  /** Três cores escolhidas pela loja: dominante (fundo), base (faixa) e contraste (título e preço). O texto se ajusta para sempre dar leitura. */
+  function tresCores(co) {
+    if (!Array.isArray(co) || co.length !== 3 || !co.every(function (x) { return /^#[0-9a-f]{6}$/i.test(x); })) return null;
+    var E = '#141210', C = '#FFF6E4', D = co[0], B = co[1], K = co[2];
+    function con(a, b) { var x = lumHex(a), y = lumHex(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+    function le(f) { return con(f, C) >= 4.5 || con(f, C) >= con(f, E) ? C : E; }
+    // letra grande: o creme já lê bem com contraste 3
+    var t1 = con(D, C) >= 3 ? C : E, tb = le(B);
+    // a etiqueta do preço tem de saltar da faixa: contraste, senão dominante, senão a cor do texto
+    var et = con(K, B) >= 1.6 ? K : con(D, B) >= 1.6 ? D : tb;
+    var bt = tb === C ? C : E;
+    return { '--esc': D, '--t1': t1, '--l2': con(K, D) >= 2.6 ? K : t1, '--base': B, '--baset': tb, '--et': et, '--ett': le(et), '--k': K, '--kt': le(K), '--bt': bt, '--btt': bt === C ? E : C, '--bk': con(K, B) >= 1.6 ? K : bt, '--bkt': con(K, B) >= 1.6 ? le(K) : bt === C ? E : C, '--giz': t1 };
+  }
   function precoCasa(it) {
     var v = L.brl(it.pu).replace(/[^\d.,]/g, '').split(',');
     return h('span', { class: 'dc-et', 'aria-label': L.brl(it.pu) + (it.pa ? ', antes ' + L.brl(it.pa) : '') },
@@ -2424,7 +2437,8 @@
     var art = h('article', { class: 'dc dc-' + d.t + ((d.t === 'p' || d.t === 'r') !== !!d.f ? ' claro' : '') + (/^(lisa|gorda|pincel|spray|cartaz|corte|rabisco)$/.test(d.l || '') ? ' dc-l-' + d.l : '') + (/^(raios|liso|muro)$/.test(d.g || '') ? ' dc-g-' + d.g : '') + (d.z && d.b ? ' dc-tres' : '') + (arte ? '' : ' sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + c.n },
       h('div', { class: 'dc-tex', 'aria-hidden': 'true' }), d.g === 'muro' ? muroCasa() : null, d.l === 'rabisco' && arte ? setasCasa() : null, h('div', { class: 'dc-base' }, rasgo), tit, arte, star,
       h('div', { class: 'dc-pe' }, texto ? h('p', { text: texto }) : null, h('div', { class: 'dc-acoes' }, un && d.t !== 'r' ? precoCasa(it) : null, bt)));
-    var cores = coresCasa(); for (var k in cores) art.style.setProperty(k, cores[k]);
+    var tri = tresCores(d.co), cores = tri || coresCasa(); if (tri) { art.classList.remove('claro'); art.classList.add('tri'); if (tri['--t1'] === '#141210') art.classList.add('tri-claro'); }
+    for (var k in cores) art.style.setProperty(k, cores[k]);
     ajustarCasa(tit, d.l);
     return art;
   }

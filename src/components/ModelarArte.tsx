@@ -4,7 +4,7 @@ import { useNuvem } from '../nuvem/NuvemProvider';
 import { useApp } from '../state/store';
 import { Field } from '../ui/ui';
 import { montarCardapio, vitrineDe } from '../core/vitrine';
-import { FUNDOS_ARTE, LETRAS_ARTE, LINHA_MAX, TIPOS_DESTAQUE, type DestaqueCasa } from '../core/destaquesCasa';
+import { COMBINACOES, FUNDOS_ARTE, LETRAS_ARTE, LINHA_MAX, TIPOS_DESTAQUE, type DestaqueCasa, type TresCores } from '../core/destaquesCasa';
 import type { Product } from '../types';
 
 /** Texto, letra e fundo de um destaque, com a arte de verdade ao lado (a mesma página do cliente, só com o cartão). */
@@ -39,12 +39,39 @@ export function ModelarArte({ d, mudar, produto }: { d: DestaqueCasa; mudar: (pa
           {[false, true].map((inv) => {
             const escuro = (d.tipo === 'novidade' || d.tipo === 'combo') !== inv;
             return (
-              <button key={String(inv)} type="button" className={`chip-btn ${!!d.inverter === inv ? 'on' : ''}`} aria-pressed={!!d.inverter === inv} onClick={() => mudar({ inverter: inv || undefined })}>
+              <button key={String(inv)} type="button" className={`chip-btn ${!d.cores && !!d.inverter === inv ? 'on' : ''}`} aria-pressed={!d.cores && !!d.inverter === inv} onClick={() => mudar({ inverter: inv || undefined, cores: undefined })}>
                 {escuro ? 'Escuro' : 'Cor da loja'}
               </button>
             );
           })}
+          <button type="button" className={`chip-btn ${d.cores ? 'on' : ''}`} aria-pressed={!!d.cores} onClick={() => mudar({ cores: d.cores ?? COMBINACOES[0].cores })}>
+            Três cores
+          </button>
         </div>
+        {d.cores && (
+          <div className="mda-tri">
+            <div className="mda-prontas" role="group" aria-label="Combinações prontas">
+              {COMBINACOES.map((c) => (
+                <button key={c.nome} type="button" className="mda-pronta" aria-pressed={c.cores.join() === d.cores!.join()} onClick={() => mudar({ cores: c.cores })}>
+                  <span aria-hidden="true">{c.cores.map((x) => <i key={x} style={{ background: x }} />)}</span>
+                  {c.nome}
+                </button>
+              ))}
+            </div>
+            <div className="mda-cores">
+              {(['Dominante', 'Base', 'Contraste'] as const).map((n, i) => (
+                <label key={n}>
+                  <input type="color" value={d.cores![i]} onChange={(e) => mudar({ cores: d.cores!.map((x, k) => (k === i ? e.target.value : x)) as TresCores })} />
+                  <span>
+                    <strong>{n}</strong>
+                    <small className="muted">{['fundo', 'faixa de baixo', 'título e preço'][i]}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="muted small">O texto fica claro ou escuro sozinho, para dar leitura em qualquer combinação.</p>
+          </div>
+        )}
       </div>
       <PreviaArte d={d} produto={produto} />
     </div>

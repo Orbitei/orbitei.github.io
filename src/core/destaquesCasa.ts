@@ -23,6 +23,19 @@ export const FUNDOS_ARTE: { id: FundoArte | ''; nome: string }[] = [
   { id: 'liso', nome: 'Liso' },
   { id: 'muro', nome: 'Muro' },
 ];
+/** dominante (fundo), base (faixa de baixo) e contraste (título e preço) */
+export type TresCores = [string, string, string];
+export const COMBINACOES: { nome: string; cores: TresCores }[] = [
+  { nome: 'Brasa', cores: ['#B3170F', '#1A0E0C', '#FFB81C'] },
+  { nome: 'Cheddar', cores: ['#FFB81C', '#B3170F', '#1A0E0C'] },
+  { nome: 'Noite', cores: ['#141210', '#C8201A', '#FFB81C'] },
+  { nome: 'Picles', cores: ['#1F4D2B', '#F4E3BD', '#F2B632'] },
+  { nome: 'Creme', cores: ['#F4E3BD', '#1A0E0C', '#C8201A'] },
+  { nome: 'Azul elétrico', cores: ['#1437C9', '#0B1033', '#FFD21F'] },
+  { nome: 'Uva', cores: ['#4A1A6B', '#1C0B2B', '#FF8A1F'] },
+  { nome: 'Rosa choque', cores: ['#E5276F', '#2A0A18', '#FFE14D'] },
+];
+export const tresCoresDe = (v: unknown): TresCores | undefined => (Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x)) ? (v as TresCores) : undefined);
 export interface DestaqueCasa {
   id: string;
   tipo: TipoDestaque;
@@ -42,6 +55,8 @@ export interface DestaqueCasa {
   /** sem isto: a letra gasta */
   /** linha pequena em cima do título: “Hoje vamos de” */
   chamada?: string;
+  /** sem isto: escuro ou a cor da loja (inverter) */
+  cores?: TresCores;
   letra?: LetraArte;
   /** sem isto: papel rasgado */
   fundo?: FundoArte;
@@ -57,6 +72,7 @@ export interface DestaquePublicado {
   f?: 1;
   /** letra e fundo da arte */
   z?: string;
+  co?: TresCores;
   l?: LetraArte;
   g?: FundoArte;
 }
@@ -108,7 +124,7 @@ export function casaDe(raw: unknown, antiga?: { ativo: boolean; titulo: string; 
     const r = x as Record<string, unknown>;
     if (!TIPOS_DESTAQUE.some((t) => t.id === r.tipo) || typeof r.id !== 'string') return [];
     const ate = dia(r.ate);
-    return [{ id: r.id.slice(0, 64), tipo: r.tipo as TipoDestaque, ativo: r.ativo === true, ...(typeof r.produto === 'string' && r.produto ? { produto: r.produto.slice(0, 64) } : {}), linha1: txt(r.linha1, LINHA_MAX), linha2: txt(r.linha2, LINHA_MAX), texto: txt(r.texto, 90), botao: txt(r.botao, 24), ...(ate ? { ate } : {}), ...(r.inverter === true ? { inverter: true } : {}), ...(txt(r.chamada, LINHA_MAX).trim() ? { chamada: txt(r.chamada, LINHA_MAX) } : {}), ...(LETRAS_ARTE.some((l) => l.id && l.id === r.letra) ? { letra: r.letra as LetraArte } : {}), ...(FUNDOS_ARTE.some((l) => l.id && l.id === r.fundo) ? { fundo: r.fundo as FundoArte } : {}) }];
+    return [{ id: r.id.slice(0, 64), tipo: r.tipo as TipoDestaque, ativo: r.ativo === true, ...(typeof r.produto === 'string' && r.produto ? { produto: r.produto.slice(0, 64) } : {}), linha1: txt(r.linha1, LINHA_MAX), linha2: txt(r.linha2, LINHA_MAX), texto: txt(r.texto, 90), botao: txt(r.botao, 24), ...(ate ? { ate } : {}), ...(r.inverter === true ? { inverter: true } : {}), ...(txt(r.chamada, LINHA_MAX).trim() ? { chamada: txt(r.chamada, LINHA_MAX) } : {}), ...(tresCoresDe(r.cores) ? { cores: tresCoresDe(r.cores) } : {}), ...(LETRAS_ARTE.some((l) => l.id && l.id === r.letra) ? { letra: r.letra as LetraArte } : {}), ...(FUNDOS_ARTE.some((l) => l.id && l.id === r.fundo) ? { fundo: r.fundo as FundoArte } : {}) }];
   });
 }
 
@@ -129,6 +145,6 @@ export function casaParaCardapio(lista: DestaqueCasa[], noCatalogo: Set<string>,
   const s = situacoes(lista, noCatalogo, hoje);
   return lista.filter((_, k) => s[k] === 'no-ar').map((d) => {
     const [a, b] = [d.linha1.trim(), d.linha2.trim()].filter(Boolean);
-    return { t: LETRA[d.tipo], ...(d.produto && noCatalogo.has(d.produto) ? { i: d.produto } : {}), a, ...(b ? { b } : {}), ...(d.texto.trim() ? { x: d.texto.trim() } : {}), ...(d.botao.trim() ? { k: d.botao.trim() } : {}), ...(d.ate ? { u: d.ate } : {}), ...(d.inverter ? { f: 1 as const } : {}), ...(d.chamada?.trim() ? { z: d.chamada.trim() } : {}), ...(d.letra ? { l: d.letra } : {}), ...(d.fundo ? { g: d.fundo } : {}) };
+    return { t: LETRA[d.tipo], ...(d.produto && noCatalogo.has(d.produto) ? { i: d.produto } : {}), a, ...(b ? { b } : {}), ...(d.texto.trim() ? { x: d.texto.trim() } : {}), ...(d.botao.trim() ? { k: d.botao.trim() } : {}), ...(d.ate ? { u: d.ate } : {}), ...(d.inverter ? { f: 1 as const } : {}), ...(d.chamada?.trim() ? { z: d.chamada.trim() } : {}), ...(d.cores ? { co: d.cores } : {}), ...(d.letra ? { l: d.letra } : {}), ...(d.fundo ? { g: d.fundo } : {}) };
   });
 }
