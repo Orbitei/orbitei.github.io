@@ -33,7 +33,7 @@ describe('contador de visitas do catálogo', () => {
   });
   it('a regra só deixa somar 1 por vez', () => {
     expect(regras).toContain('match /visitas/{dia}');
-    expect(regras).toContain('request.resource.data.v == resource.data.v + 1');
+    expect(regras).toContain('umAMais('v')');
     expect(regras).toContain('affectedKeys().size() == 2');
   });
 });
