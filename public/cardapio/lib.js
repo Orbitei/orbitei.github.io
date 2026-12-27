@@ -217,6 +217,7 @@
       if (it.kit) linhas.push((i + 1) + '. ' + '*' + (it.g > 1 ? it.g + 'x ' : '') + String(it.n).trim() + '* · ' + brl(it.total) + (it.desc ? '\n     ' + String(it.desc).trim() : ''));
       else linhas.push((i + 1) + '. ' + '*' + String(it.n).trim() + '* · ' + fmtQtd(it) + ' · ' + brl(it.total));
     }
+    if (d.aviso) linhas.push('_' + d.aviso + '_');
     var sub0 = subtotal(d.itens);
     var desc = descontoDe(d, sub0);
     var sub = sub0 - desc;

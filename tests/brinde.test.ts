@@ -46,7 +46,7 @@ describe('brinde do dia', () => {
 describe('mandar o destaque', () => {
   it('escreve a mensagem com nome, preço, brinde e validade', () => {
     const m = mensagemDestaque({ tipo: 'brinde', chamada: 'Hoje vamos de', linha1: 'Brutãooo', linha2: '+ Fritas', texto: '' }, { produto: 'Duplo Brutão', preco: 3799, brinde: 'Batata Frita', validade: validadeDe('2026-12-27', '2026-12-27') });
-    expect(m.replace(/\u00a0/g, ' ')).toBe('*Hoje vamos de Brutãooo + Fritas*\nPeça o *Duplo Brutão* por *R$ 37,99* e leve *Batata Frita grátis*.\n_Só hoje, 27/12._\n\nPeça aqui:\n{link}');
+    expect(m.replace(/\u00a0/g, ' ')).toBe('*Hoje vamos de Brutãooo + Fritas*\nPeça o *Duplo Brutão* por *R$ 37,99* e leve *Batata Frita grátis*.\n_O brinde é só este item, sem troca._\n_Só hoje, 27/12._\n\nPeça aqui:\n{link}');
     expect(validadeDe('2026-12-26', '2026-12-27')).toBe('');
     expect(validadeDe('2026-12-30', '2026-12-27')).toBe('Até 30/12');
   });

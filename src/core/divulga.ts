@@ -36,7 +36,7 @@ export function mensagemDestaque(d: { tipo: string; linha1: string; linha2: stri
   const por = o.preco ? (o.antes && o.antes > o.preco ? `De ${formatBRL(o.antes)} por *${formatBRL(o.preco)}*` : `*${formatBRL(o.preco)}*`) : '';
   const corpo =
     d.tipo === 'recado' ? [d.texto.trim()]
-    : d.tipo === 'brinde' && o.produto && o.brinde ? [`Peça o *${o.produto}* por ${por || 'aqui'} e leve *${o.brinde} grátis*.`]
+    : d.tipo === 'brinde' && o.produto && o.brinde ? [`Peça o *${o.produto}* por ${por || 'aqui'} e leve *${o.brinde} grátis*.`, '_O brinde é só este item, sem troca._']
     : [[o.produto ? `*${o.produto}*` : '', por].filter(Boolean).join(' · '), d.texto.trim()];
   return [`*${titulo}*`, ...corpo, o.validade ? `_${o.validade}._` : '', '', 'Peça aqui:', '{link}'].filter((x, i, l) => x || l[i + 1] === 'Peça aqui:').join('\n');
 }

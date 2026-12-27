@@ -231,6 +231,9 @@
     var c = casaR().filter(function (x) { return x.casa.t === 'b' && x.casa.br && x.casa.br.n && x.casa.i === id; })[0];
     return c ? c.casa.br : null;
   }
+  /** Evita a conversa de "posso trocar?": o brinde é aquele item e pronto. */
+  function regraBrinde(b) { return 'O brinde é só ' + b.n + (b.i ? ', sem adicionais e sem troca.' : ', sem troca.'); }
+  function notaBrinde(id) { var b = brindeDe(id); return b ? h('small', { class: 'brinde-nota', text: regraBrinde(b) }) : null; }
   function selinhoBrinde(id) { var b = brindeDe(id); return b ? h('span', { class: 'brinde-tag', text: '+ ' + b.n + ' grátis' }) : null; }
   /** O brinde vira uma linha própria no pedido, a R$ 0,00: a cozinha vê e o estoque dele baixa. */
   function comBrindes(its) {
@@ -1230,7 +1233,7 @@
     var bloco = blocoAdicionais(sel, pintar, adsDo(it), 'Quer turbinar?');
     var titulo = h('h2', { id: 'pad-titulo', text: it.n });
     var dlg = h('dialog', { id: 'pergunta-ad', class: 'pad', 'aria-labelledby': 'pad-titulo' },
-      h('div', { class: 'pad-topo' }, it.f ? h('img', { src: it.f, alt: '' }) : null, h('div', null, titulo, h('span', { text: L.brl(it.pu) }), selinhoBrinde(it.i)),
+      h('div', { class: 'pad-topo' }, it.f ? h('img', { src: it.f, alt: '' }) : null, h('div', null, titulo, h('span', { text: L.brl(it.pu) }), selinhoBrinde(it.i), notaBrinde(it.i)),
         h('button', { type: 'button', class: 'ups-x', 'aria-label': 'Fechar', onclick: function () { dlg.close(); } }, icone('x', 20))),
       h('div', { class: 'pad-corpo' }, bloco),
       h('div', { class: 'pad-pe' }, botao));
@@ -1691,7 +1694,7 @@
       h('div', { class: 'det' },
         h('h1', { text: mt ? mt.n : it.n }),
         h.apply(null, ['p', { class: 'det-preco' + (it.pa ? ' promo' : '') }].concat(precoPartes(it, ' '))),
-        mt ? null : selinhoBrinde(it.i),
+        mt ? null : selinhoBrinde(it.i), mt ? null : notaBrinde(it.i),
         tags.childNodes.length ? tags : null,
         mt ? h('p', { class: 'det-chamada', text: frasesMonte(mt).replace(/[.!]?$/, '.') + ' A base é ' + it.n.toLowerCase() + '.' }) : it.ch ? h('p', { class: 'det-chamada', text: it.ch }) : null,
         oQueVem,
@@ -1762,7 +1765,7 @@
       if (porUn(x)) {
         lista.appendChild(h('li', { class: 'ped-item' },
           foto(x, 'img'),
-          h('div', { class: 'ped-meio' }, h('strong', { text: it.n }), h('span', { class: 'ped-sub', text: L.brl(x.pu) + ' / ' + x.ud }), selinhoBrinde(it.i),
+          h('div', { class: 'ped-meio' }, h('strong', { text: it.n }), h('span', { class: 'ped-sub', text: L.brl(x.pu) + ' / ' + x.ud }), selinhoBrinde(it.i), notaBrinde(it.i),
             h('div', { class: 'qtd-kit' }, stepperQtd(x, function () { desenhar(true); }))),
           h('div', { class: 'ped-dir' }, h('b', { text: L.brl(it.total) }),
             h('button', { class: 'tirar', type: 'button', 'aria-label': 'Tirar ' + it.n + ' do pedido', onclick: function () { delete carrinho[it.chave]; guardar(); desenhar(true); } }, icone('x', 16), 'Tirar'))));
@@ -1887,7 +1890,8 @@
     if (DEMO) { ui.erro = 'Isto é uma demonstração: na sua loja, o pedido chega pronto no seu WhatsApp e na tela Pedidos.'; desenhar(true); return; }
     if (!dados.loja.whatsapp) { ui.erro = 'O WhatsApp da loja ainda não foi configurado.'; desenhar(true); return; }
     var sub0 = L.subtotal(its), cup0 = cupomAplicado(sub0);
-    var base = { itens: comBrindes(its), nome: form.nome, telefone: form.telefone, endereco: form.endereco, obs: form.obs, origem: ORIGEM, modo: form.modo, taxa: taxa(sub0), gratis: entregaGratis(sub0), pagamento: form.pagamento, troco: form.troco, cupom: cup0 && cup0.ok ? cup0.codigo : '', desconto: cup0 && cup0.ok ? cup0.desconto : 0 };
+    var brs = its.map(function (it) { return !it.kit && brindeDe(it.i); }).filter(Boolean);
+    var base = { aviso: brs.length ? regraBrinde(brs[0]) : '', itens: comBrindes(its), nome: form.nome, telefone: form.telefone, endereco: form.endereco, obs: form.obs, origem: ORIGEM, modo: form.modo, taxa: taxa(sub0), gratis: entregaGratis(sub0), pagamento: form.pagamento, troco: form.troco, cupom: cup0 && cup0.ok ? cup0.codigo : '', desconto: cup0 && cup0.ok ? cup0.desconto : 0 };
     var texto = L.montarMensagem(Object.assign({ loja: dados.loja.nome, abertura: dados.loja.abertura, fechamento: dados.loja.fechamento }, base));
     // o pedido também cai na tela "Pedidos" da loja; não segura o WhatsApp se falhar
     if (!PREVIEW && NUVEM_LOJA) try {
@@ -2459,7 +2463,7 @@
     var rasgo = svgNs('svg', { class: 'dc-rasgo', viewBox: '0 0 1200 44', preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true' }); rasgo.appendChild(svgNs('path', { d: RASGO }));
     var star = null;
     if (selo) { star = h('div', { class: 'dc-selo' }); var sv = svgNs('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }); sv.appendChild(svgNs('polygon', { points: ESTRELA })); star.appendChild(sv); star.appendChild(h('span', null, selo[0] ? h('small', { text: selo[0] }) : null, h('b', { class: selo[1].length > 5 ? 'longo' : null, text: selo[1] }))); }
-    var texto = d.x || (it && d.t !== 'r' ? it.ch || descR(it) : '');
+    var texto = d.x || (d.br ? 'Leva ' + d.br.n + ' grátis. ' + regraBrinde(d.br).replace(/^O brinde é só [^,]+, s/, 'S') : '') || (it && d.t !== 'r' ? it.ch || descR(it) : '');
     var art = h('article', { class: 'dc dc-' + d.t + ((d.t === 'p' || d.t === 'r') !== !!d.f ? ' claro' : '') + (/^(lisa|gorda|pincel|spray|cartaz|corte|rabisco)$/.test(d.l || '') ? ' dc-l-' + d.l : '') + (/^(raios|liso|muro)$/.test(d.g || '') ? ' dc-g-' + d.g : '') + (d.z && d.b ? ' dc-tres' : '') + (arte ? '' : ' sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + c.n },
       h('div', { class: 'dc-tex', 'aria-hidden': 'true' }), d.g === 'muro' ? muroCasa() : null, d.l === 'rabisco' && arte ? setasCasa() : null, h('div', { class: 'dc-base' }, rasgo), tit, arte, star,
       h('div', { class: 'dc-pe' }, texto ? h('p', { text: texto }) : null, h('div', { class: 'dc-acoes' }, un && d.t !== 'r' ? precoCasa(it) : null, bt)));

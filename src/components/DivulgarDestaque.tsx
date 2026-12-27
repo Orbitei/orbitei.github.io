@@ -30,7 +30,7 @@ export function DivulgarDestaque({ d, loja, link, ligar }: { d: DestaqueCasa; lo
   // na imagem o botão não abre nada: vira o convite com o nome da loja
   const naArte = useMemo<DestaqueCasa>(() => {
     const pe = `Peça na ${loja}`;
-    return { ...d, botao: loja && pe.length <= 24 ? pe : 'Peça pelo link', texto: validade ? [validade, d.texto.trim()].filter(Boolean).join(' · ').slice(0, 90) : d.texto };
+    return { ...d, botao: loja && pe.length <= 24 ? pe : 'Peça pelo link', texto: validade ? [validade, d.texto.trim() || (d.tipo === 'brinde' ? 'brinde sem troca' : '')].filter(Boolean).join(' · ').slice(0, 90) : d.texto };
   }, [d, loja, validade]);
   const { dados, fotos, faltam } = useDadosArte(naArte, produto);
   const frame = useRef<HTMLIFrameElement>(null);

@@ -1340,3 +1340,4 @@ html.arte-story .dc.dc-tres .dc-foto { height: 246px; bottom: 156px; }
 html.arte-story .dc .dc-foto.com-br > img:first-child { max-width: 61%; }
 html.arte-story .dc .dc-foto.quadro { bottom: 178px; }
 html.arte-story .dc .dc-foto.quadro > * { width: 232px; height: 232px; }
+.brinde-nota { display: block; margin: 2px 0 4px; font-size: .8rem; line-height: 1.35; opacity: .8; }
