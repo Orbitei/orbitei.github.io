@@ -1422,3 +1422,9 @@ html.arte-story .dc .dc-foto.quadro > * { width: 232px; height: 232px; }
   html:not(.arte-post):not(.arte-story) .dc.dc-r .dc-tit, html:not(.arte-post):not(.arte-story) .dc.dc-r .dc-tit.ac { --max: 62; }
   html:not(.arte-post):not(.arte-story) .dc.dc-r .dc-foto { height: 140px; bottom: 90px; }
 }
+/* bolinha "Promo": só existe com promoção ou brinde ativo */
+.r-cat-promo { position: relative; }
+.r-cat-promo .r-cat-bola { border-color: #C8201A; }
+.r-cat-promo::after { content: '%'; position: absolute; top: -3px; left: calc(50% + 12px); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #C8201A; color: #fff; border: 2px solid var(--r-bg); font: 700 .74rem/1 var(--sans, inherit); }
+.r-cat-promo.gratis::after { content: '\2605'; }
+@media (max-width: 719px) { .r-hero-car:has(.r-hero-pontos) + .r-cats, .r-hero-car:has(.r-hero-pontos) + .rol .r-cats { padding-top: 0; } .r-hero-car .r-hero-pontos { margin-top: -2px; margin-bottom: -10px; } }

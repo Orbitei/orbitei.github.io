@@ -2174,6 +2174,15 @@
         texto: !its.some(temArte) });
     });
     if (kits.length) out.splice(Math.min(1, out.length), 0, { id: 'kits', nome: 'Combos e kits', kits: true, lista: true, its: [] });
+    // "Promo": primeira bolinha, com o que está em promoção ou com brinde agora. Sem nada ativo, não existe.
+    var promos = [], ja = {}, ofertas = out.filter(function (x) { return x.nome === 'Ofertas'; })[0];
+    function promo(x) { if (x && !x.eg && !ja[x.i || x.chave]) { ja[x.i || x.chave] = 1; promos.push(x); } }
+    casaR().forEach(function (c) { if (c.casa.t === 'b' || (c.casa.t === 'p' && c.it && c.it.pa > c.it.pu)) promo(c.it); });
+    if (ofertas) ofertas.its.forEach(promo);
+    if (promos.length) {
+      if (ofertas) out.splice(out.indexOf(ofertas), 1);
+      out.unshift({ id: 'promo', nome: 'Promo', titulo: promos.length > 1 ? 'Promoções de agora' : 'Promoção de agora', promo: true, its: promos, lista: true });
+    }
     return out;
   }
   /** O destaque do topo: a primeira oferta, senão o mais pedido, senão o primeiro com foto. Sem nenhum, não aparece. */
@@ -2605,9 +2614,10 @@
     var lista = destaquesR().filter(function (x) { return escondeMonte[x.chave] == null && nvIds.indexOf(x.chave) < 0; });
     // o "Monte o seu" entra como o 2º destaque
     montesR.forEach(function (m, k) { lista.splice(Math.min(lista.length, 1 + k), 0, { monte: m, n: m.n }); });
-    // com Destaques da casa ligados, eles tomam o lugar do carrossel automático
+    // Destaques da casa (promoção, brinde, recado...) vêm primeiro; depois seguem os destaques automáticos, sem repetir o lanche
     var casa = casaR();
-    if (casa.length) lista = casa; else if (soCasa) return null;
+    if (soCasa) { if (!casa.length) return null; lista = casa; }
+    else if (casa.length) { var naCasa = casa.map(function (x) { return x.it && x.it.i; }); lista = casa.concat(lista.filter(function (x) { return x.monte || naCasa.indexOf(x.i) < 0; })).slice(0, 6); }
     if (!lista.length) return null;
     var trilho = h('div', { class: 'r-hero-trilho' });
     lista.forEach(function (it, i) { trilho.appendChild(it.casa ? slideCasaR(it, i + 1, lista.length) : it.monte ? slideMonteR(it.monte, i + 1, lista.length) : slideR(it, i + 1, lista.length)); });
@@ -2694,7 +2704,7 @@
       // sem foto nos produtos da seção, usa a do "Monte o seu" que está nela
       var com = sc.its.filter(function (x) { return x.f; })[0] || (sc.monte && sc.monte.f ? sc.monte : null);
       var pote = !com && !COMIDA ? sc.its.filter(function (x) { return x.pk || x.pu; })[0] : null;
-      var b = h('button', { class: 'r-cat' + (i === 0 ? ' on' : ''), type: 'button', onclick: function () {
+      var b = h('button', { class: 'r-cat' + (sc.promo ? ' r-cat-promo' + (sc.its.some(function (x) { return x.pa > x.pu; }) ? '' : ' gratis') : '') + (i === 0 ? ' on' : ''), type: 'button', onclick: function () {
         if (!COMIDA && !ui.abertas[sc.id]) { ui.abertas[sc.id] = true; desenharConteudo(true); }
         marcar(sc.id); var alvo = document.getElementById(sc.id); if (alvo) alvo.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       } }, com ? h('img', { class: 'r-cat-bola', src: com.f, alt: '' }) : pote ? h('img', { class: 'r-cat-bola', src: poteURL(corDe(pote), 160, null, tipoDe(pote.n, pote.cat)), alt: '' }) : h('span', { class: 'r-cat-bola', 'aria-hidden': 'true', text: sc.nome.trim().charAt(0).toUpperCase() }), h('span', { class: 'r-cat-nome', text: sc.nome }));
@@ -2716,7 +2726,7 @@
       var its = sc.its.slice(0, lim), resto = sc.its.length - its.length;
       if (sc.kits) kits.forEach(function (kt) { corpo.appendChild(linhaKitR(kt, kitsTx)); });
       else its.forEach(function (it) { corpo.appendChild(it.grupo ? (sc.lista || sc.texto ? linhaGrupoR(it.grupo, sc.texto) : cartaoGrupoR(it.grupo)) : sc.lista || sc.texto ? linhaR(it, sc.texto) : cartaoR(it)); });
-      var cab = h('div', { class: 'r-tit-linha' }, h('h2', { class: 'r-tit', text: sc.nome }),
+      var cab = h('div', { class: 'r-tit-linha' }, h('h2', { class: 'r-tit', text: sc.titulo || sc.nome }),
         resto > 0 ? h('button', { class: 'r-ver-todos', type: 'button', 'aria-label': 'Ver todos os ' + sc.its.length + ' de ' + sc.nome, onclick: function () { ui.abertas[sc.id] = true; desenharConteudo(true); } }, 'Ver todos (' + sc.its.length + ')') : null);
       var sec = h('section', { class: 'r-secao', id: sc.id, 'aria-label': sc.nome }, cab, sc.monte ? cartaoMonteR(sc.monte) : null, sc.its.length ? corpo : null);
       if (resto > 0 && corpo.className.indexOf('r-fileira') < 0) sec.appendChild(h('button', { class: 'r-ver-mais', type: 'button', onclick: function () { ui.abertas[sc.id] = true; desenharConteudo(true); } }, 'Ver mais ' + resto + (resto === 1 ? ' produto' : ' produtos') + ' de ' + sc.nome));
