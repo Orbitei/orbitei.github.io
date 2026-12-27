@@ -79,11 +79,10 @@ export function ModelarArte({ d, mudar, produto }: { d: DestaqueCasa; mudar: (pa
   );
 }
 
-function PreviaArte({ d, produto }: { d: DestaqueCasa; produto?: Product }) {
+/** O que a página do cliente precisa para desenhar só este cartão: dados e fotos, como se já estivesse no ar. */
+export function useDadosArte(d: DestaqueCasa, produto?: Product) {
   const { state } = useApp();
   const { fase, servico } = useNuvem();
-  const frame = useRef<HTMLIFrameElement>(null);
-  const [pronto, setPronto] = useState(false);
   const [fotos, setFotos] = useState<Record<string, string>>({});
   const brinde = d.brinde?.startsWith('p:') ? state.lista.produtos.find((x) => x.id === d.brinde!.slice(2)) : undefined;
   const nomes = [produto?.fotoD, produto?.fotoG, brinde?.fotoD].filter(Boolean).join(' ');
@@ -95,13 +94,6 @@ function PreviaArte({ d, produto }: { d: DestaqueCasa; produto?: Product }) {
       vivo = false;
     };
   }, [nomes, fase, servico]);
-  useEffect(() => {
-    const ouvir = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && (e.data as { tipo?: string })?.tipo === 'cardapio-pronto') setPronto(true);
-    };
-    window.addEventListener('message', ouvir);
-    return () => window.removeEventListener('message', ouvir);
-  }, []);
   const dados = useMemo(() => {
     const v = vitrineDe(state.loja);
     // só este produto e este cartão, como se já estivesse no ar
@@ -109,6 +101,21 @@ function PreviaArte({ d, produto }: { d: DestaqueCasa; produto?: Product }) {
     const r = montarCardapio({ nome: '', categorias: p ? [p.categoria] : [], produtos: p ? [p, ...(brinde ? [brinde] : [])] : [] }, { ...state.loja, vitrine: { ...v, ocultos: [], casa: [{ ...d, ativo: true, ate: undefined }] } }, null, new Date(), { restaurante: state.config.restaurante });
     return { ...r.arquivo, so: 1 };
   }, [d, produto, brinde, state.loja, state.config.restaurante]);
+  const faltam = nomes ? nomes.split(' ').some((n) => !fotos[n]) : false;
+  return { dados, fotos, faltam: faltam && fase === 'conectado' };
+}
+
+function PreviaArte({ d, produto }: { d: DestaqueCasa; produto?: Product }) {
+  const { dados, fotos } = useDadosArte(d, produto);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [pronto, setPronto] = useState(false);
+  useEffect(() => {
+    const ouvir = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && (e.data as { tipo?: string })?.tipo === 'cardapio-pronto') setPronto(true);
+    };
+    window.addEventListener('message', ouvir);
+    return () => window.removeEventListener('message', ouvir);
+  }, []);
   useEffect(() => {
     if (pronto) frame.current?.contentWindow?.postMessage({ tipo: 'cardapio-previa', dados, fotos }, window.location.origin);
   }, [pronto, dados, fotos]);

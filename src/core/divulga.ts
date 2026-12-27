@@ -1,5 +1,6 @@
 import type { Vitrine } from '../types';
 import previas from '../previas.json';
+import { formatBRL } from './money';
 
 /** Página fixa da loja, com arte e frase na prévia do link (criada no build). */
 export const previaDa = (loja: string) => (previas as Record<string, { titulo: string; cartao: string; catalogo: string; arte: string }>)[loja];
@@ -25,9 +26,25 @@ export function divulgaDe(raw: unknown): Vitrine['divulga'] | undefined {
   return foto || texto.trim() || para ? { ...(foto ? { foto } : {}), ...(texto.trim() ? { texto } : {}), ...(para ? { para } : {}) } : undefined;
 }
 
+const dm = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+/** "Só hoje, 27/12" ou "Até 30/12". Vai escrito na imagem: ela continua circulando depois que a promoção acaba. */
+export const validadeDe = (ate: string | undefined, hoje: string): string => (!ate || ate < hoje ? '' : ate === hoje ? `Só hoje, ${dm(ate)}` : `Até ${dm(ate)}`);
+
+/** Mensagem do destaque, com os nomes e preços de verdade. */
+export function mensagemDestaque(d: { tipo: string; linha1: string; linha2: string; texto: string; chamada?: string }, o: { produto?: string; preco?: number; antes?: number; brinde?: string; validade: string }): string {
+  const titulo = [d.chamada, d.linha1, d.linha2].map((x) => x?.trim()).filter(Boolean).join(' ');
+  const por = o.preco ? (o.antes && o.antes > o.preco ? `De ${formatBRL(o.antes)} por *${formatBRL(o.preco)}*` : `*${formatBRL(o.preco)}*`) : '';
+  const corpo =
+    d.tipo === 'recado' ? [d.texto.trim()]
+    : d.tipo === 'brinde' && o.produto && o.brinde ? [`Peça o *${o.produto}* por ${por || 'aqui'} e leve *${o.brinde} grátis*.`]
+    : [[o.produto ? `*${o.produto}*` : '', por].filter(Boolean).join(' · '), d.texto.trim()];
+  return [`*${titulo}*`, ...corpo, o.validade ? `_${o.validade}._` : '', '', 'Peça aqui:', '{link}'].filter((x, i, l) => x || l[i + 1] === 'Peça aqui:').join('\n');
+}
+
 /** Mensagem pronta: troca {loja} e {link}. Sem {link} no texto, o link entra no fim (sem ele o cliente não teria onde pedir). */
 export function mensagemPronta(texto: string | undefined, loja: string, link: string, padrao: string): string {
   const base = texto?.trim() || padrao;
-  const comLink = base.includes('{link}') ? base : `${base}\n{link}`;
+  // quem escreveu o próprio link à mão não recebe o link duas vezes
+  const comLink = base.includes('{link}') || base.includes(link) ? base : `${base}\n{link}`;
   return comLink.split('{loja}').join(loja || 'nossa loja').split('{link}').join(link);
 }

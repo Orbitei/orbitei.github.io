@@ -1319,3 +1319,24 @@ html.so-arte .dc-vazio { display: grid; place-items: center; height: 300px; bord
 .brinde-tag { display: inline-block; align-self: flex-start; justify-self: start; width: fit-content; margin: 4px 0 2px; padding: 3px 9px; border-radius: 99px; background: #1C7A3E; color: #fff; font: 700 .76rem/1.35 var(--sans, inherit); }
 .dc-selo small { margin-bottom: 4px; }
 .pad-topo .brinde-tag { display: block; margin-left: 0; }
+/* arte para mandar: post 3:4 e story 9:16 (viram imagem de 1080 de largura) */
+html.arte-post #app, html.arte-story #app { width: 360px; padding: 0; margin: 0; max-width: none; }
+html.arte-post .dc { height: 480px; border-radius: 0; }
+html.arte-story .dc { height: 640px; border-radius: 0; }
+html.arte-story .dc .dc-tit { top: 58px; }
+html.arte-story .dc-base { height: 196px; }
+html.arte-story .dc .dc-foto { bottom: 158px; height: 262px; }
+html.arte-story .dc .dc-foto > img { max-width: 92%; }
+html.arte-story .dc .dc-foto.com-br > img:first-child { max-width: 68%; }
+html.arte-story .dc .dc-selo { bottom: 300px; width: 104px; height: 104px; }
+html.arte-story .dc-pe { bottom: 62px; }
+.dc.medindo .dc-selo, .dc.medindo .dc-et, .dc.medindo .lt2, .dc.medindo .dc-foto.quadro > * { transform: none; }
+html.arte-post .dc.dc-tres .dc-foto { height: 172px; bottom: 112px; }
+html.arte-post .dc.dc-r .dc-foto { height: 152px; bottom: 112px; }
+html.arte-post .dc .dc-foto.quadro > * { width: 178px; height: 178px; }
+html.arte-post .dc .dc-foto.quadro { bottom: 124px; }
+html.arte-story .dc.dc-r .dc-foto { height: 236px; bottom: 150px; }
+html.arte-story .dc.dc-tres .dc-foto { height: 246px; bottom: 156px; }
+html.arte-story .dc .dc-foto.com-br > img:first-child { max-width: 61%; }
+html.arte-story .dc .dc-foto.quadro { bottom: 178px; }
+html.arte-story .dc .dc-foto.quadro > * { width: 232px; height: 232px; }

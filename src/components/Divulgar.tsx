@@ -4,6 +4,8 @@ import { useNuvem } from '../nuvem/NuvemProvider';
 import { linkDivulgar, MENSAGEM_CARTAO, MENSAGEM_PADRAO, MENSAGEM_PADRAO_LOJA, mensagemPronta, previaDa } from '../core/divulga';
 import { LOJA_ID } from '../core/lojaAtual';
 import { linkCardapio } from '../core/vitrine';
+import { DivulgarDestaque } from './DivulgarDestaque';
+import { diaLocal } from '../core/vendas';
 import { slug } from '../core/normalize';
 import { useFeedback } from '../ui/feedback';
 import { arteDivulgacao } from '../ui/foto';
@@ -31,6 +33,10 @@ export function Divulgar({ v, set, loja, base, restaurante }: { v: Vitrine; set:
   const previa = previaDa(LOJA_ID);
   const padrao = cartao ? MENSAGEM_CARTAO : restaurante ? MENSAGEM_PADRAO : MENSAGEM_PADRAO_LOJA;
   const pronta = mensagemPronta(texto, loja, linkDivulgar(base, LOJA_ID, linkCardapio(base, 'whatsapp'), cartao, 'whatsapp'), padrao);
+  // a arte do que está destacado no cardápio também pode ser mandada
+  const destaques = (v.casa ?? []).filter((x) => x.linha1.trim() || x.linha2.trim());
+  const [qual, setQual] = useState('');
+  const destaque = destaques.find((x) => x.id === qual);
   const mudar = (p: Partial<NonNullable<Vitrine['divulga']>>) => set({ divulga: { ...v.divulga, ...p } });
 
   // pronto antes do toque: o celular só deixa compartilhar na hora do clique
@@ -85,11 +91,26 @@ export function Divulgar({ v, set, loja, base, restaurante }: { v: Vitrine; set:
       </p>
       <div className="seg-mini dv-para" role="group" aria-label="O que mandar">
         {([[true, 'Cartão de visitas'], [false, restaurante ? 'Cardápio' : 'Catálogo']] as const).map(([c, r]) => (
-          <button key={r} type="button" aria-pressed={cartao === c} className={cartao === c ? 'on' : ''} onClick={() => mudar({ para: c ? undefined : 'catalogo' })}>
+          <button key={r} type="button" aria-pressed={!destaque && cartao === c} className={!destaque && cartao === c ? 'on' : ''} onClick={() => { setQual(''); if (cartao !== c) mudar({ para: c ? undefined : 'catalogo' }); }}>
             {r}
           </button>
         ))}
+        {destaques.map((x) => (
+          <button key={x.id} type="button" aria-pressed={qual === x.id} className={qual === x.id ? 'on' : ''} onClick={() => setQual(x.id)}>
+            {[x.linha1, x.linha2].map((t) => t.trim()).filter(Boolean).join(' ')}
+          </button>
+        ))}
       </div>
+      {destaque ? (
+        <DivulgarDestaque
+          key={destaque.id}
+          d={destaque}
+          loja={loja}
+          link={linkDivulgar(base, LOJA_ID, linkCardapio(base, 'whatsapp'), false, 'whatsapp')}
+          ligar={() => { const hoje = diaLocal(new Date()); set({ casa: (v.casa ?? []).map((x) => (x.id === destaque.id ? { ...x, ativo: true, ...(x.ate && x.ate < hoje ? { ate: hoje } : {}) } : x)) }); }}
+        />
+      ) : (
+      <>
       <div className="dv">
         <div className="dv-arte">
           {arte ? (
@@ -150,6 +171,8 @@ export function Divulgar({ v, set, loja, base, restaurante }: { v: Vitrine; set:
           </Button>
         )}
       </div>
+      </>
+      )}
     </section>
   );
 }

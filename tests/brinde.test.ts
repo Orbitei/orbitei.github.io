@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { achadorDeBrinde, casaDe, casaParaCardapio, novoDestaque, situacoes, textosDoBrinde } from '../src/core/destaquesCasa';
+import { mensagemDestaque, mensagemPronta, validadeDe } from '../src/core/divulga';
 import { lerPedidoWhatsapp } from '../src/core/vendas';
 import { vendaDoPedido } from '../src/core/pedidoVenda';
 import { defaultSettings } from '../src/core/defaults';
@@ -39,5 +40,18 @@ describe('brinde do dia', () => {
     const v = vendaDoPedido(p as never, [br, bt] as never, defaultSettings(), { id: 'v', forma: 'pix', entrega: 0, clienteId: null, por: '' });
     expect(v.total).toBe(3799);
     expect(v.itens[1]).toMatchObject({ produtoId: 'bt', qtd: 1, total: 0, custo: 500 });
+  });
+});
+
+describe('mandar o destaque', () => {
+  it('escreve a mensagem com nome, preço, brinde e validade', () => {
+    const m = mensagemDestaque({ tipo: 'brinde', chamada: 'Hoje vamos de', linha1: 'Brutãooo', linha2: '+ Fritas', texto: '' }, { produto: 'Duplo Brutão', preco: 3799, brinde: 'Batata Frita', validade: validadeDe('2026-12-27', '2026-12-27') });
+    expect(m.replace(/\u00a0/g, ' ')).toBe('*Hoje vamos de Brutãooo + Fritas*\nPeça o *Duplo Brutão* por *R$ 37,99* e leve *Batata Frita grátis*.\n_Só hoje, 27/12._\n\nPeça aqui:\n{link}');
+    expect(validadeDe('2026-12-26', '2026-12-27')).toBe('');
+    expect(validadeDe('2026-12-30', '2026-12-27')).toBe('Até 30/12');
+  });
+  it('não repete o link que a loja escreveu à mão', () => {
+    expect(mensagemPronta('Peça: https://x.com/a', 'L', 'https://x.com/a', '')).toBe('Peça: https://x.com/a');
+    expect(mensagemPronta('Oi', 'L', 'https://x.com/a', '')).toBe('Oi\nhttps://x.com/a');
   });
 });
