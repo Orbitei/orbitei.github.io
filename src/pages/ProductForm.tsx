@@ -2,7 +2,10 @@ import { sugerirChamada } from '../core/combosCardapio';
 import { useMemo, useRef, useState } from 'react';
 import { fotoGrande, fotoProduto } from '../ui/foto';
 import { FotoDestaque } from '../components/FotoDestaque';
-import { useNuvem } from '../nuvem/NuvemProvider';
+import { useNuvem, usePode } from '../nuvem/NuvemProvider';
+import { vitrineDe } from '../core/vitrine';
+import { diaLocal } from '../core/vendas';
+import { novoDestaque } from '../core/destaquesCasa';
 import type { Product } from '../types';
 import { useApp } from '../state/store';
 import { exemploDeProduto } from '../core/segmentos';
@@ -69,8 +72,24 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
     qtd: null, un: '', valor: null, frete: null, impV: null, impP: null, jurV: null, jurP: null, outras: null, desc: null, somar: true,
   });
 
+  // "é novidade": cria (ou tira) o cartão deste produto nos Destaques da casa
+  const casa = vitrineDe(state.loja).casa ?? [];
+  const novAtual = casa.find((x) => x.tipo === 'novidade' && x.produto === inicial.id && x.ativo);
+  const [nov, setNov] = useState<{ on: boolean; ate: string }>({ on: !!novAtual, ate: novAtual ? novAtual.ate ?? '' : diaLocal(new Date(Date.now() + 14 * 864e5)) });
+  function salvarNovidade(id: string) {
+    if (nov.on === !!novAtual && (!nov.on || nov.ate === (novAtual?.ate ?? ''))) return;
+    const ate = nov.ate || undefined;
+    const lista = !nov.on
+      ? casa.filter((x) => x !== novAtual)
+      : novAtual
+        ? casa.map((x) => (x === novAtual ? { ...x, ate } : x))
+        : [{ ...novoDestaque('novidade', { id, nome: d.nome }), ate }, ...casa.filter((x) => !(x.tipo === 'novidade' && x.produto === id))];
+    act.loja({ vitrine: { ...vitrineDe(state.loja), casa: lista } });
+  }
+
   const set = (patch: Partial<Product>) => setD((prev) => ({ ...prev, ...patch }));
   const nuvem = useNuvem();
+  const podeLoja = usePode('loja');
   const variarChamada = useRef(0);
 
   const unidade = unSel === OUTRA ? unOutra.trim() : unSel;
@@ -162,6 +181,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
       conteudoQtd: conteudo ? conteudo.qtd : null,
       conteudoUnidade: conteudo ? conteudo.unidade : null,
     });
+    salvarNovidade(d.id);
     onClose();
   }
 
@@ -497,6 +517,18 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
           <label className="check">
             <input type="checkbox" checked={!!d.esgotado} onChange={(e) => set({ esgotado: e.target.checked || undefined })} /> Acabou, vou repor (aparece no catálogo como “Em reposição”, sem poder pedir)
           </label>
+          {podeLoja && (
+            <>
+              <label className="check">
+                <input type="checkbox" checked={nov.on} onChange={(e) => setNov({ ...nov, on: e.target.checked })} /> É novidade (cartão grande no topo do cardápio, com o preço normal)
+              </label>
+              {nov.on && (
+                <Field label="Fica como novidade até" hint="Depois desse dia ele sai do topo sozinho e continua na lista. Para mudar o texto: Página da loja → Destaques da casa.">
+                  {(id) => <input id={id} type="date" value={nov.ate} min={diaLocal(new Date())} onChange={(e) => setNov({ ...nov, ate: e.target.value })} style={{ maxWidth: 200 }} />}
+                </Field>
+              )}
+            </>
+          )}
           <label className="check">
             <input type="checkbox" checked={!!d.promo} onChange={(e) => set({ promo: e.target.checked ? { preco: d.venda ? Math.round(d.venda * 0.9) : 0, ate: '', selo: 'Oferta' } : null })} /> Em promoção
           </label>

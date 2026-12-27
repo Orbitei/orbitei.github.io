@@ -1,3 +1,4 @@
+import { casaDe, casaParaCardapio, type DestaquePublicado } from './destaquesCasa';
 import { linkZapTexto } from './zapLink';
 import { divulgaDe } from './divulga';
 import { ehNomeFotoG } from '../ui/foto';
@@ -116,7 +117,7 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     ...(horariosDe(v.horarios) ? { horarios: horariosDe(v.horarios) } : {}),
     ...(pesosDe(v.pesos) ? { pesos: pesosDe(v.pesos) } : {}),
     ...(conviteDe(v.convite) ? { convite: conviteDe(v.convite) } : {}),
-    ...(novidadeDe(v.novidade) ? { novidade: novidadeDe(v.novidade) } : {}),
+    ...(casaDe(v.casa, novidadeDe(v.novidade)).length || Array.isArray(v.casa) ? { casa: casaDe(v.casa, novidadeDe(v.novidade)) } : {}),
     ...(divulgaDe(v.divulga) ? { divulga: divulgaDe(v.divulga) } : {}),
     ...(cartaoDe(v.cartao) ? { cartao: cartaoDe(v.cartao) } : {}),
     ...(v.mixes === false ? { mixes: false } : {}),
@@ -358,6 +359,8 @@ export interface CardapioArquivo {
   ms?: { n: string; x: string; b: string; a: string[]; p: string[]; f?: string }[];
   /** novidade da casa: t = título, x = texto, i = produtos (ids) */
   nv?: { t: string; x: string; i: string[] };
+  /** Destaques da casa: t = tipo, i = produto, a/b = linhas do título, x = texto, k = botão, u = até o dia, f = 1: troca o fundo */
+  dc?: DestaquePublicado[];
   /** combos prontos (produto com preço próprio) e o que vem neles: i = produto do combo, p = [produto, qtd] */
   cb?: { i: string; p: [string, number][] }[];
 }
@@ -516,10 +519,8 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
     .map((m) => ({ n: (m.nome.trim() || 'Monte o seu').slice(0, 40), x: (m.texto ?? '').trim().slice(0, 80), b: m.baseId!, a: m.adicionais.filter((id) => adPub.some((a) => a.i === id)), p: (m.prontos ?? []).filter((id) => id !== m.baseId && porId.get(id)?.pu).slice(0, 6), ...(m.foto && /^data:image\/(jpeg|png|webp);base64,/.test(m.foto) && m.foto.length < 160_000 ? { f: m.foto } : {}) }))
     .filter((m) => m.a.length)
     .slice(0, 3);
-  // novidade da casa: ligada, dentro do prazo e com produto que está no catálogo
-  const nov = v.novidade;
-  const nvIds = nov?.ativo && (!nov.ate || nov.ate >= hoje) ? nov.produtos.filter((id) => porId.has(id)) : [];
-  const nvPub = nvIds.length ? { t: (nov!.titulo.trim() || 'Novidade da casa').slice(0, 60), x: nov!.texto.trim().slice(0, 200), i: nvIds } : null;
+  // destaques da casa: ligados, dentro do prazo e com produto que está no catálogo
+  const casaPub = casaParaCardapio(v.casa ?? [], new Set(porId.keys()), hoje);
   // combos prontos com tudo o que vem neles no catálogo: o cliente pode "virar combo" no pedido
   const cbPub = (rest?.combos ?? [])
     .filter((c) => porId.get(c.produtoId)?.pu && c.partes.length >= 2 && c.partes.every((x) => x.produtoId && x.produtoId !== c.produtoId && porId.get(x.produtoId)?.pu))
@@ -577,7 +578,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
       // adicionais valem em qualquer visual (o cliente escolhe ao abrir o produto)
       ...(adPub.length && (usaAdicionais.size || (rest?.monteSeu ?? []).some((m) => m.ativo)) ? { ad: adPub } : {}),
       ...(cbPub.length ? { cb: cbPub } : {}),
-      ...(nvPub ? { nv: nvPub } : {}),
+      ...(casaPub.length ? { dc: casaPub } : {}),
       ...(msPub.length ? { ms: msPub } : {}),
     },
     fora,

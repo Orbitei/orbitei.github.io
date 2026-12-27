@@ -222,6 +222,8 @@ export interface Vitrine {
   pesos?: number[];
   /** "Novidade da casa": área que a loja liga só quando lança algo (não é promoção: sem preço riscado) */
   novidade?: { ativo: boolean; titulo: string; texto: string; produtos: string[]; ate?: string };
+  /** "Destaques da casa": cartões do topo do catálogo com a arte montada sozinha (até 3 no ar) */
+  casa?: import('./core/destaquesCasa').DestaqueCasa[];
   /** convite para criar conta, depois do pedido enviado (vazio = texto padrão; desligado = não aparece) */
   convite?: { titulo: string; texto: string; desligado?: boolean };
   /** arte (nome da foto na nuvem) e mensagem para mandar junto com o link do catálogo */

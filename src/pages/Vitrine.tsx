@@ -1,5 +1,5 @@
 import { plural } from '../core/plural';
-import { NovidadeCasa } from '../components/NovidadeCasa';
+import { DestaquesCasa } from '../components/DestaquesCasa';
 import { CardapioVendaMais } from '../components/CardapioVendaMais';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/store';
@@ -123,6 +123,7 @@ export default function Vitrine() {
     };
   }, [nomesSoltas, naNuvem, servico]);
   const resultado = useMemo(() => montarCardapio(lista, loja, loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante }), [lista, loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante]);
+  const noCatalogo = useMemo(() => new Set(resultado.arquivo.categorias.flatMap((c) => c.itens.map((i) => i.i))), [resultado]);
   // loja sem produtos: a prévia mostra produtos de exemplo (só aqui, nunca no catálogo publicado)
   const semProdutos = lista.produtos.length === 0;
   const estiloRestaurante = v.visual?.estilo === 'restaurante';
@@ -372,7 +373,7 @@ export default function Vitrine() {
           </section>
           )}
 
-          {aba === 'visual' && <NovidadeCasa v={v} set={set} />}
+          {aba === 'visual' && <DestaquesCasa v={v} set={set} noCatalogo={noCatalogo} />}
 
           {aba === 'visual' && (restaurante || visual.estilo === 'vitrine') && <CardapioVendaMais v={v} set={set} />}
 

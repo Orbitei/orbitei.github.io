@@ -1151,3 +1151,72 @@ html[data-tema='escuro'].chapado .r-ft:has(> img.solta) { background: radial-gra
 .pad-corpo .ad { margin-top: 4px; }
 .pad-pe { padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
 .pad-pe .b { margin: 0; width: 100%; }
+
+/* ---------- Destaques da casa ---------- */
+@font-face { font-family: 'Anton'; src: url(./fontes/anton.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+.r-hero-trilho > .dc { flex: 0 0 100%; scroll-snap-align: start; }
+/* --d: cor forte da loja; --dt: texto sobre ela; --t2: 2ª linha no escuro; --b2: faixa de baixo quando o fundo é a cor forte */
+.dc { --esc: #141210; --cr: #F6E7C8; position: relative; box-sizing: border-box; height: 500px; border-radius: 22px; overflow: hidden; isolation: isolate; background: var(--esc); color: var(--cr); --t1: var(--cr); --l2: var(--t2); --base: var(--d); --baset: var(--dt); --et: var(--esc); --ett: var(--t2); }
+.dc.claro { background: var(--d); --t1: var(--dt); --l2: var(--dt); --base: var(--b2); --baset: var(--b2t); --et: var(--d); --ett: var(--dt); }
+.dc-tex { position: absolute; inset: 0; z-index: -1; background: url(./arte/papel.webp) center / 560px; opacity: .75; }
+.dc.claro .dc-tex { filter: invert(1); opacity: .4; }
+.dc-base { position: absolute; left: 0; right: 0; bottom: 0; height: 134px; background: var(--base); z-index: 0; }
+.dc-rasgo { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: 34px; fill: var(--base); display: block; }
+.dc .dc-tit { --max: 128; position: absolute; z-index: 0; left: 16px; right: 16px; top: 10px; margin: 0; font-family: 'Anton', 'Arial Narrow', Impact, sans-serif; font-weight: 400; letter-spacing: 0; line-height: 1.02; text-transform: uppercase; color: var(--t1); -webkit-mask: url(./arte/gasto.webp) 40% 30% / 520px; mask: url(./arte/gasto.webp) 40% 30% / 520px; }
+.dc-tit > span { display: block; white-space: nowrap; }
+.dc-tit > span > i { display: inline-block; font-style: normal; }
+.dc-tit > .dc-2 { color: var(--l2); margin-top: -.1em; }
+.dc-tit.ac > .dc-2 { margin-top: .04em; }
+.dc .dc-tit.ac { --max: 118; }
+.dc-foto { position: absolute; z-index: 1; left: 0; right: 0; bottom: 112px; height: 208px; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
+.dc-foto > img { max-width: 78%; max-height: 100%; width: auto; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 14px 12px rgba(0, 0, 0, .45)); }
+.dc-r .dc-foto { height: 176px; }
+/* sem foto recortada: a foto normal vai inteira numa moldura */
+.dc-foto.quadro > * { width: 206px; height: 206px; aspect-ratio: 1; box-sizing: border-box; border: 6px solid var(--cr); border-radius: 14px; transform: rotate(-3deg); overflow: hidden; box-shadow: 0 14px 22px rgba(0, 0, 0, .4); }
+.dc-r .dc-foto.quadro > * { width: 172px; height: 172px; }
+.dc-foto.quadro img { width: 100%; height: 100%; object-fit: cover; filter: none; }
+.dc-selo { position: absolute; z-index: 2; right: 8px; bottom: 196px; width: 90px; height: 90px; transform: rotate(9deg); filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .35)); }
+.dc-selo svg { position: absolute; inset: 0; fill: var(--cr); }
+.dc-selo span { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--esc); }
+.dc-selo small { font: 600 .66rem/1.1 var(--sans, inherit); }
+.dc-selo b { font: 400 1.5rem/1 'Anton', Impact, sans-serif; text-transform: uppercase; }
+.dc-pe { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 16px; color: var(--baset); }
+.dc-pe p { margin: 0 0 9px; text-align: center; font: 600 .875rem/1.3 var(--sans, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-acoes { display: flex; align-items: stretch; gap: 8px; }
+.dc-et { flex: none; display: flex; flex-direction: column; justify-content: center; padding: 5px 13px; border-radius: 12px; background: var(--et); color: var(--ett); transform: rotate(-2deg); }
+.dc-et s { font: 600 .72rem/1 var(--sans, inherit); opacity: .8; }
+.dc-v { display: flex; align-items: flex-start; font-family: 'Anton', Impact, sans-serif; line-height: 1; }
+.dc-v i { font-style: normal; font-size: .9rem; margin: 5px 4px 0 0; }
+.dc-v b { font-weight: 400; font-size: 2.6rem; }
+.dc-v em { font-style: normal; font-size: 1.25rem; margin-top: 3px; }
+.dc-bt { flex: 1; min-width: 0; min-height: 52px; display: grid; place-items: center; padding: 0 10px; border: 0; border-radius: 12px; background: var(--cr); color: var(--esc); font: 700 .94rem/1.15 var(--sans, inherit); text-align: center; text-decoration: none; cursor: pointer; }
+.dc-bt:focus-visible { outline: 3px solid var(--baset); outline-offset: 2px; }
+.dc.sem-foto { height: 400px; }
+@media (min-width: 720px) {
+  .dc, .dc.sem-foto { height: 430px; }
+  .dc .dc-tit { --max: 156; left: 36px; right: auto; width: 60%; top: 14px; }
+  .dc .dc-tit.ac { --max: 142; top: 8px; }
+  .dc-base { height: 122px; }
+  .dc-foto, .dc-r .dc-foto { left: auto; right: 34px; width: 38%; bottom: 20px; height: 384px; align-items: center; }
+  .dc-foto > img { max-width: 100%; height: 100%; object-position: 50% 50%; }
+  .dc-foto.quadro > *, .dc-r .dc-foto.quadro > * { width: 330px; height: 330px; }
+  .dc-selo { right: 22px; top: 18px; bottom: auto; width: 120px; height: 120px; }
+  .dc-selo b { font-size: 2rem; } .dc-selo small { font-size: .82rem; }
+  .dc-pe { left: 36px; right: auto; bottom: 20px; max-width: 56%; }
+  .dc-pe p { text-align: left; font-size: 1.05rem; }
+  .dc-bt { flex: none; padding: 0 28px; font-size: 1.05rem; }
+}
+@media (max-width: 359px) { .dc-bt { font-size: .84rem; } .dc-v b { font-size: 2.1rem; } }
+/* foto que já vem cortada na borda direita (batata no canto da foto): encosta na borda do cartão */
+.dc-foto.beira { justify-content: flex-end; }
+.dc-foto.beira > img { object-position: 100% 100%; }
+.dc.dc-r .dc-tit, .dc.dc-r .dc-tit.ac { --max: 98; }
+.dc.dc-r .dc-foto { height: 172px; }
+@media (max-width: 719px) { .dc-pe p { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .8125rem; line-height: 1.25; text-wrap: balance; } .dc-foto { bottom: 118px; } }
+@media (min-width: 720px) {
+  .dc .dc-tit, .dc.dc-r .dc-tit { --max: 146; }
+  .dc .dc-tit.ac, .dc.dc-r .dc-tit.ac { --max: 134; }
+  .dc.dc-r .dc-foto { height: 384px; }
+  .dc-foto.beira { right: 0; }
+  .dc-foto.beira > img { object-position: 100% 50%; }
+}

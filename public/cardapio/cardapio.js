@@ -1099,6 +1099,7 @@
     } else {
       var ult = blocoUltimo(); if (ult) main.appendChild(ult);
       var nov = blocoNovidade(); if (nov) main.appendChild(nov);
+      var casaE = heroR(true); if (casaE) main.appendChild(casaE);
       var b = banner(); if (b) main.appendChild(b);
       var abas = abasInicio();
       if (!abas.length) { main.appendChild(h('p', { class: 'vazio', text: 'O catálogo está sem produtos no momento.' })); if (manter) window.scrollTo(0, y); return; }
@@ -2300,17 +2301,106 @@
         it.pa ? h('p', { class: 'r-hero-de' }, 'De ', h('s', { text: porUn(it) ? L.brl(it.pa) : por100(it.pa) })) : null,
         bt));
   }
+  // ---------- Destaques da casa: novidade, promoção, combo e recado, com a arte montada na hora ----------
+  var RASGO = 'M0 17.5L10 22.7L19 18.9L29 16.1L39 20.9L50 16.0L59 16.3L70 22.8L77 26.0L89 23.2L100 18.6L106 22.5L112 19.4L120 18.0L129 22.4L141 23.6L151 23.7L162 23.6L170 29.2L183 28.0L194 23.0L202 22.9L208 27.8L217 28.7L226 30.0L237 20.6L245 29.8L254 30.6L263 21.6L273 28.7L281 21.8L290 30.6L301 22.2L309 22.0L315 28.9L322 26.5L331 22.8L343 22.1L353 21.8L362 22.7L370 30.2L382 23.3L394 22.1L402 28.4L413 20.6L426 21.4L434 26.8L442 21.8L449 19.5L459 20.8L469 21.7L478 27.3L487 23.1L499 18.8L507 25.7L518 18.7L526 23.3L538 17.4L551 23.7L561 18.7L568 14.6L581 16.1L591 15.8L603 18.7L611 14.2L622 12.6L630 17.2L642 17.3L650 20.0L657 10.7L665 14.6L672 11.7L680 15.3L687 13.0L699 18.7L710 15.4L720 9.6L726 8.1L739 14.6L751 7.4L762 11.7L773 9.8L786 7.0L796 13.4L808 13.2L819 13.6L831 9.0L842 14.3L854 9.4L866 13.7L876 11.3L884 10.8L895 5.8L905 14.9L917 12.3L926 12.5L936 9.6L948 6.1L959 5.7L969 10.4L977 12.7L987 12.0L999 8.7L1005 9.3L1016 8.6L1023 15.8L1034 11.4L1046 10.7L1057 9.7L1066 16.1L1078 17.2L1087 14.6L1095 10.4L1104 17.7L1116 16.9L1129 13.1L1136 15.1L1144 13.1L1153 17.6L1162 14.8L1174 22.0L1183 13.3L1190 21.6L1196 20.2L1200 44L0 44Z';
+  var ESTRELA = '50.0,0.0 57.9,10.1 68.5,5.2 73.1,15.5 84.0,16.0 84.3,27.1 95.3,31.2 89.3,42.2 100.8,50.0 88.1,57.6 98.0,69.9 81.9,71.3 86.5,86.5 71.8,82.6 69.2,96.4 57.9,89.8 50.0,98.6 41.9,90.7 31.6,94.4 27.0,84.4 15.4,84.6 16.5,72.4 3.3,69.4 11.8,57.6 -1.8,50.0 12.3,42.5 2.2,30.2 17.5,28.3 14.4,14.4 27.6,16.4 31.3,5.0 41.9,9.4';
+  function svgNs(tag, a) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  /** Os que valem hoje: dentro do prazo e com o produto no catálogo. No máximo 3. */
+  function casaR() {
+    var hoje = L.diaBrasilia();
+    return (Array.isArray(dados.dc) ? dados.dc : []).map(function (d) {
+      if (!d || typeof d.a !== 'string' || (d.u && d.u < hoje)) return null;
+      var it = d.i ? mapa['i:' + d.i] : null;
+      if (d.t !== 'r' && (!it || it.eg)) return null;
+      return { casa: d, it: it, n: (d.a + ' ' + (d.b || '')).trim() };
+    }).filter(Boolean).slice(0, 3);
+  }
+  /** Letra do título: cresce até ocupar a largura do cartão, sem passar da altura. */
+  function encaixarTitulo(tit) {
+    var W = tit.clientWidth; if (!W) return;
+    var max = parseFloat(getComputedStyle(tit).getPropertyValue('--max')) || 120;
+    [].forEach.call(tit.children, function (s) { s.style.fontSize = '100px'; var w = s.firstChild.offsetWidth; s.style.fontSize = Math.max(26, Math.min(max, 98 * W / Math.max(1, w))) + 'px'; });
+  }
+  function ajustarCasa(tit) {
+    function ja() { if (document.contains(tit)) encaixarTitulo(tit); }
+    requestAnimationFrame(ja);
+    if (document.fonts && document.fonts.load) document.fonts.load('40px Anton').then(ja, ja);
+    if (window.ResizeObserver) { var larg = 0; new ResizeObserver(function () { var w = tit.clientWidth; if (w && w !== larg) { larg = w; encaixarTitulo(tit); } }).observe(tit.parentNode); }
+  }
+  /** Cores da arte: a cor forte da loja, sempre com texto que se lê (também quando a loja é escura ou clara demais). */
+  function coresCasa() {
+    var st = getComputedStyle(document.documentElement), d = (st.getPropertyValue('--r-dest') || '').trim(), t = (st.getPropertyValue('--r-dest-t') || '').trim();
+    if (!/^#[0-9a-f]{6}$/i.test(d)) d = (dados.loja.cores && /^#[0-9a-f]{6}$/i.test(dados.loja.cores.d || '') ? dados.loja.cores.d : '#D9A441');
+    var E = '#141210', C = '#F6E7C8';
+    function con(a, b) { var x = lumHex(a), y = lumHex(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+    if (!/^#[0-9a-f]{6}$/i.test(t) || con(d, t) < 4.5) t = con(d, E) >= con(d, C) ? E : C;
+    var escura = con(d, E) < 3;
+    return { '--d': d, '--dt': t, '--t2': escura ? C : d, '--b2': escura ? C : E, '--b2t': escura ? E : C };
+  }
+  function precoCasa(it) {
+    var v = L.brl(it.pu).replace(/[^\d.,]/g, '').split(',');
+    return h('span', { class: 'dc-et', 'aria-label': L.brl(it.pu) + (it.pa ? ', antes ' + L.brl(it.pa) : '') },
+      it.pa ? h('s', { 'aria-hidden': 'true', text: L.brl(it.pa) }) : null,
+      h('span', { class: 'dc-v', 'aria-hidden': 'true' }, h('i', { text: 'R$' }), h('b', { text: v[0] }), h('em', { text: ',' + (v[1] || '00') })));
+  }
+  /** O recorte termina reto na borda direita? (a foto original acabava ali) */
+  function cortadaNaDireita(img) {
+    try {
+      var c = document.createElement('canvas'); c.width = 40; c.height = 40;
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, 40, 40);
+      var d = x.getImageData(39, 0, 1, 40).data, cheios = 0;
+      for (var i = 0; i < 40; i++) if (d[i * 4 + 3] > 200) cheios++;
+      return cheios >= 6;
+    } catch (e) { return false; }
+  }
+  function slideCasaR(c, n, total) {
+    var d = c.casa, it = c.it, un = it && porUn(it);
+    // a promoção só mostra o "de" e a % quando o preço promocional está ligado no produto
+    var pct = d.t === 'p' && un && it.pa > it.pu ? Math.round((1 - it.pu / it.pa) * 100) : 0;
+    var selo = d.t === 'n' ? ['novo na', 'casa'] : pct ? ['menos', pct + '%'] : null;
+    var tit = h('h2', { class: 'dc-tit' + (/[ÁÀÂÃÉÊÍÓÔÕÚÜ]/.test((d.b || '').toUpperCase()) ? ' ac' : ''), 'aria-label': c.n }, h('span', { 'aria-hidden': 'true' }, h('i', { text: d.a })), d.b ? h('span', { class: 'dc-2', 'aria-hidden': 'true' }, h('i', { text: d.b })) : null);
+    var solta = it && it.fd;
+    var arte = solta ? h('div', { class: 'dc-foto', 'aria-hidden': 'true' }) : it && it.f ? h('div', { class: 'dc-foto quadro', 'aria-hidden': 'true' }, fotoR(it.f, '')) : null;
+    if (solta) {
+      var img = document.createElement('img'); img.alt = '';
+      img.addEventListener('load', function () { arte.classList.toggle('beira', cortadaNaDireita(img)); });
+      imgFotoG(img, it.fd); pedirFotoG(it.fd); arte.appendChild(img);
+      // sem internet boa para a foto recortada: entra a normal, na moldura
+      setTimeout(function () { if (!img.getAttribute('src') && it.f && img.parentNode) { arte.textContent = ''; arte.classList.add('quadro'); arte.appendChild(fotoR(it.f, '')); } }, 4000);
+    }
+    var acao = d.k || { n: 'Quero provar', p: 'Aproveitar', c: 'Quero esse combo', r: 'Pedir agora' }[d.t];
+    var bt = !it ? h('button', { class: 'dc-bt', type: 'button', onclick: function () { var a = document.getElementById('categorias') || document.querySelector('.r-secao, .secao'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, acao)
+      : !un ? h('a', { class: 'dc-bt', href: '#/p/' + encodeURIComponent(it.chave) }, acao)
+        : h('button', { class: 'dc-bt', type: 'button', 'aria-label': acao + ': ' + it.n + ', ' + L.brl(it.pu), onclick: function () {
+          function pos() { desenharConteudo(true); desenharBarra(); }
+          if (adsDo(it).length) return perguntarAdicionais(it, pos);
+          if (add(it.chave, 1)) { pos(); sugerirApos(it); }
+        } }, acao);
+    var rasgo = svgNs('svg', { class: 'dc-rasgo', viewBox: '0 0 1200 44', preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true' }); rasgo.appendChild(svgNs('path', { d: RASGO }));
+    var star = null;
+    if (selo) { star = h('div', { class: 'dc-selo' }); var sv = svgNs('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }); sv.appendChild(svgNs('polygon', { points: ESTRELA })); star.appendChild(sv); star.appendChild(h('span', null, h('small', { text: selo[0] }), h('b', { text: selo[1] }))); }
+    var texto = d.x || (it && d.t !== 'r' ? it.ch || descR(it) : '');
+    var art = h('article', { class: 'dc dc-' + d.t + ((d.t === 'p' || d.t === 'r') !== !!d.f ? ' claro' : '') + (arte ? '' : ' sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + c.n },
+      h('div', { class: 'dc-tex', 'aria-hidden': 'true' }), h('div', { class: 'dc-base' }, rasgo), tit, arte, star,
+      h('div', { class: 'dc-pe' }, texto ? h('p', { text: texto }) : null, h('div', { class: 'dc-acoes' }, un && d.t !== 'r' ? precoCasa(it) : null, bt)));
+    var cores = coresCasa(); for (var k in cores) art.style.setProperty(k, cores[k]);
+    ajustarCasa(tit);
+    return art;
+  }
   /** Carrossel de destaques: passa sozinho a cada 5 s, para quando a pessoa mexe, e não anda para quem pediu menos movimento. */
-  function heroR() {
+  function heroR(soCasa) {
     vezArte = 0;
     clearInterval(heroR.t);
     var nvIds = dados.nv && Array.isArray(dados.nv.i) ? dados.nv.i.map(function (id) { return 'i:' + id; }) : [];
     var lista = destaquesR().filter(function (x) { return escondeMonte[x.chave] == null && nvIds.indexOf(x.chave) < 0; });
     // o "Monte o seu" entra como o 2º destaque
     montesR.forEach(function (m, k) { lista.splice(Math.min(lista.length, 1 + k), 0, { monte: m, n: m.n }); });
+    // com Destaques da casa ligados, eles tomam o lugar do carrossel automático
+    var casa = casaR();
+    if (casa.length) lista = casa; else if (soCasa) return null;
     if (!lista.length) return null;
     var trilho = h('div', { class: 'r-hero-trilho' });
-    lista.forEach(function (it, i) { trilho.appendChild(it.monte ? slideMonteR(it.monte, i + 1, lista.length) : slideR(it, i + 1, lista.length)); });
+    lista.forEach(function (it, i) { trilho.appendChild(it.casa ? slideCasaR(it, i + 1, lista.length) : it.monte ? slideMonteR(it.monte, i + 1, lista.length) : slideR(it, i + 1, lista.length)); });
     var car = h('section', { class: 'r-hero-car', 'aria-roledescription': 'carrossel', 'aria-label': 'Destaques' }, trilho);
     if (lista.length < 2) return car;
     var pontos = h('div', { class: 'r-hero-pontos' }), atual = Math.min(ui.heroAtual || 0, lista.length - 1), parado = false, volta;
