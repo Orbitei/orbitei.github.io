@@ -1037,9 +1037,10 @@
       var b = novo.querySelector('.stp-bt:last-child, .mais'); if (b) b.focus();
       desenharBarra();
     }
-    var dir = it.eg ? repo(it) : q ? stepperQtd(it, refazer)
-      : h('button', { class: 'mais', type: 'button', 'aria-label': 'Adicionar 1 ' + it.ud + ' de ' + it.n, onclick: function () { add(it.chave, 1); refazer(); } }, icone('mais', 20));
-    var li = h('li', { class: 'linha' + (q ? ' no-pedido' : '') },
+    var comAd = !it.eg && adsDo(it).length;
+    var dir = it.eg ? repo(it) : q && !comAd ? stepperQtd(it, refazer)
+      : h('button', { class: 'mais', type: 'button', 'aria-label': 'Adicionar 1 ' + it.ud + ' de ' + it.n, onclick: function () { if (comAd) return perguntarAdicionais(it, refazer); add(it.chave, 1); refazer(); } }, icone('mais', 20));
+    var li = h('li', { class: 'linha' + (q || totalCom(it.chave) ? ' no-pedido' : '') },
       h('a', { class: 'linha-foto', href: href, tabindex: '-1', 'aria-hidden': 'true' }, bolinha(it)),
       h.apply(null, ['a', { class: 'linha-meio', href: href },
         h('span', { class: 'linha-nome' }, it.n, it.s ? h('em', { class: 'selo', text: it.s }) : null),
@@ -1194,6 +1195,42 @@
       lista.appendChild(li);
     });
     return h('section', { class: 'ad' }, h('h3', { text: titulo || 'Turbine seu lanche' }), h('p', { class: 'ad-dica', text: 'Opcional. Toque no + para acrescentar.' }), lista);
+  }
+  /** Quantos deste produto há no pedido, somando os com adicionais. */
+  function totalCom(chave) { return Object.keys(carrinho).reduce(function (t, k) { return k === chave || k.indexOf(chave + '|a=') === 0 ? t + carrinho[k] : t; }, 0); }
+  /** Lanche que aceita adicionais: antes de entrar no pedido, a folha pergunta. Um toque segue sem nada. */
+  function perguntarAdicionais(it, depois) {
+    var velho = document.getElementById('pergunta-ad'); if (velho) velho.remove();
+    var ups = document.getElementById('ups'); if (ups) ups.remove();
+    var sel = {};
+    var botao = h('button', { class: 'b', type: 'button' });
+    function pintar() {
+      var com = Object.keys(sel).length > 0;
+      botao.textContent = (com ? 'Adicionar · ' : 'Sem adicionais · ') + L.brl(it.pu + somaAd(sel));
+    }
+    var bloco = blocoAdicionais(sel, pintar, adsDo(it), 'Quer turbinar?');
+    var titulo = h('h2', { id: 'pad-titulo', text: it.n });
+    var dlg = h('dialog', { id: 'pergunta-ad', class: 'pad', 'aria-labelledby': 'pad-titulo' },
+      h('div', { class: 'pad-topo' }, it.f ? h('img', { src: it.f, alt: '' }) : null, h('div', null, titulo, h('span', { text: L.brl(it.pu) })),
+        h('button', { type: 'button', class: 'ups-x', 'aria-label': 'Fechar', onclick: function () { dlg.close(); } }, icone('x', 20))),
+      h('div', { class: 'pad-corpo' }, bloco),
+      h('div', { class: 'pad-pe' }, botao));
+    botao.addEventListener('click', function () {
+      var k = chaveComAd(it.chave, sel);
+      if (k !== it.chave) derivar(k);
+      if (!add(k, 1)) return;
+      dlg.close();
+      depois();
+      setTimeout(function () { sugerirApos(it); }, 350);
+    });
+    function mudou() { dlg.close(); }
+    dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', function () { window.removeEventListener('hashchange', mudou); document.documentElement.classList.remove('ct-sem-rolar'); dlg.remove(); });
+    window.addEventListener('hashchange', mudou);
+    pintar();
+    document.body.appendChild(dlg);
+    document.documentElement.classList.add('ct-sem-rolar');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   function linhaGrupoR(g, soTexto) {
     var href = '#/g/' + encodeURIComponent(g.id);
@@ -2103,6 +2140,11 @@
   function botaoR(it, refazer) {
     if (it.eg) return repo(it, 'r');
     if (!porUn(it)) return h('a', { class: 'r-mais', href: '#/p/' + encodeURIComponent(it.chave), 'aria-label': 'Escolher quantidade de ' + it.n }, icone('mais', 22));
+    // com adicionais, cada toque pergunta de novo (um com bacon, outro sem); o número é o total no pedido
+    if (adsDo(it).length) {
+      var n = totalCom(it.chave);
+      return h('button', { class: 'r-mais', type: 'button', 'aria-label': 'Adicionar ' + it.n + ', ' + L.brl(it.pu) + (n ? '. Já tem ' + n + ' no pedido' : ''), onclick: function () { perguntarAdicionais(it, function () { refazer('mais'); }); } }, icone('mais', 22), n ? h('b', { class: 'r-mais-n', 'aria-hidden': 'true', text: String(n) }) : null);
+    }
     var q = carrinho[it.chave];
     if (q) return h('div', { class: 'r-stp', role: 'group', 'aria-label': it.n + ' no pedido' },
       h('button', { type: 'button', 'aria-label': q <= 1 ? 'Tirar ' + it.n + ' do pedido' : 'Um a menos de ' + it.n, onclick: function () { if (q <= 1) delete carrinho[it.chave]; else carrinho[it.chave] = q - 1; guardar(); refazer('menos'); } }, q <= 1 ? icone('x', 18) : icone('menos', 20)),
@@ -2127,7 +2169,7 @@
   function cartaoR(it) {
     return trocavel(function (refazer) {
       var href = '#/p/' + encodeURIComponent(it.chave), d = descR(it);
-      return h('article', { class: 'r-card' + (carrinho[it.chave] ? ' no-pedido' : '') },
+      return h('article', { class: 'r-card' + (totalCom(it.chave) ? ' no-pedido' : '') },
         h('a', { class: 'r-card-link', href: href },
           arteR(it, 'r-card-foto') || h('span', { class: 'r-card-foto r-sem-ft', 'aria-hidden': 'true' }),
           it.s ? h('em', { class: 'r-selo', text: it.s }) : null,
@@ -2143,7 +2185,7 @@
   function linhaR(it, soTexto) {
     return trocavel(function (refazer) {
       var href = '#/p/' + encodeURIComponent(it.chave), d = descR(it);
-      return h('article', { class: 'r-linha' + (soTexto ? ' r-linha-tx' : '') + (carrinho[it.chave] ? ' no-pedido' : '') },
+      return h('article', { class: 'r-linha' + (soTexto ? ' r-linha-tx' : '') + (totalCom(it.chave) ? ' no-pedido' : '') },
         soTexto ? null : h('a', { class: 'r-linha-foto', href: href, tabindex: '-1', 'aria-hidden': 'true' }, arteR(it) || h('span', { class: 'r-sem-ft' })),
         h('div', { class: 'r-linha-meio' },
           h('a', { class: 'r-card-nome', href: href, text: it.n }),
@@ -2240,7 +2282,11 @@
   function slideR(it, n, total) {
     var d = descR(it);
     var bt = it.eg ? repo(it, 'r') : porUn(it)
-      ? h('button', { class: 'r-hero-bt', type: 'button', onclick: function () { add(it.chave, 1); ui.heroFoco = it.chave; desenharConteudo(true); desenharBarra(); sugerirApos(it); } }, 'Adicionar · ' + L.brl(it.pu))
+      ? h('button', { class: 'r-hero-bt', type: 'button', onclick: function () {
+        function pos() { ui.heroFoco = it.chave; desenharConteudo(true); desenharBarra(); }
+        if (adsDo(it).length) return perguntarAdicionais(it, pos);
+        add(it.chave, 1); pos(); sugerirApos(it);
+      } }, 'Adicionar · ' + L.brl(it.pu))
       : h('a', { class: 'r-hero-bt', href: '#/p/' + encodeURIComponent(it.chave) }, 'Escolher · ' + por100(it.pk) + ' / 100 g');
     var usaSolta = it.fd && document.documentElement.classList.contains('chapado') ? arteDaVez(true) === ' recorte' : false;
     var src = it.f || (!COMIDA && (it.pk || it.pu) ? poteURL(corDe(it), 480, 'transparente', tipoDe(it.n, it.cat)) : '');
