@@ -2321,10 +2321,50 @@
     var max = parseFloat(getComputedStyle(tit).getPropertyValue('--max')) || 120;
     [].forEach.call(tit.children, function (s) { s.style.fontSize = '100px'; var w = s.firstChild.offsetWidth; s.style.fontSize = Math.max(26, Math.min(max, 98 * W / Math.max(1, w))) + 'px'; });
   }
+  var FONTES_CASA = { gorda: ['Bowlby One'], pincel: ['Permanent Marker'], spray: ['Arte Spray'], cartaz: ['Anton', 'Arte Slab'], corte: ['Arte Corte'], rabisco: ['Arte Rabisco'] };
+  /** Cartaz de rua: letras de larguras misturadas na mesma altura. As outras letras são texto comum. */
+  function letrasCasa(t, letra) {
+    if (letra !== 'cartaz') return h('i', { text: t });
+    var i = h('i'), k = 0;
+    t.split('').forEach(function (ch) { if (ch === ' ') { i.appendChild(document.createTextNode(' ')); return; } i.appendChild(h('span', { class: 'lt' + [0, 1, 0, 2, 0, 0, 1][(k++ + t.length) % 7], text: ch })); });
+    return i;
+  }
+  /** Tinta escorrendo: acha onde a letra termina embaixo e pendura o pingo ali (nunca no vão entre letras). */
+  function pingosCasa(tit) {
+    [].forEach.call(tit.querySelectorAll('.dc-pg'), function (x) { x.remove(); });
+    try {
+      var c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+      [].forEach.call(tit.children, function (sp, n) {
+        if (sp.className === 'dc-0') return;
+        var i = sp.firstChild, t = i.textContent.toUpperCase(); c.height = 130; x.font = '100px "Arte Spray"'; c.width = Math.ceil(x.measureText(t).width) + 4; x.font = '100px "Arte Spray"'; x.fillText(t, 0, 90);
+        var W = c.width, d = x.getImageData(0, 0, W, 130).data, livre = 0;
+        for (var px = 6, k = n * 5 + t.length; px < W - 6; px += 2) {
+          if (px < livre) continue;
+          var y = 104; while (y > 74 && d[(y * W + px) * 4 + 3] < 200) y--;
+          if (y <= 74) continue;
+          k++; var alt = [.5, .22, .36, .16, .62, .28][k % 6];
+          sp.firstChild.appendChild(h('u', { class: 'dc-pg', style: 'left:' + (px / 100).toFixed(2) + 'em;top:' + ((y - 90) / 100).toFixed(2) + 'em;height:' + alt + 'em' }));
+          livre = px + 22 + (k * 17) % 26;
+        }
+      });
+    } catch (e) { /* sem pingos */ }
+  }
+  /** Riscos de giz do muro: desenho nosso, só enfeite. */
+  function muroCasa() {
+    var sv = svgNs('svg', { class: 'dc-muro', viewBox: '0 0 360 500', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' });
+    ['M14 262l14 20m2-22l-16 24m24-22l14 20m0-22l-14 22', 'M12 312c22-16 44 2 26 16s-34-8-12-16 44 16 24 30', 'M306 208l8 24 9-20 8 22 10-26', 'M300 262c18-12 46-8 40 6s-36 8-24-6', 'M22 214l7-10 8 9 8-10 8 10', 'M318 306l10 10m0-10l-10 10m22-14l10 10m0-10l-10 10', 'M10 366q12-10 22 0t22 0', 'M312 346q10 14 34 4'].forEach(function (p) { sv.appendChild(svgNs('path', { d: p })); });
+    return sv;
+  }
+  /** Setas à mão apontando para o lanche. */
+  function setasCasa() {
+    var sv = svgNs('svg', { class: 'dc-setas', viewBox: '0 0 360 200', preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' });
+    ['M18 40c10 26 26 40 50 46m-14-12l15 13-19 7', 'M344 28c-8 30-24 44-50 54m18-14l-19 15 22 5', 'M22 158c14 2 28-4 42-16m-17-1l18 0-5 17'].forEach(function (p) { sv.appendChild(svgNs('path', { d: p })); });
+    return sv;
+  }
   function ajustarCasa(tit, letra) {
-    function ja() { if (document.contains(tit)) encaixarTitulo(tit); }
+    function ja() { if (document.contains(tit)) { encaixarTitulo(tit); if (letra === 'spray') pingosCasa(tit); } }
     requestAnimationFrame(ja);
-    if (document.fonts && document.fonts.load) document.fonts.load('40px "' + (letra === 'gorda' ? 'Bowlby One' : letra === 'pincel' ? 'Permanent Marker' : 'Anton') + '"').then(ja, ja);
+    if (document.fonts && document.fonts.load) { var fs = FONTES_CASA[letra] || ['Anton']; Promise.all(fs.map(function (f) { return document.fonts.load('40px "' + f + '"'); })).then(ja, ja); }
     if (window.ResizeObserver) { var larg = 0; new ResizeObserver(function () { var w = tit.clientWidth; if (w && w !== larg) { larg = w; encaixarTitulo(tit); } }).observe(tit.parentNode); }
   }
   /** Cores da arte: a cor forte da loja, sempre com texto que se lê (também quando a loja é escura ou clara demais). */
@@ -2358,7 +2398,8 @@
     // a promoção só mostra o "de" e a % quando o preço promocional está ligado no produto
     var pct = d.t === 'p' && un && it.pa > it.pu ? Math.round((1 - it.pu / it.pa) * 100) : 0;
     var selo = d.t === 'n' ? ['novo na', 'casa'] : pct ? ['menos', pct + '%'] : null;
-    var tit = h('h2', { class: 'dc-tit' + (/[ÁÀÂÃÉÊÍÓÔÕÚÜ]/.test((d.b || '').toUpperCase()) ? ' ac' : ''), 'aria-label': c.n }, h('span', { 'aria-hidden': 'true' }, h('i', { text: d.a })), d.b ? h('span', { class: 'dc-2', 'aria-hidden': 'true' }, h('i', { text: d.b })) : null);
+    var acentos = /[ÁÀÂÃÉÊÍÓÔÕÚÜ]/, linhaT = function (t, cl) { return h('span', { class: cl || null, 'aria-hidden': 'true' }, letrasCasa(t, d.l)); };
+    var tit = h('h2', { class: 'dc-tit' + (acentos.test((d.b || '').toUpperCase()) ? ' ac' : '') + (d.z ? ' tem-0' + (d.b ? ' tres' : '') + (acentos.test(d.a.toUpperCase()) ? ' ac1' : '') : ''), 'aria-label': (d.z ? d.z + ' ' : '') + c.n }, d.z ? linhaT(d.z, 'dc-0') : null, linhaT(d.a, 'dc-1'), d.b ? linhaT(d.b, 'dc-2') : null);
     var solta = it && it.fd;
     var arte = solta ? h('div', { class: 'dc-foto', 'aria-hidden': 'true' }) : it && it.f ? h('div', { class: 'dc-foto quadro', 'aria-hidden': 'true' }, fotoR(it.f, '')) : null;
     if (solta) {
@@ -2380,8 +2421,8 @@
     var star = null;
     if (selo) { star = h('div', { class: 'dc-selo' }); var sv = svgNs('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }); sv.appendChild(svgNs('polygon', { points: ESTRELA })); star.appendChild(sv); star.appendChild(h('span', null, h('small', { text: selo[0] }), h('b', { text: selo[1] }))); }
     var texto = d.x || (it && d.t !== 'r' ? it.ch || descR(it) : '');
-    var art = h('article', { class: 'dc dc-' + d.t + ((d.t === 'p' || d.t === 'r') !== !!d.f ? ' claro' : '') + (/^(lisa|gorda|pincel)$/.test(d.l || '') ? ' dc-l-' + d.l : '') + (/^(raios|liso)$/.test(d.g || '') ? ' dc-g-' + d.g : '') + (arte ? '' : ' sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + c.n },
-      h('div', { class: 'dc-tex', 'aria-hidden': 'true' }), h('div', { class: 'dc-base' }, rasgo), tit, arte, star,
+    var art = h('article', { class: 'dc dc-' + d.t + ((d.t === 'p' || d.t === 'r') !== !!d.f ? ' claro' : '') + (/^(lisa|gorda|pincel|spray|cartaz|corte|rabisco)$/.test(d.l || '') ? ' dc-l-' + d.l : '') + (/^(raios|liso|muro)$/.test(d.g || '') ? ' dc-g-' + d.g : '') + (d.z && d.b ? ' dc-tres' : '') + (arte ? '' : ' sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + c.n },
+      h('div', { class: 'dc-tex', 'aria-hidden': 'true' }), d.g === 'muro' ? muroCasa() : null, d.l === 'rabisco' && arte ? setasCasa() : null, h('div', { class: 'dc-base' }, rasgo), tit, arte, star,
       h('div', { class: 'dc-pe' }, texto ? h('p', { text: texto }) : null, h('div', { class: 'dc-acoes' }, un && d.t !== 'r' ? precoCasa(it) : null, bt)));
     var cores = coresCasa(); for (var k in cores) art.style.setProperty(k, cores[k]);
     ajustarCasa(tit, d.l);

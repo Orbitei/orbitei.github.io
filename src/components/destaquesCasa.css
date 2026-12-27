@@ -21,3 +21,11 @@
 .mda-previa { order: -1; flex: 0 1 330px; min-width: 0; margin: 0 auto; display: grid; gap: 6px; text-align: center; }
 .mda-previa iframe { width: 100%; height: 500px; border: 0; border-radius: 22px; background: var(--line-2, #eee); }
 .pf-nov { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+@font-face { font-family: 'ArteSpray'; src: url(/cardapio/fontes/spray.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'ArteSlab'; src: url(/cardapio/fontes/slab.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'ArteCorte'; src: url(/cardapio/fontes/corte.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'ArteRabisco'; src: url(/cardapio/fontes/rabisco.woff2) format('woff2'); font-display: swap; }
+.mda-l-spray { font-family: 'ArteSpray', cursive !important; text-transform: uppercase; }
+.mda-l-cartaz { font-family: 'ArteSlab', serif !important; text-transform: uppercase; }
+.mda-l-corte { font-family: 'ArteCorte', sans-serif !important; text-transform: uppercase; }
+.mda-l-rabisco { font-family: 'ArteRabisco', cursive !important; text-transform: uppercase; }

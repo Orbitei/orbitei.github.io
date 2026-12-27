@@ -24,6 +24,7 @@ export function ModelarArte({ d, mudar, produto }: { d: DestaqueCasa; mudar: (pa
     <div className="mda">
       <div className="mda-campos">
         <div className="form-grid">
+          <Field label="Chamada em cima (opcional)" className="span-2">{(id) => <input id={id} value={d.chamada ?? ''} maxLength={LINHA_MAX} placeholder="Hoje vamos de" onChange={(e) => mudar({ chamada: e.target.value || undefined })} />}</Field>
           <Field label="Título, linha 1">{(id) => <input id={id} value={d.linha1} maxLength={LINHA_MAX} placeholder={d.tipo === 'recado' ? 'Dia 31' : 'Duplo'} onChange={(e) => mudar({ linha1: e.target.value })} />}</Field>
           <Field label="Linha 2">{(id) => <input id={id} value={d.linha2} maxLength={LINHA_MAX} placeholder={d.tipo === 'recado' ? 'até 23h' : 'Brutão'} onChange={(e) => mudar({ linha2: e.target.value })} />}</Field>
           <Field label="O que ele anuncia (frase curta)" hint={d.tipo === 'recado' ? 'Explique o aviso: “Dia 31 estamos abertos até as 23h”.' : 'Vazio = a frase ou a descrição do produto.'} className="span-2">

@@ -1243,3 +1243,56 @@ html.so-arte .dc-vazio { display: grid; place-items: center; height: 300px; bord
   .dc.sem-foto .dc-tit, .dc.sem-foto .dc-tit.ac { --max: 98; }
   .dc.sem-foto .dc-selo { bottom: 92px; width: 84px; height: 84px; }
 }
+/* letras de rua: spray, cartaz, corte e rabisco (fontes livres, licença OFL) */
+@font-face { font-family: 'Arte Spray'; src: url(./fontes/spray.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Arte Slab'; src: url(./fontes/slab.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Arte Corte'; src: url(./fontes/corte.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Arte Rabisco'; src: url(./fontes/rabisco.woff2) format('woff2'); font-display: swap; }
+.dc-l-spray .dc-tit, .dc-l-corte .dc-tit, .dc-l-rabisco .dc-tit { -webkit-mask: none; mask: none; }
+.dc .dc-tit.tem-0 { --max: 92; }
+.dc .dc-tit > .dc-0 { --l0: 1; color: var(--t1); }
+.dc .dc-tit.tem-0.ac1 > .dc-1 { margin-top: .06em; }
+.dc-tit > span > i { position: relative; }
+.dc.dc-l-spray .dc-tit { font-family: 'Arte Spray', 'Permanent Marker', cursive; line-height: .82; padding-top: 6px; color: var(--t2); }
+.dc.claro.dc-l-spray .dc-tit { color: var(--dt); }
+.dc-l-spray .dc-tit > .dc-0, .dc-l-spray .dc-tit > .dc-2 { color: inherit; margin-top: 0; }
+.dc-l-spray .dc-tit > span:not(:first-child) { margin-top: .04em; }
+.dc-l-spray .dc-tit.ac > .dc-2, .dc-l-spray .dc-tit.ac1 > .dc-1 { margin-top: .14em; }
+.dc-pg { position: absolute; margin-top: .74em; width: .035em; min-width: 2px; border-radius: 0 0 9px 9px; background: currentColor; opacity: .92; text-decoration: none; }
+.dc-pg::after { content: ''; position: absolute; left: -.012em; right: -.012em; bottom: -.02em; height: .07em; border-radius: 50%; background: currentColor; }
+.dc-l-spray .dc-foto:not(.quadro) > img { filter: drop-shadow(2.5px 0 0 var(--cont)) drop-shadow(-2.5px 0 0 var(--cont)) drop-shadow(0 -2.5px 0 var(--cont)) drop-shadow(0 2.5px 0 var(--cont)) drop-shadow(0 0 7px var(--cont)); --cont: var(--t2); }
+.dc.claro.dc-l-spray .dc-foto:not(.quadro) > img { --cont: var(--cr); }
+.dc-l-cartaz .dc-tit { letter-spacing: .012em; }
+.dc-l-cartaz .lt1 { font-family: 'Arte Slab', Impact, serif; font-size: 1.104em; letter-spacing: -.02em; }
+.dc-l-cartaz .lt2 { display: inline-block; transform: scaleX(.82); margin: 0 -.03em; }
+.dc.dc-l-corte .dc-tit { font-family: 'Arte Corte', Impact, sans-serif; line-height: .84; padding-top: 6px; }
+.dc-l-corte .dc-tit > span:not(:first-child) { margin-top: 0; }
+.dc-l-corte .dc-tit.ac > .dc-2, .dc-l-corte .dc-tit.ac1 > .dc-1 { margin-top: .16em; }
+.dc.dc-l-rabisco .dc-tit, .dc.dc-l-rabisco .dc-tit.ac { font-family: 'Arte Rabisco', 'Comic Sans MS', cursive; line-height: 1.12; --max: 84; text-align: center; }
+.dc-l-rabisco .dc-tit > span:not(:first-child), .dc-l-rabisco .dc-tit.ac > .dc-2 { margin-top: -.08em; }
+.dc-setas { position: absolute; z-index: 1; left: 0; right: 0; bottom: 128px; width: 100%; height: 200px; fill: none; stroke: var(--t1); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.dc-muro { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; fill: none; stroke: var(--cr); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.dc.claro .dc-muro { stroke: var(--dt); }
+.dc-g-muro .dc-tex { opacity: 1; background-size: 420px; }
+@media (min-width: 720px) {
+  .dc .dc-tit.tem-0, .dc .dc-tit.tem-0.ac { --max: 112; }
+  .dc.dc-l-rabisco .dc-tit, .dc.dc-l-rabisco .dc-tit.ac { --max: 104; }
+  .dc-setas { left: auto; right: 12px; width: 48%; height: 300px; bottom: 90px; }
+}
+@media (max-width: 719px) {
+  .dc .dc-tit.tres, .dc .dc-tit.tres.ac { --max: 74; }
+  .dc.dc-l-rabisco .dc-tit.tres { --max: 60; }
+  .dc.dc-tres .dc-foto { height: 186px; }
+  .dc.dc-tres .dc-foto > img { max-width: 88%; }
+}
+.dc-l-rabisco:has(.dc-selo) .dc-setas { display: none; }
+@media (min-width: 720px) {
+  .dc .dc-tit.tres, .dc .dc-tit.tres.ac { --max: 76; width: 56%; }
+  .dc.dc-l-spray .dc-tit.tres { --max: 88; }
+  .dc.dc-l-corte .dc-tit.tres { --max: 86; }
+  .dc.dc-l-rabisco .dc-tit, .dc.dc-l-rabisco .dc-tit.ac { width: 52%; text-align: left; --max: 96; }
+  .dc.dc-l-rabisco .dc-tit.tres { --max: 66; }
+  .dc-setas { width: 42%; right: 0; }
+  .dc-muro { left: auto; right: 0; width: 44%; }
+}
+@media (min-width: 720px) { .dc-setas path:nth-child(odd), .dc-muro path:nth-child(1), .dc-muro path:nth-child(2), .dc-muro path:nth-child(5), .dc-muro path:nth-child(7) { display: none; } }
