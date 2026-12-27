@@ -25,6 +25,7 @@ describe('divulgar com arte', () => {
     expect(linkDivulgar(b, 'jottav-burguer', 'completo', true, 'whatsapp')).toBe('https://orbitei.github.io/jottav');
     expect(linkDivulgar(b, 'jottav-burguer', 'completo', false)).toBe('https://orbitei.github.io/jottav/cardapio');
     expect(linkDivulgar(b, 'outra', 'completo', true)).toBe('completo#/loja');
+    expect(mensagemPronta('', 'Zé', 'completo', MENSAGEM_CARTAO)).toContain('cartão da Zé');
   });
   it('mensagem com o link antigo escrito à mão passa a usar o curto, uma vez só', () => {
     const b = 'https://orbitei.github.io/#/pagina';
