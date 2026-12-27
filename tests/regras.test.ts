@@ -70,7 +70,7 @@ describe('F8: papéis', () => {
   });
   it('tudo da loja: a equipe lê, só gestor grava (cópias só gestor lê)', () => {
     const b = bloco('/{col}/{resto=**}');
-    expect(b).toContain("allow read: if suporte(loja) || (membro(loja) && (!(col in ['copias', 'privado', 'custoVendas', 'lotes', 'orcamentos', 'historico']) || gestor(loja)));");
+    expect(b).toContain("allow read: if suporte(loja) || (membro(loja) && (!(col in ['copias', 'privado', 'custoVendas', 'lotes', 'orcamentos', 'historico', 'quase', 'interesse', 'buscas']) || gestor(loja)));");
     expect(b).toContain('allow write: if gestor(loja);');
     expect(plano).not.toMatch(/allow (read, )?write: if membro\(loja\)/);
   });
@@ -196,7 +196,7 @@ describe('comprador: conta opcional no catálogo', () => {
     const loja = bloco('/lojas/{loja}');
     expect(loja).toContain('match /compradores/{uid} {');
     expect(plano.match(/match \/compradores\//g)).toHaveLength(1);
-    expect(bloco('/{col}/{resto=**}')).toContain("allow read: if suporte(loja) || (membro(loja) && (!(col in ['copias', 'privado', 'custoVendas', 'lotes', 'orcamentos', 'historico']) || gestor(loja)));");
+    expect(bloco('/{col}/{resto=**}')).toContain("allow read: if suporte(loja) || (membro(loja) && (!(col in ['copias', 'privado', 'custoVendas', 'lotes', 'orcamentos', 'historico', 'quase', 'interesse', 'buscas']) || gestor(loja)));");
     expect(bloco('/{col}/{id}')).not.toContain("'compradores'");
   });
   it('as regras do comprador nunca usam membro() nem abrem para todos', () => {
@@ -218,5 +218,22 @@ describe('suporte e avisos', () => {
     expect(i).toBeGreaterThan(0);
     expect(txt.slice(i, i + 120)).toContain('allow read: if logado();');
     expect(txt.slice(i, i + 120)).toContain('allow write: if ominis();');
+  });
+});
+
+describe('parte 2: interesse, buscas e quase pediram', () => {
+  it('contadores só somam 1 e não crescem sem fim', () => {
+    expect(funcao('somaUm')).toContain('== antes.get(request.resource.data.k, 0) + 1');
+    for (const m of ['/interesse/{dia}', '/buscas/{dia}']) {
+      expect(bloco(m)).toContain('existe(loja)');
+      expect(bloco(m)).not.toMatch(/allow (read|delete|write)/);
+    }
+    for (let h = 0; h < 24; h++) expect(bloco('/visitas/{dia}')).toContain(`umAMais('h${String(h).padStart(2, '0')}')`);
+  });
+  it('quase pediram: só com aceite, ninguém de fora lê nem troca o telefone', () => {
+    const q = bloco('/quase/{id}');
+    expect(q).not.toMatch(/allow (read|delete|write)/);
+    expect(q).toContain('request.resource.data.aceite == request.resource.data.criado');
+    expect(q).toContain('request.resource.data.telefone == resource.data.telefone');
   });
 });
