@@ -5,6 +5,19 @@
 import { newId } from './normalize';
 
 export type TipoDestaque = 'novidade' | 'promocao' | 'combo' | 'recado';
+export type LetraArte = 'lisa' | 'gorda' | 'pincel';
+export type FundoArte = 'raios' | 'liso';
+export const LETRAS_ARTE: { id: LetraArte | ''; nome: string }[] = [
+  { id: '', nome: 'Gasta' },
+  { id: 'lisa', nome: 'Lisa' },
+  { id: 'gorda', nome: 'Gorda' },
+  { id: 'pincel', nome: 'Pincel' },
+];
+export const FUNDOS_ARTE: { id: FundoArte | ''; nome: string }[] = [
+  { id: '', nome: 'Papel rasgado' },
+  { id: 'raios', nome: 'Raios' },
+  { id: 'liso', nome: 'Liso' },
+];
 export interface DestaqueCasa {
   id: string;
   tipo: TipoDestaque;
@@ -21,6 +34,10 @@ export interface DestaqueCasa {
   ate?: string;
   /** troca o fundo escuro pelo da cor da loja (e vice-versa) */
   inverter?: boolean;
+  /** sem isto: a letra gasta */
+  letra?: LetraArte;
+  /** sem isto: papel rasgado */
+  fundo?: FundoArte;
 }
 export interface DestaquePublicado {
   t: 'n' | 'p' | 'c' | 'r';
@@ -31,6 +48,9 @@ export interface DestaquePublicado {
   k?: string;
   u?: string;
   f?: 1;
+  /** letra e fundo da arte */
+  l?: LetraArte;
+  g?: FundoArte;
 }
 
 /** mais que isso, um ofusca o outro */
@@ -80,7 +100,7 @@ export function casaDe(raw: unknown, antiga?: { ativo: boolean; titulo: string; 
     const r = x as Record<string, unknown>;
     if (!TIPOS_DESTAQUE.some((t) => t.id === r.tipo) || typeof r.id !== 'string') return [];
     const ate = dia(r.ate);
-    return [{ id: r.id.slice(0, 64), tipo: r.tipo as TipoDestaque, ativo: r.ativo === true, ...(typeof r.produto === 'string' && r.produto ? { produto: r.produto.slice(0, 64) } : {}), linha1: txt(r.linha1, LINHA_MAX), linha2: txt(r.linha2, LINHA_MAX), texto: txt(r.texto, 90), botao: txt(r.botao, 24), ...(ate ? { ate } : {}), ...(r.inverter === true ? { inverter: true } : {}) }];
+    return [{ id: r.id.slice(0, 64), tipo: r.tipo as TipoDestaque, ativo: r.ativo === true, ...(typeof r.produto === 'string' && r.produto ? { produto: r.produto.slice(0, 64) } : {}), linha1: txt(r.linha1, LINHA_MAX), linha2: txt(r.linha2, LINHA_MAX), texto: txt(r.texto, 90), botao: txt(r.botao, 24), ...(ate ? { ate } : {}), ...(r.inverter === true ? { inverter: true } : {}), ...(LETRAS_ARTE.some((l) => l.id && l.id === r.letra) ? { letra: r.letra as LetraArte } : {}), ...(FUNDOS_ARTE.some((l) => l.id && l.id === r.fundo) ? { fundo: r.fundo as FundoArte } : {}) }];
   });
 }
 
@@ -101,6 +121,6 @@ export function casaParaCardapio(lista: DestaqueCasa[], noCatalogo: Set<string>,
   const s = situacoes(lista, noCatalogo, hoje);
   return lista.filter((_, k) => s[k] === 'no-ar').map((d) => {
     const [a, b] = [d.linha1.trim(), d.linha2.trim()].filter(Boolean);
-    return { t: LETRA[d.tipo], ...(d.produto && noCatalogo.has(d.produto) ? { i: d.produto } : {}), a, ...(b ? { b } : {}), ...(d.texto.trim() ? { x: d.texto.trim() } : {}), ...(d.botao.trim() ? { k: d.botao.trim() } : {}), ...(d.ate ? { u: d.ate } : {}), ...(d.inverter ? { f: 1 as const } : {}) };
+    return { t: LETRA[d.tipo], ...(d.produto && noCatalogo.has(d.produto) ? { i: d.produto } : {}), a, ...(b ? { b } : {}), ...(d.texto.trim() ? { x: d.texto.trim() } : {}), ...(d.botao.trim() ? { k: d.botao.trim() } : {}), ...(d.ate ? { u: d.ate } : {}), ...(d.inverter ? { f: 1 as const } : {}), ...(d.letra ? { l: d.letra } : {}), ...(d.fundo ? { g: d.fundo } : {}) };
   });
 }

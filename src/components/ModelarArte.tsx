@@ -1,0 +1,91 @@
+import './destaquesCasa.css';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNuvem } from '../nuvem/NuvemProvider';
+import { useApp } from '../state/store';
+import { Field } from '../ui/ui';
+import { montarCardapio, vitrineDe } from '../core/vitrine';
+import { FUNDOS_ARTE, LETRAS_ARTE, LINHA_MAX, TIPOS_DESTAQUE, type DestaqueCasa } from '../core/destaquesCasa';
+import type { Product } from '../types';
+
+/** Texto, letra e fundo de um destaque, com a arte de verdade ao lado (a mesma página do cliente, só com o cartão). */
+export function ModelarArte({ d, mudar, produto }: { d: DestaqueCasa; mudar: (patch: Partial<DestaqueCasa>) => void; produto?: Product }) {
+  const tipo = TIPOS_DESTAQUE.find((t) => t.id === d.tipo)!;
+  const Escolha = ({ rotulo, itens, valor, campo }: { rotulo: string; itens: { id: string; nome: string }[]; valor: string; campo: 'letra' | 'fundo' }) => (
+    <div className="mda-escolha" role="group" aria-label={rotulo}>
+      <strong>{rotulo}</strong>
+      {itens.map((x) => (
+        <button key={x.id} type="button" className={`chip-btn${campo === 'letra' ? ` mda-l-${x.id || 'gasta'}` : ''} ${valor === x.id ? 'on' : ''}`} aria-pressed={valor === x.id} onClick={() => mudar({ [campo]: x.id || undefined })}>
+          {x.nome}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="mda">
+      <div className="mda-campos">
+        <div className="form-grid">
+          <Field label="Título, linha 1">{(id) => <input id={id} value={d.linha1} maxLength={LINHA_MAX} placeholder={d.tipo === 'recado' ? 'Dia 31' : 'Duplo'} onChange={(e) => mudar({ linha1: e.target.value })} />}</Field>
+          <Field label="Linha 2">{(id) => <input id={id} value={d.linha2} maxLength={LINHA_MAX} placeholder={d.tipo === 'recado' ? 'até 23h' : 'Brutão'} onChange={(e) => mudar({ linha2: e.target.value })} />}</Field>
+          <Field label="O que ele anuncia (frase curta)" hint={d.tipo === 'recado' ? 'Explique o aviso: “Dia 31 estamos abertos até as 23h”.' : 'Vazio = a frase ou a descrição do produto.'} className="span-2">
+            {(id) => <input id={id} value={d.texto} maxLength={90} placeholder={d.tipo === 'recado' ? 'Estamos abertos no dia 31, das 18h às 23h' : 'Chegou o lanche mais pesado da casa'} onChange={(e) => mudar({ texto: e.target.value })} />}
+          </Field>
+          <Field label="Botão">{(id) => <input id={id} value={d.botao} maxLength={24} placeholder={tipo.botao} onChange={(e) => mudar({ botao: e.target.value })} />}</Field>
+        </div>
+        {Escolha({ rotulo: 'Letra', itens: LETRAS_ARTE, valor: d.letra ?? '', campo: 'letra' })}
+        {Escolha({ rotulo: 'Fundo', itens: FUNDOS_ARTE, valor: d.fundo ?? '', campo: 'fundo' })}
+        <div className="mda-escolha" role="group" aria-label="Cor do fundo">
+          <strong>Cor</strong>
+          {[false, true].map((inv) => {
+            const escuro = (d.tipo === 'novidade' || d.tipo === 'combo') !== inv;
+            return (
+              <button key={String(inv)} type="button" className={`chip-btn ${!!d.inverter === inv ? 'on' : ''}`} aria-pressed={!!d.inverter === inv} onClick={() => mudar({ inverter: inv || undefined })}>
+                {escuro ? 'Escuro' : 'Cor da loja'}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <PreviaArte d={d} produto={produto} />
+    </div>
+  );
+}
+
+function PreviaArte({ d, produto }: { d: DestaqueCasa; produto?: Product }) {
+  const { state } = useApp();
+  const { fase, servico } = useNuvem();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [pronto, setPronto] = useState(false);
+  const [fotos, setFotos] = useState<Record<string, string>>({});
+  const nomes = [produto?.fotoD, produto?.fotoG].filter(Boolean).join(' ');
+  useEffect(() => {
+    if (!nomes || fase !== 'conectado' || !servico) return;
+    let vivo = true;
+    void Promise.all(nomes.split(' ').map(async (n) => [n, await servico.lerFotoGrande(n).catch(() => '')] as const)).then((r) => vivo && setFotos(Object.fromEntries(r.filter((x) => x[1]))));
+    return () => {
+      vivo = false;
+    };
+  }, [nomes, fase, servico]);
+  useEffect(() => {
+    const ouvir = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && (e.data as { tipo?: string })?.tipo === 'cardapio-pronto') setPronto(true);
+    };
+    window.addEventListener('message', ouvir);
+    return () => window.removeEventListener('message', ouvir);
+  }, []);
+  const dados = useMemo(() => {
+    const v = vitrineDe(state.loja);
+    // só este produto e este cartão, como se já estivesse no ar
+    const p = produto ? { ...produto, nome: produto.nome || 'Produto', esgotado: undefined, estoque: null } : null;
+    const r = montarCardapio({ nome: '', categorias: p ? [p.categoria] : [], produtos: p ? [p] : [] }, { ...state.loja, vitrine: { ...v, ocultos: [], casa: [{ ...d, ativo: true, ate: undefined }] } }, null);
+    return { ...r.arquivo, so: 1 };
+  }, [d, produto, state.loja]);
+  useEffect(() => {
+    if (pronto) frame.current?.contentWindow?.postMessage({ tipo: 'cardapio-previa', dados, fotos }, window.location.origin);
+  }, [pronto, dados, fotos]);
+  return (
+    <div className="mda-previa">
+      <iframe ref={frame} title="Prévia da arte" src={`${import.meta.env.BASE_URL}cardapio/?preview=1`} tabIndex={-1} />
+      <small className="muted">É assim que o cliente vê no celular.</small>
+    </div>
+  );
+}

@@ -2321,10 +2321,10 @@
     var max = parseFloat(getComputedStyle(tit).getPropertyValue('--max')) || 120;
     [].forEach.call(tit.children, function (s) { s.style.fontSize = '100px'; var w = s.firstChild.offsetWidth; s.style.fontSize = Math.max(26, Math.min(max, 98 * W / Math.max(1, w))) + 'px'; });
   }
-  function ajustarCasa(tit) {
+  function ajustarCasa(tit, letra) {
     function ja() { if (document.contains(tit)) encaixarTitulo(tit); }
     requestAnimationFrame(ja);
-    if (document.fonts && document.fonts.load) document.fonts.load('40px Anton').then(ja, ja);
+    if (document.fonts && document.fonts.load) document.fonts.load('40px "' + (letra === 'gorda' ? 'Bowlby One' : letra === 'pincel' ? 'Permanent Marker' : 'Anton') + '"').then(ja, ja);
     if (window.ResizeObserver) { var larg = 0; new ResizeObserver(function () { var w = tit.clientWidth; if (w && w !== larg) { larg = w; encaixarTitulo(tit); } }).observe(tit.parentNode); }
   }
   /** Cores da arte: a cor forte da loja, sempre com texto que se lê (também quando a loja é escura ou clara demais). */
@@ -2380,11 +2380,11 @@
     var star = null;
     if (selo) { star = h('div', { class: 'dc-selo' }); var sv = svgNs('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }); sv.appendChild(svgNs('polygon', { points: ESTRELA })); star.appendChild(sv); star.appendChild(h('span', null, h('small', { text: selo[0] }), h('b', { text: selo[1] }))); }
     var texto = d.x || (it && d.t !== 'r' ? it.ch || descR(it) : '');
-    var art = h('article', { class: 'dc dc-' + d.t + ((d.t === 'p' || d.t === 'r') !== !!d.f ? ' claro' : '') + (arte ? '' : ' sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + c.n },
+    var art = h('article', { class: 'dc dc-' + d.t + ((d.t === 'p' || d.t === 'r') !== !!d.f ? ' claro' : '') + (/^(lisa|gorda|pincel)$/.test(d.l || '') ? ' dc-l-' + d.l : '') + (/^(raios|liso)$/.test(d.g || '') ? ' dc-g-' + d.g : '') + (arte ? '' : ' sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + c.n },
       h('div', { class: 'dc-tex', 'aria-hidden': 'true' }), h('div', { class: 'dc-base' }, rasgo), tit, arte, star,
       h('div', { class: 'dc-pe' }, texto ? h('p', { text: texto }) : null, h('div', { class: 'dc-acoes' }, un && d.t !== 'r' ? precoCasa(it) : null, bt)));
     var cores = coresCasa(); for (var k in cores) art.style.setProperty(k, cores[k]);
-    ajustarCasa(tit);
+    ajustarCasa(tit, d.l);
     return art;
   }
   /** Carrossel de destaques: passa sozinho a cada 5 s, para quando a pessoa mexe, e não anda para quem pediu menos movimento. */
@@ -3012,6 +3012,13 @@
 
   // ---------- desenho ----------
   function desenhar(manterRolagem) {
+    // prévia de uma arte só (sistema → Destaques da casa): desenha o cartão e mais nada
+    if (PREVIEW && dados && dados.so) {
+      document.documentElement.classList.add('so-arte');
+      var umaCasa = casaR()[0];
+      app.textContent = ''; app.appendChild(umaCasa ? slideCasaR(umaCasa, 1, 1) : h('div', { class: 'dc-vazio', text: 'Preencha o nome, o preço e o título para ver a arte.' }));
+      return;
+    }
     var sugVelha = document.getElementById('ups'); if (sugVelha) sugVelha.remove();
     if (!dados) return;
     var y = window.scrollY;

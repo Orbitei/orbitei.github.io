@@ -5,7 +5,8 @@ import { FotoDestaque } from '../components/FotoDestaque';
 import { useNuvem, usePode } from '../nuvem/NuvemProvider';
 import { vitrineDe } from '../core/vitrine';
 import { diaLocal } from '../core/vendas';
-import { novoDestaque } from '../core/destaquesCasa';
+import { dividirTitulo, novoDestaque, type DestaqueCasa } from '../core/destaquesCasa';
+import { ModelarArte } from '../components/ModelarArte';
 import type { Product } from '../types';
 import { useApp } from '../state/store';
 import { exemploDeProduto } from '../core/segmentos';
@@ -75,16 +76,17 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
   // "é novidade": cria (ou tira) o cartão deste produto nos Destaques da casa
   const casa = vitrineDe(state.loja).casa ?? [];
   const novAtual = casa.find((x) => x.tipo === 'novidade' && x.produto === inicial.id && x.ativo);
-  const [nov, setNov] = useState<{ on: boolean; ate: string }>({ on: !!novAtual, ate: novAtual ? novAtual.ate ?? '' : diaLocal(new Date(Date.now() + 14 * 864e5)) });
+  const [novOn, setNovOn] = useState(!!novAtual);
+  const [nov, setNov] = useState<DestaqueCasa>(() => novAtual ?? { ...novoDestaque('novidade'), produto: inicial.id, ate: diaLocal(new Date(Date.now() + 14 * 864e5)) });
+  // título vazio = o nome do produto, dividido em duas linhas
+  const [t1, t2] = dividirTitulo(d.nome);
+  const novVer: DestaqueCasa = nov.linha1.trim() || nov.linha2.trim() ? nov : { ...nov, linha1: t1, linha2: t2 };
   function salvarNovidade(id: string) {
-    if (nov.on === !!novAtual && (!nov.on || nov.ate === (novAtual?.ate ?? ''))) return;
-    const ate = nov.ate || undefined;
-    const lista = !nov.on
-      ? casa.filter((x) => x !== novAtual)
-      : novAtual
-        ? casa.map((x) => (x === novAtual ? { ...x, ate } : x))
-        : [{ ...novoDestaque('novidade', { id, nome: d.nome }), ate }, ...casa.filter((x) => !(x.tipo === 'novidade' && x.produto === id))];
-    act.loja({ vitrine: { ...vitrineDe(state.loja), casa: lista } });
+    if (!novOn && !novAtual) return;
+    const outros = casa.filter((x) => x.id !== novVer.id && !(x.tipo === 'novidade' && x.produto === id));
+    const k = casa.findIndex((x) => x.id === novVer.id);
+    const este = { ...novVer, produto: id, ativo: true };
+    act.loja({ vitrine: { ...vitrineDe(state.loja), casa: !novOn ? outros : k >= 0 ? casa.map((x) => (x.id === este.id ? este : x)) : [este, ...outros] } });
   }
 
   const set = (patch: Partial<Product>) => setD((prev) => ({ ...prev, ...patch }));
@@ -520,12 +522,15 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
           {podeLoja && (
             <>
               <label className="check">
-                <input type="checkbox" checked={nov.on} onChange={(e) => setNov({ ...nov, on: e.target.checked })} /> É novidade (cartão grande no topo do cardápio, com o preço normal)
+                <input type="checkbox" checked={novOn} onChange={(e) => setNovOn(e.target.checked)} /> É novidade (cartão grande no topo do cardápio, com o preço normal)
               </label>
-              {nov.on && (
-                <Field label="Fica como novidade até" hint="Depois desse dia ele sai do topo sozinho e continua na lista. Para mudar o texto: Página da loja → Destaques da casa.">
-                  {(id) => <input id={id} type="date" value={nov.ate} min={diaLocal(new Date())} onChange={(e) => setNov({ ...nov, ate: e.target.value })} style={{ maxWidth: 200 }} />}
-                </Field>
+              {novOn && (
+                <div className="pf-nov">
+                  <ModelarArte d={novVer} mudar={(patch) => setNov({ ...novVer, ...patch })} produto={{ ...d, unidade, categoria: categoria || 'Novidade' }} />
+                  <Field label="Sai do topo em" hint="O cliente não vê esta data. Depois dela, o produto continua na lista normal.">
+                    {(id) => <input id={id} type="date" value={nov.ate ?? ''} min={diaLocal(new Date())} onChange={(e) => setNov({ ...nov, ate: e.target.value || undefined })} style={{ maxWidth: 200 }} />}
+                  </Field>
+                </div>
               )}
             </>
           )}

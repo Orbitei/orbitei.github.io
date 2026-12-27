@@ -7,7 +7,8 @@ import { Chip, Field } from '../ui/ui';
 import { formatBRL } from '../core/money';
 import { diaLocal } from '../core/vendas';
 import { comPromo } from '../core/promo';
-import { dividirTitulo, LINHA_MAX, MAX_NO_AR, novoDestaque, situacoes, TIPOS_DESTAQUE, type DestaqueCasa, type Situacao, type TipoDestaque } from '../core/destaquesCasa';
+import { ModelarArte } from './ModelarArte';
+import { dividirTitulo, MAX_NO_AR, novoDestaque, situacoes, TIPOS_DESTAQUE, type DestaqueCasa, type Situacao, type TipoDestaque } from '../core/destaquesCasa';
 import type { Vitrine } from '../types';
 
 const ROTULO: Record<Situacao, { texto: string; tom: 'ok' | 'warn' | 'neutral' }> = {
@@ -116,16 +117,8 @@ export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch:
                         {p!.nome} não está com preço promocional. O cartão mostra o preço normal, sem o “de/por”. Para ligar: <Link to="/produtos">Produtos</Link> → editar → “Em promoção”.
                       </p>
                     )}
-                    <div className="form-grid">
-                      <Field label="Título, linha 1">{(id) => <input id={id} value={d.linha1} maxLength={LINHA_MAX} placeholder={d.tipo === 'recado' ? 'Dia 31' : 'Duplo'} onChange={(e) => mudar(d.id, { linha1: e.target.value })} />}</Field>
-                      <Field label="Linha 2" hint="Palavras curtas ficam maiores.">{(id) => <input id={id} value={d.linha2} maxLength={LINHA_MAX} placeholder={d.tipo === 'recado' ? 'até 23h' : 'Brutão'} onChange={(e) => mudar(d.id, { linha2: e.target.value })} />}</Field>
-                      <Field label="Frase curta" hint={d.tipo === 'recado' ? undefined : 'Vazio = a frase ou a descrição do produto.'}>{(id) => <input id={id} value={d.texto} maxLength={90} onChange={(e) => mudar(d.id, { texto: e.target.value })} />}</Field>
-                      <Field label="Botão">{(id) => <input id={id} value={d.botao} maxLength={24} placeholder={tipo.botao} onChange={(e) => mudar(d.id, { botao: e.target.value })} />}</Field>
-                      <Field label="Fica no ar até" hint="Vazio = até você desligar.">{(id) => <input id={id} type="date" min={hoje} value={d.ate ?? ''} onChange={(e) => mudar(d.id, { ate: e.target.value || undefined })} />}</Field>
-                    </div>
-                    <label className="check">
-                      <input type="checkbox" checked={!!d.inverter} onChange={(e) => mudar(d.id, { inverter: e.target.checked || undefined })} /> Trocar a cor do fundo (escuro ou a cor da loja)
-                    </label>
+                    <ModelarArte d={d} mudar={(patch) => mudar(d.id, patch)} produto={p} />
+                    <Field label="Fica no ar até" hint="Vazio = até você desligar. O cliente não vê esta data.">{(id) => <input id={id} type="date" min={hoje} value={d.ate ?? ''} onChange={(e) => mudar(d.id, { ate: e.target.value || undefined })} style={{ maxWidth: 200 }} />}</Field>
                     {p && !p.fotoD && <p className="muted small">Dica: em <Link to="/produtos">Produtos</Link>, a “foto do destaque” (PNG sem fundo) deixa o lanche solto sobre a letra. Sem ela, a foto normal vai numa moldura.</p>}
                     <button type="button" className="link-btn danger" onClick={() => apagar(d)}>
                       Apagar destaque

@@ -1220,3 +1220,26 @@ html[data-tema='escuro'].chapado .r-ft:has(> img.solta) { background: radial-gra
   .dc-foto.beira { right: 0; }
   .dc-foto.beira > img { object-position: 100% 50%; }
 }
+/* modelar a arte: letra e fundo escolhidos pela loja */
+@font-face { font-family: 'Bowlby One'; src: url(./fontes/bowlby.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Permanent Marker'; src: url(./fontes/marker.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+.dc-l-lisa .dc-tit, .dc-l-gorda .dc-tit, .dc-l-pincel .dc-tit { -webkit-mask: none; mask: none; }
+.dc.dc-l-gorda .dc-tit { font-family: 'Bowlby One', Impact, sans-serif; line-height: .98; padding-top: 6px; letter-spacing: -.02em; }
+.dc.dc-l-pincel .dc-tit { font-family: 'Permanent Marker', 'Comic Sans MS', cursive; line-height: 1.06; padding-top: 2px; }
+.dc-l-gorda .dc-tit > .dc-2, .dc-l-pincel .dc-tit > .dc-2 { margin-top: -.12em; }
+.dc-l-gorda .dc-tit.ac > .dc-2 { margin-top: .1em; }
+.dc-l-pincel .dc-tit.ac > .dc-2 { margin-top: -.04em; }
+.dc-g-raios .dc-tex { inset: -30%; background: repeating-conic-gradient(from 0deg at 50% 52%, currentColor 0deg 7deg, transparent 7deg 15deg); color: var(--d); opacity: .2; }
+.dc.claro.dc-g-raios .dc-tex { filter: none; color: #fff; opacity: .28; }
+.dc-g-liso .dc-tex, .dc-g-liso .dc-rasgo { display: none; }
+.dc-g-liso .dc-base { border-radius: 0; }
+@media (min-width: 720px) { .dc-g-raios .dc-tex { background: repeating-conic-gradient(from 0deg at 68% 50%, currentColor 0deg 5deg, transparent 5deg 11deg); } }
+/* prévia só da arte, dentro do sistema */
+html.so-arte, html.so-arte body { overflow: hidden; background: transparent; min-height: 0; }
+html.so-arte .dc { pointer-events: none; }
+html.so-arte .dc-vazio { display: grid; place-items: center; height: 300px; border-radius: 22px; background: #eceae4; color: #444; font: 600 .95rem/1.4 var(--sans, sans-serif); text-align: center; padding: 20px; }
+/* sem foto: o selo desce para a faixa e o título não encosta nele */
+@media (max-width: 719px) {
+  .dc.sem-foto .dc-tit, .dc.sem-foto .dc-tit.ac { --max: 98; }
+  .dc.sem-foto .dc-selo { bottom: 92px; width: 84px; height: 84px; }
+}

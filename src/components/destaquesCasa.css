@@ -8,3 +8,16 @@
 .dcz-cab > div strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dcz-cab .icon-btn:disabled { opacity: .3; }
 .dcz-campos { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+@font-face { font-family: 'ArteGorda'; src: url(/cardapio/fontes/bowlby.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'ArtePincel'; src: url(/cardapio/fontes/marker.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'ArteAnton'; src: url(/cardapio/fontes/anton.woff2) format('woff2'); font-display: swap; }
+.mda { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.mda-campos { flex: 1 1 270px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.mda-escolha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mda-escolha > strong { flex-basis: 100%; font-size: .88rem; }
+.mda-l-gasta, .mda-l-lisa { font-family: 'ArteAnton', Impact, sans-serif !important; font-weight: 400 !important; letter-spacing: .03em; font-size: 1rem !important; }
+.mda-l-gorda { font-family: 'ArteGorda', Impact, sans-serif !important; font-weight: 400 !important; }
+.mda-l-pincel { font-family: 'ArtePincel', cursive !important; font-weight: 400 !important; }
+.mda-previa { order: -1; flex: 0 1 330px; min-width: 0; margin: 0 auto; display: grid; gap: 6px; text-align: center; }
+.mda-previa iframe { width: 100%; height: 500px; border: 0; border-radius: 22px; background: var(--line-2, #eee); }
+.pf-nov { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
