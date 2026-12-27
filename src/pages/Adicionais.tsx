@@ -174,12 +174,16 @@ export default function Adicionais() {
                           e.preventDefault();
                           setArrasta({ id: a.id, para: pos });
                         }}
-                      />
+                      >
+                        <svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor" focusable="false">
+                          {[4, 10, 16].map((y) => [4, 10].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.7" />))}
+                        </svg>
+                      </span>
                       <button type="button" className="icon-btn" aria-label={`Subir ${a.nome}`} disabled={pos === 0} onClick={() => mover(a.id, pos - 1)}>
-                        <span aria-hidden="true">↑</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6" /></svg>
                       </button>
                       <button type="button" className="icon-btn" aria-label={`Descer ${a.nome}`} disabled={pos === ads.length - 1} onClick={() => mover(a.id, pos + 1)}>
-                        <span aria-hidden="true">↓</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
                       </button>
                     </div>
                     <input aria-label="Nome do adicional" className="ad-nome-in" value={a.nome} maxLength={40} placeholder="Ex.: Bacon" onChange={(e) => salvar({ ...a, nome: e.target.value })} />

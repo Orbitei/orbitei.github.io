@@ -1675,11 +1675,14 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .ad-cat li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ad-escolha { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 0 4px 26px; font-size: .9rem; }
 @media (max-width: 560px) { .ad-linha { grid-template-columns: auto minmax(0, 1fr) 118px; } .ad-nome-in { grid-column: 1 / 3; } .ad-ordem, .ad-tem, .ad-linha > .link-btn { order: 1; } .ad-linha > .link-btn { justify-self: end; } }
-.ad-ordem .icon-btn { font-size: 1.25rem; line-height: 1; }
-.ad-ordem { display: flex; align-items: center; gap: 2px; }
+.ad-ordem { display: inline-flex; align-items: center; justify-self: start; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+.ad-ordem .icon-btn, .ad-pega { width: 34px; height: 100%; min-width: 0; min-height: 0; display: grid; place-items: center; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: var(--muted); }
+.ad-ordem .icon-btn { border-left: 1px solid var(--line); }
+.ad-ordem .icon-btn:not(:disabled):hover, .ad-pega:hover { background: var(--primary-soft); color: var(--primary-dark); }
+.ad-ordem .icon-btn:focus-visible { outline-offset: -2px; }
 .ad-ordem .icon-btn:disabled { opacity: .3; }
-.ad-pega { width: 32px; height: 40px; cursor: grab; touch-action: none; background: radial-gradient(circle, var(--muted) 1.6px, transparent 2px) center / 7px 8px; background-clip: content-box; padding: 8px 9px; box-sizing: border-box; border-radius: 8px; }
-.ad-pega:hover { background-color: var(--primary-soft); }
+.ad-pega { cursor: grab; touch-action: none; }
+.ad-painel > li.arrastando .ad-pega { background: var(--primary); color: #fff; }
 .ad-painel > li.arrastando { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 6px 18px rgb(0 0 0 / .14); }
 .ad-painel > li.arrastando .ad-pega { cursor: grabbing; }
 .pdv-ads { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
