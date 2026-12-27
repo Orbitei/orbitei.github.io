@@ -110,7 +110,7 @@ export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch:
                   <div className="dcz-campos">
                     <p className="muted small">{tipo.dica}</p>
                     <label className="check">
-                      <input type="checkbox" checked={d.ativo} onChange={(e) => mudar(d.id, { ativo: e.target.checked })} /> Mostrar no catálogo
+                      <input type="checkbox" checked={d.ativo} onChange={(e) => mudar(d.id, { ativo: e.target.checked, ...(e.target.checked && d.ate && d.ate < hoje ? { ate: hoje } : {}) })} /> Mostrar no catálogo
                     </label>
                     <Field label={d.tipo === 'recado' ? 'Foto de qual produto (opcional)' : d.tipo === 'brinde' ? 'Quem comprar' : 'Produto'}>
                       {(id) => (

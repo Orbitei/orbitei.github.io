@@ -281,7 +281,7 @@ legend { font-size: 0.875rem; font-weight: 700; padding: 0 6px; color: var(--mut
 .modal::backdrop { background: rgba(43, 20, 10, 0.5); }
 .modal-card { display: flex; flex-direction: column; max-height: calc(100vh - 24px); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--line); }
-.modal-body { padding: 20px 22px; overflow-y: auto; }
+.modal-body { padding: 20px 22px; overflow-y: auto; position: relative; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--bg-2); border-radius: 0 0 var(--r-panel) var(--r-panel); }
 .confirm-body p { margin: 0 0 10px; }
 .toasts { position: fixed; z-index: 60; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; max-width: min(420px, calc(100vw - 40px)); }

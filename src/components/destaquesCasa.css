@@ -39,4 +39,6 @@
 .mda-cores label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .mda-cores input { width: 44px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: none; cursor: pointer; }
 .mda-cores span { display: grid; line-height: 1.2; }
-@media (min-width: 760px) { .mda-previa { position: sticky; top: 92px; } }
+/* a prévia só acompanha a rolagem quando está ao lado dos campos; empilhada, ela passaria por cima deles */
+.dcz-campos, .pf-nov { container-type: inline-size; }
+@container (min-width: 620px) { .mda-previa { position: sticky; top: 92px; } }
