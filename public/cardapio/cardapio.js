@@ -3004,6 +3004,8 @@
       var cfg = window.ORBITEI;
       if (PREVIEW || contarVisita.feito || !cfg || !cfg.projeto || !cfg.chave || !LOJA) return;
       contarVisita.feito = true;
+      // aparelho de quem trabalha na loja (já entrou no sistema neste navegador): não conta
+      try { if (localStorage.getItem('orbitei-equipe-' + LOJA)) return; } catch (e) { /* sem acesso: segue */ }
       var k = 'orbitei-visita-' + LOJA;
       try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { /* aba anônima: conta mesmo assim */ }
       var corpo = L.escritaVisita(cfg.projeto, LOJA, L.diaBrasilia(), L.origemDaVisita(location.search, document.referrer));

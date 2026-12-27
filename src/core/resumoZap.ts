@@ -34,7 +34,7 @@ export function periodosDoResumo(tipo: TipoResumo, dia: string): { atual: Period
 const quanto = (l: LinhaRanking) => (l.unidade === 'kg' ? `${String(Number(l.qtd.toFixed(2))).replace('.', ',')} kg de ` : `${String(Number(l.qtd.toFixed(2))).replace('.', ',')}x `);
 const linhaProduto = (l: LinhaRanking, i: number) => `${i + 1}. ${quanto(l)}${l.nome}: *${formatBRL(l.total)}*`;
 
-export function resumoZapTexto(tipo: TipoResumo, dia: string, vendas: Venda[], produtos: Product[], loja: Pick<StoreInfo, 'nomeFantasia'>, verLucro: boolean, hoje = diaLocal(new Date())): string {
+export function resumoZapTexto(tipo: TipoResumo, dia: string, vendas: Venda[], produtos: Product[], loja: Pick<StoreInfo, 'nomeFantasia'>, verLucro: boolean, hoje = diaLocal(new Date()), linhaCardapio = ''): string {
   const { atual, antes } = periodosDoResumo(tipo, dia);
   const { resumo: r, porDia } = painel(vendas, atual);
   const anterior = noPeriodo(vendas, antes).reduce((a, v) => a + (v.cancelada ? 0 : v.total), 0);
@@ -50,6 +50,7 @@ export function resumoZapTexto(tipo: TipoResumo, dia: string, vendas: Venda[], p
     const melhor = [...porDia].sort((a, b) => b.total - a.total)[0];
     linhas.push(`- Melhor dia: ${DIAS[data(melhor.dia).getDay()]}, ${curta(melhor.dia)} (*${formatBRL(melhor.total)}*)`);
   }
+  if (linhaCardapio && tipo !== 'dia') linhas.push(linhaCardapio);
   if (anterior > 0) {
     const pct = Math.round(((r.total - anterior) / anterior) * 100);
     const com = tipo === 'dia' ? 'o mesmo dia da semana passada' : tipo === 'semana' ? 'a semana passada até o mesmo dia' : 'o mês passado até o mesmo dia';

@@ -223,6 +223,17 @@ export async function publicarEntrada(json: string) {
 
 // pedidos: guardados em falso.pedidos.{loja} (id -> dados), como a coleção pública de cada loja
 const lerPedidos = (): Record<string, unknown> => lerJson(chave('pedidos'), {});
+export async function pedidosEntre(desde: string, ate: string): Promise<Pedido[]> {
+  if (!papelAqui()) throw negado();
+  return Object.entries(lerJson<Record<string, unknown>>(chave('pedidos'), {})).flatMap(([id, v]) => {
+    const p = pedidoDe(id, v);
+    return p && p.criado >= desde && p.criado < ate ? [p] : [];
+  });
+}
+export async function visitasEntre(de: string, ate: string): Promise<Record<string, Record<string, number>>> {
+  if (!papelAqui()) throw negado();
+  return Object.fromEntries(Object.entries(lerJson<Record<string, Record<string, number>>>(chave('visitasOrigem'), {})).filter(([d]) => d >= de && d <= ate));
+}
 export function ouvirPedidos(desde: string, cb: (lista: Pedido[]) => void, erro?: (e: Error) => void) {
   const k = chave('pedidos');
   const emitir = () => {

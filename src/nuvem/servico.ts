@@ -321,6 +321,20 @@ export function ouvirPedidos(desde: string, cb: (lista: Pedido[]) => void, erro:
   );
 }
 
+/** Pedidos do catálogo entre duas datas (ISO), uma leitura só. Para períodos além do que `ouvirPedidos` acompanha. */
+export async function pedidosEntre(desde: string, ate: string): Promise<Pedido[]> {
+  const s = await getDocs(query(collection(db, 'lojas', LOJA_ID, 'pedidos'), where('criado', '>=', desde), where('criado', '<', ate)));
+  return s.docs.flatMap((d) => {
+    const p = pedidoDe(d.id, d.data());
+    return p ? [p] : [];
+  });
+}
+/** Visitas do catálogo da loja aberta, por dia (AAAA-MM-DD) e origem. */
+export async function visitasEntre(de: string, ate: string): Promise<Record<string, Record<string, number>>> {
+  const s = await getDocs(query(collection(db, 'lojas', LOJA_ID, 'visitas'), where(documentId(), '>=', de), where(documentId(), '<=', ate)));
+  return Object.fromEntries(s.docs.map((d) => [d.id, d.data() as Record<string, number>]));
+}
+
 /** Apaga pedidos de vez (só dono e gerente; as regras recusam o caixa). */
 export const apagarPedidos = async (ids: string[]): Promise<void> => {
   await Promise.all(ids.map((id) => deleteDoc(doc(db, 'lojas', LOJA_ID, 'pedidos', id))));

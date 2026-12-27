@@ -1,11 +1,13 @@
 import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { MovimentoCardapio } from '../components/MovimentoCardapio';
+import { usePode } from '../nuvem/NuvemProvider';
 import '../components/pacote.css';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { Button, Empty, Field, Indicadores, Modal, PageHeader } from '../ui/ui';
+import { Button, Empty, Field, Indicadores, Modal, PageHeader, Tabs } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import { norm } from '../core/normalize';
@@ -30,8 +32,27 @@ function lerAniversario(t: string): string | undefined {
   return `${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
+type Aba = 'cadastro' | 'cardapio';
+
+/** Clientes: o cadastro e o movimento do cardápio (visitas e quem pediu). O caixa só vê o cadastro. */
 export default function Clientes() {
   useDocumentTitle('Clientes');
+  const ve = usePode('relatorios');
+  const [params, setParams] = useSearchParams();
+  const aba: Aba = ve && params.get('aba') === 'cardapio' ? 'cardapio' : 'cadastro';
+  const abas = ve ? <Tabs<Aba> value={aba} onChange={(a) => setParams(a === 'cardapio' ? { aba: a } : {}, { replace: true })} itens={[{ id: 'cadastro', label: 'Cadastro' }, { id: 'cardapio', label: 'Movimento do cardápio' }]} /> : null;
+  if (aba === 'cardapio')
+    return (
+      <div className="page">
+        <PageHeader titulo="Clientes" subtitulo="Quantas pessoas abriram o seu cardápio, quantas pediram e de onde vieram." />
+        {abas}
+        <MovimentoCardapio />
+      </div>
+    );
+  return <Cadastro abas={abas} />;
+}
+
+function Cadastro({ abas }: { abas: ReactNode }) {
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const clientes = state.config.clientes ?? [];
@@ -111,6 +132,7 @@ export default function Clientes() {
           </>
         }
       />
+      {abas}
       <Indicadores
         itens={[
           { rotulo: 'Clientes', valor: clientes.length, nota: `${nunca.length} ainda sem compra` },

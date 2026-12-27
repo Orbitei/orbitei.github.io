@@ -68,6 +68,15 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const conhecidos = useRef<Set<string> | null>(null);
   const ativo = fase === 'conectado' && !!servico;
+  // marca este navegador como "da loja": o catálogo não conta as visitas dele
+  useEffect(() => {
+    if (!ativo || !LOJA_ID) return;
+    try {
+      localStorage.setItem(`orbitei-equipe-${LOJA_ID}`, '1');
+    } catch {
+      /* sem espaço: só deixa de excluir */
+    }
+  }, [ativo]);
 
   useEffect(() => {
     if (!ativo) {

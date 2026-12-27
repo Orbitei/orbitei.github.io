@@ -321,10 +321,14 @@
 
   // ---------- contador de visitas (só números: nada de quem é a pessoa) ----------
   var ORIGENS = ['bio', 'qr', 'zap', 'exp', 'busca', 'dir', 'out'];
-  /** De onde a pessoa veio: ?de=bio|qr|zap|exp no link; senão pelo site anterior. */
+  /** De onde a pessoa veio: ?de=bio|qr|zap|exp ou ?o=... no link; senão pelo site anterior. */
   function origemDaVisita(busca, ref) {
     var m = /[?&]de=([a-z]{2,5})(?:&|$)/.exec(busca || '');
     if (m && ORIGENS.indexOf(m[1]) >= 0) return m[1];
+    // os links prontos da loja marcam com ?o=instagram|facebook|whatsapp|panfleto|placa
+    var o = /[?&]o=([a-z]{4,9})(?:&|$)/.exec(busca || '');
+    var deO = o && { instagram: 'bio', facebook: 'bio', whatsapp: 'zap', panfleto: 'qr', placa: 'qr' }[o[1]];
+    if (deO) return deO;
     var r = String(ref || '').toLowerCase();
     if (!r) return 'dir';
     if (/instagram\.|facebook\.|fb\.|threads\.|tiktok\./.test(r)) return 'bio';

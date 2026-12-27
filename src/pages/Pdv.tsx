@@ -1,4 +1,5 @@
-import { resumoZapTexto, type TipoResumo } from '../core/resumoZap';
+import { periodosDoResumo, resumoZapTexto, type TipoResumo } from '../core/resumoZap';
+import { linhaVisitas, pedidosValidos, somaVisitas, type VisitaDia } from '../core/movimento';
 import { plural } from '../core/plural';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acharCliente, novoCliente } from '../core/clientes';
@@ -8,7 +9,8 @@ import { LeitorCamera } from '../components/LeitorCamera';
 import { PixBalcao } from '../components/PixQr';
 import VendaOutroDia, { conferir } from '../components/VendaOutroDia';
 import { caixaAberto, vendasDoCaixa } from '../core/caixa';
-import { usePode, useQuem } from '../nuvem/NuvemProvider';
+import { usePode, useQuem, useNuvem } from '../nuvem/NuvemProvider';
+import { usePedidos } from '../nuvem/PedidosProvider';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { criarRascunho } from '../state/rascunhos';
@@ -465,8 +467,26 @@ export default function Pdv() {
     });
     toast('Itens da última compra adicionados. Ajuste o que mudou.');
   }
+  // visitas do mês do dia escolhido, já à mão: o WhatsApp só abre na hora do toque
+  const nuvemPdv = useNuvem();
+  const { pedidos: pedidosCat } = usePedidos();
+  const [visitasMes, setVisitasMes] = useState<Record<string, VisitaDia>>({});
+  const deVisitas = periodosDoResumo('semana', dia).atual.de < `${dia.slice(0, 8)}01` ? periodosDoResumo('semana', dia).atual.de : `${dia.slice(0, 8)}01`;
+  useEffect(() => {
+    if (!verCusto || nuvemPdv.fase !== 'conectado' || !nuvemPdv.servico) return;
+    let vivo = true;
+    setVisitasMes({});
+    nuvemPdv.servico.visitasEntre(deVisitas, dia).then((v) => vivo && setVisitasMes(v)).catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [verCusto, nuvemPdv.fase, nuvemPdv.servico, deVisitas, dia]);
   function mandarResumo(tipo: TipoResumo) {
-    window.open(linkWhatsapp('', resumoZapTexto(tipo, dia, config.vendas ?? [], lista.produtos, state.loja, verCusto)), '_blank', 'noopener');
+    const p = periodosDoResumo(tipo, dia).atual;
+    // os pedidos ao vivo cobrem 30 dias: antes disso a linha sai só com as visitas
+    const completo = new Date(`${p.de}T00:00:00`).getTime() >= Date.now() - 30 * 864e5;
+    const doCardapio = linhaVisitas(somaVisitas(visitasMes, p), completo ? pedidosValidos(pedidosCat, p).length : null);
+    window.open(linkWhatsapp('', resumoZapTexto(tipo, dia, config.vendas ?? [], lista.produtos, state.loja, verCusto, undefined, doCardapio)), '_blank', 'noopener');
   }
   function porNaLista(ps: Product[]) {
     act.compras(porNaListaCompras(config.compras, ps));
