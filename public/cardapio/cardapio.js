@@ -2118,6 +2118,12 @@
   function descR(it) { return String(it.ig || it.u || '').trim(); }
   function precoR(it) { return porUn(it) ? L.brl(it.pu) : por100(it.pk) + ' / 100 g'; }
 
+  /** Nome e horário ficam sobre a faixa colorida da loja: claro ou escuro, o que ler melhor. */
+  function topoTexto() {
+    var f = (getComputedStyle(document.documentElement).getPropertyValue('--r-faixa') || '').trim();
+    if (!/^#[0-9a-f]{6}$/i.test(f)) return 'var(--r-texto)';
+    return (lumHex(f) + .05) / (lumHex('#141210') + .05) >= 1.05 / (lumHex(f) + .05) ? '#141210' : '#ffffff';
+  }
   function telaInicioR() {
     var lj = dados.loja, e = entrega();
     var st = L.statusRestaurante(lj.horarios, new Date());
@@ -2128,7 +2134,7 @@
     if (e.ativa && e.minimo > 0) info.push(h('span', { text: 'Pedido mínimo ' + L.brl(e.minimo) }));
     if (e.ativa && e.gratisAcima > 0) info.push(h('span', { text: 'Grátis acima de ' + L.brl(e.gratisAcima) }));
     return h('div', { class: 'r-wrap' },
-      h('header', { class: 'r-topo' },
+      h('header', { class: 'r-topo', style: '--topo-t:' + topoTexto() },
         h('div', { class: 'r-faixa', 'aria-hidden': 'true' }),
         botaoConta('ct-topo ct-r'),
         h('a', { class: 'r-logo', href: '#/loja', 'aria-label': 'Sobre a ' + lj.nome }, logoEl('r-logo-img')),
@@ -2673,9 +2679,10 @@
     }
     var secs = secoesR();
     if (!secs.length) { main.appendChild(h('p', { class: 'r-vazio', text: COMIDA ? 'O cardápio está sem produtos no momento.' : 'O catálogo está sem produtos no momento.' })); return; }
-    var ultR = blocoUltimo(); if (ultR) main.appendChild(ultR);
+    var ultR = blocoUltimo();
     var novR = blocoNovidade(); if (novR) main.appendChild(novR);
     var hero = heroR(); if (hero) main.appendChild(hero);
+    if (ultR) main.appendChild(ultR);
     var nav = h('nav', { class: 'r-cats', 'aria-label': 'Categorias', id: 'categorias' });
     var botoes = {};
     function marcar(id) {
@@ -3198,7 +3205,7 @@
     return h('section', { class: 'ultimo', 'aria-label': 'Seu último pedido' },
       h('div', { class: 'ultimo-tx' },
         h('strong', { text: 'Pedir de novo?' }),
-        h('span', { text: 'Seu pedido de ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ': ' + nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ' e mais ' + (nomes.length - 3) : '') })),
+        h('span', null, h('span', { class: 'ultimo-dia', text: 'Seu pedido de ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ': ' }), nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ' e mais ' + (nomes.length - 3) : ''))),
       h('button', { class: 'b', type: 'button', onclick: function () { pedirDeNovoTela({ itens: u.itens }); } }, 'Repetir'));
   }
 
