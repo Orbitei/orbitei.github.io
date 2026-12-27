@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { divulgaDe, linkDivulgar, MENSAGEM_CARTAO, MENSAGEM_PADRAO, MENSAGEM_PADRAO_LOJA, mensagemPronta } from '../src/core/divulga';
+import { MENSAGEM_CARTAO, MENSAGEM_PADRAO, MENSAGEM_PADRAO_LOJA, divulgaDe, linkDivulgar, mensagemPronta, trocarLinkAntigo } from '../src/core/divulga';
 import { paginaLoja } from '../scripts/paginas-lojas.mjs';
 import { montarCardapio, vitrineDe } from '../src/core/vitrine';
 
@@ -20,12 +20,17 @@ describe('divulgar com arte', () => {
     const loja = { nomeFantasia: 'X', informacoes: '', telefone: '', endereco: '', vitrine: { ...vitrineDe(null), divulga: { texto: 'segredo-zq' } } } as never;
     expect(JSON.stringify(montarCardapio({ produtos: [], categorias: [] } as never, loja, null).arquivo)).not.toContain('segredo-zq');
   });
-  it('link curto só para a loja que tem página fixa', () => {
-    const b = 'https://orbitei.github.io/?r=1#/pagina';
-    expect(linkDivulgar(b, 'jottav-burguer', L, true, 'whatsapp')).toBe('https://orbitei.github.io/jottav-burguer/loja/?o=whatsapp');
-    expect(linkDivulgar(b, 'jottav-burguer', L, false)).toBe('https://orbitei.github.io/jottav-burguer/');
-    expect(linkDivulgar(b, 'outra', L, true)).toBe(`${L}#/loja`);
-    expect(mensagemPronta('', 'Zé', L, MENSAGEM_CARTAO)).toContain('cartão da Zé');
+  it('link curto só para a loja que tem página fixa, sem ?o= no fim', () => {
+    const b = 'https://orbitei.github.io/?x=1#/pagina';
+    expect(linkDivulgar(b, 'jottav-burguer', 'completo', true, 'whatsapp')).toBe('https://orbitei.github.io/jottav');
+    expect(linkDivulgar(b, 'jottav-burguer', 'completo', false)).toBe('https://orbitei.github.io/jottav/cardapio');
+    expect(linkDivulgar(b, 'outra', 'completo', true)).toBe('completo#/loja');
+  });
+  it('mensagem com o link antigo escrito à mão passa a usar o curto, uma vez só', () => {
+    const b = 'https://orbitei.github.io/#/pagina';
+    const t = trocarLinkAntigo('Oi! Abra:\nhttps://orbitei.github.io/jottav-burguer/loja/?o=whatsapp', b, 'jottav-burguer');
+    expect(mensagemPronta(t, 'JottaV', 'https://orbitei.github.io/jottav', '')).toBe('Oi! Abra:\nhttps://orbitei.github.io/jottav');
+    expect(trocarLinkAntigo('https://orbitei.github.io/jottavinho', b, 'jottav-burguer')).toBe('https://orbitei.github.io/jottavinho');
   });
   it('a página fixa traz a arte com endereço completo e não deixa passar HTML', () => {
     const h = paginaLoja('https://s.test/', 'zé'.replace('é', 'e'), { titulo: 'A "B" <x>', cartao: 'Frase do cartão', catalogo: 'Frase do catálogo', arte: 'a.jpg' }, true);

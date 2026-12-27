@@ -41,7 +41,7 @@ import { EntradaEditor } from '../components/EntradaEditor';
 import LinksCurtos from '../components/LinksCurtos';
 import { CartaoQueAbre } from '../components/CartaoQueAbre';
 import { Divulgar } from '../components/Divulgar';
-import { linkDivulgar } from '../core/divulga';
+import { linkDivulgar, previaDa } from '../core/divulga';
 import { LOJA_ID } from '../core/lojaAtual';
 
 const MOTIVO: Record<MotivoFora, string> = {
@@ -216,7 +216,8 @@ export default function Vitrine() {
   const links: { rotulo: string; url: string }[] = [
     { rotulo: 'Link geral', url: linkDivulgar(baseSistema, LOJA_ID, linkCardapio(baseSistema), false) },
     { rotulo: 'Cartão de visitas (link da bio)', url: linkDivulgar(baseSistema, LOJA_ID, linkCardapio(baseSistema, 'instagram'), true, 'instagram') },
-    ...ORIGENS.map((o: { id: Origem; label: string }) => ({ rotulo: `Para o ${o.label}`, url: linkCardapio(baseSistema, o.id) })),
+    // com link curto não precisa de um link para cada rede: ele percebe de onde a pessoa veio
+    ...(previaDa(LOJA_ID)?.curto ? [] : ORIGENS).map((o: { id: Origem; label: string }) => ({ rotulo: `Para o ${o.label}`, url: linkCardapio(baseSistema, o.id) })),
   ];
 
   async function copiar(url: string) {

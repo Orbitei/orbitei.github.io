@@ -3,12 +3,38 @@ import previas from '../previas.json';
 import { formatBRL } from './money';
 
 /** Página fixa da loja, com arte e frase na prévia do link (criada no build). */
-export const previaDa = (loja: string) => (previas as Record<string, { titulo: string; cartao: string; catalogo: string; arte: string }>)[loja];
+export const previaDa = (loja: string) => (previas as Record<string, PaginaLoja | undefined>)[loja];
+export interface PaginaLoja {
+  titulo: string;
+  cartao: string;
+  catalogo: string;
+  arte: string;
+  /** link curto: orbitei.github.io/{curto} */
+  curto?: string;
+  /** promoções com a própria arte na prévia do link */
+  promos?: { caminho: string; destaque: string; ate: string; titulo: string; frase: string; arte: string }[];
+}
+const raizDoSite = (base: string) => base.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
+/** Página da promoção deste destaque, com a arte dela no link. Só vale para o mesmo título e a mesma data. */
+export function promoDoDestaque(loja: string, d: { linha1: string; linha2: string; ate?: string }): NonNullable<PaginaLoja['promos']>[number] | undefined {
+  const t = [d.linha1, d.linha2].map((x) => x.trim()).filter(Boolean).join(' ');
+  return previaDa(loja)?.promos?.find((p) => p.destaque === t && p.ate === d.ate);
+}
+export const linkPromo = (base: string, loja: string, caminho: string) => `${raizDoSite(base)}${previaDa(loja)?.curto}/${caminho}`;
+/** Mensagem guardada com um link antigo da loja escrito à mão: ele vira o link de agora. */
+export function trocarLinkAntigo(texto: string, base: string, loja: string): string {
+  const p = previaDa(loja);
+  if (!p) return texto;
+  const raiz = raizDoSite(base).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return texto.replace(new RegExp(`${raiz}(?:${[loja, p.curto].filter(Boolean).join('|')})(?:[/?][^\\s*_]*)?(?=[\\s*_]|$)`, 'g'), '{link}');
+}
 
 /** Link que a pessoa manda: o curto, com a arte da loja, quando ela tem página fixa; senão, o completo. */
 export function linkDivulgar(baseDoSistema: string, loja: string, completo: string, cartao: boolean, origem?: string): string {
   if (!previaDa(loja)) return completo + (cartao ? '#/loja' : '');
-  const base = baseDoSistema.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
+  const base = raizDoSite(baseDoSistema);
+  const curto = previaDa(loja)!.curto;
+  if (curto) return `${base}${curto}${cartao ? '' : '/cardapio'}`;
   return `${base}${loja}/${cartao ? 'loja/' : ''}${origem ? `?o=${origem}` : ''}`;
 }
 

@@ -3,6 +3,17 @@
     "titulo": "JottaV Burguer 🍔",
     "cartao": "O verdadeiro sabor do hambúrguer artesanal! Toque para abrir nosso cartão e fazer seu pedido.",
     "catalogo": "O verdadeiro sabor do hambúrguer artesanal! Toque para ver o cardápio e fazer seu pedido.",
-    "arte": "cardapio/previas/jottav-burguer.jpg"
+    "arte": "cardapio/previas/jottav-burguer.jpg",
+    "curto": "jottav",
+    "promos": [
+      {
+        "caminho": "brutao",
+        "destaque": "Brutãooo + Fritas",
+        "ate": "2026-12-27",
+        "titulo": "Hoje vamos de Brutãooo + Fritas 🍔🍟",
+        "frase": "Peça o Duplo Brutão por R$ 37,99 e leve Batata Frita grátis. Só hoje, 27/12.",
+        "arte": "cardapio/previas/jottav-brutao-2712.jpg"
+      }
+    ]
   }
 }

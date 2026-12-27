@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Vitrine } from '../types';
 import { useNuvem } from '../nuvem/NuvemProvider';
-import { linkDivulgar, MENSAGEM_CARTAO, MENSAGEM_PADRAO, MENSAGEM_PADRAO_LOJA, mensagemPronta, previaDa } from '../core/divulga';
+import { linkDivulgar, MENSAGEM_CARTAO, MENSAGEM_PADRAO, MENSAGEM_PADRAO_LOJA, linkPromo, mensagemPronta, previaDa, promoDoDestaque, trocarLinkAntigo } from '../core/divulga';
 import { LOJA_ID } from '../core/lojaAtual';
 import { linkCardapio } from '../core/vitrine';
 import { DivulgarDestaque } from './DivulgarDestaque';
@@ -32,11 +32,12 @@ export function Divulgar({ v, set, loja, base, restaurante }: { v: Vitrine; set:
   const cartao = v.divulga?.para !== 'catalogo';
   const previa = previaDa(LOJA_ID);
   const padrao = cartao ? MENSAGEM_CARTAO : restaurante ? MENSAGEM_PADRAO : MENSAGEM_PADRAO_LOJA;
-  const pronta = mensagemPronta(texto, loja, linkDivulgar(base, LOJA_ID, linkCardapio(base, 'whatsapp'), cartao, 'whatsapp'), padrao);
+  const pronta = mensagemPronta(trocarLinkAntigo(texto, base, LOJA_ID), loja, linkDivulgar(base, LOJA_ID, linkCardapio(base, 'whatsapp'), cartao, 'whatsapp'), padrao);
   // a arte do que está destacado no cardápio também pode ser mandada
   const destaques = (v.casa ?? []).filter((x) => x.linha1.trim() || x.linha2.trim());
   const [qual, setQual] = useState('');
   const destaque = destaques.find((x) => x.id === qual);
+  const promo = destaque && promoDoDestaque(LOJA_ID, destaque);
   const mudar = (p: Partial<NonNullable<Vitrine['divulga']>>) => set({ divulga: { ...v.divulga, ...p } });
 
   // pronto antes do toque: o celular só deixa compartilhar na hora do clique
@@ -106,7 +107,8 @@ export function Divulgar({ v, set, loja, base, restaurante }: { v: Vitrine; set:
           key={destaque.id}
           d={destaque}
           loja={loja}
-          link={linkDivulgar(base, LOJA_ID, linkCardapio(base, 'whatsapp'), true, 'whatsapp')}
+          link={promo ? linkPromo(base, LOJA_ID, promo.caminho) : linkDivulgar(base, LOJA_ID, linkCardapio(base, 'whatsapp'), true, 'whatsapp')}
+          previa={promo}
           ligar={() => { const hoje = diaLocal(new Date()); set({ casa: (v.casa ?? []).map((x) => (x.id === destaque.id ? { ...x, ativo: true, ...(x.ate && x.ate < hoje ? { ate: hoje } : {}) } : x)) }); }}
         />
       ) : (

@@ -16,7 +16,7 @@ const FORMATOS = [
 ] as const;
 
 /** Manda um destaque do cardápio: a arte dele vira imagem, com a validade escrita, e a mensagem sai pronta. */
-export function DivulgarDestaque({ d, loja, link, ligar }: { d: DestaqueCasa; loja: string; link: string; ligar: () => void }) {
+export function DivulgarDestaque({ d, loja, link, ligar, previa }: { d: DestaqueCasa; loja: string; link: string; ligar: () => void; previa?: { titulo: string; frase: string; arte: string } }) {
   const { state } = useApp();
   const { fase } = useNuvem();
   const { toast } = useFeedback();
@@ -137,6 +137,20 @@ export function DivulgarDestaque({ d, loja, link, ligar }: { d: DestaqueCasa; lo
           </div>
         </div>
       </div>
+      {previa && (
+        <div className="dv-noLink">
+          <figure className="dv-link">
+            <img src={`${import.meta.env.BASE_URL}${previa.arte}`} alt="Arte que aparece no link" />
+            <figcaption>
+              <strong>{previa.titulo}</strong>
+              <small>{previa.frase}</small>
+            </figcaption>
+          </figure>
+          <p className="small">
+            <strong>A arte já vai no link.</strong> Toque em Copiar mensagem e cole na conversa. Espere a imagem aparecer em cima do texto antes de enviar.
+          </p>
+        </div>
+      )}
       <p className="muted small">
         <strong>No celular:</strong> toque em Compartilhar. <strong>No computador:</strong> Copiar arte, cole na conversa (Ctrl+V), depois Copiar mensagem e cole na legenda, antes de enviar.
       </p>
