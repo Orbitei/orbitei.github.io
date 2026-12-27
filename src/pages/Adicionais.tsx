@@ -1,5 +1,5 @@
 import { plural } from '../core/plural';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -7,7 +7,7 @@ import { Button, Empty, MoneyInput, NumberInput, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import { norm } from '../core/normalize';
-import { aceitaAdicionais, apagarAdicional, salvarMonte, sugerirMonteBatata, definirAdicionaisDoProduto, insumoParecido, lucroAdicional, novoAdicional, salvarAdicional } from '../core/adicionais';
+import { aceitaAdicionais, apagarAdicional, salvarMonte, sugerirMonteBatata, definirAdicionaisDoProduto, insumoParecido, lucroAdicional, moverAdicional, novoAdicional, salvarAdicional } from '../core/adicionais';
 import { FICHAS_VAZIAS, novoInsumo, unidadesCompativeis, type UnidadeFicha } from '../core/ficha';
 import { pode } from '../core/permissoes';
 import { fotoProduto } from '../ui/foto';
@@ -57,6 +57,50 @@ export default function Adicionais() {
   const ft = cfg.fichas ?? FICHAS_VAZIAS;
   const vendidos = useMemo(() => vendidosNoMes(cfg.vendas ?? [], ads), [cfg.vendas, ads]);
   const [aberto, setAberto] = useState<string | null>(null);
+
+  // arrastar: a lista só é gravada ao soltar
+  const [arrasta, setArrasta] = useState<{ id: string; para: number } | null>(null);
+  const painel = useRef<HTMLUListElement>(null);
+  const vistos = useMemo(() => {
+    const a = arrasta && ads.find((x) => x.id === arrasta.id);
+    if (!a) return ads;
+    const resto = ads.filter((x) => x.id !== a.id);
+    return [...resto.slice(0, arrasta.para), a, ...resto.slice(arrasta.para)];
+  }, [ads, arrasta]);
+  const mover = (id: string, para: number) => act.config((s) => moverAdicional(s, id, para));
+  const arrastaRef = useRef(arrasta);
+  arrastaRef.current = arrasta;
+  const arrastandoId = arrasta?.id;
+  useEffect(() => {
+    if (!arrastandoId) return;
+    // na janela, e não no botão: o cartão muda de lugar enquanto é arrastado
+    const move = (e: PointerEvent) => {
+      if (!painel.current) return;
+      // posição = quantos dos outros cartões têm o meio acima do dedo
+      const para = [...painel.current.children].filter((li) => {
+        if ((li as HTMLElement).dataset.id === arrastandoId) return false;
+        const c = li.getBoundingClientRect();
+        return c.top + c.height / 2 < e.clientY;
+      }).length;
+      setArrasta((x) => (x && x.para !== para ? { ...x, para } : x));
+      if (e.clientY < 90) window.scrollBy(0, -12);
+      else if (e.clientY > window.innerHeight - 110) window.scrollBy(0, 12);
+    };
+    const solta = () => {
+      const x = arrastaRef.current;
+      if (x) act.config((s) => (s.restaurante?.adicionais.findIndex((k) => k.id === x.id) === x.para ? s : moverAdicional(s, x.id, x.para)));
+      setArrasta(null);
+    };
+    const larga = () => setArrasta(null);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', solta);
+    window.addEventListener('pointercancel', larga);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', solta);
+      window.removeEventListener('pointercancel', larga);
+    };
+  }, [arrastandoId, act]);
 
   const salvar = (a: AdicionalRestaurante) => act.config((s) => salvarAdicional(s, a));
   const criar = (nome = '', preco = 0) => {
@@ -113,14 +157,31 @@ export default function Adicionais() {
           </Empty>
         )}
         {ads.length > 0 && (
-          <ul className="ad-painel">
-            {ads.map((a) => {
+          <ul className="ad-painel" ref={painel}>
+            {vistos.map((a, pos) => {
               const l = verCusto ? lucroAdicional(a, ft) : null;
               const ins = a.insumoId ? ft.insumos.find((i) => i.id === a.insumoId) : undefined;
               const abrir = aberto === a.id;
               return (
-                <li key={a.id} className={`${a.ativo ? '' : 'desligado'}${abrir ? ' aberto' : ''}`}>
+                <li key={a.id} data-id={a.id} className={`${a.ativo ? '' : 'desligado'}${abrir ? ' aberto' : ''}${arrasta?.id === a.id ? ' arrastando' : ''}`}>
                   <div className="ad-linha">
+                    <div className="ad-ordem">
+                      <span
+                        className="ad-pega"
+                        title="Arraste para mudar a posição"
+                        aria-hidden="true"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          setArrasta({ id: a.id, para: pos });
+                        }}
+                      />
+                      <button type="button" className="icon-btn" aria-label={`Subir ${a.nome}`} disabled={pos === 0} onClick={() => mover(a.id, pos - 1)}>
+                        <span aria-hidden="true">↑</span>
+                      </button>
+                      <button type="button" className="icon-btn" aria-label={`Descer ${a.nome}`} disabled={pos === ads.length - 1} onClick={() => mover(a.id, pos + 1)}>
+                        <span aria-hidden="true">↓</span>
+                      </button>
+                    </div>
                     <input aria-label="Nome do adicional" className="ad-nome-in" value={a.nome} maxLength={40} placeholder="Ex.: Bacon" onChange={(e) => salvar({ ...a, nome: e.target.value })} />
                     <MoneyInput ariaLabel={`Preço de ${a.nome}`} value={a.preco || null} onChange={(v) => salvar({ ...a, preco: v ?? 0 })} />
                     <label className="check ad-tem">
@@ -191,6 +252,7 @@ export default function Adicionais() {
             })}
           </ul>
         )}
+        {ads.length > 1 && <p className="muted small">Arraste pelos pontinhos ou use as setas para mudar a posição. O cliente vê nesta mesma ordem.</p>}
         {faltam.length > 0 && (
           <div className="ad-sugestoes">
             <span className="muted small">Sugestões:</span>

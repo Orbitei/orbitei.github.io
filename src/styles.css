@@ -1662,7 +1662,7 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .ad-painel { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ad-painel > li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .ad-painel > li.desligado { opacity: .6; }
-.ad-linha { display: grid; grid-template-columns: minmax(0, 1fr) 140px auto auto; gap: 10px; align-items: center; }
+.ad-linha { display: grid; grid-template-columns: auto minmax(0, 1fr) 140px auto auto; gap: 10px; align-items: center; }
 .ad-nome-in { font-weight: 600; }
 .ad-tem { white-space: nowrap; }
 .ad-info { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: .88rem; }
@@ -1674,7 +1674,14 @@ button.troca-loja-item:hover, button.troca-loja-item:focus-visible { background:
 .ad-cat ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
 .ad-cat li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ad-escolha { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 0 4px 26px; font-size: .9rem; }
-@media (max-width: 560px) { .ad-linha { grid-template-columns: minmax(0, 1fr) 120px; } }
+@media (max-width: 560px) { .ad-linha { grid-template-columns: auto minmax(0, 1fr) 118px; } .ad-nome-in { grid-column: 1 / 3; } .ad-ordem, .ad-tem, .ad-linha > .link-btn { order: 1; } .ad-linha > .link-btn { justify-self: end; } }
+.ad-ordem .icon-btn { font-size: 1.25rem; line-height: 1; }
+.ad-ordem { display: flex; align-items: center; gap: 2px; }
+.ad-ordem .icon-btn:disabled { opacity: .3; }
+.ad-pega { width: 32px; height: 40px; cursor: grab; touch-action: none; background: radial-gradient(circle, var(--muted) 1.6px, transparent 2px) center / 7px 8px; background-clip: content-box; padding: 8px 9px; box-sizing: border-box; border-radius: 8px; }
+.ad-pega:hover { background-color: var(--primary-soft); }
+.ad-painel > li.arrastando { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 6px 18px rgb(0 0 0 / .14); }
+.ad-painel > li.arrastando .ad-pega { cursor: grabbing; }
 .pdv-ads { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .pdv-ad { display: inline-flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); }
 .pdv-ad.on { border-color: var(--primary); }

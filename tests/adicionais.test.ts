@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adicionaisDoProduto, apagarAdicional, definirAdicionaisDoProduto, escolhaAdicionais, lucroAdicional, novoAdicional, salvarAdicional } from '../src/core/adicionais';
+import { adicionaisDoProduto, apagarAdicional, definirAdicionaisDoProduto, escolhaAdicionais, lucroAdicional, moverAdicional, novoAdicional, salvarAdicional } from '../src/core/adicionais';
 import { defaultSettings } from '../src/core/defaults';
 
 describe('adicionais', () => {
@@ -21,5 +21,15 @@ describe('adicionais', () => {
     const a = { ...novoAdicional('Bacon', 400), id: 'b', insumoId: 'i', qtd: 30, unidade: 'g' as const };
     expect(lucroAdicional(a, ft)).toMatchObject({ custo: 120, sobra: 280, cor: 'ok' });
     expect(escolhaAdicionais({ b: 2 }, [a], ft)).toEqual({ texto: '2x Bacon', preco: 800, custo: 240, semCusto: false });
+  });
+  it('muda a posição e a nova ordem vale para o produto, sem perder nenhum', () => {
+    let s = defaultSettings();
+    for (const id of ['a', 'b', 'c']) s = salvarAdicional(s, { ...novoAdicional(id.toUpperCase(), 100), id });
+    s = definirAdicionaisDoProduto(definirAdicionaisDoProduto(s, 'x', true), 'y', true, ['a', 'c']);
+    s = moverAdicional(s, 'c', 0);
+    expect(adicionaisDoProduto(s, 'x').map((a) => a.id)).toEqual(['c', 'a', 'b']);
+    expect(adicionaisDoProduto(s, 'y').map((a) => a.id)).toEqual(['c', 'a']);
+    expect(moverAdicional(s, 'c', 99).restaurante!.adicionais.map((a) => a.id)).toEqual(['a', 'b', 'c']);
+    expect(moverAdicional(s, 'zz', 0).restaurante!.adicionais).toHaveLength(3);
   });
 });

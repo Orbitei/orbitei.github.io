@@ -42,6 +42,17 @@ export function salvarAdicional(s: Settings, a: AdicionalRestaurante): Settings 
   return comRestaurante(s, (r) => ({ ...r, adicionais: r.adicionais.some((x) => x.id === a.id) ? r.adicionais.map((x) => (x.id === a.id ? limpo : x)) : [...r.adicionais, limpo] }));
 }
 
+/** Põe o adicional na posição `para` da lista. A ordem da lista é a do catálogo, do PDV e do "Monte o seu". */
+export function moverAdicional(s: Settings, id: string, para: number): Settings {
+  return comRestaurante(s, (r) => {
+    const a = r.adicionais.find((x) => x.id === id);
+    if (!a) return r;
+    const resto = r.adicionais.filter((x) => x.id !== id);
+    const i = Math.max(0, Math.min(resto.length, para));
+    return { ...r, adicionais: [...resto.slice(0, i), a, ...resto.slice(i)] };
+  });
+}
+
 export function apagarAdicional(s: Settings, id: string): Settings {
   return comRestaurante(s, (r) => ({
     ...r,
