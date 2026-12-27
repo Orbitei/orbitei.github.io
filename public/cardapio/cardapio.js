@@ -225,6 +225,24 @@
   function qtdTxt(it, q) { return porUn(it) ? L.fmtQtd({ g: q, ud: it.ud }) : L.fmtGramas(q); }
   function qtdInicial(it) { return porUn(it) ? 1 : pesoPadrao(it.chave); }
   function todosItens() { return Object.keys(mapa).map(function (k) { return mapa[k]; }).filter(function (x) { return !x.dv; }); }
+  /** Brinde do dia: o lanche que está no cartão "Brinde" leva um item grátis. Vale só com o cartão no ar e no prazo. */
+  function brindeDe(id) {
+    if (!id || !dados || !Array.isArray(dados.dc)) return null;
+    var c = casaR().filter(function (x) { return x.casa.t === 'b' && x.casa.br && x.casa.br.n && x.casa.i === id; })[0];
+    return c ? c.casa.br : null;
+  }
+  function selinhoBrinde(id) { var b = brindeDe(id); return b ? h('span', { class: 'brinde-tag', text: '+ ' + b.n + ' grátis' }) : null; }
+  /** O brinde vira uma linha própria no pedido, a R$ 0,00: a cozinha vê e o estoque dele baixa. */
+  function comBrindes(its) {
+    var extras = its.filter(function (it) { return !it.kit && brindeDe(it.i); }).length;
+    if (!extras || its.length + extras > L.LIMITE_ITENS) return its.map(function (it) { var b = !it.kit && brindeDe(it.i); return b ? Object.assign({}, it, { n: it.n + ' + ' + b.n + ' grátis' }) : it; });
+    var out = [];
+    its.forEach(function (it) {
+      out.push(it); var b = !it.kit && brindeDe(it.i); if (!b) return;
+      out.push({ chave: it.chave + '|br', i: b.i, n: b.n + (b.i ? ' (grátis)' : ' (grátis no ' + mapa['i:' + it.i].n + ')'), g: it.g, total: 0, ud: 'unidade' });
+    });
+    return out;
+  }
   function itensDoPedido() {
     var out = [];
     Object.keys(carrinho).forEach(function (k) {
@@ -1212,7 +1230,7 @@
     var bloco = blocoAdicionais(sel, pintar, adsDo(it), 'Quer turbinar?');
     var titulo = h('h2', { id: 'pad-titulo', text: it.n });
     var dlg = h('dialog', { id: 'pergunta-ad', class: 'pad', 'aria-labelledby': 'pad-titulo' },
-      h('div', { class: 'pad-topo' }, it.f ? h('img', { src: it.f, alt: '' }) : null, h('div', null, titulo, h('span', { text: L.brl(it.pu) })),
+      h('div', { class: 'pad-topo' }, it.f ? h('img', { src: it.f, alt: '' }) : null, h('div', null, titulo, h('span', { text: L.brl(it.pu) }), selinhoBrinde(it.i)),
         h('button', { type: 'button', class: 'ups-x', 'aria-label': 'Fechar', onclick: function () { dlg.close(); } }, icone('x', 20))),
       h('div', { class: 'pad-corpo' }, bloco),
       h('div', { class: 'pad-pe' }, botao));
@@ -1300,6 +1318,9 @@
     var cat = semAcento(it.cat || '');
     var regra = TIPOS_SUG.filter(function (r) { return r.de.test(cat); })[0];
     if (!regra || sugeridos[regra.msg]) return;
+    // já ganhou batata? não oferece outra: passa para a próxima sugestão (a bebida)
+    var bri = brindeDe(it.i), ganhou = bri && bri.i && mapa['i:' + bri.i];
+    if (ganhou && regra.para.test(semAcento(ganhou.cat || ''))) return sugerirApos(ganhou);
     var candidatos = todosItens().filter(function (x) { return x.pu > 0 && !x.gi && regra.para.test(semAcento(x.cat || '')); });
     if (!candidatos.length) return;
     if (Object.keys(carrinho).some(function (k) { var x = mapa[k]; return x && regra.para.test(semAcento(x.cat || '')); })) return;
@@ -1670,6 +1691,7 @@
       h('div', { class: 'det' },
         h('h1', { text: mt ? mt.n : it.n }),
         h.apply(null, ['p', { class: 'det-preco' + (it.pa ? ' promo' : '') }].concat(precoPartes(it, ' '))),
+        mt ? null : selinhoBrinde(it.i),
         tags.childNodes.length ? tags : null,
         mt ? h('p', { class: 'det-chamada', text: frasesMonte(mt).replace(/[.!]?$/, '.') + ' A base é ' + it.n.toLowerCase() + '.' }) : it.ch ? h('p', { class: 'det-chamada', text: it.ch }) : null,
         oQueVem,
@@ -1740,7 +1762,7 @@
       if (porUn(x)) {
         lista.appendChild(h('li', { class: 'ped-item' },
           foto(x, 'img'),
-          h('div', { class: 'ped-meio' }, h('strong', { text: it.n }), h('span', { class: 'ped-sub', text: L.brl(x.pu) + ' / ' + x.ud }),
+          h('div', { class: 'ped-meio' }, h('strong', { text: it.n }), h('span', { class: 'ped-sub', text: L.brl(x.pu) + ' / ' + x.ud }), selinhoBrinde(it.i),
             h('div', { class: 'qtd-kit' }, stepperQtd(x, function () { desenhar(true); }))),
           h('div', { class: 'ped-dir' }, h('b', { text: L.brl(it.total) }),
             h('button', { class: 'tirar', type: 'button', 'aria-label': 'Tirar ' + it.n + ' do pedido', onclick: function () { delete carrinho[it.chave]; guardar(); desenhar(true); } }, icone('x', 16), 'Tirar'))));
@@ -1865,11 +1887,11 @@
     if (DEMO) { ui.erro = 'Isto é uma demonstração: na sua loja, o pedido chega pronto no seu WhatsApp e na tela Pedidos.'; desenhar(true); return; }
     if (!dados.loja.whatsapp) { ui.erro = 'O WhatsApp da loja ainda não foi configurado.'; desenhar(true); return; }
     var sub0 = L.subtotal(its), cup0 = cupomAplicado(sub0);
-    var base = { itens: its, nome: form.nome, telefone: form.telefone, endereco: form.endereco, obs: form.obs, origem: ORIGEM, modo: form.modo, taxa: taxa(sub0), gratis: entregaGratis(sub0), pagamento: form.pagamento, troco: form.troco, cupom: cup0 && cup0.ok ? cup0.codigo : '', desconto: cup0 && cup0.ok ? cup0.desconto : 0 };
+    var base = { itens: comBrindes(its), nome: form.nome, telefone: form.telefone, endereco: form.endereco, obs: form.obs, origem: ORIGEM, modo: form.modo, taxa: taxa(sub0), gratis: entregaGratis(sub0), pagamento: form.pagamento, troco: form.troco, cupom: cup0 && cup0.ok ? cup0.codigo : '', desconto: cup0 && cup0.ok ? cup0.desconto : 0 };
     var texto = L.montarMensagem(Object.assign({ loja: dados.loja.nome, abertura: dados.loja.abertura, fechamento: dados.loja.fechamento }, base));
     // o pedido também cai na tela "Pedidos" da loja; não segura o WhatsApp se falhar
     if (!PREVIEW && NUVEM_LOJA) try {
-      enviarPedido(Object.assign({}, base, { itens: itensParaLoja(its) }));
+      enviarPedido(Object.assign({}, base, { itens: itensParaLoja(comBrindes(its)) }));
     } catch (e) { /* navegador antigo: segue só pelo WhatsApp */ }
     guardarNoPerfil();
     guardarUltimo(its);
@@ -1914,7 +1936,7 @@
     var ofertas = kits.map(function (kt) { return { chave: kt.chave, n: kt.n, p: kt.p, partes: kt.partes, kit: true }; }).concat(combosR);
     var melhor = null;
     ofertas.forEach(function (o) {
-      if (o.partes.length < 2) return;
+      if (o.partes.length < 2 || o.partes.some(function (x) { return brindeDe(x.it.i); })) return;
       var tem = o.partes.filter(function (x) { return (carrinho[x.it.chave] || 0) >= x.g; });
       var falta = o.partes.filter(function (x) { return (carrinho[x.it.chave] || 0) < x.g; });
       if (!tem.length || falta.length > 1) return;
@@ -2175,7 +2197,7 @@
           arteR(it, 'r-card-foto') || h('span', { class: 'r-card-foto r-sem-ft', 'aria-hidden': 'true' }),
           it.s ? h('em', { class: 'r-selo', text: it.s }) : null,
           h('strong', { class: 'r-card-nome', text: it.n }),
-          it.ch ? h('span', { class: 'r-chamada', text: it.ch }) : null,
+          selinhoBrinde(it.i), it.ch ? h('span', { class: 'r-chamada', text: it.ch }) : null,
           d ? h('span', { class: 'r-card-desc', text: d }) : null,
           d && d.length > 52 ? h('span', { class: 'r-card-mais', text: 'Ver o que vem' }) : null),
         h('div', { class: 'r-card-pe' },
@@ -2190,7 +2212,7 @@
         soTexto ? null : h('a', { class: 'r-linha-foto', href: href, tabindex: '-1', 'aria-hidden': 'true' }, arteR(it) || h('span', { class: 'r-sem-ft' })),
         h('div', { class: 'r-linha-meio' },
           h('a', { class: 'r-card-nome', href: href, text: it.n }),
-          it.ch ? h('span', { class: 'r-chamada', text: it.ch }) : null,
+          selinhoBrinde(it.i), it.ch ? h('span', { class: 'r-chamada', text: it.ch }) : null,
           d ? h('p', { class: 'r-card-desc', text: d }) : null,
           h('span', { class: 'r-preco' }, it.pa ? h('s', { text: porUn(it) ? L.brl(it.pa) : por100(it.pa) }) : null, precoR(it))),
         botaoR(it, refazer));
@@ -2410,19 +2432,23 @@
     var d = c.casa, it = c.it, un = it && porUn(it);
     // a promoção só mostra o "de" e a % quando o preço promocional está ligado no produto
     var pct = d.t === 'p' && un && it.pa > it.pu ? Math.round((1 - it.pu / it.pa) * 100) : 0;
-    var selo = d.t === 'n' ? ['novo na', 'casa'] : pct ? ['menos', pct + '%'] : null;
+    // selo escrito pela loja: a última palavra é a grande ("Fritas grátis")
+    var sp = typeof d.s === 'string' ? d.s.trim().split(/\s+/).filter(Boolean) : [];
+    var selo = sp.length ? [sp.slice(0, -1).join(' '), sp[sp.length - 1]] : d.br ? [d.br.n, 'grátis'] : d.t === 'n' ? ['novo na', 'casa'] : pct ? ['menos', pct + '%'] : null;
     var acentos = /[ÁÀÂÃÉÊÍÓÔÕÚÜ]/, linhaT = function (t, cl) { return h('span', { class: cl || null, 'aria-hidden': 'true' }, letrasCasa(t, d.l)); };
     var tit = h('h2', { class: 'dc-tit' + (acentos.test((d.b || '').toUpperCase()) ? ' ac' : '') + (d.z ? ' tem-0' + (d.b ? ' tres' : '') + (acentos.test(d.a.toUpperCase()) ? ' ac1' : '') : ''), 'aria-label': (d.z ? d.z + ' ' : '') + c.n }, d.z ? linhaT(d.z, 'dc-0') : null, linhaT(d.a, 'dc-1'), d.b ? linhaT(d.b, 'dc-2') : null);
     var solta = it && it.fd;
     var arte = solta ? h('div', { class: 'dc-foto', 'aria-hidden': 'true' }) : it && it.f ? h('div', { class: 'dc-foto quadro', 'aria-hidden': 'true' }, fotoR(it.f, '')) : null;
     if (solta) {
       var img = document.createElement('img'); img.alt = '';
-      img.addEventListener('load', function () { arte.classList.toggle('beira', cortadaNaDireita(img)); });
+      img.addEventListener('load', function () { arte.classList.toggle('beira', !arte.classList.contains('com-br') && cortadaNaDireita(img)); });
       imgFotoG(img, it.fd); pedirFotoG(it.fd); arte.appendChild(img);
+      // o brinde aparece ao lado, se tiver foto sem fundo
+      if (d.br && /^foto-[a-z0-9]{6,40}$/.test(d.br.fd || '')) { var ib = document.createElement('img'); ib.alt = ''; ib.className = 'dc-br'; ib.addEventListener('load', function () { arte.classList.add('com-br'); arte.classList.remove('beira'); }); imgFotoG(ib, d.br.fd); pedirFotoG(d.br.fd); arte.appendChild(ib); }
       // sem internet boa para a foto recortada: entra a normal, na moldura
       setTimeout(function () { if (!img.getAttribute('src') && it.f && img.parentNode) { arte.textContent = ''; arte.classList.add('quadro'); arte.appendChild(fotoR(it.f, '')); } }, 4000);
     }
-    var acao = d.k || { n: 'Quero provar', p: 'Aproveitar', c: 'Quero esse combo', r: 'Pedir agora' }[d.t];
+    var acao = d.k || { b: 'Quero o meu', n: 'Quero provar', p: 'Aproveitar', c: 'Quero esse combo', r: 'Pedir agora' }[d.t];
     var bt = !it ? h('button', { class: 'dc-bt', type: 'button', onclick: function () { var a = document.getElementById('categorias') || document.querySelector('.r-secao, .secao'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, acao)
       : !un ? h('a', { class: 'dc-bt', href: '#/p/' + encodeURIComponent(it.chave) }, acao)
         : h('button', { class: 'dc-bt', type: 'button', 'aria-label': acao + ': ' + it.n + ', ' + L.brl(it.pu), onclick: function () {
@@ -2432,7 +2458,7 @@
         } }, acao);
     var rasgo = svgNs('svg', { class: 'dc-rasgo', viewBox: '0 0 1200 44', preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true' }); rasgo.appendChild(svgNs('path', { d: RASGO }));
     var star = null;
-    if (selo) { star = h('div', { class: 'dc-selo' }); var sv = svgNs('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }); sv.appendChild(svgNs('polygon', { points: ESTRELA })); star.appendChild(sv); star.appendChild(h('span', null, h('small', { text: selo[0] }), h('b', { text: selo[1] }))); }
+    if (selo) { star = h('div', { class: 'dc-selo' }); var sv = svgNs('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }); sv.appendChild(svgNs('polygon', { points: ESTRELA })); star.appendChild(sv); star.appendChild(h('span', null, selo[0] ? h('small', { text: selo[0] }) : null, h('b', { class: selo[1].length > 5 ? 'longo' : null, text: selo[1] }))); }
     var texto = d.x || (it && d.t !== 'r' ? it.ch || descR(it) : '');
     var art = h('article', { class: 'dc dc-' + d.t + ((d.t === 'p' || d.t === 'r') !== !!d.f ? ' claro' : '') + (/^(lisa|gorda|pincel|spray|cartaz|corte|rabisco)$/.test(d.l || '') ? ' dc-l-' + d.l : '') + (/^(raios|liso|muro)$/.test(d.g || '') ? ' dc-g-' + d.g : '') + (d.z && d.b ? ' dc-tres' : '') + (arte ? '' : ' sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + c.n },
       h('div', { class: 'dc-tex', 'aria-hidden': 'true' }), d.g === 'muro' ? muroCasa() : null, d.l === 'rabisco' && arte ? setasCasa() : null, h('div', { class: 'dc-base' }, rasgo), tit, arte, star,

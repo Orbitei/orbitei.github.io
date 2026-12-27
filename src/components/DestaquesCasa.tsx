@@ -8,7 +8,7 @@ import { formatBRL } from '../core/money';
 import { diaLocal } from '../core/vendas';
 import { comPromo } from '../core/promo';
 import { ModelarArte } from './ModelarArte';
-import { dividirTitulo, MAX_NO_AR, novoDestaque, situacoes, TIPOS_DESTAQUE, type DestaqueCasa, type Situacao, type TipoDestaque } from '../core/destaquesCasa';
+import { achadorDeBrinde, dividirTitulo, MAX_NO_AR, novoDestaque, situacoes, textosDoBrinde, TIPOS_DESTAQUE, type DestaqueCasa, type Situacao, type TipoDestaque } from '../core/destaquesCasa';
 import type { Vitrine } from '../types';
 
 const ROTULO: Record<Situacao, { texto: string; tom: 'ok' | 'warn' | 'neutral' }> = {
@@ -17,6 +17,7 @@ const ROTULO: Record<Situacao, { texto: string; tom: 'ok' | 'warn' | 'neutral' }
   venceu: { texto: 'Prazo acabou', tom: 'warn' },
   'sem-produto': { texto: 'Falta o produto', tom: 'warn' },
   'sem-titulo': { texto: 'Falta o título', tom: 'warn' },
+  'sem-brinde': { texto: 'Falta o item grátis', tom: 'warn' },
   fila: { texto: `Na fila: só ${MAX_NO_AR} por vez`, tom: 'warn' },
 };
 
@@ -27,12 +28,15 @@ export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch:
   const lista = v.casa ?? [];
   const [aberto, setAberto] = useState<string | null>(null);
   const hoje = diaLocal(new Date());
-  const sit = situacoes(lista, noCatalogo, hoje);
+  const adicionais = (state.config.restaurante?.adicionais ?? []).filter((a) => a.ativo && a.disponivel && a.nome.trim());
+  const achar = achadorDeBrinde(state.lista.produtos, adicionais);
+  const sit = situacoes(lista, noCatalogo, hoje, achar);
   const produtos = state.lista.produtos.filter((p) => noCatalogo.has(p.id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const gravar = (l: DestaqueCasa[]) => set({ casa: l });
   const mudar = (id: string, patch: Partial<DestaqueCasa>) => gravar(lista.map((d) => (d.id === id ? { ...d, ...patch } : d)));
   const criar = (tipo: TipoDestaque) => {
-    const d = novoDestaque(tipo);
+    // brinde nasce desligado e só para hoje: a loja escolhe o lanche e o item antes de valer
+    const d: DestaqueCasa = tipo === 'brinde' ? { ...novoDestaque(tipo), ativo: false, ate: hoje, chamada: 'Hoje vamos de' } : novoDestaque(tipo);
     gravar([...lista, d]);
     setAberto(d.id);
   };
@@ -43,6 +47,14 @@ export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch:
   };
   async function apagar(d: DestaqueCasa) {
     if (await confirm({ titulo: 'Apagar este destaque?', mensagem: 'O produto continua no catálogo. Só o cartão do topo sai.', confirmar: 'Apagar destaque', perigo: true })) gravar(lista.filter((x) => x.id !== d.id));
+  }
+  /** Troca o lanche ou o item grátis; os textos acompanham enquanto a loja não escrever os dela. */
+  function mudarBrinde(d: DestaqueCasa, patch: Partial<DestaqueCasa>) {
+    const nome = (x: DestaqueCasa) => produtos.find((p) => p.id === x.produto)?.nome ?? '';
+    const auto = (x: DestaqueCasa) => textosDoBrinde(nome(x), achar(x)?.n ?? '');
+    const novo = { ...d, ...patch };
+    const [a, b] = [auto(d), auto(novo)];
+    mudar(d.id, { ...patch, ...(!d.linha1 || d.linha1 === a.linha1 ? { linha1: b.linha1 } : {}), ...(!d.linha2 || d.linha2 === a.linha2 ? { linha2: b.linha2 } : {}) });
   }
   function escolherProduto(d: DestaqueCasa, id: string) {
     const p = produtos.find((x) => x.id === id);
@@ -100,9 +112,9 @@ export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch:
                     <label className="check">
                       <input type="checkbox" checked={d.ativo} onChange={(e) => mudar(d.id, { ativo: e.target.checked })} /> Mostrar no catálogo
                     </label>
-                    <Field label={d.tipo === 'recado' ? 'Foto de qual produto (opcional)' : 'Produto'}>
+                    <Field label={d.tipo === 'recado' ? 'Foto de qual produto (opcional)' : d.tipo === 'brinde' ? 'Quem comprar' : 'Produto'}>
                       {(id) => (
-                        <select id={id} value={d.produto ?? ''} onChange={(e) => escolherProduto(d, e.target.value)}>
+                        <select id={id} value={d.produto ?? ''} onChange={(e) => (d.tipo === 'brinde' ? mudarBrinde(d, { produto: e.target.value || undefined }) : escolherProduto(d, e.target.value))}>
                           <option value="">{d.tipo === 'recado' ? 'Sem foto' : 'Escolha…'}</option>
                           {produtos.map((x) => (
                             <option key={x.id} value={x.id}>
@@ -112,6 +124,34 @@ export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch:
                         </select>
                       )}
                     </Field>
+                    {d.tipo === 'brinde' && (
+                      <>
+                        <Field label="Leva grátis" hint="Um por unidade comprada. Entra sozinho no pedido, a R$ 0,00.">
+                          {(id) => (
+                            <select id={id} value={d.brinde ?? ''} onChange={(e) => mudarBrinde(d, { brinde: e.target.value || undefined })}>
+                              <option value="">Escolha…</option>
+                              <optgroup label="Produtos">
+                                {state.lista.produtos.filter((x) => x.id !== d.produto && !x.esgotado && x.nome.trim() && (x.venda ?? 0) > 0).sort((a, b) => (a.venda ?? 0) - (b.venda ?? 0)).map((x) => (
+                                  <option key={x.id} value={`p:${x.id}`}>
+                                    {x.nome} · {formatBRL(x.venda)}
+                                  </option>
+                                ))}
+                              </optgroup>
+                              {adicionais.length > 0 && (
+                                <optgroup label="Adicionais">
+                                  {adicionais.map((a) => (
+                                    <option key={a.id} value={`a:${a.id}`}>
+                                      {a.nome} · {formatBRL(a.preco)}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              )}
+                            </select>
+                          )}
+                        </Field>
+                        <ContaBrinde d={d} />
+                      </>
+                    )}
                     {semPromo && (
                       <p className="small aviso-suporte">
                         {p!.nome} não está com preço promocional. O cartão mostra o preço normal, sem o “de/por”. Para ligar: <Link to="/produtos">Produtos</Link> → editar → “Em promoção”.
@@ -131,6 +171,25 @@ export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch:
         </ul>
       )}
     </section>
+  );
+}
+
+/** O que a loja está dando, em reais. O custo só aparece para quem pode ver custos (para os outros ele vem vazio). */
+function ContaBrinde({ d }: { d: DestaqueCasa }) {
+  const { state } = useApp();
+  const p = state.lista.produtos.find((x) => x.id === d.produto);
+  const g = d.brinde?.startsWith('p:') ? state.lista.produtos.find((x) => x.id === d.brinde!.slice(2)) : undefined;
+  const a = d.brinde?.startsWith('a:') ? state.config.restaurante?.adicionais.find((x) => x.id === d.brinde!.slice(2)) : undefined;
+  const valor = g?.venda ?? a?.preco;
+  if (!p?.venda || valor == null) return null;
+  const preco = comPromo(p).venda ?? p.venda;
+  const custo = (x: typeof p) => (x.custo != null && x.custo > 0 ? x.custo + (x.custosAdicionais ?? 0) : null);
+  const [cp, cg] = [custo(p), g ? custo(g) : null];
+  return (
+    <p className="muted small">
+      Separado seria {formatBRL(preco + valor)}; com o brinde sai por <strong>{formatBRL(preco)}</strong>.{' '}
+      {cp != null && cg != null ? <>Depois dos custos sobra {formatBRL(preco - cp - cg)} por venda.</> : cp != null && g ? <>Falta o custo de {g.nome} para saber quanto sobra.</> : null}
+    </p>
   );
 }
 

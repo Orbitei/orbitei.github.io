@@ -298,6 +298,20 @@ export function lerPedidoWhatsapp(texto: string, produtos: Product[]): PedidoLid
     if (!m) continue;
     const nomeBruto = m[1].trim();
     const total = Math.round(Number(m[3].replace(/\./g, '').replace(',', '.')) * 100);
+    // brinde do dia: "Batata Frita (grátis)" entra a R$ 0,00; adicional grátis fica escrito no lanche de cima
+    const gratis = /^(.+?) \(grátis(?: no .+)?\)$/i.exec(nomeBruto);
+    if (gratis && total === 0) {
+      const b = produtos.find((x) => norm(x.nome) === norm(gratis[1]));
+      const q = Number((m[2].match(/^(\d+)/) ?? [])[1]) || 1;
+      const ant = itens[itens.length - 1];
+      if (b) itens.push({ produtoId: b.id, qtd: q, unidade: unidadeDeVenda(b), total: 0, extra: 'grátis' });
+      else if (ant) {
+        const pa = produtos.find((x) => x.id === ant.produtoId);
+        ant.total ??= Math.round((pa?.venda ?? 0) * ant.qtd);
+        ant.extra = [ant.extra, `${gratis[1]} grátis`].filter(Boolean).join(', ').slice(0, 80);
+      }
+      continue;
+    }
     const alvo = norm(nomeBruto);
     // lanche com adicionais: "Smash + Bacon, 2x Cheddar" → produto Smash, o resto vai escrito
     let p = produtos.find((x) => norm(x.nome) === alvo);

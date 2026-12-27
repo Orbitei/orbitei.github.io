@@ -4,7 +4,7 @@ import { useNuvem } from '../nuvem/NuvemProvider';
 import { useApp } from '../state/store';
 import { Field } from '../ui/ui';
 import { montarCardapio, vitrineDe } from '../core/vitrine';
-import { COMBINACOES, FUNDOS_ARTE, LETRAS_ARTE, LINHA_MAX, TIPOS_DESTAQUE, type DestaqueCasa, type TresCores } from '../core/destaquesCasa';
+import { COMBINACOES, FUNDOS_ARTE, LETRAS_ARTE, LINHA_MAX, SELO_MAX, TIPOS_DESTAQUE, type DestaqueCasa, type TresCores } from '../core/destaquesCasa';
 import type { Product } from '../types';
 
 /** Texto, letra e fundo de um destaque, com a arte de verdade ao lado (a mesma página do cliente, só com o cartão). */
@@ -31,6 +31,7 @@ export function ModelarArte({ d, mudar, produto }: { d: DestaqueCasa; mudar: (pa
             {(id) => <input id={id} value={d.texto} maxLength={90} placeholder={d.tipo === 'recado' ? 'Estamos abertos no dia 31, das 18h às 23h' : 'Chegou o lanche mais pesado da casa'} onChange={(e) => mudar({ texto: e.target.value })} />}
           </Field>
           <Field label="Botão">{(id) => <input id={id} value={d.botao} maxLength={24} placeholder={tipo.botao} onChange={(e) => mudar({ botao: e.target.value })} />}</Field>
+          <Field label="Selo" hint={d.tipo === 'novidade' || d.tipo === 'promocao' || d.tipo === 'brinde' ? 'Vazio = o selo automático.' : undefined}>{(id) => <input id={id} value={d.selo ?? ''} maxLength={SELO_MAX} placeholder="Fritas grátis" onChange={(e) => mudar({ selo: e.target.value || undefined })} />}</Field>
         </div>
         {Escolha({ rotulo: 'Letra', itens: LETRAS_ARTE, valor: d.letra ?? '', campo: 'letra' })}
         {Escolha({ rotulo: 'Fundo', itens: FUNDOS_ARTE, valor: d.fundo ?? '', campo: 'fundo' })}
@@ -84,7 +85,8 @@ function PreviaArte({ d, produto }: { d: DestaqueCasa; produto?: Product }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [pronto, setPronto] = useState(false);
   const [fotos, setFotos] = useState<Record<string, string>>({});
-  const nomes = [produto?.fotoD, produto?.fotoG].filter(Boolean).join(' ');
+  const brinde = d.brinde?.startsWith('p:') ? state.lista.produtos.find((x) => x.id === d.brinde!.slice(2)) : undefined;
+  const nomes = [produto?.fotoD, produto?.fotoG, brinde?.fotoD].filter(Boolean).join(' ');
   useEffect(() => {
     if (!nomes || fase !== 'conectado' || !servico) return;
     let vivo = true;
@@ -104,9 +106,9 @@ function PreviaArte({ d, produto }: { d: DestaqueCasa; produto?: Product }) {
     const v = vitrineDe(state.loja);
     // só este produto e este cartão, como se já estivesse no ar
     const p = produto ? { ...produto, nome: produto.nome || 'Produto', esgotado: undefined, estoque: null } : null;
-    const r = montarCardapio({ nome: '', categorias: p ? [p.categoria] : [], produtos: p ? [p] : [] }, { ...state.loja, vitrine: { ...v, ocultos: [], casa: [{ ...d, ativo: true, ate: undefined }] } }, null);
+    const r = montarCardapio({ nome: '', categorias: p ? [p.categoria] : [], produtos: p ? [p, ...(brinde ? [brinde] : [])] : [] }, { ...state.loja, vitrine: { ...v, ocultos: [], casa: [{ ...d, ativo: true, ate: undefined }] } }, null, new Date(), { restaurante: state.config.restaurante });
     return { ...r.arquivo, so: 1 };
-  }, [d, produto, state.loja]);
+  }, [d, produto, brinde, state.loja, state.config.restaurante]);
   useEffect(() => {
     if (pronto) frame.current?.contentWindow?.postMessage({ tipo: 'cardapio-previa', dados, fotos }, window.location.origin);
   }, [pronto, dados, fotos]);

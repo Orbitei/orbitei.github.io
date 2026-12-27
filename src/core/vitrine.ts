@@ -1,4 +1,4 @@
-import { casaDe, casaParaCardapio, type DestaquePublicado } from './destaquesCasa';
+import { achadorDeBrinde, casaDe, casaParaCardapio, type DestaquePublicado } from './destaquesCasa';
 import { linkZapTexto } from './zapLink';
 import { divulgaDe } from './divulga';
 import { ehNomeFotoG } from '../ui/foto';
@@ -520,7 +520,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
     .filter((m) => m.a.length)
     .slice(0, 3);
   // destaques da casa: ligados, dentro do prazo e com produto que está no catálogo
-  const casaPub = casaParaCardapio(v.casa ?? [], new Set(porId.keys()), hoje);
+  const casaPub = casaParaCardapio(v.casa ?? [], new Set(porId.keys()), hoje, achadorDeBrinde(lista.produtos, rest?.adicionais ?? []));
   // combos prontos com tudo o que vem neles no catálogo: o cliente pode "virar combo" no pedido
   const cbPub = (rest?.combos ?? [])
     .filter((c) => porId.get(c.produtoId)?.pu && c.partes.length >= 2 && c.partes.every((x) => x.produtoId && x.produtoId !== c.produtoId && porId.get(x.produtoId)?.pu))

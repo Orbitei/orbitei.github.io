@@ -4,7 +4,8 @@
  */
 import { newId } from './normalize';
 
-export type TipoDestaque = 'novidade' | 'promocao' | 'combo' | 'recado';
+export type TipoDestaque = 'novidade' | 'promocao' | 'combo' | 'recado' | 'brinde';
+export const SELO_MAX = 16;
 export type LetraArte = 'lisa' | 'gorda' | 'pincel' | 'spray' | 'cartaz' | 'corte' | 'rabisco';
 export type FundoArte = 'raios' | 'liso' | 'muro';
 export const LETRAS_ARTE: { id: LetraArte | ''; nome: string }[] = [
@@ -57,12 +58,16 @@ export interface DestaqueCasa {
   chamada?: string;
   /** sem isto: escuro ou a cor da loja (inverter) */
   cores?: TresCores;
+  /** o item grátis: 'p:id do produto' ou 'a:id do adicional' */
+  brinde?: string;
+  /** selo escrito pela loja, no lugar do automático: “Fritas grátis” */
+  selo?: string;
   letra?: LetraArte;
   /** sem isto: papel rasgado */
   fundo?: FundoArte;
 }
 export interface DestaquePublicado {
-  t: 'n' | 'p' | 'c' | 'r';
+  t: 'n' | 'p' | 'c' | 'r' | 'b';
   i?: string;
   a: string;
   b?: string;
@@ -73,6 +78,9 @@ export interface DestaquePublicado {
   /** letra e fundo da arte */
   z?: string;
   co?: TresCores;
+  s?: string;
+  /** brinde: nome, produto (quando é um produto) e a foto recortada dele */
+  br?: { n: string; i?: string; fd?: string };
   l?: LetraArte;
   g?: FundoArte;
 }
@@ -84,10 +92,11 @@ export const LINHA_MAX = 16;
 export const TIPOS_DESTAQUE: { id: TipoDestaque; nome: string; dica: string; botao: string }[] = [
   { id: 'novidade', nome: 'Novidade', dica: 'Lançou um lanche. Preço normal, sem nada riscado, com o selo “Novo na casa”.', botao: 'Quero provar' },
   { id: 'promocao', nome: 'Promoção', dica: 'Mostra o preço de antes e o selo com a % de desconto.', botao: 'Aproveitar' },
+  { id: 'brinde', nome: 'Brinde', dica: 'Compra o lanche e leva um item grátis. O brinde entra sozinho no pedido, a R$ 0,00.', botao: 'Quero o meu' },
   { id: 'combo', nome: 'Combo', dica: 'Um combo do cardápio, com o preço dele.', botao: 'Quero esse combo' },
   { id: 'recado', nome: 'Recado', dica: 'Um aviso: horário especial, feriado, evento. Sem preço.', botao: 'Pedir agora' },
 ];
-const LETRA = { novidade: 'n', promocao: 'p', combo: 'c', recado: 'r' } as const;
+const LETRA = { brinde: 'b', novidade: 'n', promocao: 'p', combo: 'c', recado: 'r' } as const;
 const txt = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').slice(0, n) : '');
 const dia = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
 
@@ -107,6 +116,12 @@ export function dividirTitulo(nome: string): [string, string] {
   return [p.slice(0, melhor).join(' ').slice(0, LINHA_MAX), p.slice(melhor).join(' ').slice(0, LINHA_MAX)];
 }
 
+/** Textos do brinde a partir do lanche e do item: "Hoje vamos de / Duplo Brutão / + Batata Frita". A loja muda o que quiser. */
+export function textosDoBrinde(lanche: string, brinde: string): { linha1: string; linha2: string } {
+  const p = lanche.trim().split(/\s+/);
+  return { linha1: lanche.trim().length <= LINHA_MAX ? lanche.trim() : p[p.length - 1].slice(0, LINHA_MAX), linha2: brinde.trim() ? `+ ${brinde.trim()}`.slice(0, LINHA_MAX).trim() : '' };
+}
+
 export function novoDestaque(tipo: TipoDestaque, produto?: { id: string; nome: string }): DestaqueCasa {
   const [linha1, linha2] = produto ? dividirTitulo(produto.nome) : ['', ''];
   return { id: newId(), tipo, ativo: true, ...(produto ? { produto: produto.id } : {}), linha1, linha2, texto: '', botao: '' };
@@ -124,27 +139,47 @@ export function casaDe(raw: unknown, antiga?: { ativo: boolean; titulo: string; 
     const r = x as Record<string, unknown>;
     if (!TIPOS_DESTAQUE.some((t) => t.id === r.tipo) || typeof r.id !== 'string') return [];
     const ate = dia(r.ate);
-    return [{ id: r.id.slice(0, 64), tipo: r.tipo as TipoDestaque, ativo: r.ativo === true, ...(typeof r.produto === 'string' && r.produto ? { produto: r.produto.slice(0, 64) } : {}), linha1: txt(r.linha1, LINHA_MAX), linha2: txt(r.linha2, LINHA_MAX), texto: txt(r.texto, 90), botao: txt(r.botao, 24), ...(ate ? { ate } : {}), ...(r.inverter === true ? { inverter: true } : {}), ...(txt(r.chamada, LINHA_MAX).trim() ? { chamada: txt(r.chamada, LINHA_MAX) } : {}), ...(tresCoresDe(r.cores) ? { cores: tresCoresDe(r.cores) } : {}), ...(LETRAS_ARTE.some((l) => l.id && l.id === r.letra) ? { letra: r.letra as LetraArte } : {}), ...(FUNDOS_ARTE.some((l) => l.id && l.id === r.fundo) ? { fundo: r.fundo as FundoArte } : {}) }];
+    return [{ id: r.id.slice(0, 64), tipo: r.tipo as TipoDestaque, ativo: r.ativo === true, ...(typeof r.produto === 'string' && r.produto ? { produto: r.produto.slice(0, 64) } : {}), linha1: txt(r.linha1, LINHA_MAX), linha2: txt(r.linha2, LINHA_MAX), texto: txt(r.texto, 90), botao: txt(r.botao, 24), ...(ate ? { ate } : {}), ...(r.inverter === true ? { inverter: true } : {}), ...(txt(r.chamada, LINHA_MAX).trim() ? { chamada: txt(r.chamada, LINHA_MAX) } : {}), ...(tresCoresDe(r.cores) ? { cores: tresCoresDe(r.cores) } : {}), ...(typeof r.brinde === 'string' && /^[pa]:.{1,64}$/.test(r.brinde) ? { brinde: r.brinde } : {}), ...(txt(r.selo, SELO_MAX).trim() ? { selo: txt(r.selo, SELO_MAX) } : {}), ...(LETRAS_ARTE.some((l) => l.id && l.id === r.letra) ? { letra: r.letra as LetraArte } : {}), ...(FUNDOS_ARTE.some((l) => l.id && l.id === r.fundo) ? { fundo: r.fundo as FundoArte } : {}) }];
   });
 }
 
-export type Situacao = 'no-ar' | 'desligado' | 'venceu' | 'sem-produto' | 'sem-titulo' | 'fila';
+export type Situacao = 'no-ar' | 'desligado' | 'venceu' | 'sem-produto' | 'sem-titulo' | 'sem-brinde' | 'fila';
+export interface ItemBrinde {
+  n: string;
+  i?: string;
+  fd?: string;
+}
+export type AcharBrinde = (d: DestaqueCasa) => ItemBrinde | null;
+/** Acha o item grátis entre produtos e adicionais. Em falta (ou apagado) = null, e o cartão sai do ar em vez de prometer o que não tem. */
+export function achadorDeBrinde(produtos: { id: string; nome: string; esgotado?: boolean; fotoD?: string }[], adicionais: { id: string; nome: string; ativo: boolean; disponivel: boolean }[]): AcharBrinde {
+  return (d) => {
+    const id = d.brinde?.slice(2);
+    if (!id) return null;
+    if (d.brinde!.startsWith('p:')) {
+      const p = produtos.find((x) => x.id === id);
+      return p && !p.esgotado && p.nome.trim() ? { n: p.nome.trim().slice(0, 60), i: p.id, ...(p.fotoD ? { fd: p.fotoD } : {}) } : null;
+    }
+    const a = adicionais.find((x) => x.id === id);
+    return a && a.ativo && a.disponivel && a.nome.trim() ? { n: a.nome.trim().slice(0, 40) } : null;
+  };
+}
 /** Por que cada cartão está ou não no ar, na ordem da lista (só os 3 primeiros que valem aparecem). */
-export function situacoes(lista: DestaqueCasa[], noCatalogo: Set<string>, hoje: string): Situacao[] {
+export function situacoes(lista: DestaqueCasa[], noCatalogo: Set<string>, hoje: string, achar: AcharBrinde = () => null): Situacao[] {
   let n = 0;
   return lista.map((d) => {
     if (!d.ativo) return 'desligado';
     if (d.ate && d.ate < hoje) return 'venceu';
     if (!d.linha1.trim() && !d.linha2.trim()) return 'sem-titulo';
     if (d.tipo !== 'recado' && (!d.produto || !noCatalogo.has(d.produto))) return 'sem-produto';
+    if (d.tipo === 'brinde' && !achar(d)) return 'sem-brinde';
     return ++n > MAX_NO_AR ? 'fila' : 'no-ar';
   });
 }
 
-export function casaParaCardapio(lista: DestaqueCasa[], noCatalogo: Set<string>, hoje: string): DestaquePublicado[] {
-  const s = situacoes(lista, noCatalogo, hoje);
+export function casaParaCardapio(lista: DestaqueCasa[], noCatalogo: Set<string>, hoje: string, achar: AcharBrinde = () => null): DestaquePublicado[] {
+  const s = situacoes(lista, noCatalogo, hoje, achar);
   return lista.filter((_, k) => s[k] === 'no-ar').map((d) => {
     const [a, b] = [d.linha1.trim(), d.linha2.trim()].filter(Boolean);
-    return { t: LETRA[d.tipo], ...(d.produto && noCatalogo.has(d.produto) ? { i: d.produto } : {}), a, ...(b ? { b } : {}), ...(d.texto.trim() ? { x: d.texto.trim() } : {}), ...(d.botao.trim() ? { k: d.botao.trim() } : {}), ...(d.ate ? { u: d.ate } : {}), ...(d.inverter ? { f: 1 as const } : {}), ...(d.chamada?.trim() ? { z: d.chamada.trim() } : {}), ...(d.cores ? { co: d.cores } : {}), ...(d.letra ? { l: d.letra } : {}), ...(d.fundo ? { g: d.fundo } : {}) };
+    return { t: LETRA[d.tipo], ...(d.produto && noCatalogo.has(d.produto) ? { i: d.produto } : {}), a, ...(b ? { b } : {}), ...(d.texto.trim() ? { x: d.texto.trim() } : {}), ...(d.botao.trim() ? { k: d.botao.trim() } : {}), ...(d.ate ? { u: d.ate } : {}), ...(d.inverter ? { f: 1 as const } : {}), ...(d.chamada?.trim() ? { z: d.chamada.trim() } : {}), ...(d.cores ? { co: d.cores } : {}), ...(d.tipo === 'brinde' ? { br: achar(d)! } : {}), ...(d.selo?.trim() ? { s: d.selo.trim() } : {}), ...(d.letra ? { l: d.letra } : {}), ...(d.fundo ? { g: d.fundo } : {}) };
   });
 }

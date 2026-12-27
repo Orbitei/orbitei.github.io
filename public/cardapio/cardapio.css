@@ -1307,3 +1307,15 @@ html.so-arte .dc-vazio { display: grid; place-items: center; height: 300px; bord
 .dc.tri.dc-l-spray .dc-foto:not(.quadro) > img { --cont: var(--l2); }
 .dc.tri.dc-r .dc-bt { background: var(--bk); color: var(--bkt); }
 .dc .dc-tit.tem-0:not(.tres) > .dc-1 { color: var(--l2); }
+.dc-selo b.longo { font-size: 1.3rem; }
+@media (min-width: 720px) { .dc-selo b.longo { font-size: 1.65rem; } }
+/* brinde: o item grátis ao lado do lanche, e a etiqueta na lista e no pedido */
+.dc-foto > .dc-br { display: none; }
+.dc-foto.com-br > .dc-br { display: block; position: relative; z-index: -1; height: 60%; max-width: 40%; margin-left: -9%; object-position: 0 100%; }
+.dc-foto.com-br { isolation: isolate; }
+.dc .dc-foto.com-br > img:first-child { max-width: 66%; }
+@media (min-width: 720px) { .dc .dc-foto.com-br { align-items: flex-end; } .dc .dc-foto.com-br > img:first-child { height: 74%; object-position: 50% 100%; max-width: 72%; } .dc-foto.com-br > .dc-br { height: 44%; } }
+.dc-selo span { padding: 0 9px; text-align: center; }
+.brinde-tag { display: inline-block; align-self: flex-start; justify-self: start; width: fit-content; margin: 4px 0 2px; padding: 3px 9px; border-radius: 99px; background: #1C7A3E; color: #fff; font: 700 .76rem/1.35 var(--sans, inherit); }
+.dc-selo small { margin-bottom: 4px; }
+.pad-topo .brinde-tag { display: block; margin-left: 0; }
