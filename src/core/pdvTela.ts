@@ -1,4 +1,5 @@
 import type { Product, Venda } from '../types';
+import type { GrupoVitrine } from './combosCardapio';
 import { diaLocal } from './vendas';
 
 /**
@@ -45,4 +46,27 @@ export function andarDia(dia: string, n: number): string {
   const d = new Date(`${dia}T12:00:00`);
   d.setDate(d.getDate() + n);
   return diaLocal(d);
+}
+
+export type CartaoPdv = { grupo?: undefined; produto: Product } | { grupo: GrupoVitrine; opcoes: { produto: Product; rotulo: string }[] };
+
+/**
+ * Os cartões como o cliente vê: os combos do mesmo tamanho viram um cartão só, na ordem em que a loja montou
+ * (em "Mais vendidos", na ordem de venda).
+ */
+export function cartoesPdv(produtos: Product[], grupos: GrupoVitrine[], todos: Product[] = produtos, comoVieram = false): CartaoPdv[] {
+  const porId = new Map(todos.map((p) => [p.id, p]));
+  const uteis = grupos
+    .map((g) => ({ grupo: g, opcoes: g.itens.flatMap((o) => { const p = porId.get(o.produtoId); return p ? [{ produto: p, rotulo: o.rotulo.trim() || p.nome }] : []; }) }))
+    .filter((g) => g.opcoes.length >= 2);
+  const doGrupo = new Map(uteis.flatMap((g) => g.opcoes.map((o) => [o.produto.id, g] as const)));
+  const fila = uteis.filter((g) => produtos.some((p) => doGrupo.get(p.id) === g));
+  const vistos = new Set<string>();
+  return produtos.flatMap((p): CartaoPdv[] => {
+    const g = doGrupo.get(p.id);
+    if (!g) return [{ produto: p }];
+    if (vistos.has(g.grupo.id)) return [];
+    vistos.add(g.grupo.id);
+    return [comoVieram ? g : fila[vistos.size - 1]];
+  });
 }

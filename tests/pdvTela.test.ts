@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Product, Venda } from '../src/types';
-import { acertarPagos, andarDia, categoriasPdv, notasProvaveis, porHora } from '../src/core/pdvTela';
+import { acertarPagos, andarDia, cartoesPdv, categoriasPdv, notasProvaveis, porHora } from '../src/core/pdvTela';
 
 describe('pagamento acompanha a venda', () => {
   const pg = (forma: string, valor: number | null) => [{ forma, valor }];
@@ -43,5 +43,26 @@ describe('telas do PDV', () => {
   it('anda os dias pelo mês e pelo ano', () => {
     expect(andarDia('2026-12-31', 1)).toBe('2027-01-01');
     expect(andarDia('2026-03-01', -1)).toBe('2026-02-28');
+  });
+});
+
+describe('PDV com os mesmos cartões do cardápio', () => {
+  const p = (id: string, categoria = 'Combos') => ({ id, nome: id, categoria, venda: 1000 }) as Product;
+  const g = (id: string, ids: string[]) => ({ id, nome: id, desc: '', pergunta: 'Escolha o lanche', itens: ids.map((produtoId) => ({ produtoId, rotulo: `r${produtoId}` })) });
+  const nomes = (l: ReturnType<typeof cartoesPdv>) => l.map((c) => (c.grupo ? `${c.grupo.id}(${c.opcoes.map((o) => o.produto.id)})` : c.produto.id));
+  it('12 combos viram um cartão por tamanho, na ordem da loja', () => {
+    const ps = ['a-cas', 'a-fam', 'a-ind', 'b-cas', 'b-fam', 'b-ind', 'solto'].map((x) => p(x));
+    const gs = [g('Individual', ['a-ind', 'b-ind']), g('Casal', ['a-cas', 'b-cas']), g('Família', ['a-fam', 'b-fam'])];
+    expect(nomes(cartoesPdv(ps, gs))).toEqual(['Individual(a-ind,b-ind)', 'Casal(a-cas,b-cas)', 'Família(a-fam,b-fam)', 'solto']);
+  });
+  it('só um dos combos entre os mais vendidos: o cartão traz todas as opções', () => {
+    const todos = ['a', 'b', 'x'].map((x) => p(x));
+    expect(nomes(cartoesPdv([todos[2], todos[1]], [g('Casal', ['a', 'b'])], todos))).toEqual(['x', 'Casal(a,b)']);
+    const gs = [g('Individual', ['i1', 'i2']), g('Casal', ['c1', 'c2'])];
+    const l = ['c1', 'i1', 'i2', 'c2'].map((x) => p(x));
+    expect(nomes(cartoesPdv(l, gs, l, true))).toEqual(['Casal(c1,c2)', 'Individual(i1,i2)']);
+  });
+  it('combo sem opção para vender não vira cartão; nada some', () => {
+    expect(nomes(cartoesPdv([p('a')], [g('Casal', ['a', 'apagado'])]))).toEqual(['a']);
   });
 });

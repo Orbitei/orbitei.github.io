@@ -9,7 +9,10 @@ import './pdv.css';
 import { CaixaBarra, CaixaDetalhe, CaixasAnteriores } from '../components/CaixaBarra';
 import { PdvDia } from '../components/PdvDia';
 import { PdvProdutos } from '../components/PdvProdutos';
-import { acertarPagos, categoriasPdv, notasProvaveis } from '../core/pdvTela';
+import { PdvMontar } from '../components/PdvMontar';
+import { achadorDeBrinde, casaParaCardapio } from '../core/destaquesCasa';
+import { vitrineDe } from '../core/vitrine';
+import { acertarPagos, cartoesPdv, categoriasPdv, notasProvaveis, type CartaoPdv } from '../core/pdvTela';
 import { LeitorCamera } from '../components/LeitorCamera';
 import { PixBalcao } from '../components/PixQr';
 import VendaOutroDia, { conferir } from '../components/VendaOutroDia';
@@ -190,7 +193,8 @@ export default function Pdv() {
     const calc = p ? itemVenda(p, l.qtd, l.unidade) : null;
     const base = calc && l.total != null ? { ...calc, total: l.total } : calc;
     const it0 = base ? comDesconto(base, descontoDoTexto(l.desconto, base.total)) : null;
-    const it1 = it0 && l.extra ? { ...it0, nome: `${it0.nome} + ${l.extra}`.slice(0, 120) } : it0;
+    // brinde da promoção: linha própria a R$ 0,00 (a cozinha vê e o estoque baixa)
+    const it1 = it0 && l.total === 0 ? { ...it0, nome: `${it0.nome} (grátis)` } : it0 && l.extra ? { ...it0, nome: `${it0.nome} + ${l.extra}`.slice(0, 120) } : it0;
     // adicionais do PDV: o custo deles entra no custo do item (o preço já está no total da linha)
     const it = it1 && l.adCusto && it1.custo != null ? { ...it1, custo: Math.round(it1.custo + l.adCusto * l.qtd) } : it1;
     return p && it && base ? [{ l, p, it, tabela: base.total }] : [];
@@ -262,13 +266,17 @@ export default function Pdv() {
     toast(`${p.nome} adicionado pela etiqueta da balança.`);
   }
 
+  /** combo por tamanho aberto para escolher o lanche */
+  const [grupoSel, setGrupoSel] = useState<Extract<CartaoPdv, { opcoes: unknown }> | null>(null);
+  const teclado = () => window.matchMedia('(pointer: fine)').matches;
   function escolher(p: Product) {
     setAdSel({});
     setSel(p);
     // por unidade começa em 1 (o mais comum); por peso, a pessoa digita
     setQtdTxt(unidadeDeVenda(p) === 'un' ? '1' : '');
     setPorValor(false);
-    setTimeout(() => { qtdRef.current?.focus(); qtdRef.current?.select(); }, 60);
+    // no celular, por unidade, o teclado não precisa subir
+    if (teclado() || unidadeDeVenda(p) !== 'un') setTimeout(() => { qtdRef.current?.focus(); qtdRef.current?.select(); }, 60);
   }
   const [adSel, setAdSel] = useState<Record<string, number>>({});
   const adsSel = sel && unidadeDeVenda(sel) === 'un' ? adicionaisDoProduto(config, sel.id) : [];
@@ -290,9 +298,10 @@ export default function Pdv() {
     else adicionar(sel, qtdSel!);
     setAdSel({});
     setSel(null);
+    setGrupoSel(null);
     setBusca('');
     setQtdTxt('');
-    setTimeout(() => buscaRef.current?.focus(), 0);
+    if (teclado()) setTimeout(() => buscaRef.current?.focus(), 0);
   }
 
   // ---------- adicionais de um item que já está na venda ----------
@@ -542,15 +551,33 @@ export default function Pdv() {
   const cats = useMemo(() => categoriasPdv(lista.categorias, vendaveis), [lista.categorias, vendaveis]);
   const catAtual = cat || (topo.length >= 3 ? '*top' : '*');
   const mostrados = busca.trim() ? achados : catAtual === '*top' ? topo : catAtual === '*' ? vendaveis : vendaveis.filter((p) => p.categoria.trim() === catAtual);
-  const naVenda = new Map<string, string>();
-  for (const id of new Set(r.linhas.map((l) => l.produtoId))) {
-    const ls = r.linhas.filter((l) => l.produtoId === id);
-    naVenda.set(id, qtdTexto(ls.reduce((a, l) => a + l.qtd, 0), ls[0].unidade).replace(/ un$/, ''));
+  const naVenda = (ids: string[]) => {
+    const ls = r.linhas.filter((l) => ids.includes(l.produtoId));
+    return ls.length ? qtdTexto(ls.reduce((a, l) => a + l.qtd, 0), ls[0].unidade).replace(/ un$/, '') : '';
+  };
+  const vit = useMemo(() => vitrineDe(state.loja), [state.loja]);
+  // na busca aparece cada combo pelo nome; no cardápio, um cartão por tamanho, como o cliente vê
+  const cartoes = useMemo(() => (busca.trim() ? mostrados.map((produto) => ({ produto })) : cartoesPdv(mostrados, vit.grupos ?? [], vendaveis, catAtual === '*top')), [busca, mostrados, vit.grupos, vendaveis, catAtual]);
+  /** base do "Monte o seu" (a batata): tocar abre as opções, porque é nelas que está a venda */
+  const montar = (p: Product) => unidadeDeVenda(p) === 'un' && !!config.restaurante?.monteSeu.some((m) => m.ativo && m.baseId === p.id) && adicionaisDoProduto(config, p.id).length > 0;
+  const brindes = useMemo(() => {
+    const pub = casaParaCardapio(vit.casa ?? [], new Set(vendaveis.map((p) => p.id)), diaLocal(new Date()), achadorDeBrinde(lista.produtos, config.restaurante?.adicionais ?? []));
+    return new Map(pub.flatMap((d) => (d.t === 'b' && d.i && d.br ? [[d.i, d.br] as const] : [])));
+  }, [vit.casa, vendaveis, lista.produtos, config.restaurante?.adicionais]);
+  function porBrinde(id: string, qtd: number) {
+    atualizar((x) => ({ ...x, linhas: [...x.linhas, { key: newId(), produtoId: id, qtd, unidade: 'un', total: 0, precoOrig: 0 }] }));
   }
   /** Por unidade: um toque, um na venda. Por peso (ou valor): pergunta quanto. */
-  function tocarProduto(p: Product) {
+  function tocarProduto(c: CartaoPdv) {
     setFeita(null);
-    if (unidadeDeVenda(p) !== 'un') return escolher(p);
+    if (c.grupo) {
+      setSel(null);
+      setAdSel({});
+      setQtdTxt('1');
+      return setGrupoSel(c);
+    }
+    const p = c.produto;
+    if (unidadeDeVenda(p) !== 'un' || montar(p)) return escolher(p);
     adicionar(p, 1);
     if (busca) setBusca('');
   }
@@ -648,17 +675,24 @@ export default function Pdv() {
     const falta = p.estoque != null && q != null && q.toNumber() > p.estoque;
     const fechado = l.total != null && l.precoOrig == null;
     const un = unidadeDeVenda(p) === 'un' && !fechado;
+    const gratis = l.total === 0 ? undefined : brindes.get(p.id);
+    const temGratis = r.linhas.some((x) => x.total === 0 && x.produtoId === gratis?.i);
     const temAds = un && adicionaisDoProduto(config, p.id).length > 0 && (!!l.ads || (!l.extra && l.total == null));
     return (
       <li key={l.key}>
         <div className="pv-nome">
-          <strong>{p.nome}</strong>
+          <strong>{p.nome}{l.total === 0 ? ' (grátis)' : ''}</strong>
           {l.extra && <small className="pdv-extra">+ {l.extra}</small>}
           {falta && <small className="pv-falta">Estoque: só {n3(Math.max(0, p.estoque ?? 0))} {p.unidade}</small>}
           <span className="pv-links">
             {temAds && (
               <button type="button" className="link-btn" onClick={() => setAdDe({ key: l.key, sel: l.ads ?? {}, q: l.qtd })}>
-                Adicionais
+                + Adicionais
+              </button>
+            )}
+            {gratis?.i && !temGratis && (
+              <button type="button" className="link-btn" onClick={() => porBrinde(gratis.i!, l.qtd)}>
+                + {gratis.n} grátis
               </button>
             )}
             {(abreD || !!l.desconto) && (
@@ -864,7 +898,7 @@ export default function Pdv() {
                       ))}
                     </div>
                   )}
-                  <PdvProdutos produtos={mostrados} naVenda={naVenda} tocar={tocarProduto} />
+                  <PdvProdutos cartoes={cartoes} naVenda={naVenda} montar={montar} brinde={(id) => brindes.get(id)?.n} tocar={tocarProduto} />
                   {busca.trim() && !pareceEtiqueta(busca) && achados.length === 0 && <p className="muted">Nenhum produto com esse nome.</p>}
                 </>
               )}
@@ -1110,8 +1144,24 @@ export default function Pdv() {
         </div>
       )}
 
-      <Modal open={!!sel} title={sel?.nome ?? ''} onClose={() => setSel(null)}>
-        {sel && (
+      <Modal open={!!sel || !!grupoSel} title={grupoSel ? grupoSel.grupo.nome : (sel?.nome ?? '')} onClose={() => { setSel(null); setGrupoSel(null); }}>
+        {(grupoSel || (sel && inteiro)) && (
+          <PdvMontar
+            grupo={grupoSel}
+            produto={sel}
+            escolher={(p) => { setSel(p); setAdSel({}); }}
+            adicionais={adsSel}
+            sel={adSel}
+            mudar={(id, q) => setAdSel((s) => ({ ...s, [id]: q }))}
+            qtd={qtdTxt}
+            mudarQtd={setQtdTxt}
+            campo={qtdRef}
+            total={previaSel && qtdSel ? previaSel.total + escolhaAd.preco * qtdSel : 0}
+            pronto={!!previaSel}
+            confirmar={confirmarSel}
+          />
+        )}
+        {sel && !inteiro && !grupoSel && (
                       <div className="pdv-qtd">
                         <div className="pdv-modo" role="radiogroup" aria-label="Vender por">
                           <button type="button" role="radio" aria-checked={!porValor} className={!porValor ? 'on' : ''} onClick={() => { setPorValor(false); setQtdTxt(''); qtdRef.current?.focus(); }}>
@@ -1140,26 +1190,6 @@ export default function Pdv() {
                                 </button>
                               ))}
                         </div>
-                        {adsSel.length > 0 && !porValor && (
-                          <div className="pdv-ads" role="group" aria-label={`Adicionais do ${sel.nome}`}>
-                            {adsSel.map((a) => {
-                              const q = adSel[a.id] ?? 0;
-                              return (
-                                <span key={a.id} className={`pdv-ad${q ? ' on' : ''}`}>
-                                  <button type="button" onClick={() => setAdSel((s) => ({ ...s, [a.id]: Math.min(a.max || 1, q + 1) }))} aria-label={`Pôr ${a.nome}`}>
-                                    + {a.nome} <small>{formatBRL(a.preco)}</small>
-                                    {q > 0 && <b>{q}</b>}
-                                  </button>
-                                  {q > 0 && (
-                                    <button type="button" className="pdv-ad-menos" aria-label={`Tirar ${a.nome}`} onClick={() => setAdSel((s) => ({ ...s, [a.id]: q - 1 }))}>
-                                      <Icon name="minus" size={14} />
-                                    </button>
-                                  )}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
                         <div className="row-gap pdv-qtd-fim">
                           <strong>
                             {previaSel ? formatBRL(previaSel.total + (qtdSel && !pv ? escolhaAd.preco * qtdSel : 0)) : '—'}

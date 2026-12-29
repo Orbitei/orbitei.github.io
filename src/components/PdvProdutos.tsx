@@ -1,23 +1,31 @@
 import type { Product } from '../types';
 import { formatBRL } from '../core/money';
+import { comPromo } from '../core/promo';
+import type { CartaoPdv } from '../core/pdvTela';
 
-/** Cardápio do PDV: um toque põe na venda. Quem não tem foto mostra a letra; se ninguém tem, o cartão fica só com o texto. */
-export function PdvProdutos({ produtos, naVenda, tocar }: { produtos: Product[]; naVenda: Map<string, string>; tocar: (p: Product) => void }) {
-  const comFoto = produtos.some((p) => p.foto);
+/** Cardápio do PDV, com os mesmos cartões do cliente: combo é um cartão por tamanho, e batata abre para montar. */
+export function PdvProdutos({ cartoes, naVenda, montar, brinde, tocar }: { cartoes: CartaoPdv[]; naVenda: (ids: string[]) => string; montar: (p: Product) => boolean; brinde: (id: string) => string | undefined; tocar: (c: CartaoPdv) => void }) {
+  const foto = (c: CartaoPdv) => (c.grupo ? c.opcoes.find((o) => o.produto.foto)?.produto.foto : c.produto.foto);
+  const comFoto = cartoes.some(foto);
   return (
     <div className={`pp-grade ${comFoto ? '' : 'sem-foto'}`}>
-      {produtos.map((p) => {
-        const q = naVenda.get(p.id);
-        const acabou = p.esgotado || (p.estoque != null && p.estoque <= 0);
+      {cartoes.map((c) => {
+        const ids = c.grupo ? c.opcoes.map((o) => o.produto.id) : [c.produto.id];
+        const q = naVenda(ids);
+        const nome = c.grupo ? c.grupo.nome : c.produto.nome;
+        const f = foto(c);
+        const p = c.grupo ? null : c.produto;
+        const hoje = p ? comPromo(p) : null;
+        const acabou = p && (p.esgotado || (p.estoque != null && p.estoque <= 0));
+        const gratis = p ? brinde(p.id) : undefined;
         return (
-          <button key={p.id} type="button" className={`pp ${q ? 'tem' : ''}`} onClick={() => tocar(p)}>
+          <button key={c.grupo ? `g:${c.grupo.id}` : c.produto.id} type="button" className={`pp ${q ? 'tem' : ''}`} onClick={() => tocar(c)}>
             {comFoto &&
-              (p.foto ? (
-                // combo tem mais de uma coisa na foto: aparece inteira, para não confundir um com o outro
-                <img src={p.foto} alt="" loading="lazy" className={/combo|kit/i.test(`${p.categoria} ${p.nome}`) ? 'inteira' : ''} />
+              (f ? (
+                <img src={f} alt="" loading="lazy" />
               ) : (
                 <span className="pp-letra" aria-hidden="true">
-                  {p.nome.trim()[0]?.toUpperCase()}
+                  {nome.trim()[0]?.toUpperCase()}
                 </span>
               ))}
             {q && (
@@ -26,12 +34,19 @@ export function PdvProdutos({ produtos, naVenda, tocar }: { produtos: Product[];
                 <span className="sr-only"> na venda</span>
               </em>
             )}
-            <strong>{p.nome}</strong>
-            <small>
-              {formatBRL(p.venda)}
-              {p.unidade === 'un' ? '' : `/${p.unidade}`}
-              {acabou && <b> {p.esgotado ? 'Em reposição' : 'Sem estoque'}</b>}
-            </small>
+            <strong>{nome}</strong>
+            {c.grupo ? (
+              <small>desde {formatBRL(Math.min(...c.opcoes.map((o) => comPromo(o.produto).venda ?? 0)))}</small>
+            ) : (
+              <small>
+                {p && montar(p) ? 'desde ' : ''}
+                {formatBRL(hoje!.venda)}
+                {p!.unidade === 'un' ? '' : `/${p!.unidade}`}
+                {hoje!.venda !== p!.venda && <s> {formatBRL(p!.venda)}</s>}
+                {gratis && <b className="pp-gratis">+ {gratis} grátis</b>}
+                {acabou && <b>{p!.esgotado ? 'Em reposição' : 'Sem estoque'}</b>}
+              </small>
+            )}
           </button>
         );
       })}
