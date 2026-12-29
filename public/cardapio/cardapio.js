@@ -136,6 +136,7 @@
       f: /^data:image\/(jpeg|png|webp);base64,/.test(it.f || '') ? it.f : null,
       fg: /^foto-[a-z0-9]{6,40}$/.test(it.fg || '') ? it.fg : '',
       fd: /^foto-[a-z0-9]{6,40}$/.test(it.fd || '') ? it.fd : '',
+      ha: ['recorte', 'mescla', 'cartao'].indexOf(it.ha) >= 0 ? it.ha : '',
       u: it.u, ig: it.ig, gl: it.gl, al: it.al, mv: it.mv, j: Array.isArray(it.j) ? it.j : [],
       c: /^#[0-9a-f]{6}$/i.test(it.c || '') ? it.c : null,
       ch: typeof it.ch === 'string' ? it.ch.slice(0, 80) : '', ua: it.ua === 1 ? true : Array.isArray(it.ua) ? it.ua.filter(function (x) { return typeof x === 'string'; }).slice(0, 60) : false, gi: typeof it.gi === 'string' ? it.gi : '', eg: it.eg === 1 };
@@ -2417,9 +2418,9 @@
   /** Foto do destaque. Produto sem fundo (PNG) fica solto sobre a cor; foto comum ocupa o lado direito inteiro. */
   var vezArte = 0;
   /** Classe da arte deste destaque: produto solto quando há foto sem fundo; senão alterna foto na cor e foto inteira. */
-  function arteDaVez(temRecorte) {
+  function arteDaVez(temRecorte, so) {
     if (!document.documentElement.classList.contains('chapado')) return '';
-    var a = dados.loja.ha;
+    var a = so || dados.loja.ha; // a escolha do produto vale mais que a da loja
     if (temRecorte && a !== 'mescla' && a !== 'cartao') return ' recorte';
     if (a === 'mescla' || a === 'recorte') return '';
     return a === 'cartao' || vezArte++ % 2 ? ' cheia' : '';
@@ -2478,11 +2479,11 @@
         add(it.chave, 1); pos(); sugerirApos(it);
       } }, 'Adicionar · ' + L.brl(it.pu))
       : h('a', { class: 'r-hero-bt', href: '#/p/' + encodeURIComponent(it.chave) }, 'Escolher · ' + por100(it.pk) + ' / 100 g');
-    var usaSolta = it.fd && document.documentElement.classList.contains('chapado') ? arteDaVez(true) === ' recorte' : false;
+    var usaSolta = it.fd && document.documentElement.classList.contains('chapado') ? arteDaVez(true, it.ha) === ' recorte' : false;
     var src = it.f || (!COMIDA && (it.pk || it.pu) ? poteURL(corDe(it), 480, 'transparente', tipoDe(it.n, it.cat)) : '');
     return h('article', { class: 'r-hero' + (src || usaSolta ? '' : ' r-sem-foto'), role: 'group', 'aria-roledescription': 'destaque', 'aria-label': n + ' de ' + total + ': ' + it.n },
       usaSolta ? h('div', { class: 'r-hero-arte foto recorte', 'aria-hidden': 'true' }, fotoSolta(it.fd, src, n))
-        : src ? h('div', { class: 'r-hero-arte' + (it.f ? ' foto' + arteDaVez(false) : ''), 'aria-hidden': 'true' }, fotoHero(src, n)) : null,
+        : src ? h('div', { class: 'r-hero-arte' + (it.f ? ' foto' + arteDaVez(false, it.ha) : ''), 'aria-hidden': 'true' }, fotoHero(src, n)) : null,
       h('div', { class: 'r-hero-tx' },
         h('span', { class: 'r-hero-selo', text: it.s || (it.pa ? 'Oferta' : it.mv ? (COMIDA ? 'Mais pedido' : 'Mais vendido') : 'Destaque') }),
         h('h2', { class: 'r-hero-nome' }, h('a', { href: '#/p/' + encodeURIComponent(it.chave), text: it.n })),

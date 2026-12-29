@@ -1915,3 +1915,6 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .aw-ver { justify-self: start; }
 .aw-tela { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
 .aw-tela iframe { display: block; border: 0; transform-origin: 0 0; }
+
+.pf-arte { display: grid; gap: 4px; margin-top: 10px; font-size: .88rem; font-weight: 600; }
+.pf-arte select { max-width: 340px; font-weight: 400; }

@@ -267,6 +267,8 @@ export interface ItemCardapio {
   ch?: string;
   /** restaurante: aceita os adicionais da loja */
   ua?: 1 | string[];
+  /** arte só deste produto no destaque (sem isto: a da loja) */
+  ha?: 'recorte' | 'mescla' | 'cartao';
   /** faz parte do grupo (aparece só dentro do cartão do grupo) */
   gi?: string;
   /** em reposição: aparece, mas não entra no pedido */
@@ -465,6 +467,8 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
     if (ua) item.ua = ua;
     if (produto.esgotado) item.eg = 1;
     if (ehNomeFotoG(produto.fotoD)) item.fd = produto.fotoD;
+    // solto só com a foto sem fundo; sem ela vale o jeito da loja
+    if (produto.arteD === 'mescla' || produto.arteD === 'cartao' || (produto.arteD === 'recorte' && item.fd)) item.ha = produto.arteD;
     if (produto.foto) {
       if (fotos + produto.foto.length <= LIMITE_FOTOS) {
         item.f = produto.foto;

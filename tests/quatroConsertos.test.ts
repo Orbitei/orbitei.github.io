@@ -4,6 +4,8 @@ import { calcularFicha, custosDasFichas, faltaParaOCusto, FICHAS_VAZIAS } from '
 import { juntarProduto } from '../src/core/juntarProduto';
 import { NO_LUGAR, pedidoNoLugar, vendaLigada } from '../src/core/pedidoVenda';
 import { pedidoParaPdv } from '../src/core/clientes';
+import { montarCardapio } from '../src/core/vitrine';
+import { defaultStore } from '../src/core/defaults';
 import type { Pedido, Product, Venda } from '../src/types';
 
 const p = (id: string, nome: string, categoria: string, custo: number | null, venda: number, ingredientes = ''): Product =>
@@ -48,6 +50,19 @@ describe('custo do combo sai do que vem nele', () => {
     const ft = montarCombos(FICHAS_VAZIAS, semBatata);
     expect(custosDasFichas(ft, semBatata)).toEqual([]);
     expect(faltaParaOCusto('ind', ft, semBatata)).toEqual(['Batata Frita']);
+  });
+});
+
+describe('arte do destaque por produto', () => {
+  const ha = (x: Partial<Product>) => {
+    const r = montarCardapio({ nome: 'L', categorias: ['Lanches'], produtos: [{ ...LOJA[0], ...x }] }, defaultStore(), null);
+    return r.arquivo.categorias[0].itens[0].ha;
+  };
+  it('vai para o catálogo; solto só com foto sem fundo', () => {
+    expect(ha({})).toBeUndefined();
+    expect(ha({ arteD: 'mescla' })).toBe('mescla');
+    expect(ha({ arteD: 'recorte' })).toBeUndefined();
+    expect(ha({ arteD: 'recorte', fotoD: 'foto-abc1234' })).toBe('recorte');
   });
 });
 

@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { produtoSolto } from '../ui/foto';
 import { Button } from '../ui/ui';
+import type { Product } from '../types';
 
 /** Foto sem fundo, opcional, usada só na arte do destaque do catálogo. A lista continua com a foto normal. */
-export function FotoDestaque({ nome, produto, mudar }: { nome?: string; produto: string; mudar: (nome: string | undefined) => void }) {
+export function FotoDestaque({ nome, produto, mudar, arte, mudarArte }: { nome?: string; produto: string; mudar: (nome: string | undefined) => void; arte?: Product['arteD']; mudarArte?: (a: Product['arteD']) => void }) {
   const { servico, fase } = useNuvem();
   const ligado = fase === 'conectado' && !!servico;
   const [ver, setVer] = useState({ nome: '', dados: '' });
@@ -59,6 +60,17 @@ export function FotoDestaque({ nome, produto, mudar }: { nome?: string; produto:
         )}
       </div>
       {erro ? <span className="field-error">{erro}</span> : <small className="muted">Opcional. PNG sem fundo, só para o destaque do topo. Na lista fica a foto normal.</small>}
+      {mudarArte && <label className="pf-arte">
+        <span>No destaque, este produto aparece</span>
+        <select value={arte ?? ''} onChange={(e) => mudarArte((e.target.value || undefined) as Product['arteD'])}>
+          <option value="">Igual ao resto da loja</option>
+          <option value="recorte" disabled={!nome}>
+            {nome ? 'Solto e inteiro (foto sem fundo)' : 'Solto e inteiro (ponha antes a foto sem fundo)'}
+          </option>
+          <option value="mescla">Foto misturada na cor</option>
+          <option value="cartao">Foto inteira no cartão</option>
+        </select>
+      </label>}
     </div>
   );
 }

@@ -41,6 +41,8 @@ export interface Product {
   fotoG?: string;
   /** produto sem fundo, só para a arte do destaque (lojas/{loja}/publico/{fotoD}); a lista continua com a foto normal */
   fotoD?: string;
+  /** como este produto aparece no destaque do topo (sem isto: o jeito escolhido para a loja toda) */
+  arteD?: 'recorte' | 'mescla' | 'cartao';
   /** preço em cada plataforma de venda (id da plataforma → centavos); vazio = o mesmo do balcão */
   precosApps?: Record<string, number>;
   /** antigo: preço no iFood (hoje fica em precosApps.ifood) */
