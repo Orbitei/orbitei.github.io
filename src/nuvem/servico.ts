@@ -1,4 +1,5 @@
 import { emPartes } from '../core/copias';
+import { ACAO_VISUAL } from '../core/historicoLoja';
 import { VERSAO } from '../versao';
 /**
  * Ligação com o Firebase (login Google + banco Firestore).
@@ -353,6 +354,12 @@ export async function registrar(regs: Registro[]): Promise<void> {
 export async function lerHistorico(max = 300): Promise<Registro[]> {
   const s = await getDocs(query(collection(db, 'lojas', LOJA_ID, 'historico'), orderBy('quando', 'desc'), limit(max)));
   return s.docs.map((d) => d.data() as Registro);
+}
+
+/** Mudanças de visual, da mais nova para a mais antiga (cada uma guarda como era antes). */
+export async function lerVisuais(): Promise<Registro[]> {
+  const s = await getDocs(query(collection(db, 'lojas', LOJA_ID, 'historico'), where('acao', '==', ACAO_VISUAL)));
+  return s.docs.map((d) => d.data() as Registro).sort((a, b) => b.quando.localeCompare(a.quando));
 }
 
 export interface CopiaInfo {

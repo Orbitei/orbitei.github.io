@@ -819,7 +819,7 @@ function Alteracoes() {
   }, [fase, servico]);
   if (fase !== 'conectado') return <Empty icon="cloud" titulo="O histórico fica na nuvem">Entre na nuvem para ver quem mudou preços, custos, estoque e produtos.</Empty>;
   if (!regs) return <p className="muted">Carregando…</p>;
-  if (!regs.length) return <Empty icon="list" titulo="Nenhuma alteração registrada ainda">A partir de agora, toda mudança de preço, custo, estoque à mão, produto novo ou excluído e venda cancelada aparece aqui, com quem fez.</Empty>;
+  if (!regs.length) return <Empty icon="list" titulo="Nenhuma alteração registrada ainda">A partir de agora, toda mudança de preço, custo, estoque à mão, produto, venda cancelada, Pix, telefone, horário e visual aparece aqui, com quem fez.</Empty>;
   const nomes = [...new Set(regs.map((r) => r.por).filter(Boolean))];
   const lista = regs.filter((r) => !quem || r.por === quem);
   return (

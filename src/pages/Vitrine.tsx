@@ -36,6 +36,7 @@ import { logoSrc } from '../ui/logo';
 import { PALETAS } from '../core/entrada';
 import { temaDe, visualDoTema } from '../core/temas';
 import { EscolherTema } from '../components/EscolherTema';
+import { VisualAnterior } from '../components/VisualAnterior';
 import { EscolherTopo } from '../components/EscolherTopo';
 import { AberturaWeb } from '../components/AberturaWeb';
 import { ArteDestaque } from '../components/ArteDestaque';
@@ -368,6 +369,7 @@ export default function Vitrine() {
               )}
             </Field>}
             <p className="muted small">A cor da bolinha de cada produto (quando ele não tem foto) se escolhe no cadastro do produto, em “Catálogo e promoção”.</p>
+            <VisualAnterior />
             {v.visual && (
               <div className="vit-padrao">
                 <Button variant="secondary" icon="undo" onClick={() => set({ visual: visual.estilo || visual.tema || visual.topo || visual.web ? { ...(visual.topo ? { topo: visual.topo } : {}), ...(visual.web ? { web: visual.web } : {}), ...(visual.topoProduto ? { topoProduto: visual.topoProduto } : {}), ...(visual.estilo ? { estilo: visual.estilo } : {}), ...(visual.tema ? { tema: visual.tema } : {}) } : undefined })}>

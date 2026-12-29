@@ -4,6 +4,7 @@ import { useApp, type AppState } from '../state/store';
 import { montarCardapio } from '../core/vitrine';
 import { cfgOrcamento, dadosPix } from '../core/orcamentos';
 import { registrosDe } from '../core/historico';
+import { juntarMudancas, mudancasDaLoja, registrosDasMudancas, type Pendentes } from '../core/historicoLoja';
 import { criarBackup, semImagens } from '../core/backup';
 import { compactar } from '../core/compactar';
 import { Button, Modal } from '../ui/ui';
@@ -59,6 +60,8 @@ interface NuvemCtx {
   loja: Acesso | null;
   /** lojas em que esta pessoa pode entrar */
   lojas: Acesso[];
+  /** grava já no histórico as mudanças da loja que esperavam a pessoa terminar de escrever */
+  registrarJa: () => Promise<void>;
   /** abre a lista de lojas para trocar de loja */
   trocarLoja: () => void;
   /** abre outra loja direto (painel da Ominis) */
@@ -240,6 +243,17 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     [mostrar, dividirAgora],
   );
 
+  // mudanças da loja (Pix, telefone, visual…) esperam a pessoa terminar: uma linha por mudança, não uma por letra
+  const mudou = useRef<{ loja: string; por: string; lista: Pendentes; t: number }>({ loja: '', por: '', lista: new Map(), t: 0 });
+  const registrarJa = useCallback(async () => {
+    const m = mudou.current;
+    window.clearTimeout(m.t);
+    const regs = registrosDasMudancas(m.lista, m.por);
+    m.lista = new Map();
+    // o registro é da loja em que a mudança foi feita, nunca da que abriu depois
+    if (regs.length && svc.current && lojaRef.current?.id === m.loja) await svc.current.registrar(regs).catch(() => undefined);
+  }, []);
+
   /** Envia o que mudou neste aparelho desde a última vez. */
   const enviar = useCallback(() => {
     const s = svc.current;
@@ -262,7 +276,16 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     if (!ops.length) return;
     // quem é do suporte Orbitei (e não da equipe da loja) aparece assim nas Alterações, para a loja saber
     const deFora = !!lojaRef.current && ehOminis(emailRef.current) && !lojaRef.current.equipe.includes(emailRef.current.toLowerCase());
-    const regs = registrosDe(base.current, permitido, nomeDe(emailRef.current, nomeRef.current) + (deFora ? ' (suporte Orbitei)' : ''));
+    const por = nomeDe(emailRef.current, nomeRef.current) + (deFora ? ' (suporte Orbitei)' : '');
+    const regs = registrosDe(base.current, permitido, por);
+    const novas = mudancasDaLoja(base.current, permitido);
+    if (novas.length) {
+      const m = mudou.current;
+      if (m.loja !== lojaDeste || m.por !== por) Object.assign(m, { loja: lojaDeste, por, lista: new Map() });
+      juntarMudancas(m.lista, novas);
+      window.clearTimeout(m.t);
+      m.t = window.setTimeout(() => void registrarJa(), 12_000);
+    }
     if (regs.length) s.registrar(regs).catch(() => undefined);
     const antes = base.current;
     base.current = permitido;
@@ -503,7 +526,11 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
 
   // ao fechar ou trocar de aba, envia na hora
   useEffect(() => {
-    const h = () => faseRef.current === 'conectado' && enviar();
+    const h = () => {
+      if (faseRef.current !== 'conectado') return;
+      enviar();
+      void registrarJa();
+    };
     const vis = () => document.visibilityState === 'hidden' && h();
     window.addEventListener('pagehide', h);
     document.addEventListener('visibilitychange', vis);
@@ -517,7 +544,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', on);
       window.removeEventListener('offline', off);
     };
-  }, [enviar]);
+  }, [enviar, registrarJa]);
 
   // uma vez por dia, guarda uma cópia compactada de tudo na própria nuvem (as dos últimos 7 dias e uma por semana antes disso)
   useEffect(() => {
@@ -672,8 +699,9 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   /** Abre a lista de lojas sem largar a aberta: se desistir, volta para ela como estava. */
   const trocarLoja = useCallback(() => {
     if (faseRef.current === 'conectado') enviar();
+    void registrarJa();
     if (svc.current && emailRef.current) carregarLojas(svc.current, emailRef.current, true).catch(falhar);
-  }, [enviar, carregarLojas, falhar]);
+  }, [enviar, registrarJa, carregarLojas, falhar]);
 
   /** Fecha a lista de lojas e continua na loja que já estava aberta. */
   const voltarParaLoja = useCallback(() => {
@@ -697,9 +725,10 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const abrirLoja = useCallback(
     (a: Acesso) => {
       if (faseRef.current === 'conectado') enviar();
+      void registrarJa();
       abrir(a);
     },
-    [enviar, abrir],
+    [enviar, registrarJa, abrir],
   );
 
   /** Cadastra a loja e já entra nela. Devolve o motivo quando não deu. */
@@ -781,6 +810,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const sair = useCallback(async (forcar = false) => {
     const s = svc.current;
     if (faseRef.current === 'conectado' && !forcar) enviar();
+    void registrarJa();
     if (s && lojaRef.current && !forcar) {
       setSaindo(true);
       const chegou = await Promise.race([
@@ -812,7 +842,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     await s?.sair().catch(() => undefined);
     await s?.descartarFila().catch(() => undefined);
     if (s) window.location.reload();
-  }, [enviar, ir, limpar]);
+  }, [enviar, registrarJa, ir, limpar]);
 
   /** Quantas alterações se perdem se sair agora: as mandadas sem resposta e as que ainda nem saíram. */
   const naoChegaram = useCallback(() => {
@@ -860,8 +890,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<NuvemCtx>(
-    () => ({ fase, email, nome, online, enviando: pendentes > 0, erro, servico, loja, lojas, trocarLoja, abrirLoja, mudarLink, entrar, sair: () => void sair(), tentarDeNovo, recarregarLojas, saindo, papel: (loja ? papelDe(loja, email) : 'dono') || 'caixa', catalogo }),
-    [fase, email, nome, online, pendentes, erro, servico, loja, lojas, trocarLoja, abrirLoja, mudarLink, entrar, sair, tentarDeNovo, recarregarLojas, saindo, catalogo],
+    () => ({ fase, email, nome, online, enviando: pendentes > 0, erro, servico, loja, lojas, registrarJa, trocarLoja, abrirLoja, mudarLink, entrar, sair: () => void sair(), tentarDeNovo, recarregarLojas, saindo, papel: (loja ? papelDe(loja, email) : 'dono') || 'caixa', catalogo }),
+    [fase, email, nome, online, pendentes, erro, servico, loja, lojas, registrarJa, trocarLoja, abrirLoja, mudarLink, entrar, sair, tentarDeNovo, recarregarLojas, saindo, catalogo],
   );
 
   // abrindo uma loja que ainda não é a da tela: cobre o sistema até ela chegar

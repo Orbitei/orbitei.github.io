@@ -270,6 +270,10 @@ export async function lerHistorico(max = 300): Promise<Registro[]> {
   return l.sort((a, b) => b.quando.localeCompare(a.quando)).slice(0, max);
 }
 
+export async function lerVisuais(): Promise<Registro[]> {
+  return (await lerHistorico(9999)).filter((r) => r.acao === 'Visual mudou');
+}
+
 // cópias: só dono e gerente (são um backup completo, com custos)
 type Copia = { id: string; quando: string; produtos: number; tamanho: number; gz: string };
 const lerCopias = (): Copia[] => {

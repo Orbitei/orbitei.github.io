@@ -746,6 +746,8 @@ export interface Registro {
   por: string;
   acao: string;
   detalhe: string;
+  /** mudança de visual: como era antes (JSON), para poder voltar */
+  antes?: string;
 }
 
 export interface PagamentoConta {

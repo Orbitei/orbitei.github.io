@@ -1281,6 +1281,11 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 
 /* Página da loja */
 .vit-padrao { display: flex; justify-content: flex-start; margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--line-2); }
+.vis-ant { flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
+.vis-ant-lista { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: var(--sp-3); }
+.vis-ant-lista li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.vis-ant-lista span { flex: 1 1 200px; }
+.vis-ant-lista small { display: block; }
 .vit-exemplo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #e7ebe4; font-size: 0.875rem; }
 .vit-exemplo p { margin: 0; flex: 1 1 180px; }
 .vit-exemplo .btn { min-height: 44px; }
