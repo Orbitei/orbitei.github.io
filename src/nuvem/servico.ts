@@ -402,7 +402,7 @@ export class VersaoVelha extends Error {
  * Publica sem deixar versão velha (aba aberta há dias) apagar o que uma versão nova publicou:
  * se o documento foi gravado por uma versão mais nova, não grava e avisa para atualizar.
  */
-async function publicarPublico(nome: 'cardapio' | 'entrada' | 'marca', json: string): Promise<void> {
+async function publicarPublico(nome: 'cardapio' | 'marca', json: string): Promise<void> {
   const ref = doc(db, 'lojas', LOJA_ID, 'publico', nome);
   if (VERSAO !== 'dev') {
     const atual = await getDoc(ref).catch(() => null);
@@ -419,11 +419,6 @@ export function publicarCardapio(json: string): Promise<void> {
 /** Marca pequena da loja (nome, logo e cores) para a escolha de loja e a Administração: evita baixar o catálogo inteiro. */
 export function publicarMarca(json: string): Promise<void> {
   return publicarPublico('marca', json);
-}
-
-/** Publica a página de entrada da loja (textos, cores e fotos escolhidas para o público). */
-export function publicarEntrada(json: string): Promise<void> {
-  return publicarPublico('entrada', json);
 }
 
 /** Lojas em que a pessoa pode entrar. A Ominis vê todas. */

@@ -16,7 +16,7 @@ describe('404.html: link curto da loja', () => {
     expect(ir('/jottav')).toBe('/cardapio/?loja=jottav');
     expect(ir('/jottav/')).toBe('/cardapio/?loja=jottav');
     expect(ir('/JottaV/loja', '?o=instagram', '#/p/x')).toBe('/cardapio/?loja=jottav&o=instagram#/loja');
-    expect(ir('/JottaV/entrada', '?o=instagram')).toBe('/loja/?loja=jottav&o=instagram');
+    expect(ir('/JottaV/entrada', '?o=instagram')).toBe('/cardapio/?loja=jottav&o=instagram#/loja');
     expect(ir('/jottav', '?c=VIZ7&loja=outra')).toBe('/cardapio/?loja=jottav&c=VIZ7');
   });
   it('porta do painel da loja: /loja/painel abre o sistema com a loja indicada', () => {
@@ -88,7 +88,7 @@ describe('páginas públicas: o que mostrar', () => {
     expect(L.comLoja('{loja}, oi', 'Uau!')).toBe('Uau!, oi');
   });
   it('nenhuma página pública lê um cardapio.json comum a todas as lojas', () => {
-    for (const f of ['public/cardapio/cardapio.js', 'public/loja/loja.js']) expect(readFileSync(f, 'utf8')).not.toMatch(/cardapio\.json/);
+    for (const f of ['public/cardapio/cardapio.js']) expect(readFileSync(f, 'utf8')).not.toMatch(/cardapio\.json/);
   });
 });
 

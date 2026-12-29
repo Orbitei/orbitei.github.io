@@ -11,7 +11,7 @@
     <meta name="robots" content="noindex" />
     <script>
       // orbitei.com.br/jottav        → catálogo da loja jottav
-      // orbitei.com.br/jottav/loja   → página de entrada (link da bio) da loja jottav
+      // orbitei.com.br/jottav/loja   → cartão da loja jottav (link da bio)
       // orbitei.com.br/jottav/painel → sistema (painel) já com a cara da loja jottav: ./?loja=jottav
       // Os parâmetros (?o=instagram, ?c=CUPOM) e o #/... seguem junto.
       // Qualquer outro caminho (mais partes, link reservado, link inválido) mostra "Página não encontrada".
@@ -46,9 +46,8 @@
           var resto = String(pathname || '').slice(raiz.length - 1).split('/').filter(Boolean);
           var pagina = 'cardapio';
           var cartao = false;
-          // /nomedaloja/loja = cartão da loja (link da bio); /nomedaloja/entrada = página de entrada
-          if (resto.length === 2 && resto[1] === 'loja') { cartao = true; resto.pop(); }
-          else if (resto.length === 2 && resto[1] === 'entrada') { pagina = 'loja'; resto.pop(); }
+          // /nomedaloja/loja = cartão da loja (link da bio); /nomedaloja/entrada = página antiga, hoje o mesmo cartão
+          if (resto.length === 2 && (resto[1] === 'loja' || resto[1] === 'entrada')) { cartao = true; resto.pop(); }
           else if (resto.length === 2 && resto[1] === 'painel') { pagina = ''; resto.pop(); }
           if (resto.length !== 1) return '';
           var loja;

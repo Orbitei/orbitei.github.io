@@ -2,7 +2,6 @@ import { reportar } from '../monitor/erros';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp, type AppState } from '../state/store';
 import { montarCardapio } from '../core/vitrine';
-import { montarEntrada } from '../core/entrada';
 import { cfgOrcamento, dadosPix } from '../core/orcamentos';
 import { registrosDe } from '../core/historico';
 import { criarBackup, semImagens } from '../core/backup';
@@ -156,7 +155,6 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const pararLogin = useRef<(() => void) | null>(null);
   const ultimoCardapio = useRef('');
   const ultimaMarca = useRef('');
-  const ultimaEntrada = useRef('');
   const stateRef = useRef(state);
   stateRef.current = state;
   const faseRef = useRef(fase);
@@ -361,7 +359,6 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     recebido.current = nadaRecebido(gestor);
     raizDoServidor.current = false;
     ultimoCardapio.current = '';
-    ultimaEntrada.current = '';
     setErro('');
     ir('sincronizando');
     pararOuvir.current = svc.current!.ouvir(inicioJanela(), receber, falhar, gestor);
@@ -588,23 +585,6 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [state.lista, state.loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante, fase, falhar, linkAntigo]);
 
-  // a página de entrada (link da bio) também se atualiza sozinha
-  useEffect(() => {
-    if (fase !== 'conectado' || linkAntigo || lojaEmBranco(state.loja) || !podePublicar(lojaRef.current, emailRef.current)) return;
-    const t = setTimeout(() => {
-      const json = JSON.stringify(montarEntrada(state.loja, state.config.imagens).arquivo);
-      if (json === ultimaEntrada.current) return;
-      ultimaEntrada.current = json;
-      svc.current?.publicarEntrada(json).catch((e) => {
-        if (ehRecusa(e)) return;
-        if ((e as Error)?.message === 'versao-velha') return void location.reload();
-        ultimaEntrada.current = '';
-        falhar(e);
-      });
-    }, 3000);
-    return () => clearTimeout(t);
-  }, [state.loja, state.config.imagens, fase, falhar, linkAntigo]);
-
   const entrar = useCallback(() => {
     setErro('');
     ir('carregando');
@@ -759,7 +739,6 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     setNaTela('');
     base.current = nuvemVazia();
     ultimoCardapio.current = '';
-    ultimaEntrada.current = '';
   }, [limparTela]);
 
   /**

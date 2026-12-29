@@ -116,7 +116,7 @@ describe('cópia e restauração', () => {
 });
 
 describe('links do catálogo', () => {
-  for (const arq of ['public/cardapio/cardapio.js', 'public/loja/loja.js'])
+  for (const arq of ['public/cardapio/cardapio.js'])
     it(`${arq}: javascript: não vira link`, () => {
       const fonte = readFileSync(arq, 'utf8');
       const f = /function linkSeguro\(u\) \{[\s\S]*?\n {2}\}/.exec(fonte)![0];

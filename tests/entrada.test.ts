@@ -1,19 +1,13 @@
-import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ENTRADA_PADRAO, LIMITE_FOTOS_ENTRADA, entradaDe, imagensSoltas, linkEntrada, montarEntrada } from '../src/core/entrada';
+import { describe, expect, it } from 'vitest';
+import { ENTRADA_PADRAO, entradaDe } from '../src/core/entrada';
 import { vitrineDe } from '../src/core/vitrine';
 import { criarBackup, lerBackup } from '../src/core/backup';
 import { defaultSettings, defaultStore } from '../src/core/defaults';
 
 const foto = (n: number) => 'data:image/jpeg;base64,' + 'A'.repeat(n);
 
-describe('página de entrada', () => {
-  it('sem configuração usa o padrão neutro, sem capítulos de exemplo', () => {
-    const { arquivo } = montarEntrada(defaultStore());
-    expect(arquivo.frase).toBe(ENTRADA_PADRAO.frase);
-    expect(arquivo.capitulos).toEqual([]);
-    expect(JSON.stringify(arquivo)).not.toMatch(/tempero|páprica|cúrcuma|pote|panela/i);
-  });
+describe('dados guardados da antiga página de entrada', () => {
   it('texto de exemplo antigo (de loja de temperos) vira o neutro; texto próprio fica', () => {
     const antigo = { frase: 'Do nosso pote para a sua panela.', texto: 'Temperos selecionados e produtos naturais, pesados na hora. Peça pelo celular e retire ou receba em casa.', capitulos: [
       { nome: 'Páprica', sub: 'cor de brasa, cheiro de churrasco', texto: 'x' }, { nome: 'Cúrcuma', sub: 'o sol do arroz amarelinho' }, { nome: 'Ervas', sub: 'o perfume do fim da receita' }] };
@@ -25,12 +19,6 @@ describe('página de entrada', () => {
     expect(proprio.frase).toBe('O melhor smash da cidade');
     expect(proprio.capitulos).toHaveLength(4);
   });
-  it('a página pública usa o mesmo texto padrão', () => {
-    const js = readFileSync('public/loja/loja.js', 'utf8');
-    expect(js).toContain(`frase: '${ENTRADA_PADRAO.frase}'`);
-    expect(js).toContain(`texto: '${ENTRADA_PADRAO.texto}'`);
-    expect(js).not.toMatch(/Páprica|Cúrcuma|Do nosso pote/);
-  });
   it('limpa o que vem errado', () => {
     const e = entradaDe({ frase: 9, escuro: 'azul', capitulos: [{ nome: '', tom: '#123' }, 'x', { nome: 'Canela', combina: ['a', 2, ' b '] }], fotos: ['f1', 3] })!;
     expect(e.frase).toBe(ENTRADA_PADRAO.frase);
@@ -40,20 +28,6 @@ describe('página de entrada', () => {
     expect(e.capitulos[1].combina).toEqual(['a', 'b']);
     expect(e.fotos).toEqual(['f1']);
   });
-  it('fotos entram até o limite, na ordem', () => {
-    const imagens = [{ id: 'a', nome: '', dados: foto(500_000) }, { id: 'b', nome: '', dados: foto(500_000) }, { id: 'c', nome: '', dados: foto(100_000) }];
-    const loja = { ...defaultStore(), vitrine: { ...vitrineDe(defaultStore()), entrada: { ...ENTRADA_PADRAO, fotos: ['a', 'b'], capitulos: [{ ...ENTRADA_PADRAO.capitulos[0], foto: 'c' }] } } };
-    const { arquivo, semFoto } = montarEntrada(loja, imagens);
-    expect(arquivo.fotos).toHaveLength(1);
-    expect(semFoto).toBe(1);
-    expect(arquivo.capitulos[0].f).toBeDefined();
-    expect(JSON.stringify(arquivo).length).toBeLessThan(LIMITE_FOTOS_ENTRADA + 20_000);
-    expect(imagensSoltas(loja.vitrine.entrada, [...imagens, { id: 'z', nome: '', dados: foto(1) }])).toEqual(['z']);
-  });
-  it('link ao lado do catálogo', () => {
-    expect(linkEntrada('https://x.github.io/sistema/#/pagina')).toBe('https://x.github.io/sistema/loja/');
-    expect(linkEntrada('https://x.github.io/sistema/index.html', 'instagram')).toBe('https://x.github.io/sistema/loja/?o=instagram');
-  });
   it('configuração e fotos voltam do backup', () => {
     const loja = { ...defaultStore(), vitrine: { ...vitrineDe(defaultStore()), entrada: { ...ENTRADA_PADRAO, frase: 'Oi', fotos: ['a'] } } };
     const cfg = { ...defaultSettings(), imagens: [{ id: 'a', nome: 'fachada', dados: foto(10) }] };
@@ -61,5 +35,11 @@ describe('página de entrada', () => {
     if (!r.ok) throw new Error('backup');
     expect(r.loja.vitrine?.entrada?.frase).toBe('Oi');
     expect(r.config.imagens).toEqual(cfg.imagens);
+  });
+  it('link antigo leva ao cartão da loja', () => {
+    const js = /<script>([\s\S]*?)<\/script>/.exec(readFileSync('public/loja/index.html', 'utf8'))![1];
+    const ir = (search: string) => { let para = ''; new Function('location', js)({ search, replace: (u: string) => { para = u; } }); return para; };
+    expect(ir('?loja=jottav-burguer&o=instagram')).toBe('../cardapio/?loja=jottav-burguer&o=instagram#/loja');
+    expect(ir('')).toBe('../');
   });
 });

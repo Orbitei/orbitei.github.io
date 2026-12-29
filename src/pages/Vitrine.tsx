@@ -38,7 +38,6 @@ import { temaDe, visualDoTema } from '../core/temas';
 import { EscolherTema } from '../components/EscolherTema';
 import { EscolherTopo } from '../components/EscolherTopo';
 import { ArteDestaque } from '../components/ArteDestaque';
-import { EntradaEditor } from '../components/EntradaEditor';
 import LinksCurtos from '../components/LinksCurtos';
 import { CartaoQueAbre } from '../components/CartaoQueAbre';
 import { Divulgar } from '../components/Divulgar';
@@ -244,7 +243,7 @@ export default function Vitrine() {
     <div className="page">
       <PageHeader
         titulo="Página da loja"
-        subtitulo="O catálogo e a página de entrada que o seu cliente abre pelo link do Instagram, Facebook ou WhatsApp. Só nome, categoria e preço vão para o site: custos, margens e estoque ficam só com você."
+        subtitulo="O catálogo e o cartão de visita que o seu cliente abre pelo link do Instagram, Facebook ou WhatsApp. Só nome, categoria e preço vão para o site: custos, margens e estoque ficam só com você."
       />
 
       <Tabs
@@ -839,7 +838,6 @@ export default function Vitrine() {
         </aside>
       </div>
 
-      {aba === 'contato' && <EntradaEditor cardapio={resultado.arquivo} />}
     </div>
   );
 }

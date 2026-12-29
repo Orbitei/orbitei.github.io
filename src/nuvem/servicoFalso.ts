@@ -216,11 +216,6 @@ export async function publicarMarca(json: string) {
   if (!pode(papelAqui(), 'publicar')) throw negado();
   localStorage.setItem(chave('publico.marca'), json);
 }
-export async function publicarEntrada(json: string) {
-  if (!pode(papelAqui(), 'publicar')) throw negado();
-  localStorage.setItem(chave('publico.entrada'), json);
-}
-
 // pedidos: guardados em falso.pedidos.{loja} (id -> dados), como a coleção pública de cada loja
 const lerPedidos = (): Record<string, unknown> => lerJson(chave('pedidos'), {});
 export async function pedidosEntre(desde: string, ate: string): Promise<Pedido[]> {

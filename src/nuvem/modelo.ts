@@ -9,7 +9,7 @@
  *   lojas/{loja}/vendasDia/{dia}   as vendas de um dia, num mapa por id (duas pessoas vendendo não se atrapalham)
  *   lojas/{loja}/lotes/{id}        um documento por lote de compra
  *   lojas/{loja}/{coleção}/{id}    orçamentos, clientes… um documento por item (veja COLECOES)
- *   lojas/{loja}/publico/cardapio  o catálogo que o cliente vê (sem custos); /entrada é a página da bio
+ *   lojas/{loja}/publico/cardapio  o catálogo que o cliente vê (sem custos)
  *   lojas/{loja}/pedidos/{id}      pedidos feitos pelo catálogo
  *   lojas/{loja}/privado/custos    custo de cada produto (só dono e gerente leem)
  *   lojas/{loja}/privado/config    margem, custos fixos e variáveis, ficha técnica, imposto… (só dono e gerente)
