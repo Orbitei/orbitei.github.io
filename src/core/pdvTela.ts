@@ -28,7 +28,8 @@ export function notasProvaveis(total: number): number[] {
 /** Vendido em cada hora, da primeira à última hora com venda (as vazias no meio aparecem zeradas). */
 export function porHora(vendas: Venda[]): { hora: number; total: number }[] {
   const m = new Map<number, number>();
-  for (const v of vendas) if (!v.cancelada) { const h = new Date(v.quando).getHours(); m.set(h, (m.get(h) ?? 0) + v.total); }
+  // a venda de app é lançada depois, muitas de uma vez: a hora dela não diz nada
+  for (const v of vendas) if (!v.cancelada && !v.canal) { const h = new Date(v.quando).getHours(); m.set(h, (m.get(h) ?? 0) + v.total); }
   if (!m.size) return [];
   const hs = [...m.keys()];
   const de = Math.min(...hs);

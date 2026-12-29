@@ -2,9 +2,10 @@ import type { Venda } from '../types';
 import { andarDia, porHora } from '../core/pdvTela';
 import { formatBRL } from '../core/money';
 import { plural } from '../core/plural';
-import { diaLocal, type ResumoVendas } from '../core/vendas';
+import { type ResumoVendas } from '../core/vendas';
 import type { TipoResumo } from '../core/resumoZap';
-import { Button, Empty } from '../ui/ui';
+import { Button, Empty, Notice } from '../ui/ui';
+import { useHoje } from '../ui/hoje';
 import { Icon } from '../ui/icons';
 
 interface Props {
@@ -20,11 +21,15 @@ interface Props {
   recibo: (v: Venda) => void;
   editar: (v: Venda) => void;
   cancelar: (v: Venda) => void;
+  /** vendas daqui que são de pedidos feitos em outro dia */
+  deOutroDia: { venda: Venda; criado: string }[];
+  acertarDia: (l: { venda: Venda; criado: string }[], mover: boolean) => void;
 }
 
 /** PDV → Vendas do dia: total, pagamentos, mais vendidos, todas as vendas e o resumo do WhatsApp. */
-export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto, mandar, recibo, editar, cancelar }: Props) {
-  const hoje = diaLocal(new Date());
+export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto, mandar, recibo, editar, cancelar, deOutroDia, acertarDia }: Props) {
+  const hoje = useHoje();
+  const datas = [...new Set(deOutroDia.map((x) => new Date(x.criado).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })))];
   const horas = porHora(vendas);
   const pico = Math.max(0, ...horas.map((h) => h.total));
   const nome = dia === hoje ? 'Vendido hoje' : dia === andarDia(hoje, -1) ? 'Vendido ontem' : `Vendido em ${dia.split('-').reverse().slice(0, 2).join('/')}`;
@@ -62,6 +67,17 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto
           )}
         </div>
       </div>
+      {deOutroDia.length > 0 && (
+        <Notice tone="warn">
+          {deOutroDia.length} {plural(deOutroDia.length, 'venda deste dia é de pedido feito', 'vendas deste dia são de pedidos feitos')} em {datas.join(', ')} ({formatBRL(deOutroDia.reduce((a, x) => a + x.venda.total, 0))}), {plural(deOutroDia.length, 'marcado', 'marcados')} como entregue depois.
+          <span className="pd-acertar">
+            <Button onClick={() => acertarDia(deOutroDia, true)}>Passar para o dia do pedido</Button>
+            <button type="button" className="link-btn" onClick={() => acertarDia(deOutroDia, false)}>
+              Deixar neste dia
+            </button>
+          </span>
+        </Notice>
+      )}
       {vendas.length === 0 ? (
         <section className="card">
           <Empty icon="cart" titulo="Nenhuma venda neste dia">
@@ -150,23 +166,25 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto
             <ul className="pd-vendas">
               {vendas.map((v) => (
                 <li key={v.id} className={v.cancelada ? 'cancelada' : ''}>
-                  <time dateTime={v.quando}>{new Date(v.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time>
+                  {v.canal ? <span className="muted">App</span> : <time dateTime={v.quando}>{new Date(v.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time>}
                   <div>
-                    <strong>{v.cliente || 'Balcão'}</strong>
+                    <strong>{v.canal ? v.pagamentoLabel : v.cliente || 'Balcão'}</strong>
                     <span>{v.itens.map((i) => `${i.nome} (${qtdTexto(i.qtd, i.unidade)})`).join(', ')}</span>
                     <small className="muted">
                       {[v.por && `por ${v.por}`, v.lancadaEm && 'lançada depois', v.editada && 'corrigida', v.cupom && `cupom ${v.cupom}`].filter(Boolean).join(', ')}
                     </small>
                   </div>
-                  <span className="pd-forma">{v.cancelada ? <span className="chip chip-bad">cancelada</span> : v.pagamentoLabel}</span>
+                  <span className="pd-forma">{v.cancelada ? <span className="chip chip-bad">cancelada</span> : v.canal ? v.pagamentos?.map((p) => (p.forma.startsWith('app:') ? 'Pago no app' : p.label)).join(' + ') ?? 'Pago no app' : v.pagamentoLabel}</span>
                   <strong className="pd-valor">{formatBRL(v.total)}</strong>
                   <span className="pd-acoes">
                     {!v.cancelada && (
                       <>
+                        {!v.canal && (
                         <button type="button" className="icon-btn" aria-label={`Mandar recibo da venda de ${formatBRL(v.total)} no WhatsApp`} title="Recibo no WhatsApp" onClick={() => recibo(v)}>
                           <Icon name="send" />
                         </button>
-                        {verCusto && (
+                        )}
+                        {verCusto && !v.canal && (
                           <button type="button" className="icon-btn" aria-label={`Editar venda de ${formatBRL(v.total)}`} title="Editar venda" onClick={() => editar(v)}>
                             <Icon name="edit" />
                           </button>

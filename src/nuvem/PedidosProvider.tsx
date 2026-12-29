@@ -19,7 +19,7 @@ interface Ctx {
   /** apaga de vez; false = a nuvem não aceitou (nada some da tela) */
   apagar: (ids: string[]) => Promise<boolean>;
   /** entrega o pedido: registra a venda (estoque e caixa) com o pagamento escolhido. null = já estava registrada */
-  entregar: (p: Pedido, forma: string, entrega: number) => Venda | null;
+  entregar: (p: Pedido, forma: string, entrega: number, dia?: Date) => Venda | null;
   /** cancela a venda do pedido (o estoque volta) e ele volta para Novos */
   desfazer: (p: Pedido, venda: Venda) => void;
   /** põe o pedido no PDV como venda pausada; devolve os itens que não existem mais */
@@ -172,13 +172,13 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
   );
 
   const entregar = useCallback(
-    (p: Pedido, forma: string, entrega: number) => {
+    (p: Pedido, forma: string, entrega: number, dia?: Date) => {
       const s = stateRef.current;
       const { id, jaFeita } = idDaVenda(p.id, s.config.vendas ?? []);
       let venda: Venda | null = null;
       if (!jaFeita) {
         const lig = ligarCliente(s.config.clientes ?? [], { nome: p.nome, telefone: p.telefone, endereco: p.endereco === 'Retirada na loja' ? '' : p.endereco });
-        venda = vendaDoPedido(p, s.lista.produtos, s.config, { id, forma, entrega, clienteId: lig.id, por: quem });
+        venda = vendaDoPedido(p, s.lista.produtos, s.config, { id, forma, entrega, clienteId: lig.id, por: quem, dia });
         act.config((c) => ({ ...c, clientes: lig.lista }));
         act.registrarVenda(venda);
       }

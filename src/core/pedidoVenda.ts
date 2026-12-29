@@ -1,7 +1,7 @@
 /** Pedido entregue → venda registrada, já com o pagamento e a entrega que o cliente escolheu no catálogo. */
 import type { Pedido, Product, Settings, Venda, VendaItem } from '../types';
 import { norm } from './normalize';
-import { fecharPdv, formasPdv, itemVenda } from './vendas';
+import { diaLocal, fecharPdv, formasPdv, itemVenda } from './vendas';
 
 /** Centavos de um valor escrito ("R$ 1.234,50", "5,00", "100"). null = não entendi. */
 function centavos(t: string): number | null {
@@ -60,7 +60,7 @@ export function vendaLigada(p: Pick<Pedido, 'id' | 'vendaPausada'>, vendas: Vend
 }
 
 /** Monta a venda com os valores exatos do pedido (o que o cliente viu), nunca com o preço de agora. */
-export function vendaDoPedido(p: Pedido, produtos: Product[], s: Settings, o: { id: string; forma: string; entrega: number; clienteId: string | null; por: string; agora?: Date }): Venda {
+export function vendaDoPedido(p: Pedido, produtos: Product[], s: Settings, o: { id: string; forma: string; entrega: number; clienteId: string | null; por: string; agora?: Date; dia?: Date }): Venda {
   const itens: VendaItem[] = p.itens.map((i) => {
     const prod = (i.i && produtos.find((x) => x.id === i.i)) || produtos.find((x) => norm(x.nome) === norm(i.n));
     const unidade = i.u ? prod?.unidade ?? 'un' : 'g';
@@ -72,7 +72,8 @@ export function vendaDoPedido(p: Pedido, produtos: Product[], s: Settings, o: { 
   const pago = fecharPdv(itens, { tipo: 'valor', valor: p.desconto ?? 0 }, [{ forma: o.forma, valor: f.total }], s, o.entrega);
   return {
     id: o.id,
-    quando: (o.agora ?? new Date()).toISOString(),
+    quando: (o.dia ?? o.agora ?? new Date()).toISOString(),
+    ...(o.dia ? { lancadaEm: (o.agora ?? new Date()).toISOString() } : {}),
     itens,
     desconto: pago.desconto,
     total: pago.total,
@@ -85,6 +86,16 @@ export function vendaDoPedido(p: Pedido, produtos: Product[], s: Settings, o: { 
     ...(o.por ? { por: o.por } : {}),
     pagamentos: pago.pagamentos,
   };
+}
+
+/** Vendas que entraram num dia, mas são de pedidos feitos antes (marcados como entregues depois). */
+export function vendasDeOutroDia(vendas: Venda[], pedidos: Pick<Pedido, 'id' | 'criado' | 'vendaPausada'>[]): { venda: Venda; criado: string }[] {
+  return vendas.flatMap((v) => {
+    // com `lancadaEm`, alguém já escolheu o dia desta venda
+    if (v.cancelada || v.lancadaEm || v.canal) return [];
+    const p = pedidos.find((x) => x.vendaPausada === v.id || v.id === `ped-${x.id}` || v.id.startsWith(`ped-${x.id}-`));
+    return p && !Number.isNaN(Date.parse(p.criado)) && diaLocal(p.criado) < diaLocal(v.quando) ? [{ venda: v, criado: p.criado }] : [];
+  });
 }
 
 /** Como o catálogo avisa que o cliente mudou um pedido já enviado (mesmo texto em public/cardapio/cardapio.js). */

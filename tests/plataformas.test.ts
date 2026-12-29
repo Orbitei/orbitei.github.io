@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { appsParaLancar, comQuantoCaiu, faturouNoDia, lancadas, avaliar, comPrecoNa, descontoPct, MODELOS_PLATAFORMA, novaPlataforma, plataformasDaLoja, plataformasDe, precoNa, precoRedondo, resumoMes, vendaNaPlataforma, type Plataforma } from '../src/core/plataformas';
+import { ficouComApp, parteNoApp, appsParaLancar, comQuantoCaiu, faturouNoDia, lancadas, avaliar, comPrecoNa, descontoPct, MODELOS_PLATAFORMA, novaPlataforma, plataformasDaLoja, plataformasDe, precoNa, precoRedondo, resumoMes, vendaNaPlataforma, type Plataforma } from '../src/core/plataformas';
+import { dinheiroRecebido } from '../src/core/caixa';
+import { vendasDeOutroDia } from '../src/core/pedidoVenda';
 import { lerVenda } from '../src/core/backup';
 import { resumoVendas } from '../src/core/vendas';
 import type { Product, Settings } from '../src/types';
@@ -77,5 +79,27 @@ describe('outras plataformas', () => {
   it('a cópia de segurança guarda a marca de comissão a informar', () => {
     const v = vendaNaPlataforma([{ produto: burger(), qtd: 1 }], appsParaLancar([])[0], '2026-12-21T15:00:00.000Z')!;
     expect(lerVenda(JSON.parse(JSON.stringify(v)))).toMatchObject({ canal: 'ifood', taxaAInformar: true });
+  });
+  it('forma de pagamento: o que foi pago na entrega entra na forma certa e na gaveta', () => {
+    const q = '2026-12-21T15:00:00.000Z';
+    const din = { forma: 'dinheiro', label: 'Dinheiro', valor: 1500, taxaPct: 0 };
+    const v = vendaNaPlataforma([{ produto: burger(), qtd: 2 }], appsParaLancar([])[0], q, undefined, 0, 2000, [din, { forma: 'debito', label: 'Cartão de débito', valor: 500, taxaPct: 2 }])!;
+    expect(v.pagamentos).toEqual([{ forma: 'app:ifood', label: 'iFood', valor: 2000, taxa: 0 }, { forma: 'dinheiro', label: 'Dinheiro', valor: 1500, taxa: 0 }, { forma: 'debito', label: 'Cartão de débito', valor: 500, taxa: 10 }]);
+    expect([parteNoApp(v), ficouComApp(v), v.taxa, dinheiroRecebido([v])]).toEqual([2000, 0, 10, 1500]);
+    expect([comQuantoCaiu(v, 1700).taxa, ficouComApp(comQuantoCaiu(comQuantoCaiu(v, 1700), 1600))]).toEqual([310, 400]);
+    expect(resumoVendas([v]).porPagamento.map((x) => [x.label, x.total])).toEqual([['iFood', 2000], ['Dinheiro', 1500], ['Cartão de débito', 500]]);
+    // tudo na entrega: o valor informado é a comissão
+    const t = vendaNaPlataforma([{ produto: burger(), qtd: 2 }], appsParaLancar([])[0], q, undefined, 0, 480, [{ ...din, valor: 4000 }])!;
+    expect([t.pagamento, parteNoApp(t), t.taxa]).toEqual(['dinheiro', 0, 480]);
+    // pelo contrato: comissão sobre tudo, taxa online só no que passou pelo app
+    expect(vendaNaPlataforma([{ produto: burger(), qtd: 2 }], ifood, q, undefined, 0, null, [{ ...din, valor: 4000 }])!.taxa).toBe(480);
+    expect(vendaNaPlataforma([{ produto: burger(), qtd: 1 }], ifood, q, undefined, 0, null, [{ ...din, valor: 4000 }])).toBeNull();
+  });
+  it('acha a venda de pedido feito em outro dia', () => {
+    const v = { ...vendaNaPlataforma([{ produto: burger(), qtd: 1 }], ifood, '2026-12-22T15:00:00.000Z')!, canal: undefined, id: 'ped-a', lancadaEm: undefined };
+    const p = { id: 'a', criado: '2026-12-21T23:00:00.000Z' };
+    expect(vendasDeOutroDia([v], [p]).map((x) => x.venda.id)).toEqual(['ped-a']);
+    expect(vendasDeOutroDia([{ ...v, lancadaEm: v.quando }], [p])).toEqual([]);
+    expect(vendasDeOutroDia([v], [{ ...p, criado: '2026-12-22T14:00:00.000Z' }])).toEqual([]);
   });
 });

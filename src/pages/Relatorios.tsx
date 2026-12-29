@@ -47,7 +47,7 @@ function AvisoCusto({ estimados, semCusto, semTaxa }: { estimados: number; semCu
       )}
       {semTaxa > 0 && (
         <>
-          Falta informar quanto os apps ficaram em {formatBRL(semTaxa)} de vendas: o lucro mostrado é maior que o real. <Link to="/plataformas">Informar</Link>.
+          Falta informar quanto os apps ficaram em {formatBRL(semTaxa)} de vendas: o lucro mostrado é maior que o real. <Link to="/vendas?aba=apps">Informar</Link>.
         </>
       )}
     </Notice>

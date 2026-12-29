@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import type { Pedido, Venda } from '../types';
 import { formatBRL } from '../core/money';
 import { escolhaDoPedido, vendaLigada } from '../core/pedidoVenda';
-import { formasPdv } from '../core/vendas';
+import { diaLocal, formasPdv } from '../core/vendas';
+import { useHoje } from '../ui/hoje';
 import { normalizarWhatsapp } from '../core/vitrine';
 import { useApp } from '../state/store';
 import { Icon } from '../ui/icons';
@@ -26,7 +27,7 @@ interface Props {
   podeEditar: boolean;
   podeExcluir: boolean;
   ocupado: boolean;
-  entregar: (forma: string, entrega: number) => void;
+  entregar: (forma: string, entrega: number, dia?: Date) => void;
   desfazer: (v: Venda) => void;
   avisar: (retirada: boolean) => void;
   abrirNoPdv: (forma: string, entrega: number) => void;
@@ -43,6 +44,10 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
   const [entrega, setEntrega] = useState<number | null>(e.entrega);
   // "a combinar": a venda só fecha com a taxa escrita (ou "sem taxa"), senão ela entra faltando dinheiro
   const [cobrarTaxa, setCobrarTaxa] = useState(false);
+  // pedido de ontem marcado hoje: a venda é do dia do pedido, a não ser que a loja diga que foi hoje
+  const hoje = useHoje();
+  const deAntes = !Number.isNaN(Date.parse(p.criado)) && diaLocal(p.criado) < hoje;
+  const [noDiaDoPedido, setNoDiaDoPedido] = useState(true);
   const semTaxa = !e.retirada && e.entrega == null && entrega == null;
   const novo = p.situacao === 'novo';
   const total = p.total + (novo ? entrega ?? 0 : 0);
@@ -117,6 +122,15 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
                 ))}
             </select>
           </label>
+          {deAntes && (
+            <label>
+              <span>Dia da venda</span>
+              <select value={noDiaDoPedido ? 'pedido' : 'hoje'} onChange={(x) => setNoDiaDoPedido(x.target.value === 'pedido')}>
+                <option value="pedido">{new Date(p.criado).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</option>
+                <option value="hoje">Hoje</option>
+              </select>
+            </label>
+          )}
           {!e.retirada && (
             <div>
               <span aria-hidden="true">Taxa de entrega</span>
@@ -151,7 +165,7 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
       )}
       <div className="row-gap wrap">
         {novo && (
-          <Button icon="check" disabled={ocupado || !forma} onClick={() => (semTaxa ? setCobrarTaxa(true) : entregar(forma, entrega ?? 0))}>
+          <Button icon="check" disabled={ocupado || !forma} onClick={() => (semTaxa ? setCobrarTaxa(true) : entregar(forma, entrega ?? 0, deAntes ? (noDiaDoPedido ? new Date(p.criado) : new Date()) : undefined))}>
             Entregue · {formatBRL(total)}
           </Button>
         )}

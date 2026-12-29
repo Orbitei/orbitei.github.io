@@ -193,7 +193,7 @@ export default function Layout() {
           </div>
         )}
         <nav className={`nav ${menu ? 'aberto' : ''}`} aria-label="Principal" id="menu-principal">
-          <BuscaSistema menu={itensMenu} papel={papel} aoAbrir={() => setMenu(false)} />
+          <BuscaSistema menu={itensMenu} ligadas={ligadas} papel={papel} aoAbrir={() => setMenu(false)} />
           <div className="nav-grupo">
             {itensMenu.map((x) => (ehFamilia(x) ? familia(x) : tela(x)))}
           </div>

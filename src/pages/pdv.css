@@ -186,3 +186,6 @@
 .pm-fim { position: sticky; bottom: -1px; display: flex; align-items: center; gap: 14px; padding: 12px 0 2px; background: var(--card); border-top: 1px solid var(--line); }
 .pm-fim .pv-qtd { margin: 0; }
 .pm-fim .btn { flex: 1; min-height: 50px; justify-content: center; padding: 0 10px; white-space: nowrap; }
+.pd-acertar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
+.pd-acertar .link-btn { min-height: 44px; }
+@media (min-width: 380px) and (max-width: 720px) { .pv-abas button { padding: 4px 3px; font-size: 0.875rem; white-space: nowrap; } .pv-abas button b { font-size: 0.78rem; } }

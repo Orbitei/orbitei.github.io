@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useHoje } from '../ui/hoje';
 import { useApp } from '../state/store';
 import { useFeedback, useDocumentTitle } from '../ui/feedback';
 import { Icon } from '../ui/icons';
@@ -35,7 +36,7 @@ export default function Home() {
   const total = state.lista.produtos.length;
   const nomeLoja = nomeDaLoja(state.loja, naNuvem ? nuvem.loja?.nome : undefined);
   const pessoa = naNuvem ? nomeDe(nuvem.email, nuvem.nome) : '';
-  const hoje = diaLocal(new Date());
+  const hoje = useHoje();
   const r = resumoDoDia(state.config.vendas, state.lista.produtos, novos, hoje);
   // lucro só para quem vê custos (o caixa nunca vê)
   const lucro = pode(papel, 'custos') && r.vendas ? resumoVendas((state.config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)) : null;

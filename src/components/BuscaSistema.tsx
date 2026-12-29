@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { acharTela } from '../core/acharTela';
 import type { Familia, ItemNav } from '../core/menu';
 import { pode } from '../core/permissoes';
+import type { FuncaoId } from '../core/segmentos';
 import type { Papel } from '../core/lojas';
 import { Icon } from '../ui/icons';
 import { Modal } from '../ui/ui';
 import './buscaSistema.css';
 
 /** "O que você quer fazer?": leva direto à tela certa. Abre pelo menu ou com Ctrl+K. */
-export function BuscaSistema({ menu, papel, aoAbrir }: { menu: (ItemNav | Familia)[]; papel: Papel; aoAbrir?: () => void }) {
+export function BuscaSistema({ menu, papel, ligadas, aoAbrir }: { menu: (ItemNav | Familia)[]; papel: Papel; ligadas: Set<FuncaoId>; aoAbrir?: () => void }) {
   const [aberta, setAberta] = useState(false);
   const [texto, setTexto] = useState('');
   const [sel, setSel] = useState(0);
@@ -35,7 +36,7 @@ export function BuscaSistema({ menu, papel, aoAbrir }: { menu: (ItemNav | Famili
     const t = window.setTimeout(() => campo.current?.focus(), 0);
     return () => window.clearTimeout(t);
   }, [aberta]);
-  const achados = aberta ? acharTela(texto, menu, (a) => pode(papel, a)) : [];
+  const achados = aberta ? acharTela(texto, menu, (a) => pode(papel, a), ligadas) : [];
   const ir = (to: string) => {
     setAberta(false);
     aoAbrir?.();

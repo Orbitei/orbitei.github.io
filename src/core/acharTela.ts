@@ -3,6 +3,7 @@
  * Só aparece o que ela pode abrir e o que a loja tem ligado. Puro, para testar.
  */
 import { ehFamilia, type Familia, type ItemNav } from './menu';
+import type { FuncaoId } from './segmentos';
 import type { Acao } from './permissoes';
 import { norm } from './normalize';
 
@@ -13,13 +14,15 @@ export interface Destino {
   /** outras palavras que a pessoa pode usar */
   chaves: string;
   acao?: Acao;
+  /** só aparece com esta função ligada */
+  funcao?: FuncaoId;
 }
 /** Tarefas dentro das telas. As telas do menu entram sozinhas. */
 export const TAREFAS: Destino[] = [
   { titulo: 'Registrar venda no balcão', to: '/vendas', chaves: 'vender receber caixa pdv dinheiro troco cupom desconto' },
   { titulo: 'Vendas do dia e resumo no WhatsApp', to: '/vendas?aba=dia', chaves: 'fechamento quanto vendi hoje corrigir cancelar venda errada recibo' },
   { titulo: 'Abrir ou fechar o caixa', to: '/vendas?aba=caixa', chaves: 'sangria reforço troco inicial fechamento' },
-  { titulo: 'Lançar venda do iFood, 99Food e outros', to: '/plataformas', chaves: 'plataforma aplicativo comissão rappi keeta lançar' },
+  { titulo: 'Lançar venda do iFood, 99Food e outros', to: '/vendas?aba=apps', chaves: 'plataforma aplicativo comissão rappi keeta lançar', funcao: 'plataformas' },
   { titulo: 'Mudar preço, foto ou estoque de um produto', to: '/produtos', chaves: 'cadastrar item novo acabou esgotado imagem', acao: 'produtos' },
   { titulo: 'Mudar a ordem do cardápio', to: '/categorias', chaves: 'posição arrastar subir descer categoria seção', acao: 'produtos' },
   { titulo: 'Escolher onde cada adicional entra', to: '/adicionais', chaves: 'bacon extra turbinar batata monte o seu', acao: 'produtos' },
@@ -67,9 +70,9 @@ export function ondeFica(menu: (ItemNav | Familia)[], to: string): string | null
 }
 
 /** O que combina com o texto, do mais certo ao menos. Sem texto: as telas do menu. */
-export function acharTela(texto: string, menu: (ItemNav | Familia)[], podeFazer: (a: Acao) => boolean): Achado[] {
+export function acharTela(texto: string, menu: (ItemNav | Familia)[], podeFazer: (a: Acao) => boolean, ligadas?: Set<FuncaoId>): Achado[] {
   const telas: Destino[] = menu.flatMap((x) => (ehFamilia(x) ? x.itens : [x])).map((n) => ({ titulo: n.label, to: n.to, chaves: '' }));
-  const todas = [...telas, ...TAREFAS.filter((t) => !t.acao || podeFazer(t.acao))].flatMap((d) => {
+  const todas = [...telas, ...TAREFAS.filter((t) => (!t.acao || podeFazer(t.acao)) && (!t.funcao || !ligadas || ligadas.has(t.funcao)))].flatMap((d) => {
     const onde = ondeFica(menu, d.to);
     return onde == null ? [] : [{ ...d, onde }];
   });

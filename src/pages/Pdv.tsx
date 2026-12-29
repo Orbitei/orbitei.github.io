@@ -1,8 +1,11 @@
-import { idDaVenda } from '../core/pedidoVenda';
+import { idDaVenda, vendasDeOutroDia } from '../core/pedidoVenda';
+import { faturouNoDia } from '../core/plataformas';
+import { useHoje } from '../ui/hoje';
+import { ajustesDe, funcoesLigadas } from '../core/segmentos';
 import { periodosDoResumo, resumoZapTexto, type TipoResumo } from '../core/resumoZap';
 import { linhaVisitas, pedidosValidos, somaVisitas, type VisitaDia } from '../core/movimento';
 import { plural } from '../core/plural';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acharCliente, novoCliente } from '../core/clientes';
 import { contaFiado } from '../core/contas';
 import './pdv.css';
@@ -130,12 +133,17 @@ function QtdLinha({ valor, unidade, rotulo, onChange }: { valor: number; unidade
   );
 }
 
+
+const VendasApps = lazy(() => import('./Plataformas'));
+type AbaPdv = 'vender' | 'apps' | 'dia' | 'caixa';
+/** Data e hora no formato do campo datetime-local. */
+const paraCampo = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 export default function Pdv() {
   useDocumentTitle('Vendas (PDV)');
   const verCusto = usePode('custos');
   const { state, act } = useApp();
   const quem = useQuem();
-  const { ligarVenda, mudar: mudarPedido } = usePedidos();
+  const { pedidos: pedidosCat, ligarVenda, mudar: mudarPedido } = usePedidos();
   const { toast, confirm } = useFeedback();
   const { lista, config } = state;
   const [r, setR0] = useState<Rascunho>(() => rascunho.ler() ?? vazio());
@@ -151,10 +159,10 @@ export default function Pdv() {
     });
   const [param, setParam] = useSearchParams();
   const abaUrl = param.get('aba');
-  const aba: 'vender' | 'dia' | 'caixa' = abaUrl === 'dia' || abaUrl === 'caixa' ? abaUrl : 'vender';
+  const aba: AbaPdv = abaUrl === 'dia' || abaUrl === 'caixa' || abaUrl === 'apps' ? abaUrl : 'vender';
   /** celular: primeiro escolhe no cardápio, depois confere e recebe */
   const [passo, setPasso] = useState<'cardapio' | 'venda'>('cardapio');
-  function irPara(a: 'vender' | 'dia' | 'caixa', p?: 'cardapio' | 'venda') {
+  function irPara(a: AbaPdv, p?: 'cardapio' | 'venda') {
     setParam(a === 'vender' ? {} : { aba: a }, { replace: true });
     if (p) setPasso(p);
     window.scrollTo({ top: 0 });
@@ -168,7 +176,16 @@ export default function Pdv() {
   const [sel, setSel] = useState<Product | null>(null);
   const [qtdTxt, setQtdTxt] = useState('');
   const [colar, setColar] = useState<string | null>(null);
-  const [dia, setDia] = useState(diaLocal(new Date()));
+  const nuvemPdv = useNuvem();
+  const hoje = useHoje();
+  const [dia, setDia] = useState(hoje);
+  // virou o dia com o sistema aberto: quem olhava o hoje continua no hoje
+  const hojeAntes = useRef(hoje);
+  useEffect(() => {
+    const antes = hojeAntes.current;
+    hojeAntes.current = hoje;
+    if (antes !== hoje) setDia((d) => (d === antes ? hoje : d));
+  }, [hoje]);
   /** venda pelo valor em R$ (em vez de gramas) no produto escolhido */
   const [porValor, setPorValor] = useState(false);
   /** data e hora de uma venda lançada depois (datetime-local); vazio = agora */
@@ -415,12 +432,18 @@ export default function Pdv() {
       ...(p.forma ? { pagos: [{ key: newId(), forma: p.forma, valor: p.linhas.reduce((a, l) => a + (l.total ?? 0), 0) - (p.desconto ?? 0) + (p.entrega ?? 0) }] } : {}),
     };
     setR(n);
+    // pedido de um dia que já passou: a venda abre com a data dele (dá para trocar na faixa de cima)
+    const ped = p.pedido ? pedidosCat.find((x) => x.id === p.pedido) : undefined;
+    if (ped && diaLocal(ped.criado) < hoje) setRetro(paraCampo(new Date(ped.criado)));
     irPara('vender', 'venda');
   }
   async function cancelarAtual() {
     if (!r.linhas.length && !r.pagos.length) return;
     if (!(await confirm({ titulo: 'Cancelar esta venda?', mensagem: r.pedido ? 'Os itens saem da tela e o pedido do cliente volta para “Novos” em Pedidos. Nada foi registrado ainda.' : 'Os itens e os pagamentos lançados saem da tela. Nada foi registrado ainda.', confirmar: 'Cancelar venda', perigo: true }))) return;
-    if (r.pedido) mudarPedido(r.pedido, 'novo');
+    if (r.pedido) {
+      mudarPedido(r.pedido, 'novo');
+      setRetro('');
+    }
     setR(vazio());
   }
 
@@ -518,7 +541,7 @@ export default function Pdv() {
 
   /** Traz uma venda já lançada de volta para o PDV, para corrigir itens, desconto, pagamento ou cliente. */
   async function editar(v: Venda) {
-    if (v.canal) return toast('Esta venda é de uma plataforma (iFood, 99Food…). Para corrigir sem perder a comissão, cancele em Vendas → iFood e outros e lance de novo.', 'erro');
+    if (v.canal) return toast('Esta venda é de uma plataforma (iFood, 99Food…). Para corrigir sem perder a comissão, cancele na aba iFood e outros e lance de novo.', 'erro');
     const conta = (config.contas ?? []).find((c) => c.vendaId === v.id && !c.cancelada);
     if (conta && conta.pagamentos.length) return toast('Esta venda foi no fiado e o cliente já pagou parte. Para corrigir, cancele a venda e lance de novo.', 'erro');
     if (r.linhas.length && r.editando?.id !== v.id) {
@@ -568,6 +591,13 @@ export default function Pdv() {
     if (ok) act.cancelarVenda(v.id);
   }
 
+  /** Vendas de pedidos de outro dia: vão para o dia do pedido, ou ficam onde estão (e o aviso some). */
+  function acertarDia(l: { venda: Venda; criado: string }[], mover: boolean) {
+    const m = new Map(l.map((x) => [x.venda.id, x.criado]));
+    act.config((s) => ({ ...s, vendas: (s.vendas ?? []).map((v) => (m.has(v.id) ? { ...v, lancadaEm: v.quando, ...(mover ? { quando: new Date(m.get(v.id)!).toISOString() } : {}) } : v)).sort((a, b) => b.quando.localeCompare(a.quando)) }));
+    if (mover) toast(l.length === 1 ? 'Venda passada para o dia do pedido.' : `${l.length} vendas passadas para o dia de cada pedido.`);
+  }
+
   const doDia = (config.vendas ?? []).filter((v) => diaLocal(v.quando) === dia);
   const res = resumoVendas(doDia);
   const comp = semanaPassada(config.vendas ?? [], dia);
@@ -607,10 +637,13 @@ export default function Pdv() {
     if (busca) setBusca('');
   }
   const cx = caixaAberto(config.caixas ?? []);
-  const totalHoje = useMemo(() => resumoVendas((config.vendas ?? []).filter((v) => diaLocal(v.quando) === diaLocal(new Date()))).total, [config.vendas]);
+  const totalHoje = useMemo(() => resumoVendas((config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)).total, [config.vendas, hoje]);
+  const appsHoje = useMemo(() => faturouNoDia(config.vendas ?? [], hoje).apps.reduce((a, x) => a + x.total, 0), [config.vendas, hoje]);
   const cxDia = cx && diaLocal(cx.abertoEm) !== diaLocal(new Date()) ? new Date(cx.abertoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+  const temApps = aba === 'apps' || funcoesLigadas(config.segmento, ajustesDe(nuvemPdv.loja?.funcoes), !!config.mostrarTudo, config.pecas).has('plataformas');
   const ABAS = [
     { id: 'vender' as const, icon: 'cart', nome: 'Vender', info: pausadas.length ? `${pausadas.length} ${plural(pausadas.length, 'pausada', 'pausadas')}` : r.linhas.length ? formatBRL(fech.total) : '' },
+    ...(temApps ? [{ id: 'apps' as const, icon: 'truck', nome: 'iFood e outros', info: appsHoje ? formatBRL(appsHoje) : '' }] : []),
     { id: 'dia' as const, icon: 'chart', nome: 'Vendas do dia', info: formatBRL(totalHoje) },
     { id: 'caixa' as const, icon: 'calc', nome: 'Caixa', info: cx ? `Aberto ${cxDia ? `de ${cxDia}` : new Date(cx.abertoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Fechado', alerta: !!cxDia },
   ];
@@ -642,8 +675,6 @@ export default function Pdv() {
     toast('Itens da última compra adicionados. Ajuste o que mudou.');
   }
   // visitas do mês do dia escolhido, já à mão: o WhatsApp só abre na hora do toque
-  const nuvemPdv = useNuvem();
-  const { pedidos: pedidosCat } = usePedidos();
   const [visitasMes, setVisitasMes] = useState<Record<string, VisitaDia>>({});
   const deVisitas = periodosDoResumo('semana', dia).atual.de < `${dia.slice(0, 8)}01` ? periodosDoResumo('semana', dia).atual.de : `${dia.slice(0, 8)}01`;
   useEffect(() => {
@@ -771,7 +802,13 @@ export default function Pdv() {
         ))}
       </div>
 
-      {aba === 'dia' && <PdvDia dia={dia} setDia={setDia} vendas={doDia} res={res} pctSemana={pctSemana} verCusto={verCusto} qtdTexto={qtdTexto} mandar={mandarResumo} recibo={abrirRecibo} editar={(v) => void editar(v)} cancelar={(v) => void cancelar(v)} />}
+      {aba === 'dia' && <PdvDia dia={dia} setDia={setDia} vendas={doDia} res={res} pctSemana={pctSemana} verCusto={verCusto} qtdTexto={qtdTexto} mandar={mandarResumo} recibo={abrirRecibo} editar={(v) => void editar(v)} cancelar={(v) => void cancelar(v)} deOutroDia={verCusto ? vendasDeOutroDia(doDia, pedidosCat) : []} acertarDia={acertarDia} />}
+
+      {aba === 'apps' && (
+        <Suspense fallback={null}>
+          <VendasApps />
+        </Suspense>
+      )}
 
       {aba === 'caixa' && (
         <div className="pv-caixa">
@@ -857,9 +894,6 @@ export default function Pdv() {
                   <Button variant="ghost" icon="file" onClick={() => { setColar(''); setMaisOpcoes(false); }}>
                     Colar pedido do WhatsApp
                   </Button>
-                  <Link to="/plataformas" className="btn btn-ghost">
-                    <Icon name="truck" /> Lançar venda do iFood e outros
-                  </Link>
                   {!retro && <VendaOutroDia retro={retro} setRetro={(x) => { setRetro(x); setMaisOpcoes(false); }} esperado={esperado} setEsperado={setEsperado} manter={manterData} setManter={setManterData} total={fech.total} itens={itens.length} />}
                   <p className="muted small">
                     <span className="so-teclado">

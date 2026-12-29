@@ -164,11 +164,18 @@ export function appsParaLancar(plats: Plataforma[]): Plataforma[] {
   return [...plats, ...prontos.map((x) => ({ ...x, comissao: 0, taxaOnline: 0, pagoNoApp: 100, mensalidade: 0, limiteMensalidade: 0, comissaoNaEntrega: true }))];
 }
 
-/** A venda com o que o app ficou, pelo valor que caiu (ou vai cair) na conta. */
-export function comQuantoCaiu(v: Venda, caiu: number): Venda {
+/** A parte que o cliente pagou no app (o resto foi pago na entrega). */
+export const parteNoApp = (v: Venda): number => (v.pagamentos?.length ? v.pagamentos.filter((p) => p.forma.startsWith('app:')).reduce((a, p) => a + p.valor, 0) : v.total);
+/** O que o app ficou, sem a taxa da maquininha do que foi pago na entrega. */
+export const ficouComApp = (v: Venda): number => v.taxa - (v.pagamentos ?? []).filter((p) => !p.forma.startsWith('app:')).reduce((a, p) => a + p.taxa, 0);
+
+/** A venda com o que o app ficou: pelo valor que caiu na conta ou, se nada foi pago no app, pelo que ele cobrou. */
+export function comQuantoCaiu(v: Venda, valor: number): Venda {
   const { taxaAInformar: _falta, ...resto } = v;
   void _falta;
-  return { ...resto, taxa: v.total - Math.min(v.total, Math.max(0, Math.round(caiu))) };
+  const parte = parteNoApp(v);
+  const lim = (max: number) => Math.min(max, Math.max(0, Math.round(valor)));
+  return { ...resto, taxa: v.taxa - ficouComApp(v) + (parte > 0 ? parte - lim(parte) : lim(v.total)) };
 }
 
 /** O dia da loja: as vendas de fora dos apps, cada app e a soma. */
@@ -192,7 +199,7 @@ export function faturouNoDia(vendas: Venda[], dia: string): { loja: number; apps
  * Venda lançada à mão: itens com o preço da plataforma (ou o escrito na hora); a "taxa" é o que a plataforma fica,
  * pelo que caiu na conta ou, sem isso, pelo contrato. Sem nenhum dos dois, fica marcado que falta informar.
  */
-export function vendaNaPlataforma(linhas: { produto: Product; qtd: number; preco?: number }[], plat: Plataforma, quando: string, por?: string, entrega = 0, caiu?: number | null): Venda | null {
+export function vendaNaPlataforma(linhas: { produto: Product; qtd: number; preco?: number }[], plat: Plataforma, quando: string, por?: string, entrega = 0, caiu?: number | null, naEntrega: { forma: string; label: string; valor: number; taxaPct: number }[] = []): Venda | null {
   const itens: VendaItem[] = [];
   for (const { produto: p, qtd, preco: escrito } of linhas) {
     const preco = escrito ?? precoNa(p, plat.id);
@@ -207,7 +214,13 @@ export function vendaNaPlataforma(linhas: { produto: Product; qtd: number; preco
   const produtos = itens.reduce((a, i) => a + i.total, 0);
   const total = produtos + frete;
   const base = plat.comissaoNaEntrega ? total : produtos;
-  const taxa = Math.round((base * plat.comissao) / 100 + (total * plat.taxaOnline * plat.pagoNoApp) / 10000);
+  const fora = naEntrega.filter((p) => p.valor > 0).map((p) => ({ forma: p.forma, label: p.label, valor: Math.round(p.valor), taxa: Math.round((p.valor * p.taxaPct) / 100) }));
+  const noApp = total - fora.reduce((a, p) => a + p.valor, 0);
+  if (noApp < 0) return null;
+  // sabendo o que foi pago na entrega, a taxa do pagamento online vale só para o que passou pelo app
+  const online = fora.length ? (noApp * plat.taxaOnline) / 100 : (total * plat.taxaOnline * plat.pagoNoApp) / 10000;
+  const taxa = Math.round((base * plat.comissao) / 100 + online) + fora.reduce((a, p) => a + p.taxa, 0);
+  const pagamentos = fora.length ? [...(noApp > 0 ? [{ forma: `app:${plat.id}`, label: plat.nome || 'Outra plataforma', valor: noApp, taxa: 0 }] : []), ...fora] : undefined;
   const semTaxa = caiu == null && descontoPct(plat) === 0;
   const venda: Venda = {
     id: newId(),
@@ -215,7 +228,8 @@ export function vendaNaPlataforma(linhas: { produto: Product; qtd: number; preco
     itens,
     desconto: 0,
     total,
-    pagamento: `app:${plat.id}`,
+    pagamento: noApp > 0 ? `app:${plat.id}` : fora[0].forma,
+    ...(pagamentos ? { pagamentos } : {}),
     pagamentoLabel: plat.nome || 'Outra plataforma',
     taxa,
     cliente: '',

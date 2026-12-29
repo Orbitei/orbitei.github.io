@@ -7,11 +7,11 @@ import { LOJA_ID } from '../core/lojaAtual';
 import { custoDoTexto } from '../core/adicionais';
 import { completarCustos, periodoDe } from '../core/relatorios';
 import { INICIO_VISITAS, movimento, pctTexto, type VisitaDia } from '../core/movimento';
-import { diaLocal } from '../core/vendas';
 import { DIAS_MINIMOS, faltaHistorico, indicadores, JANELAS, recomendacoes, type Janela } from '../core/visaoGeral';
 import { vitrineDe } from '../core/vitrine';
 import { formatBRL } from '../core/money';
 import { plural } from '../core/plural';
+import { useHoje } from '../ui/hoje';
 import { useContraste } from '../ui/contraste';
 import './visaoGeral.css';
 
@@ -44,7 +44,7 @@ export function VisaoGeral() {
   const { pedidos } = usePedidos();
   const [janela, setJanela] = useState<Janela>(() => ler<Janela>('janela', '7d'));
   const [adiadas, setAdiadas] = useState<Record<string, number>>(() => ler('adiadas', {}));
-  const hoje = diaLocal(new Date());
+  const hoje = useHoje();
 
   // visitas dos últimos 30 dias, uma leitura só para as três janelas
   const [visitas, setVisitas] = useState<Record<string, VisitaDia> | null>(null);
@@ -58,8 +58,8 @@ export function VisaoGeral() {
   }, [fase, servico, hoje]);
 
   const vendas = useMemo(() => completarCustos(config.vendas ?? [], lista.produtos, (t) => custoDoTexto(t, config)).vendas, [config, lista.produtos]);
-  const x = useMemo(() => indicadores(vendas, lista.produtos, janela), [vendas, lista.produtos, janela]);
-  const mov = useMemo(() => movimento(visitas ?? {}, pedidos, periodoDe(janela)), [visitas, pedidos, janela]);
+  const x = useMemo(() => indicadores(vendas, lista.produtos, janela), [vendas, lista.produtos, janela, hoje]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mov = useMemo(() => movimento(visitas ?? {}, pedidos, periodoDe(janela)), [visitas, pedidos, janela, hoje]); // eslint-disable-line react-hooks/exhaustive-deps
   const dicas = useMemo(() => {
     const v = vitrineDe(loja);
     const mes = movimento(visitas ?? {}, pedidos, periodoDe('30d'));

@@ -7,7 +7,7 @@ import { defaultSettings, defaultStore } from '../src/core/defaults';
 
 const rotas = (m: ReturnType<typeof menuDa>) => m.flatMap((x) => (ehFamilia(x) ? x.itens.map((n) => n.to) : [x.to]));
 // as telas do menu antigo: nenhuma pode sumir na arrumação
-const ANTES = ['/', '/vendas', '/pedidos', '/plataformas', '/orcamento', '/clientes', '/campanhas', '/contas', '/produtos', '/adicionais', '/ficha', '/lotes', '/compras', '/etiquetas', '/balanca', '/categorias', '/loja', '/equipe', '/pagina', '/kits', '/posta-ai', '/precificacao', '/automacao', '/relatorios', '/pdf', '/importar', '/excel'];
+const ANTES = ['/', '/vendas', '/pedidos', '/orcamento', '/clientes', '/campanhas', '/contas', '/produtos', '/adicionais', '/ficha', '/lotes', '/compras', '/etiquetas', '/balanca', '/categorias', '/loja', '/equipe', '/pagina', '/kits', '/posta-ai', '/precificacao', '/automacao', '/relatorios', '/pdf', '/importar', '/excel'];
 
 describe('menu em famílias', () => {
   it('todas as telas de antes continuam no menu, sem repetir, e todas abrem', () => {
@@ -16,12 +16,12 @@ describe('menu em famílias', () => {
     expect(ANTES.filter((x) => !r.includes(x))).toEqual([]);
     const app = readFileSync('src/App.tsx', 'utf8');
     for (const t of r.filter((x) => x !== '/')) expect(app, t).toContain(`path="${t.slice(1)}`);
-    for (const f of FUNCOES) expect(r).toContain(f.rota);
+    for (const f of FUNCOES) expect(r).toContain(f.rota.split('?')[0]);
     expect(MENU.length).toBeLessThanOrEqual(9);
   });
   it('quem não mexeu em nada vê as mesmas funções de antes (hamburgueria, empório e sem ramo)', () => {
     const antigas = { hamburgueria: ['/ficha', '/adicionais', '/lotes', '/kits', '/precificacao', '/compras', '/automacao'], emporio: ['/balanca', '/lotes', '/etiquetas', '/kits', '/orcamento', '/precificacao', '/compras', '/automacao'] };
-    const semFuncao = ['/', '/vendas', '/pedidos', '/clientes', '/contas', '/campanhas', '/plataformas', '/posta-ai', '/produtos', '/categorias', '/loja', '/equipe', '/pagina', '/relatorios', '/pdf', '/importar', '/excel'];
+    const semFuncao = ['/', '/vendas', '/pedidos', '/clientes', '/contas', '/campanhas', '/posta-ai', '/produtos', '/categorias', '/loja', '/equipe', '/pagina', '/relatorios', '/pdf', '/importar', '/excel'];
     for (const [seg, fs] of Object.entries(antigas)) expect(rotas(menuDa('dono', funcoesLigadas(seg, undefined, false), seg, false)).filter((x) => x !== '/funcoes').sort()).toEqual([...semFuncao, ...fs].sort());
     expect(rotas(menuDa('dono', funcoesLigadas(undefined, undefined, false), undefined, false)).filter((x) => x !== '/funcoes').sort()).toEqual([...ANTES].sort());
   });

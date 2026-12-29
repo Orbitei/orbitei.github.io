@@ -1,7 +1,8 @@
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { useApp } from '../state/store';
-import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { Button, Field, MoneyInput, Notice, NumberInput, PageHeader } from '../ui/ui';
+import { useFeedback } from '../ui/feedback';
+import { useHoje } from '../ui/hoje';
+import { Button, Field, MoneyInput, Notice, NumberInput } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import {
@@ -9,6 +10,8 @@ import {
   avaliar,
   comPrecoNa,
   comQuantoCaiu,
+  ficouComApp,
+  parteNoApp,
   descontoPct,
   faturouNoDia,
   lancadas,
@@ -22,7 +25,7 @@ import {
   type Plataforma,
 } from '../core/plataformas';
 import { maisVendidos } from '../core/pdvExtras';
-import { diaLocal, qtdNoProduto, unidadeDeVenda } from '../core/vendas';
+import { diaLocal, formaPdv, qtdNoProduto, unidadeDeVenda } from '../core/vendas';
 import { usePapel, useQuem } from '../nuvem/NuvemProvider';
 import { pode } from '../core/permissoes';
 import type { Product, Settings, Venda } from '../types';
@@ -34,14 +37,27 @@ type Vista = 'lancar' | 'precos' | 'plataformas';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const pct = (v: number | null) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
+const nomeForma = (f: string) => ({ app: 'No app', dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito_vista: 'Crédito' })[f] ?? f;
 const nomeDe = (p: Plataforma) => p.nome || 'Sem nome';
 /** o que está sendo lançado em um app (fica guardado ao trocar de app) */
 interface Rascunho {
   linhas: { id: string; qtd: number; preco: number | null }[];
   caiu: number | null;
   entrega: number | null;
+  /** formas marcadas; com mais de uma, a primeira fica com o que sobrar das outras */
+  formas: string[];
+  valores: Record<string, number | null>;
 }
-const VAZIO: Rascunho = { linhas: [], caiu: null, entrega: null };
+const VAZIO: Rascunho = { linhas: [], caiu: null, entrega: null, formas: ['app'], valores: {} };
+/** trocar de aba no PDV não perde o que estava sendo lançado */
+let guardados: Record<string, Rascunho> = {};
+const FORMAS = ['app', 'dinheiro', 'pix', 'debito', 'credito_vista'];
+/** Quanto entrou em cada forma marcada. */
+const divisao = (r: Rascunho, total: number) => {
+  const [resto, ...outras] = FORMAS.filter((f) => r.formas.includes(f));
+  const l = outras.map((f) => ({ forma: f, valor: r.valores[f] ?? 0 }));
+  return [{ forma: resto, valor: total - l.reduce((a, x) => a + x.valor, 0) }, ...l];
+};
 const andar = (dia: string, n: number) => {
   const [a, m, d] = dia.split('-').map(Number);
   return diaLocal(new Date(a, m - 1, d + n));
@@ -52,7 +68,6 @@ const andar = (dia: string, n: number) => {
  * Somam no dia, baixam o estoque e aparecem nos relatórios com o nome do app. Taxas do contrato são opcionais.
  */
 export default function Plataformas() {
-  useDocumentTitle('iFood e outros');
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const papel = usePapel();
@@ -66,9 +81,14 @@ export default function Plataformas() {
   const [platId, setPlatId] = useState(() => (config.vendas ?? []).find((v) => v.canal && apps.some((p) => p.id === v.canal))?.canal ?? apps[0].id);
   const app = apps.find((p) => p.id === platId) ?? apps[0];
   const plat = plats.find((p) => p.id === platId) ?? plats[0];
-  const [rascunhos, setRascunhos] = useState<Record<string, Rascunho>>({});
+  const [rascunhos, setRasc] = useState(guardados);
+  const setRascunhos = (fn: (x: Record<string, Rascunho>) => Record<string, Rascunho>) =>
+    setRasc((x) => {
+      guardados = fn(x);
+      return guardados;
+    });
   const [outro, setOutro] = useState<string | null>(null);
-  const hoje = diaLocal(new Date());
+  const hoje = useHoje();
   // depois da meia-noite, o que se lança ainda é o movimento de ontem
   const [dia, setDia] = useState(() => (new Date().getHours() < 5 ? andar(hoje, -1) : hoje));
 
@@ -95,12 +115,12 @@ export default function Plataformas() {
     setOutro(null);
   }
 
-  function lancar(r: Rascunho): boolean {
+  function lancar(r: Rascunho, total: number): boolean {
     const itens = r.linhas.flatMap((l) => {
       const produto = produtos.find((p) => p.id === l.id);
       return produto && l.qtd > 0 && l.preco ? [{ produto, qtd: l.qtd, preco: l.preco }] : [];
     });
-    const v = vendaNaPlataforma(itens, app, `${dia}T${new Date().toTimeString().slice(0, 8)}`, quem, r.entrega ?? 0, r.caiu);
+    const v = vendaNaPlataforma(itens, app, `${dia}T${new Date().toTimeString().slice(0, 8)}`, quem, r.entrega ?? 0, r.caiu, divisao(r, total).filter((x) => x.forma !== 'app').map((x) => ({ ...x, label: formaPdv(config, x.forma).label, taxaPct: formaPdv(config, x.forma).taxa })));
     if (!v) return false;
     // guarda o app e os preços de lá para a próxima vez já vir preenchido
     if (verCusto && !plats.some((p) => p.id === app.id)) salvarPlats((l) => [...l, app]);
@@ -111,8 +131,8 @@ export default function Plataformas() {
   }
 
   return (
-    <div className="page plataformas">
-      <PageHeader titulo={vista === 'lancar' ? 'O que vendeu nos apps?' : 'iFood e outros'} />
+    <div className="plataformas">
+      {vista === 'lancar' && <h2 className="ap-titulo">O que vendeu nos apps?</h2>}
       {vista !== 'lancar' && (
         <button type="button" className="link-btn plat-volta" onClick={() => setVista('lancar')}>
           ← Voltar para as vendas
@@ -169,15 +189,16 @@ export default function Plataformas() {
             guardaPreco={mexePreco}
             r={rascunhos[app.id] ?? VAZIO}
             mudar={(fn) => setRascunhos((x) => ({ ...x, [app.id]: fn(x[app.id] ?? VAZIO) }))}
-            aoLancar={(r) => {
-              if (lancar(r)) setRascunhos((x) => ({ ...x, [app.id]: VAZIO }));
+            aoLancar={(r, total) => {
+              if (lancar(r, total)) setRascunhos((x) => ({ ...x, [app.id]: VAZIO }));
             }}
           />
           <Lancadas
             vendas={lancadas(config.vendas ?? [])}
             informar={verCusto ? (v, caiu) => {
-              act.editarVenda({ ...comQuantoCaiu(v, caiu), editada: new Date().toISOString() });
-              toast(`Anotado: o ${v.pagamentoLabel} ficou com ${formatBRL(v.total - caiu)}.`);
+              const n = comQuantoCaiu(v, caiu);
+              act.editarVenda({ ...n, editada: new Date().toISOString() });
+              toast(`Anotado: o ${v.pagamentoLabel} ficou com ${formatBRL(ficouComApp(n))}.`);
             } : undefined}
             cancelar={pode(papel, 'vender') ? async (v) => {
               if (await confirm({ titulo: `Cancelar o lançamento de ${formatBRL(v.total)} do ${v.pagamentoLabel}?`, mensagem: 'A venda sai dos relatórios e os produtos voltam para o estoque.', confirmar: 'Cancelar lançamento', perigo: true })) act.cancelarVenda(v.id);
@@ -350,7 +371,7 @@ function Estado({ a }: { a: Avaliacao }) {
 }
 
 /** A tela de todo dia: os lanches que saíram, o preço no app e a soma com o que a loja vendeu. */
-function LancarNoApp({ app, produtos, vendas, dia, hoje, guardaPreco, r, mudar, aoLancar }: { app: Plataforma; produtos: Product[]; vendas: Venda[]; dia: string; hoje: string; guardaPreco: boolean; r: Rascunho; mudar: (fn: (r: Rascunho) => Rascunho) => void; aoLancar: (r: Rascunho) => void }) {
+function LancarNoApp({ app, produtos, vendas, dia, hoje, guardaPreco, r, mudar, aoLancar }: { app: Plataforma; produtos: Product[]; vendas: Venda[]; dia: string; hoje: string; guardaPreco: boolean; r: Rascunho; mudar: (fn: (r: Rascunho) => Rascunho) => void; aoLancar: (r: Rascunho, total: number) => void }) {
   const [busca, setBusca] = useState('');
   const [comEntrega, setComEntrega] = useState(false);
   const contraste = useContraste();
@@ -376,9 +397,16 @@ function LancarNoApp({ app, produtos, vendas, dia, hoje, guardaPreco, r, mudar, 
   const total = linhas.reduce((a, l) => a + l.total, 0) + (r.entrega ?? 0);
   const semPreco = linhas.some((l) => !l.preco);
   const semQtd = linhas.some((l) => !(l.qtd > 0));
-  const passou = r.caiu != null && r.caiu > total;
+  const div = divisao(r, total);
+  const noApp = r.formas.includes('app') ? Math.max(0, div.find((x) => x.forma === 'app')?.valor ?? 0) : 0;
+  const noAppVale = r.formas.includes('app');
+  const faltaValor = r.formas.length > 1 && div.slice(1).some((x) => !x.valor);
+  const passouPago = r.formas.length > 1 && div[0].valor <= 0 && total > 0 && !faltaValor;
+  const teto = noAppVale ? noApp : total;
+  const passou = r.caiu != null && r.caiu > teto;
   const contrato = descontoPct(app);
-  const fica = r.caiu != null ? total - r.caiu : (vendaNaPlataforma(linhas.map((l) => ({ produto: l.p, qtd: l.qtd, preco: l.preco ?? 0 })), app, new Date().toISOString(), undefined, r.entrega ?? 0)?.taxa ?? 0);
+  const previa = vendaNaPlataforma(linhas.map((l) => ({ produto: l.p, qtd: l.qtd, preco: l.preco ?? 0 })), app, new Date().toISOString(), undefined, r.entrega ?? 0, r.caiu, div.filter((x) => x.forma !== 'app').map((x) => ({ ...x, label: '', taxaPct: 0 })));
+  const fica = previa?.taxa ?? 0;
   const ja = faturouNoDia(vendas, dia);
   const jaApp = ja.apps.find((a) => a.id === app.id)?.total ?? 0;
   const partes = [
@@ -482,7 +510,33 @@ function LancarNoApp({ app, produtos, vendas, dia, hoje, guardaPreco, r, mudar, 
               Pôr taxa de entrega
             </button>
           )}
-          <Field label="Quanto vai cair na conta? (opcional)" erro={passou ? 'Não pode ser maior que o total vendido.' : undefined}>
+          <div className="ap-pago" role="group" aria-label="Como pagaram">
+            <p>Como pagaram? <small>Pode marcar mais de uma</small></p>
+            <div>
+              {FORMAS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={r.formas.includes(f)}
+                  onClick={() => mudar((x) => {
+                    const formas = x.formas.includes(f) ? x.formas.filter((y) => y !== f) : [...x.formas, f];
+                    // muda o que o campo de baixo pergunta: o valor antigo não serve mais
+                    return formas.length ? { ...x, formas, caiu: null, valores: { ...x.valores, [f]: null } } : x;
+                  })}
+                >
+                  {nomeForma(f)}
+                </button>
+              ))}
+            </div>
+            {r.formas.length > 1 && div.map((x, i) => (
+              <label key={x.forma}>
+                <span>{nomeForma(x.forma)}</span>
+                {i === 0 ? <b>{formatBRL(Math.max(0, x.valor))}</b> : <MoneyInput ariaLabel={`Valor em ${nomeForma(x.forma)}`} value={r.valores[x.forma] ?? null} onChange={(v) => mudar((y) => ({ ...y, valores: { ...y.valores, [x.forma]: v } }))} />}
+              </label>
+            ))}
+            {passouPago && <p className="field-error">As formas marcadas passam do total. Confira os valores.</p>}
+          </div>
+          <Field label={noAppVale ? 'Quanto vai cair na conta? (opcional)' : `Quanto o ${nomeDe(app)} cobra por estas vendas? (opcional)`} hint={noAppVale && r.formas.length > 1 ? `Da parte paga no app: ${formatBRL(noApp)}.` : undefined} erro={passou ? `Não pode ser maior que ${formatBRL(teto)}.` : undefined}>
             {(id) => <MoneyInput id={id} value={r.caiu} onChange={(v) => mudar((x) => ({ ...x, caiu: v }))} />}
           </Field>
           {total > 0 && !passou && (r.caiu != null || contrato > 0) ? (
@@ -493,10 +547,11 @@ function LancarNoApp({ app, produtos, vendas, dia, hoje, guardaPreco, r, mudar, 
           ) : (
             !passou && contrato === 0 && <p className="muted small">Se não souber agora, deixe vazio e informe depois.</p>
           )}
-          <Button icon="check" disabled={!linhas.length || semPreco || semQtd || passou} onClick={() => aoLancar(r)}>
+          <Button icon="check" disabled={!linhas.length || semPreco || semQtd || passou || passouPago || faltaValor} onClick={() => aoLancar(r, total)}>
             {dia === hoje ? 'Somar ao dia' : `Somar ao dia ${dataCurta(dia)}`}
           </Button>
           {semPreco && <p className="small">Falta o preço no app em um dos lanches.</p>}
+          {faltaValor && linhas.length > 0 && <p className="small">Falta o valor de uma das formas de pagamento.</p>}
           {semQtd && <p className="small">Falta a quantidade em um dos lanches.</p>}
         </section>
       </div>
@@ -534,17 +589,17 @@ function Lancadas({ vendas, informar, cancelar }: { vendas: Venda[]; informar?: 
           <li key={v.id} className={v.cancelada ? 'cancelada' : ''}>
             <span>
               <strong>{v.pagamentoLabel}</strong>, {dataCurta(diaLocal(v.quando))}
-              <small className="muted block">{v.itens.map((i) => `${i.qtd}${i.unidade === 'un' ? '×' : ` ${i.unidade}`} ${i.nome}`).join(', ')}{v.entrega ? ` + entrega ${formatBRL(v.entrega)}` : ''}</small>
+              <small className="muted block">{v.itens.map((i) => `${i.qtd}${i.unidade === 'un' ? '×' : ` ${i.unidade}`} ${i.nome}`).join(', ')}{v.entrega ? ` + entrega ${formatBRL(v.entrega)}` : ''}{v.pagamentos ? `. ${v.pagamentos.map((p) => `${p.forma.startsWith('app:') ? 'No app' : p.label} ${formatBRL(p.valor)}`).join(', ')}` : ''}</small>
             </span>
             <span className="num">
               <strong>{formatBRL(v.total)}</strong>
-              <small className="muted block">{v.cancelada ? 'Cancelado' : v.taxaAInformar ? 'falta a comissão' : `caem ${formatBRL(v.total - v.taxa)}`}</small>
+              <small className="muted block">{v.cancelada ? 'Cancelado' : v.taxaAInformar ? 'falta a comissão' : `${v.pagamentoLabel} ficou com ${formatBRL(ficouComApp(v))}`}</small>
             </span>
             {!v.cancelada && (
               <span className="ap-acoes">
                 {informar && (
-                  <button type="button" className="link-btn" aria-expanded={aberta === v.id} onClick={() => { setAberta(aberta === v.id ? null : v.id); setCaiu(v.taxaAInformar ? null : v.total - v.taxa); }}>
-                    {v.taxaAInformar ? 'Informar quanto caiu' : 'Corrigir quanto caiu'}
+                  <button type="button" className="link-btn" aria-expanded={aberta === v.id} onClick={() => { setAberta(aberta === v.id ? null : v.id); setCaiu(v.taxaAInformar ? null : parteNoApp(v) > 0 ? parteNoApp(v) - ficouComApp(v) : ficouComApp(v)); }}>
+                    {v.taxaAInformar ? 'Informar' : 'Corrigir'} {parteNoApp(v) > 0 ? 'quanto caiu' : 'a comissão'}
                   </button>
                 )}
                 {cancelar && (
@@ -559,15 +614,15 @@ function Lancadas({ vendas, informar, cancelar }: { vendas: Venda[]; informar?: 
                 className="ap-informar"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (caiu == null || caiu > v.total) return;
+                  if (caiu == null || caiu > (parteNoApp(v) || v.total)) return;
                   informar(v, caiu);
                   setAberta(null);
                 }}
               >
-                <Field label="Quanto caiu na conta" erro={caiu != null && caiu > v.total ? 'Não pode ser maior que o total vendido.' : undefined}>
+                <Field label={parteNoApp(v) > 0 ? 'Quanto caiu na conta' : `Quanto o ${v.pagamentoLabel} cobrou`} erro={caiu != null && caiu > (parteNoApp(v) || v.total) ? `Não pode ser maior que ${formatBRL(parteNoApp(v) || v.total)}.` : undefined}>
                   {(id) => <MoneyInput id={id} value={caiu} onChange={setCaiu} />}
                 </Field>
-                <Button type="submit" disabled={caiu == null || caiu > v.total}>Salvar</Button>
+                <Button type="submit" disabled={caiu == null || caiu > (parteNoApp(v) || v.total)}>Salvar</Button>
               </form>
             )}
           </li>

@@ -6,6 +6,7 @@ import { Button, Empty, Notice, PageHeader } from '../ui/ui';
 import { CartaoPedido, quandoPedido } from '../components/CartaoPedido';
 import { caixaAberto } from '../core/caixa';
 import { formatBRL } from '../core/money';
+import { diaLocal } from '../core/vendas';
 import { pedidoNoLugar } from '../core/pedidoVenda';
 import { SITUACOES_PEDIDO } from '../core/clientes';
 import { normalizarWhatsapp, vitrineDe } from '../core/vitrine';
@@ -61,11 +62,11 @@ export default function Pedidos() {
     setApagando(false);
     toast(foi ? (um ? 'Pedido excluído.' : `${ps.length} pedidos excluídos.`) : 'Não consegui excluir. Confira a internet e tente de novo.', foi ? undefined : 'erro');
   }
-  function entregue(p: Pedido, forma: string, entrega: number) {
-    const v = entregar(p, forma, entrega);
+  function entregue(p: Pedido, forma: string, entrega: number, dia?: Date) {
+    const v = entregar(p, forma, entrega, dia);
     if (!v) return toast('A venda deste pedido já estava registrada.');
     const semCaixa = forma === 'dinheiro' && !caixaAberto(state.config.caixas ?? []);
-    toast(`Venda de ${formatBRL(v.total)} registrada (${v.pagamentoLabel}).${semCaixa ? ' O caixa está fechado: este dinheiro não entra na conferência.' : ''}`, semCaixa ? 'erro' : undefined);
+    toast(`Venda de ${formatBRL(v.total)} registrada${diaLocal(v.quando) < diaLocal(new Date()) ? ` no dia ${new Date(v.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : ''} (${v.pagamentoLabel}).${semCaixa ? ' O caixa está fechado: este dinheiro não entra na conferência.' : ''}`, semCaixa ? 'erro' : undefined);
   }
   async function voltarAtras(p: Pedido, v: Venda) {
     if (await confirm({ titulo: 'Desfazer esta entrega?', mensagem: <p>A venda de {formatBRL(v.total)} é cancelada, os produtos voltam para o estoque e o pedido volta para “Novos”.</p>, confirmar: 'Desfazer entrega', perigo: true })) desfazer(p, v);
@@ -116,7 +117,7 @@ export default function Pedidos() {
                   podeEditar={podeEditar}
                   podeExcluir={podeExcluir}
                   ocupado={apagando}
-                  entregar={(forma, entrega) => entregue(p, forma, entrega)}
+                  entregar={(forma, entrega, dia) => entregue(p, forma, entrega, dia)}
                   desfazer={(v) => void voltarAtras(p, v)}
                   avisar={(retirada) => avisar(p, retirada)}
                   abrirNoPdv={(forma, entrega) => levar(p, forma, entrega)}
