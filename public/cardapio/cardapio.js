@@ -2920,7 +2920,7 @@
     // cartão que abre: a tela é só o cartão, sem barra em cima nem embaixo (o caminho é o botão do catálogo)
     var soCartao = tl === 'loja' && !!(dados.loja.cv && dados.loja.cv.f);
     document.documentElement.classList.toggle('so-cartao', soCartao);
-    if (soCartao || tl === 'pedido' || tl === 'produto' || tl === 'grupo') return;
+    if (soCartao || tl === 'pedido' || tl === 'produto' || tl === 'grupo' || tl === 'monte') return;
     var its = itensDoPedido();
     var lj = dados.loja;
     function item(rotulo, ic, ativo, acao) {
