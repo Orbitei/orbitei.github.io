@@ -24,6 +24,8 @@ interface Ctx {
   desfazer: (p: Pedido, venda: Venda) => void;
   /** põe o pedido no PDV como venda pausada; devolve os itens que não existem mais */
   paraPdv: (p: Pedido, forma: string, entrega: number) => string[];
+  /** a venda do "Mudar no PDV" foi recebida: liga no pedido */
+  ligarVenda: (pedido: string, venda: string) => void;
 }
 const PedCtx = createContext<Ctx | null>(null);
 
@@ -160,6 +162,15 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     [act, servico],
   );
 
+  const ligarVenda = useCallback(
+    (pedido: string, venda: string) => {
+      if (!pedidosRef.current.some((x) => x.id === pedido)) return;
+      setPedidos((l) => l.map((x) => (x.id === pedido ? { ...x, situacao: 'entregue', vendaPausada: venda } : x)));
+      void servico?.mudarPedido(pedido, { situacao: 'entregue', vendaPausada: venda });
+    },
+    [servico],
+  );
+
   const entregar = useCallback(
     (p: Pedido, forma: string, entrega: number) => {
       const s = stateRef.current;
@@ -188,7 +199,7 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     [act, servico],
   );
 
-  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, apagar, entregar, desfazer, paraPdv }), [pedidos, novos, ativo, mudar, apagar, entregar, desfazer, paraPdv]);
+  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, apagar, entregar, desfazer, paraPdv, ligarVenda }), [pedidos, novos, ativo, mudar, apagar, entregar, desfazer, paraPdv, ligarVenda]);
   return <PedCtx.Provider value={value}>{children}</PedCtx.Provider>;
 }
 

@@ -1,3 +1,4 @@
+import { idDaVenda } from '../core/pedidoVenda';
 import { periodosDoResumo, resumoZapTexto, type TipoResumo } from '../core/resumoZap';
 import { linhaVisitas, pedidosValidos, somaVisitas, type VisitaDia } from '../core/movimento';
 import { plural } from '../core/plural';
@@ -58,6 +59,8 @@ interface Rascunho {
   clienteId?: string;
   /** venda já lançada que está sendo corrigida (ao finalizar, ela é trocada no lugar) */
   editando?: Venda;
+  /** pedido do catálogo que está sendo mudado aqui */
+  pedido?: string;
 }
 /** Desconto em %: guarda o texto enquanto a pessoa digita, senão a vírgula some e "7,5" vira 75. */
 function CampoPct({ valor, onChange }: { valor: number | null; onChange: (v: number | null) => void }) {
@@ -117,6 +120,7 @@ export default function Pdv() {
   const verCusto = usePode('custos');
   const { state, act } = useApp();
   const quem = useQuem();
+  const { ligarVenda, mudar: mudarPedido } = usePedidos();
   const { toast, confirm } = useFeedback();
   const { lista, config } = state;
   const [r, setR0] = useState<Rascunho>(() => rascunho.ler() ?? vazio());
@@ -293,7 +297,8 @@ export default function Pdv() {
   // ---------- pausar, retomar, cancelar ----------
   function pausar() {
     if (!r.linhas.length) return;
-    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra, adCusto }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}), ...(adCusto ? { adCusto } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}), ...(r.desconto.tipo === 'pct' && r.desconto.valor ? { descontoPct: r.desconto.valor } : {}), ...(r.entrega ? { entrega: r.entrega } : {}) };
+    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra, adCusto }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}), ...(adCusto ? { adCusto } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}), ...(r.desconto.tipo === 'pct' && r.desconto.valor ? { descontoPct: r.desconto.valor } : {}), ...(r.entrega ? { entrega: r.entrega } : {}), ...(r.pedido ? { pedido: r.pedido } : {}) };
+    if (r.pedido) ligarVenda(r.pedido, p.id);
     act.config((s) => ({ ...s, vendasPausadas: [...(s.vendasPausadas ?? []), p] }));
     setR(vazio());
     toast('Venda pausada. Ela fica guardada aqui embaixo para você retomar.');
@@ -309,6 +314,7 @@ export default function Pdv() {
       linhas: p.linhas.map((l) => ({ key: newId(), ...l, ...(l.extra && l.total != null && l.qtd > 0 ? { precoOrig: l.total / l.qtd } : {}) })),
       ...(p.descontoPct ? { desconto: { tipo: 'pct' as const, valor: p.descontoPct } } : p.desconto ? { desconto: { tipo: 'valor' as const, valor: p.desconto } } : {}),
       ...(p.entrega ? { entrega: p.entrega } : {}),
+      ...(p.pedido ? { pedido: p.pedido } : {}),
       // pedido do catálogo: o pagamento que o cliente escolheu já vem lançado
       ...(p.forma ? { pagos: [{ key: newId(), forma: p.forma, valor: p.linhas.reduce((a, l) => a + (l.total ?? 0), 0) - (p.desconto ?? 0) + (p.entrega ?? 0) }] } : {}),
     };
@@ -316,7 +322,8 @@ export default function Pdv() {
   }
   async function cancelarAtual() {
     if (!r.linhas.length && !r.pagos.length) return;
-    if (!(await confirm({ titulo: 'Cancelar esta venda?', mensagem: 'Os itens e os pagamentos lançados saem da tela. Nada foi registrado ainda.', confirmar: 'Cancelar venda', perigo: true }))) return;
+    if (!(await confirm({ titulo: 'Cancelar esta venda?', mensagem: r.pedido ? 'Os itens saem da tela e o pedido do cliente volta para “Novos” em Pedidos. Nada foi registrado ainda.' : 'Os itens e os pagamentos lançados saem da tela. Nada foi registrado ainda.', confirmar: 'Cancelar venda', perigo: true }))) return;
+    if (r.pedido) mudarPedido(r.pedido, 'novo');
     setR(vazio());
   }
 
@@ -349,9 +356,12 @@ export default function Pdv() {
     const dataRetro = retro ? new Date(retro) : null;
     if (dataRetro && (isNaN(dataRetro.getTime()) || dataRetro > agora)) return toast('A data da venda não pode ser no futuro.', 'erro');
     const ed = r.editando;
+    // veio de um pedido: a venda usa o número dele, e o mesmo pedido nunca entra duas vezes
+    const doPedido = r.pedido && !ed ? idDaVenda(r.pedido, config.vendas ?? []) : null;
+    if (doPedido?.jaFeita) return toast('A venda deste pedido já está registrada. Veja em Pedidos, na aba Entregues. Para sair daqui, toque em “Cancelar venda”.', 'erro');
     const quando = dataRetro ?? (ed ? new Date(ed.quando) : agora);
     const venda: Venda = {
-      id: ed ? ed.id : newId(),
+      id: ed ? ed.id : doPedido?.id ?? newId(),
       quando: quando.toISOString(),
       ...(dataRetro ? { lancadaEm: agora.toISOString() } : ed?.lancadaEm ? { lancadaEm: ed.lancadaEm } : {}),
       ...(ed ? { editada: agora.toISOString() } : {}),
@@ -388,6 +398,7 @@ export default function Pdv() {
       return toast(`Venda corrigida: ${formatBRL(venda.total)}. O estoque foi acertado.`);
     }
     act.registrarVenda(venda);
+    if (r.pedido) ligarVenda(r.pedido, venda.id);
     setFeita({ venda, baixos: estoqueBaixo(moverEstoque(lista.produtos, venda.itens, -1), venda.itens.map((i) => i.produtoId)) });
     setR(vazio());
     if (!manterData) setRetro('');

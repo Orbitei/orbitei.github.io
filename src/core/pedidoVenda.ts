@@ -53,6 +53,12 @@ export function idDaVenda(pedido: string, vendas: Pick<Venda, 'id' | 'cancelada'
   }
 }
 
+/** A venda deste pedido: a que está ligada nele ou, no "Mudar no PDV", a que foi recebida lá. Venda valendo vem antes da cancelada. */
+export function vendaLigada(p: Pick<Pedido, 'id' | 'vendaPausada'>, vendas: Venda[]): Venda | undefined {
+  const dele = vendas.filter((v) => v.id === p.vendaPausada || v.id === `ped-${p.id}` || v.id.startsWith(`ped-${p.id}-`));
+  return dele.find((v) => !v.cancelada) ?? dele.find((v) => v.id === p.vendaPausada) ?? dele[0];
+}
+
 /** Monta a venda com os valores exatos do pedido (o que o cliente viu), nunca com o preço de agora. */
 export function vendaDoPedido(p: Pedido, produtos: Product[], s: Settings, o: { id: string; forma: string; entrega: number; clienteId: string | null; por: string; agora?: Date }): Venda {
   const itens: VendaItem[] = p.itens.map((i) => {
@@ -79,4 +85,15 @@ export function vendaDoPedido(p: Pedido, produtos: Product[], s: Settings, o: { 
     ...(o.por ? { por: o.por } : {}),
     pagamentos: pago.pagamentos,
   };
+}
+
+/** Como o catálogo avisa que o cliente mudou um pedido já enviado (mesmo texto em public/cardapio/cardapio.js). */
+export const NO_LUGAR = 'Mudei o pedido: vale este';
+
+/** O pedido que o cliente mandou no lugar deste: mesmo WhatsApp, até 2 horas depois, com o aviso escrito. */
+export function pedidoNoLugar(p: Pedido, todos: Pedido[]): Pedido | undefined {
+  const fone = (t: string) => t.replace(/\D/g, '').slice(-8);
+  if (fone(p.telefone).length < 8) return undefined;
+  const t0 = Date.parse(p.criado);
+  return todos.find((x) => x.id !== p.id && x.situacao !== 'cancelado' && x.criado > p.criado && Date.parse(x.criado) - t0 <= 2 * 36e5 && fone(x.telefone) === fone(p.telefone) && x.obs.includes(NO_LUGAR));
 }

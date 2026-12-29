@@ -2,7 +2,8 @@ import { VersaoNova } from '../ui/VersaoNova';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Suspense, useEffect, useState } from 'react';
 import { useApp } from '../state/store';
-import { custosDasFichas } from '../core/ficha';
+import { custosDasFichas, FICHAS_VAZIAS } from '../core/ficha';
+import { montarCombos } from '../core/descricaoFicha';
 import { completarCustos } from '../core/relatorios';
 import { custoDoTexto } from '../core/adicionais';
 import { Icon } from '../ui/icons';
@@ -159,7 +160,11 @@ export default function Layout() {
   useEffect(() => {
     if (!mudaCusto) return;
     const t = setTimeout(() => {
-      const mud = custosDasFichas(state.config.fichas, state.lista.produtos);
+      // combo de lanchonete: a receita dele é o que a descrição diz (lanche + batata + refri); monta sozinha quando reconhece tudo
+      const ft = state.config.fichas ?? FICHAS_VAZIAS;
+      const comCombos = state.config.restaurante ? montarCombos(ft, state.lista.produtos) : ft;
+      if (comCombos !== ft) act.config((c) => ({ ...c, fichas: montarCombos(c.fichas ?? FICHAS_VAZIAS, state.lista.produtos) }));
+      const mud = custosDasFichas(comCombos, state.lista.produtos);
       if (!mud.length) return;
       const m = new Map(mud.map((x) => [x.id, x.custo]));
       act.produtos(state.lista.produtos.map((p) => (m.has(p.id) ? { ...p, custo: m.get(p.id)! } : p)));

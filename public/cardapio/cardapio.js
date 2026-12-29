@@ -1778,7 +1778,7 @@
     if (form.enviadoEm) {
       var hr = new Date(form.enviadoEm);
       pg.appendChild(h('section', { class: 'enviado', role: 'status' },
-        h('p', null, h('b', { text: 'Pedido enviado às ' + String(hr.getHours()).padStart(2, '0') + 'h' + String(hr.getMinutes()).padStart(2, '0') + '.' }), ' Se o WhatsApp não abriu, toque em “Enviar pedido” de novo.'),
+        h('p', null, h('b', { text: 'Pedido enviado às ' + String(hr.getHours()).padStart(2, '0') + 'h' + String(hr.getMinutes()).padStart(2, '0') + '.' }), ' Se o WhatsApp não abriu, toque em “Enviar pedido” de novo: a loja não recebe repetido.'),
         h('button', { class: 'b sec', type: 'button', onclick: novoPedido }, 'Fazer um pedido novo')));
       var cv = conviteConta(); if (cv) pg.appendChild(cv);
     }
@@ -1929,16 +1929,30 @@
     var sub0 = L.subtotal(its), cup0 = cupomAplicado(sub0);
     var brs = its.map(function (it) { return !it.kit && brindeDe(it.i); }).filter(Boolean);
     var base = { aviso: brs.length ? regraBrinde(brs[0]) : '', itens: comBrindes(its), nome: form.nome, telefone: form.telefone, endereco: form.endereco, obs: form.obs, origem: ORIGEM, modo: form.modo, taxa: taxa(sub0), gratis: entregaGratis(sub0), pagamento: form.pagamento, troco: form.troco, cupom: cup0 && cup0.ok ? cup0.codigo : '', desconto: cup0 && cup0.ok ? cup0.desconto : 0 };
+    // tocou de novo sem mudar nada: só reabre o WhatsApp (a loja não recebe o pedido duas vezes).
+    // Mudou depois de enviar: vai um pedido novo, dizendo que vale este no lugar do outro
+    var marca = marcaDoPedido(base), jaFoi = form.enviadoEm && form.mandado ? form.mandado : null;
+    var igual = !!jaFoi && jaFoi.m === marca, repetido = igual && (jaFoi.ok === 1 || (jaFoi.ok == null && Date.now() - jaFoi.em < 60000));
+    if (jaFoi && !igual && jaFoi.ok !== 0) base.obs = (NO_LUGAR + ' no lugar do que mandei às ' + horaCurta(jaFoi.em) + '.\n' + String(base.obs || '')).trim();
+    else if (igual && jaFoi.n) base.obs = (jaFoi.n + '\n' + String(base.obs || '')).trim();
     var texto = L.montarMensagem(Object.assign({ loja: dados.loja.nome, abertura: dados.loja.abertura, fechamento: dados.loja.fechamento }, base));
     // o pedido também cai na tela "Pedidos" da loja; não segura o WhatsApp se falhar
-    if (!PREVIEW && NUVEM_LOJA) try {
-      enviarPedido(Object.assign({}, base, { itens: itensParaLoja(comBrindes(its)) }));
+    if (!PREVIEW && NUVEM_LOJA && !repetido) try {
+      var envio = form.mandado = { m: marca, em: Date.now(), n: base.obs.indexOf(NO_LUGAR) === 0 ? base.obs.split('\n')[0] : '' };
+      // só conta como recebido se a nuvem respondeu que sim: sem internet, tocar de novo manda outra vez
+      enviarPedido(Object.assign({}, base, { itens: itensParaLoja(comBrindes(its)) })).then(function (r) { envio.ok = r && r.ok ? 1 : 0; if (form.mandado === envio) guardar(); });
     } catch (e) { /* navegador antigo: segue só pelo WhatsApp */ }
     guardarNoPerfil();
     guardarUltimo(its);
     var a = h('a', { href: L.urlWhatsapp(dados.loja.whatsapp, texto), target: '_blank', rel: 'noopener noreferrer' });
     document.body.appendChild(a); a.click(); a.remove();
     form.enviadoEm = Date.now(); guardar(); desenhar(true);
+  }
+  var NO_LUGAR = 'Mudei o pedido: vale este'; // o painel procura este texto (src/core/pedidoVenda.ts)
+  function horaCurta(ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0'); }
+  /** O pedido inteiro num texto só: serve para saber se o cliente mudou algo depois de enviar. */
+  function marcaDoPedido(b) {
+    return JSON.stringify([b.itens.map(function (i) { return [i.chave || i.i, i.n, i.g, i.total]; }), b.nome.trim(), b.telefone, b.modo === 'entrega' ? b.endereco.trim() : '', b.modo, b.pagamento, b.pagamento === 'dinheiro' ? b.troco : '', b.cupom, b.desconto, b.taxa, String(b.obs || '').trim()]);
   }
   /**
    * Grava o pedido na nuvem. Sem conta: como sempre. Com conta confirmada: leva o uid e o token do login;
@@ -1953,7 +1967,7 @@
     function comConta(tk) {
       if (!tk) return semConta();
       return fetch(NUVEM_LOJA.doc('pedidos'), { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify(L.pedidoNuvem(Object.assign({}, dados, { uid: u.uid }))) })
-        .then(function (r) { if (!r.ok) return semConta(); CONTA.pedidos = null; }, semConta);
+        .then(function (r) { if (!r.ok) return semConta(); CONTA.pedidos = null; return r; }, semConta);
     }
     var ja = window.CardapioConta.tokenJa();
     if (ja) return comConta(ja);
@@ -2053,7 +2067,7 @@
       h('p', null, 'Faltam ', h('b', { text: L.brl(g - sub) }), ' para a entrega grátis'),
       h('span', { class: 'gratis-trilho', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(g), 'aria-valuenow': String(sub), 'aria-label': 'Quanto falta para a entrega grátis' }, h('i', { style: 'width:' + pct + '%' })));
   }
-  function novoPedido() { carrinho = {}; recusas = 0; semCarrinhoSug = false; lembrarSug(); sugeridos = {}; form.enviadoEm = 0; form.obs = ''; form.cupom = ''; ui.tentou = false; guardar(); ir(''); }
+  function novoPedido() { carrinho = {}; recusas = 0; semCarrinhoSug = false; lembrarSug(); sugeridos = {}; form.enviadoEm = 0; form.mandado = null; form.obs = ''; form.cupom = ''; ui.tentou = false; guardar(); ir(''); }
 
   // ---------- cupom ----------
   function hojeISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }

@@ -69,6 +69,32 @@ const palavras = (s: string) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.leng
 export type Alvo = { tipo: 'insumo'; insumo: Insumo; nome: string } | { tipo: 'produto'; produto: Pick<Product, 'id' | 'nome'>; nome: string };
 export type Casamento = { estado: 'ligado'; alvo: Alvo } | { estado: 'parecido'; alvo: Alvo } | { estado: 'novo' };
 
+/** Produto com o que ajuda a reconhecer a bebida do combo (tamanho e custo), quando houver. */
+type ProdutoLido = Pick<Product, 'id' | 'nome'> & Partial<Pick<Product, 'categoria' | 'custo' | 'venda' | 'ingredientes'>>;
+
+/** Tamanho da bebida escrito no texto: "lata" ou o volume em ml ("1L", "1 litro", "600ml"). */
+function tamanhoBebida(texto: string): string {
+  const t = norm(texto);
+  if (/\blata\b/.test(t)) return 'lata';
+  const m = /(\d+(?:[.,]\d+)?)\s*(ml|l|litros?)\b/.exec(t);
+  return m ? String(Math.round(Number(m[1].replace(',', '.')) * (m[2] === 'ml' ? 1 : 1000))) : '';
+}
+
+/**
+ * "refrigerante lata" num combo não é o nome de um produto: é qualquer refrigerante daquele tamanho que a loja vende.
+ * Devolve os que servem, o de maior custo primeiro (assim o lucro do combo nunca aparece maior do que é).
+ */
+export function bebidasDoCombo(parte: Pick<ParteDescricao, 'texto'>, produtos: ProdutoLido[]): ProdutoLido[] {
+  if (!/^(\d+\s*x?\s+)?(refrigerantes?|refris?|bebidas?)\b/.test(norm(parte.texto))) return [];
+  const tam = tamanhoBebida(parte.texto);
+  if (!tam) return [];
+  return produtos
+    .filter((p) => !ehComboNome({ nome: p.nome, categoria: p.categoria ?? '' }))
+    .filter((p) => /refri|bebida/.test(norm(`${p.categoria ?? ''} ${p.nome} ${p.ingredientes ?? ''}`)) && !/\b(agua|suco|cerveja|cha)\b/.test(norm(p.nome)))
+    .filter((p) => (tamanhoBebida(p.nome) || tamanhoBebida(p.ingredientes ?? '')) === tam)
+    .sort((a, b) => (b.custo ?? -1) - (a.custo ?? -1) || (b.venda ?? 0) - (a.venda ?? 0) || a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
 const alvoInsumo = (i: Insumo): Alvo => ({ tipo: 'insumo', insumo: i, nome: i.nome });
 const alvoProduto = (p: Pick<Product, 'id' | 'nome'>): Alvo => ({ tipo: 'produto', produto: p, nome: p.nome });
 
@@ -86,12 +112,14 @@ function nota(parte: string, nome: string): number {
  * Procura o que é: nome igual = ligado; palavras em comum = parecido; nada = novo.
  * Combo (ou quando a parte é o nome de outro produto): procura primeiro nos produtos da loja.
  */
-export function casar(parte: ParteDescricao, insumos: Insumo[], produtos: Pick<Product, 'id' | 'nome'>[] = [], ehCombo = false): Casamento {
+export function casar(parte: ParteDescricao, insumos: Insumo[], produtos: ProdutoLido[] = [], ehCombo = false): Casamento {
   const n = singular(norm(parte.nome));
   const comida = insumos.filter((i) => !i.embalagem);
   const prodIgual = produtos.find((p) => singular(norm(p.nome)) === n);
   const insIgual = comida.find((i) => singular(norm(i.nome)) === n);
   if (ehCombo && prodIgual) return { estado: 'ligado', alvo: alvoProduto(prodIgual) };
+  const bebida = ehCombo ? bebidasDoCombo(parte, produtos)[0] : undefined;
+  if (bebida) return { estado: 'ligado', alvo: alvoProduto(bebida) };
   if (insIgual) return { estado: 'ligado', alvo: alvoInsumo(insIgual) };
   if (prodIgual) return { estado: 'ligado', alvo: alvoProduto(prodIgual) };
   let melhor: { a: Alvo; nota: number } | null = null;
@@ -108,6 +136,9 @@ export function casar(parte: ParteDescricao, insumos: Insumo[], produtos: Pick<P
 
 /** Item da receita para o alvo (produto = 1 un, ou a quantidade escrita, ex.: "2 Smash"). */
 export function itemDoAlvo(alvo: Alvo, parte: ParteDescricao, ft: FichasTecnicas): ItemFicha {
+  // "2 refrigerantes 1L": o litro é o tamanho, a quantidade é o 2
+  const vezes = /^(\d+)\s*x?\s+\D/i.exec(parte.texto.trim());
+  if (alvo.tipo === 'produto' && parte.unidade !== 'un' && vezes) return { tipo: 'produto', id: alvo.produto.id, qtd: Number(vezes[1]) || 1, unidade: 'un' };
   if (alvo.tipo === 'produto') return { tipo: 'produto', id: alvo.produto.id, qtd: parte.qtd && parte.unidade === 'un' ? parte.qtd : 1, unidade: 'un' };
   return itemPara(alvo.insumo, parte, ft);
 }
@@ -137,7 +168,7 @@ export interface LeituraProduto {
 
 export const ehComboNome = (p: Pick<Product, 'nome' | 'categoria'>) => /combo|kit|promo/i.test(`${p.categoria} ${p.nome}`);
 
-export function lerProduto(p: Pick<Product, 'id' | 'ingredientes' | 'nome' | 'categoria'>, ft: FichasTecnicas, produtos: Pick<Product, 'id' | 'nome'>[] = []): LeituraProduto[] {
+export function lerProduto(p: Pick<Product, 'id' | 'ingredientes' | 'nome' | 'categoria'>, ft: FichasTecnicas, produtos: ProdutoLido[] = []): LeituraProduto[] {
   const ficha = ft.fichas.find((f) => f.produtoId === p.id);
   const ids = new Set((ficha?.itens ?? []).map((i) => `${i.tipo}:${i.id}`));
   const outros = produtos.filter((x) => x.id !== p.id);
@@ -145,12 +176,14 @@ export function lerProduto(p: Pick<Product, 'id' | 'ingredientes' | 'nome' | 'ca
   return lerDescricao(p.ingredientes).map((parte) => {
     const casa = casar(parte, ft.insumos, outros, ehComboNome(p));
     const chave = casa.estado === 'novo' ? '' : casa.alvo.tipo === 'insumo' ? `insumo:${casa.alvo.insumo.id}` : `produto:${casa.alvo.produto.id}`;
-    return { parte, casa, naReceita: !!chave && ids.has(chave), ignorado: ignorar.has(norm(parte.nome)) };
+    // a bebida que a loja escolheu vale, mesmo que não seja a sugerida
+    const outraBebida = ehComboNome(p) && bebidasDoCombo(parte, outros).some((x) => ids.has(`produto:${x.id}`));
+    return { parte, casa, naReceita: (!!chave && ids.has(chave)) || outraBebida, ignorado: ignorar.has(norm(parte.nome)) };
   });
 }
 
 /** Quantas coisas da descrição ainda não estão na receita (nem foram marcadas "não entra"). Só conta se já há receita. */
-export function pendentesDaDescricao(p: Pick<Product, 'id' | 'ingredientes' | 'nome' | 'categoria'>, ft: FichasTecnicas, produtos: Pick<Product, 'id' | 'nome'>[] = []): number {
+export function pendentesDaDescricao(p: Pick<Product, 'id' | 'ingredientes' | 'nome' | 'categoria'>, ft: FichasTecnicas, produtos: ProdutoLido[] = []): number {
   const ficha = ft.fichas.find((f) => f.produtoId === p.id);
   if (!ficha?.itens.length || !p.ingredientes?.trim()) return 0;
   return lerProduto(p, ft, produtos).filter((l) => !l.naReceita && !l.ignorado).length;
@@ -171,6 +204,21 @@ export function porNaReceita(ft: FichasTecnicas, produtoId: string, itens: ItemF
   const novos = itens.filter((i) => !ja.has(`${i.tipo}:${i.id}`) && (ja.add(`${i.tipo}:${i.id}`), true));
   if (!novos.length) return ft;
   return { ...ft, fichas: [...ft.fichas.filter((f) => f.produtoId !== produtoId), { ...atual, itens: [...atual.itens, ...novos] }] };
+}
+
+/**
+ * Monta sozinho a receita dos combos cuja descrição está toda reconhecida ("1 Smash Duplo + batata frita + refrigerante lata").
+ * Se sobrar qualquer parte sem resposta, não mexe: a pessoa responde na Ficha técnica. Devolve a mesma ficha se nada mudou.
+ */
+export function montarCombos(ft: FichasTecnicas, produtos: Product[]): FichasTecnicas {
+  let out = ft;
+  for (const p of produtos) {
+    if (!ehComboNome(p) || !p.ingredientes?.includes('+')) continue;
+    const faltam = lerProduto(p, out, produtos).filter((l) => !l.naReceita && !l.ignorado);
+    if (!faltam.length || !faltam.every((l) => l.casa.estado === 'ligado' && l.casa.alvo.tipo === 'produto')) continue;
+    out = porNaReceita(out, p.id, faltam.map((l) => itemDoAlvo((l.casa as { alvo: Alvo }).alvo, l.parte, out)));
+  }
+  return out;
 }
 
 /** Em todos os produtos com descrição: liga só o que bate certinho com um ingrediente. Devolve quantos itens pôs. */

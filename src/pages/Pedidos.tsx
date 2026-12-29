@@ -6,6 +6,7 @@ import { Button, Empty, Notice, PageHeader } from '../ui/ui';
 import { CartaoPedido, quandoPedido } from '../components/CartaoPedido';
 import { caixaAberto } from '../core/caixa';
 import { formatBRL } from '../core/money';
+import { pedidoNoLugar } from '../core/pedidoVenda';
 import { SITUACOES_PEDIDO } from '../core/clientes';
 import { normalizarWhatsapp, vitrineDe } from '../core/vitrine';
 import { cuponsDe, loteDoCodigo } from '../core/cupons';
@@ -110,6 +111,7 @@ export default function Pedidos() {
                 <CartaoPedido
                   key={`${p.id}-${p.situacao}`}
                   p={p}
+                  trocado={pedidoNoLugar(p, pedidos)}
                   cupomRepetido={repetido(p)}
                   podeEditar={podeEditar}
                   podeExcluir={podeExcluir}

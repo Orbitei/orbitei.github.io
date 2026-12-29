@@ -1,3 +1,4 @@
+import { faltaParaOCusto } from '../core/ficha';
 import { plural } from '../core/plural';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -101,6 +102,8 @@ function AbaProduto() {
 
   const prop = res?.ok ? proportionalPrice(res.precoCents, prod.unidade, prod.propQtd, prod.propUnidade, contentOf(prod)) : null;
 
+  const falta = prod.custo == null ? faltaParaOCusto(prod.id, cfg.fichas, state.lista.produtos) : [];
+
   // sem nenhuma despesa fixa cadastrada, a conta só tem o custo do produto: não serve para mudar preço
   const semDespesas = totals(cfg).fixosCents === 0;
 
@@ -203,7 +206,17 @@ function AbaProduto() {
       </section>
 
       <div className="calc-main">
-        {res && !res.ok && <Notice tone="warn">{res.motivo}</Notice>}
+        {res && !res.ok && (
+          <Notice tone="warn">
+            {falta.length ? (
+              <>
+                Falta o custo de <strong>{falta.join(', ')}</strong> para calcular {prod.nome}. Preencha em <Link to="/ficha">Ficha técnica</Link> ou em <Link to="/produtos">Produtos</Link>.
+              </>
+            ) : (
+              res.motivo
+            )}
+          </Notice>
+        )}
         {res?.ok && semDespesas && (
           <Notice tone="warn">
             Esta conta ainda está incompleta: faltam as despesas da loja (aluguel, energia, internet…). Sem elas o preço sai baixo demais. Faça a <strong>Configuração guiada</strong> antes de mudar algum preço.

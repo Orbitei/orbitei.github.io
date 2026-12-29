@@ -179,6 +179,12 @@ export function calcularFicha(produtoId: string, ft: FichasTecnicas, produtos: P
   };
 }
 
+/** Por que o produto está sem custo: os itens da receita dele (ou dos lanches dentro dele) que ainda faltam. */
+export function faltaParaOCusto(produtoId: string, ft: FichasTecnicas | undefined, produtos: Product[]): string[] {
+  if (!ft?.fichas.some((f) => f.produtoId === produtoId && f.itens.length)) return [];
+  return [...new Set(calcularFicha(produtoId, ft, produtos).linhas.filter((l) => l.custo == null).map((l) => l.nome))];
+}
+
 /** Situação para a cor: bom (dentro da meta), atenção (até 10 pontos acima), custo alto ou prejuízo. */
 export function situacao(r: ResultadoFicha, meta = 35): 'sem' | 'falta' | 'bom' | 'atencao' | 'ruim' | 'prejuizo' {
   if (!r.linhas.length || r.venda == null || r.cmv == null) return 'sem';

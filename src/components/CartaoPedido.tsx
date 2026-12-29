@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Pedido, Venda } from '../types';
 import { formatBRL } from '../core/money';
-import { escolhaDoPedido } from '../core/pedidoVenda';
+import { escolhaDoPedido, vendaLigada } from '../core/pedidoVenda';
 import { formasPdv } from '../core/vendas';
 import { normalizarWhatsapp } from '../core/vitrine';
 import { useApp } from '../state/store';
@@ -20,6 +20,8 @@ const ORIGEM: Record<string, string> = { instagram: 'Instagram', facebook: 'Face
 
 interface Props {
   p: Pedido;
+  /** o cliente mandou outro pedido no lugar deste */
+  trocado?: Pedido;
   cupomRepetido: boolean;
   podeEditar: boolean;
   podeExcluir: boolean;
@@ -34,14 +36,14 @@ interface Props {
 }
 
 /** Um pedido do catálogo: confere o pagamento e a entrega e, num toque, vira venda. */
-export function CartaoPedido({ p, cupomRepetido, podeEditar, podeExcluir, ocupado, entregar, desfazer, avisar, abrirNoPdv, cancelar, voltar, excluir }: Props) {
+export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExcluir, ocupado, entregar, desfazer, avisar, abrirNoPdv, cancelar, voltar, excluir }: Props) {
   const { state } = useApp();
   const e = escolhaDoPedido(p, state.config);
   const [forma, setForma] = useState(e.forma);
   const [entrega, setEntrega] = useState<number | null>(e.entrega);
   const novo = p.situacao === 'novo';
   const total = p.total + (novo ? entrega ?? 0 : 0);
-  const venda = p.vendaPausada ? (state.config.vendas ?? []).find((v) => v.id === p.vendaPausada) : undefined;
+  const venda = p.situacao === 'novo' ? undefined : vendaLigada(p, state.config.vendas ?? []);
   const pausada = !venda && !!p.vendaPausada && (state.config.vendasPausadas ?? []).some((v) => v.id === p.vendaPausada);
   const feita = venda && !venda.cancelada;
   return (
@@ -87,6 +89,11 @@ export function CartaoPedido({ p, cupomRepetido, podeEditar, podeExcluir, ocupad
         )}
       </ul>
       {e.recado && <p className="ped-obs">“{e.recado}”</p>}
+      {trocado && novo && (
+        <Notice tone="warn">
+          O cliente mudou de ideia e mandou <strong>outro pedido {quandoPedido(trocado.criado)}</strong>, no lugar deste. Confira e cancele este.
+        </Notice>
+      )}
       {cupomRepetido && (
         <Notice tone="warn">
           O cupom <strong>{p.cupom}</strong> deste panfleto já foi usado em outro pedido. Confira antes de dar o desconto.
@@ -127,7 +134,7 @@ export function CartaoPedido({ p, cupomRepetido, podeEditar, podeExcluir, ocupad
           ) : venda?.cancelada ? (
             'A venda deste pedido foi cancelada.'
           ) : (
-            'Sem venda ligada a este pedido.'
+            p.vendaPausada ? 'Está aberta no PDV, ainda sem receber.' : 'Sem venda ligada a este pedido.'
           )}
         </p>
       )}

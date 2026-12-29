@@ -1,3 +1,4 @@
+import { juntarProduto } from '../core/juntarProduto';
 import { sugerirChamada } from '../core/combosCardapio';
 import { useMemo, useRef, useState } from 'react';
 import { fotoGrande, fotoProduto } from '../ui/foto';
@@ -93,6 +94,8 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
   const nuvem = useNuvem();
   const podeLoja = usePode('loja');
   const variarChamada = useRef(0);
+  /** o estoque subiu por uma compra lançada aqui: soma no estoque de agora, em vez de trocar o número */
+  const somouCompra = useRef(false);
 
   const unidade = unSel === OUTRA ? unOutra.trim() : unSel;
   const categoria = catSel === NOVA ? novaCat.trim() : catSel;
@@ -148,6 +151,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
   function usarCusto(novoCusto: number) {
     if (!calc?.ok) return;
     const novoEstoque = compra.somar ? Math.round(((d.estoque ?? 0) + calc.qtdNaUnidade) * 1000) / 1000 : d.estoque ?? null;
+    if (compra.somar) somouCompra.current = true;
     set({ custo: novoCusto, estoque: novoEstoque });
     setSugestao(null);
     setCompra({ qtd: null, un: '', valor: null, frete: null, impV: null, impP: null, jurV: null, jurP: null, outras: null, desc: null, somar: true });
@@ -169,7 +173,7 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
     setTentou(true);
     if (erroNome || erroUnidade || erroDup || erroCat) return;
     const known = state.lista.categorias.find((c) => norm(c) === norm(categoria));
-    act.salvarProduto({
+    const pronto: Product = {
       ...d,
       nome,
       unidade,
@@ -182,7 +186,10 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
       ean: d.ean?.replace(/\D/g, '') || undefined,
       conteudoQtd: conteudo ? conteudo.qtd : null,
       conteudoUnidade: conteudo ? conteudo.unidade : null,
-    });
+    };
+    // só vai o que a pessoa mudou: venda feita enquanto a janela estava aberta não é desfeita
+    const agora = state.lista.produtos.find((p) => p.id === d.id);
+    act.salvarProduto(agora && !novo ? juntarProduto(inicial, pronto, agora, somouCompra.current) : pronto);
     salvarNovidade(d.id);
     onClose();
   }

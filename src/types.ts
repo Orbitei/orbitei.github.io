@@ -524,6 +524,8 @@ export interface VendaPausada {
   entrega?: number;
   /** forma de pagamento que o cliente escolheu no catálogo */
   forma?: string;
+  /** pedido do catálogo de onde veio ("Mudar no PDV"): ao receber, a venda fica ligada a ele */
+  pedido?: string;
 }
 
 export interface Venda {

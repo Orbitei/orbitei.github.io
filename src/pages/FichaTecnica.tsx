@@ -1,6 +1,6 @@
 import { plural } from '../core/plural';
 import { PelaDescricao } from '../components/PelaDescricao';
-import { ligarCertinhos, pendentesDaDescricao } from '../core/descricaoFicha';
+import { ehComboNome, ignorarNaReceita, lerProduto, ligarCertinhos, pendentesDaDescricao } from '../core/descricaoFicha';
 import { useMemo, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -279,7 +279,17 @@ function Editor({ produto, ficha, r, ft, produtos, salvar, meta }: { produto: Pr
   // sem chaves undefined (a nuvem não aceita): tirar o "rende" apaga a chave
   const mudarItem = (i: number, patch: Partial<ItemFicha>) =>
     mudarFicha((f) => ({ ...f, itens: f.itens.map((x, k) => (k === i ? (Object.fromEntries(Object.entries({ ...x, ...patch }).filter(([, v]) => v !== undefined)) as unknown as ItemFicha) : x)) }));
-  const tirar = (i: number) => mudarFicha((f) => ({ ...f, itens: f.itens.filter((_, k) => k !== i) }));
+  // no combo, o que a pessoa tira fica marcado como "não entra": senão a receita montada pela descrição o traria de volta
+  const tirar = (i: number) =>
+    salvar((f) => {
+      const atual = f.fichas.find((x) => x.produtoId === produto.id);
+      if (!atual) return f;
+      const depois = { ...f, fichas: f.fichas.map((x) => (x === atual ? { ...atual, itens: atual.itens.filter((_, k) => k !== i) } : x)) };
+      if (!ehComboNome(produto)) return depois;
+      const antes = lerProduto(produto, f, produtos);
+      const sairam = lerProduto(produto, depois, produtos).filter((l, k) => antes[k]?.naReceita && !l.naReceita);
+      return ignorarNaReceita(depois, produto.id, sairam.map((l) => l.parte.nome));
+    });
   const adicionar = (valor: string) => {
     if (!valor) return;
     const [tipo, id] = valor.split(':') as ['insumo' | 'produto', string];
@@ -410,7 +420,7 @@ function Editor({ produto, ficha, r, ft, produtos, salvar, meta }: { produto: Pr
         <p className="ficha-cmv">
           Ingredientes = <strong>{pct(r.cmv)}</strong> do preço <span className="muted">(meta {pct(meta)})</span>
         </p>
-        {r.incompleta && <p className="ficha-problema">Falta o custo de algum item (veja a receita): monte a ficha dele ou cadastre o custo no produto para fechar a conta.</p>}
+        {r.incompleta && <p className="ficha-problema">Falta o custo de <strong>{r.linhas.filter((l) => l.custo == null).map((l) => l.nome).join(', ')}</strong>: monte a ficha dele ou cadastre o custo no produto para fechar a conta.</p>}
         {r.sugerido != null && !r.incompleta && r.cmv != null && r.cmv > meta && (
           <div className="ficha-sugestao">
             <span>
