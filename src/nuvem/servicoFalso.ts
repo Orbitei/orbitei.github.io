@@ -287,8 +287,8 @@ export async function listarCopias() {
 export async function lerCopia(id: string) {
   return lerCopias().find((c) => c.id === id)?.gz ?? null;
 }
-export async function apagarCopia(id: string) {
-  localStorage.setItem(chave('copias'), JSON.stringify(lerCopias().filter((c) => c.id !== id)));
+export async function apagarCopias(ids: string[]) {
+  localStorage.setItem(chave('copias'), JSON.stringify(lerCopias().filter((c) => !ids.includes(c.id))));
 }
 
 export async function minhasLojas(email: string, ominis: boolean): Promise<Acesso[]> {

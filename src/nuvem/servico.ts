@@ -1,3 +1,4 @@
+import { emPartes } from '../core/copias';
 import { VERSAO } from '../versao';
 /**
  * Ligação com o Firebase (login Google + banco Firestore).
@@ -359,13 +360,26 @@ export interface CopiaInfo {
   quando: string;
   produtos: number;
   tamanho: number;
+  /** quantos pedaços a cópia ocupa (sem isto: um) */
+  partes?: number;
 }
 
 /** Cópia automática do backup (compactada), guardada na própria nuvem. */
 export async function salvarCopia(c: CopiaInfo & { gz: string }): Promise<void> {
-  await setDoc(doc(db, 'lojas', LOJA_ID, 'copias', c.id), c);
+  const antes = await listarCopias();
+  const partes = emPartes(c.gz);
+  // as partes primeiro: a cópia só aparece na lista quando está inteira
+  for (let i = 1; i < partes.length; i++) await setDoc(copiaDoc(`${c.id}-p${i + 1}`), { gz: partes[i] });
+  await setDoc(copiaDoc(c.id), { ...c, gz: partes[0], ...(partes.length > 1 ? { partes: partes.length } : {}) });
+  const { gz: _g, ...info } = c;
+  void _g;
+  await setDoc(copiaDoc('indice'), { lista: [{ ...info, ...(partes.length > 1 ? { partes: partes.length } : {}) }, ...antes.filter((x) => x.id !== c.id)] });
 }
+const copiaDoc = (id: string) => doc(db, 'lojas', LOJA_ID, 'copias', id);
+/** Lista as cópias pelo índice (sem baixar as cópias inteiras). Loja que ainda não tem índice: lê uma a uma. */
 export async function listarCopias(): Promise<CopiaInfo[]> {
+  const ind = await getDoc(copiaDoc('indice'));
+  if (ind.exists()) return (ind.data() as { lista: CopiaInfo[] }).lista;
   const s = await getDocs(query(collection(db, 'lojas', LOJA_ID, 'copias'), orderBy('quando', 'desc')));
   return s.docs.map((d) => {
     const { gz: _g, ...info } = d.data() as CopiaInfo & { gz: string };
@@ -374,9 +388,25 @@ export async function listarCopias(): Promise<CopiaInfo[]> {
 }
 export async function lerCopia(id: string): Promise<string | null> {
   const s = await getDoc(doc(db, 'lojas', LOJA_ID, 'copias', id));
-  return s.exists() ? ((s.data() as { gz: string }).gz ?? null) : null;
+  if (!s.exists()) return null;
+  const { gz, partes = 1 } = s.data() as { gz: string; partes?: number };
+  let tudo = gz ?? '';
+  for (let i = 2; i <= partes; i++) {
+    const p = await getDoc(copiaDoc(`${id}-p${i}`));
+    if (!p.exists()) return null; // cópia incompleta não é restaurada
+    tudo += (p.data() as { gz: string }).gz;
+  }
+  return tudo || null;
 }
-export const apagarCopia = (id: string) => deleteDoc(doc(db, 'lojas', LOJA_ID, 'copias', id));
+export async function apagarCopias(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const lista = await listarCopias();
+  await setDoc(copiaDoc('indice'), { lista: lista.filter((c) => !ids.includes(c.id)) });
+  for (const c of lista.filter((x) => ids.includes(x.id))) {
+    await deleteDoc(copiaDoc(c.id));
+    for (let i = 2; i <= (c.partes ?? 1); i++) await deleteDoc(copiaDoc(`${c.id}-p${i}`));
+  }
+}
 
 /** Publica o catálogo que o cliente vê (só nome, categoria e preço; nunca custos). */
 /** Guarda a foto grande de um produto à parte (o catálogo lê quando a foto aparece). Devolve o nome. */

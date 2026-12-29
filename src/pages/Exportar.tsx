@@ -167,7 +167,7 @@ function CopiasNuvem() {
   return (
     <section className="card span-all">
       <h2>Cópias automáticas na nuvem</h2>
-      <p className="muted small">Toda semana o sistema guarda sozinho uma cópia de tudo na nuvem (ficam as 8 mais novas). Se algo for apagado sem querer, volte para uma delas.</p>
+      <p className="muted small">Todo dia em que você abre o painel, o sistema guarda sozinho uma cópia de tudo na nuvem (ficam as dos últimos 7 dias e uma por semana, por 2 meses). Se algo for apagado sem querer, volte para uma delas.</p>
       {!lista ? (
         <p className="muted">Carregando…</p>
       ) : lista.length === 0 ? (

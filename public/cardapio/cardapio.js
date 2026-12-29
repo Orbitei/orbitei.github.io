@@ -18,18 +18,29 @@
   var ui = { abertas: {}, busca: '', peso: {}, erro: '', tentou: false, outro: '', cat: '', cupomTxt: '', cupomErro: '', qtdUn: {} };
 
   // ---------- guarda o pedido neste aparelho por 3 dias (volta igual se o cliente sair e voltar) ----------
-  var GUARDA = 'cardapio-pedido', VALIDADE = 3 * 864e5, ENVIADO_VALE = 2 * 36e5;
+  // cada loja tem o seu pedido; nome, WhatsApp e endereço valem em todas (é o mesmo cliente, no mesmo aparelho)
+  var GUARDA = 'cardapio-pedido:' + (L.lojaDoLink(location.search) || location.pathname), GUARDA_ANTIGA = 'cardapio-pedido', CLIENTE = 'cardapio-cliente', VALIDADE = 3 * 864e5, ENVIADO_VALE = 2 * 36e5;
   function guardar() {
     // pedido esvaziado = começou de novo: a batata e a bebida podem ser sugeridas outra vez (quem recusou duas vezes continua sem)
     if (!Object.keys(carrinho).length && typeof sugeridos === 'object' && sugeridos) for (var sk in sugeridos) delete sugeridos[sk];
     var s = JSON.stringify({ carrinho: carrinho, form: form, em: Date.now() });
+    try { localStorage.setItem(CLIENTE, JSON.stringify({ nome: form.nome, telefone: form.telefone, endereco: form.endereco })); } catch (e) { /* sem armazenamento: tudo bem */ }
     try { localStorage.setItem(GUARDA, s); } catch (e) { try { sessionStorage.setItem(GUARDA, s); } catch (e2) { /* sem armazenamento: tudo bem */ } }
   }
   function recuperar() {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(GUARDA) || 'null'); } catch (e) { /* ignora */ }
     if (!s) try { s = JSON.parse(sessionStorage.getItem(GUARDA) || 'null'); } catch (e) { /* ignora */ }
-    if (!s || !s.carrinho) return;
+    // pedido guardado antes de cada loja ter o seu: só vale aqui se os produtos forem desta loja
+    if (!s) try {
+      var v = JSON.parse(localStorage.getItem(GUARDA_ANTIGA) || 'null'), ks = v && v.carrinho ? Object.keys(v.carrinho) : [];
+      if (v && v.form) try { if (!localStorage.getItem(CLIENTE)) localStorage.setItem(CLIENTE, JSON.stringify({ nome: v.form.nome, telefone: v.form.telefone, endereco: v.form.endereco })); } catch (e) { /* ignora */ }
+      if (ks.length && ks.some(function (k) { return mapa[k.split('|a=')[0]] || kitDe(k); })) { s = v; localStorage.removeItem(GUARDA_ANTIGA); }
+    } catch (e) { /* ignora */ }
+    if (!s || !s.carrinho) {
+      try { var c = JSON.parse(localStorage.getItem(CLIENTE) || 'null'); if (c) ['nome', 'telefone', 'endereco'].forEach(function (k) { if (typeof c[k] === 'string' && !form[k]) form[k] = c[k]; }); } catch (e) { /* ignora */ }
+      return;
+    }
     form = Object.assign(form, s.form || {});
     var velho = s.em && Date.now() - s.em > VALIDADE;
     // pedido já enviado há mais de 2 horas: começa um novo (os dados do cliente continuam)
@@ -1208,6 +1219,35 @@
     var d = Object.assign({}, base, { chave: k, n: (base.n + ' + ' + nomes.join(', ')).slice(0, 118), pu: base.pu + soma, pa: 0, s: '', dv: true });
     mapa[k] = d;
     return d;
+  }
+  /**
+   * Confere uma linha guardada (pedido anterior ou deixado aberto) com o catálogo de hoje.
+   * Devolve { chave, faltou } já sem o adicional que saiu, ou null se o produto ou o kit não existe mais.
+   */
+  function conferirLinha(k) {
+    if (k.indexOf('k:') === 0) return kitDe(k) ? { chave: k, faltou: 0 } : null;
+    var p = k.indexOf('|a='), base = mapa[p < 0 ? k : k.slice(0, p)];
+    if (!base || base.eg) return null;
+    if (p < 0) return { chave: k, faltou: 0 };
+    var sel = {}, faltou = 0;
+    k.slice(p + 3).split(',').forEach(function (x) { var m = /^(.+)\.(\d+)$/.exec(x), a = m && adDe(m[1]); if (a) sel[a.i] = Math.min(a.m, Number(m[2])); else faltou++; });
+    var nova = chaveComAd(base.chave, sel);
+    if (nova !== base.chave && !derivar(nova)) return null;
+    return { chave: nova, faltou: faltou };
+  }
+  /** Pedido deixado aberto: tira o que saiu do catálogo e conta para a pessoa (nada some calado). */
+  function conferirCarrinho() {
+    var fora = 0, semAd = 0, novo = {};
+    Object.keys(carrinho).forEach(function (k) {
+      var r = conferirLinha(k);
+      if (!r) { fora++; return; }
+      if (r.faltou) semAd++;
+      novo[r.chave] = (novo[r.chave] || 0) + carrinho[k];
+    });
+    if (!fora && !semAd) return;
+    carrinho = novo; guardar();
+    var msg = [fora ? (fora === 1 ? '1 item saiu' : fora + ' itens saíram') + ' do cardápio' : '', semAd ? 'um adicional não está disponível hoje' : ''].filter(Boolean).join(' e ');
+    setTimeout(function () { avisar('Seu pedido mudou: ' + msg + '. Confira antes de enviar.', 6000); }, 600);
   }
   /** Adicionais que este produto aceita: todos (ua = true) ou só os da lista. */
   function adsDo(it) { return it.ua === true ? adicionaisR : Array.isArray(it.ua) ? adicionaisR.filter(function (a) { return it.ua.indexOf(a.i) >= 0; }) : []; }
@@ -3337,7 +3377,8 @@
   // ---------- último pedido neste aparelho: "pedir de novo" sem precisar de conta ----------
   function chaveUltimo() { return 'cardapio-ultimo:' + (LOJA || location.pathname); }
   function guardarUltimo(its) {
-    var itens = itensParaLoja(its).map(function (x) { var it = mapa['i:' + x.i]; return { i: x.i, n: x.n, g: x.g, u: it && porUn(it) ? 1 : 0 }; });
+    // k = a linha do pedido como ela é (com os adicionais, ou o kit inteiro)
+    var itens = its.map(function (x) { var it = x.kit ? null : mapa['i:' + x.i]; return { k: x.chave, i: x.i, n: x.n, g: x.g, u: it && porUn(it) ? 1 : 0 }; });
     var ant = lerUltimo();
     try { localStorage.setItem(chaveUltimo(), JSON.stringify({ em: Date.now(), itens: itens, vezes: (ant ? ant.vezes || 1 : 0) + 1 })); } catch (e) { /* sem armazenamento: tudo bem */ }
   }
@@ -3347,7 +3388,7 @@
   function blocoUltimo() {
     if (PREVIEW || DEMO || Object.keys(carrinho).length) return null;
     var u = lerUltimo(); if (!u || Date.now() - u.em > 180 * 864e5) return null;
-    var vivos = u.itens.filter(function (x) { return x.i && mapa['i:' + x.i]; });
+    var vivos = u.itens.filter(function (x) { return x.k ? conferirLinha(x.k) : x.i && mapa['i:' + x.i]; });
     if (!vivos.length) return null;
     var nomes = vivos.map(function (x) { return x.n.replace(/ \(.*\)$/, ''); }).filter(function (n, i, a) { return a.indexOf(n) === i; });
     var d = new Date(u.em);
@@ -3358,8 +3399,48 @@
       h('button', { class: 'b', type: 'button', onclick: function () { pedirDeNovoTela({ itens: u.itens }); } }, 'Repetir'));
   }
 
+  /**
+   * Monta de novo um pedido antigo, com os adicionais e os kits. Os deste aparelho guardam a linha exata (k);
+   * os da conta vêm da nuvem só com o nome ("Smash + Bacon", "Café (Kit Manhã)"), e o nome diz o resto.
+   */
+  function remontar(itens) {
+    var carr = {}, faltaram = [], kitsFeitos = {};
+    function falta(n) { if (faltaram.indexOf(n) < 0) faltaram.push(n); }
+    function por(k, q) { if (carr[k] || Object.keys(carr).length < L.LIMITE_ITENS) carr[k] = (carr[k] || 0) + q; }
+    (itens || []).forEach(function (x) {
+      if (!x) return;
+      if (x.k) {
+        var c = conferirLinha(x.k); if (!c) return falta(x.n);
+        var b = mapa[c.chave];
+        if (b && !!porUn(b) !== !!x.u) return falta(x.n);
+        por(c.chave, Math.round(x.g)); if (c.faltou) falta('um adicional de ' + b.n.split(' + ')[0]);
+        return;
+      }
+      if (/ \(grátis( no .*)?\)$/.test(x.n || '')) return; // o brinde volta sozinho, se a promoção ainda valer
+      var it = x.i ? mapa['i:' + x.i] : null;
+      var nk = / \(([^()]+)\)$/.exec(x.n || ''), kt = nk && kits.filter(function (y) { return y.n === nk[1]; })[0];
+      if (kt) {
+        if (kitsFeitos[kt.chave]) return;
+        var pt = kt.partes.filter(function (y) { return y.it.i === x.i; })[0];
+        if (pt) { kitsFeitos[kt.chave] = 1; por(kt.chave, Math.max(1, Math.round(x.g / pt.g))); return; }
+      }
+      if (!it || it.eg || !!porUn(it) !== !!x.u) return falta(x.n);
+      var chave = it.chave, resto = String(x.n || '');
+      if (resto.indexOf(it.n + ' + ') === 0) {
+        var sel = {};
+        resto.slice(it.n.length + 3).replace(/ \+ [^+]* grátis$/, '').split(', ').forEach(function (t) {
+          var m = /^(?:(\d+)x )?(.+)$/.exec(t), a = m && adicionaisR.filter(function (y) { return y.n === m[2]; })[0];
+          if (a) sel[a.i] = Math.min(a.m, Number(m[1] || 1)); else falta(t);
+        });
+        chave = chaveComAd(chave, sel); if (chave !== it.chave && !derivar(chave)) chave = it.chave;
+      }
+      por(chave, Math.round(x.g));
+    });
+    Object.keys(carr).forEach(function (k) { var it = mapa[k]; carr[k] = k.indexOf('k:') === 0 || (it && porUn(it)) ? Math.max(1, Math.min(99, carr[k])) : Math.max(min(), carr[k]); });
+    return { carrinho: carr, faltaram: faltaram };
+  }
   function pedirDeNovoTela(pd) {
-    var r = L.pedirDeNovo(pd.itens, function (id) { var it = mapa['i:' + id]; return it ? { chave: it.chave, porUn: porUn(it), min: min() } : null; });
+    var r = remontar(pd.itens);
     var chaves = Object.keys(r.carrinho);
     if (!chaves.length) { avisar('Os produtos desse pedido não estão mais no catálogo.', 4000); return; }
     var antes = carrinho; carrinho = Object.assign({}, carrinho);
@@ -3367,7 +3448,7 @@
     if (L.linhasNoPedido(carrinho, linhasDe) > L.LIMITE_ITENS) { carrinho = antes; avisar(MSG_LIMITE, 6000); return; }
     form.enviadoEm = 0; guardar(); preencherPedido();
     ir('pedido');
-    avisar(r.faltaram.length ? 'Pedido montado. Saíram do catálogo: ' + r.faltaram.slice(0, 3).join(', ') + (r.faltaram.length > 3 ? '…' : '') : 'Pedido montado de novo. Confira e envie.', r.faltaram.length ? 5000 : 2600);
+    avisar(r.faltaram.length ? 'Pedido montado, mas confira. Não tem mais: ' + r.faltaram.slice(0, 3).join(', ') + (r.faltaram.length > 3 ? '…' : '') : 'Pedido montado de novo. Confira e envie.', r.faltaram.length ? 5000 : 2600);
   }
 
   // ---------- desenho ----------
@@ -3499,8 +3580,7 @@
     indexarExtrasR();
     indexarMontes();
     recuperar();
-    Object.keys(carrinho).forEach(function (k) { if (mapa[k] && mapa[k].eg) delete carrinho[k]; });
-    Object.keys(carrinho).forEach(function (k) { if (k.indexOf('|a=') > 0) derivar(k); });
+    conferirCarrinho();
     if (CUPOM_URL && form.cupom !== CUPOM_URL) { form.cupom = CUPOM_URL; ui.cupomTxt = ''; guardar(); }
     dadosEstruturados();
     desenhar();

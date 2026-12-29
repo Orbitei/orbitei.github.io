@@ -34,7 +34,7 @@ export function Avisos() {
   const venc = vencendo(state.config.lotes ?? [], state.lista.produtos, hoje, 30);
   const contas = (state.config.contas ?? []).filter((c) => c.tipo === 'pagar' && saldo(c) > 0 && c.vencimento <= hoje);
   const semBackup =
-    fase !== 'conectado' && state.lista.produtos.length > 0 && (!state.config.ultimoDownload || Date.now() - Date.parse(state.config.ultimoDownload) > 30 * 86400000);
+    (fase !== 'conectado' || pode(papel, 'copias')) && state.lista.produtos.length > 0 && (!state.config.ultimoDownload || Date.now() - Date.parse(state.config.ultimoDownload) > 30 * 86400000);
   const itens: { tom: 'bad' | 'warn' | 'info'; texto: React.ReactNode; to: string; acao: string }[] = [];
   if (novos) itens.push({ tom: 'warn', texto: <><strong>{novos} {plural(novos, 'pedido novo', 'pedidos novos')}</strong> do catálogo esperando.</>, to: '/pedidos', acao: 'Ver pedidos' });
   if (contas.length) itens.push({ tom: 'bad', texto: <><strong>{contas.length} {plural(contas.length, 'conta', 'contas')} a pagar</strong> {plural(contas.length, 'vencida', 'vencidas')} ou vencendo hoje.</>, to: '/contas', acao: 'Ver contas' });
@@ -73,7 +73,7 @@ export function Avisos() {
   }).length;
   if (sumidos) itens.push({ tom: 'info', texto: <><strong>{sumidos} {plural(sumidos, 'cliente', 'clientes')}</strong> não compram há mais de 60 dias. Uma mensagem traz de volta.</>, to: '/clientes', acao: 'Ver sumidos' });
   if (pdfVelho) itens.push({ tom: 'warn', texto: <>O cardápio mudou depois do <strong>PDF de {pdfVelho}</strong>. Quem recebeu o arquivo está vendo o antigo.</>, to: '/pdf', acao: 'Baixar o novo' });
-  if (semBackup) itens.push({ tom: 'info', texto: <>Faz tempo que não baixa um backup. Sem a nuvem, ele é a sua segurança.</>, to: '/excel', acao: 'Fazer backup' });
+  if (semBackup) itens.push({ tom: 'info', texto: fase === 'conectado' ? <>Guarde uma <strong>cópia fora da nuvem</strong>, no computador ou no pen drive. Uma vez por mês basta.</> : <>Faz tempo que não baixa um backup. Sem a nuvem, ele é a sua segurança.</>, to: '/excel', acao: 'Baixar cópia' });
   if (state.config.copiaFalhou && fase === 'conectado') itens.push({ tom: 'warn', texto: <>A <strong>cópia automática</strong> desta loja não coube na nuvem. Baixe um backup e guarde no computador.</>, to: '/excel', acao: 'Baixar backup' });
   if (!itens.length) return null;
   return (

@@ -9,6 +9,7 @@ import { compactar } from '../core/compactar';
 import { Button, Modal } from '../ui/ui';
 import { defaultSettings, defaultStore } from '../core/defaults';
 import { lojaEmBranco } from '../core/lojaVazia';
+import { copiasParaApagar, MAX_COPIA, PEDACO } from '../core/copias';
 import { caberNaNuvem } from '../core/tamanhoCatalogo';
 import { logoLeve } from '../ui/logoLeve';
 import { ehOminis, linkDe, papelDe, problemaNoLink, sugestoes, suporteLigado, type Acesso } from '../core/lojas';
@@ -518,21 +519,20 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     };
   }, [enviar]);
 
-  // uma vez por semana, guarda uma cópia compactada de tudo na própria nuvem (as 8 mais novas)
+  // uma vez por dia, guarda uma cópia compactada de tudo na própria nuvem (as dos últimos 7 dias e uma por semana antes disso)
   useEffect(() => {
     if (fase !== 'conectado' || !pode(papelAgora(), 'copias')) return;
     const t = setTimeout(async () => {
       const s = svc.current;
       const st = stateRef.current;
       const ultima = st.config.ultimaCopia ? Date.parse(st.config.ultimaCopia) : 0;
-      if (!s || !st.lista.produtos.length || Date.now() - ultima < 7 * 86400000) return;
+      if (!s || !st.lista.produtos.length || Date.now() - ultima < 20 * 3600000) return;
       try {
-        // o documento da nuvem aceita até 1 MiB: loja com muita foto guarda a cópia sem as imagens (elas continuam na loja)
-        const LIMITE = 900_000;
+        // loja com muita foto guarda a cópia sem as imagens (elas continuam na loja); a grande vai em pedaços
         let gz = await compactar(criarBackup(st.lista, st.loja, st.config));
-        if (gz && gz.length > LIMITE) gz = await compactar(criarBackup(semImagens(st.lista), semImagens(st.loja), semImagens(st.config)));
-        if (!gz || gz.length > LIMITE) {
-          reportar(new Error('Cópia semanal não coube na nuvem'), { onde: 'copia', tamanho: String(gz?.length ?? 0) });
+        if (gz && gz.length > PEDACO) gz = await compactar(criarBackup(semImagens(st.lista), semImagens(st.loja), semImagens(st.config)));
+        if (!gz || gz.length > MAX_COPIA) {
+          reportar(new Error('Cópia diária não coube na nuvem'), { onde: 'copia', tamanho: String(gz?.length ?? 0) });
           if (!st.config.copiaFalhou) act.config((c) => ({ ...c, copiaFalhou: new Date().toISOString() }));
           return;
         }
@@ -544,7 +544,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
           return { ...resto, ultimaCopia: quando } as typeof c;
         });
         const todas = await s.listarCopias();
-        await Promise.all(todas.slice(8).map((c) => s.apagarCopia(c.id)));
+        await s.apagarCopias(copiasParaApagar(todas));
       } catch (e) {
         // tenta de novo na próxima abertura; recusa ou defeito vai para o painel de erros
         if ((e as { code?: string })?.code !== 'unavailable') reportar(e, { onde: 'copia' });

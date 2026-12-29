@@ -41,6 +41,9 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
   const e = escolhaDoPedido(p, state.config);
   const [forma, setForma] = useState(e.forma);
   const [entrega, setEntrega] = useState<number | null>(e.entrega);
+  // "a combinar": a venda só fecha com a taxa escrita (ou "sem taxa"), senão ela entra faltando dinheiro
+  const [cobrarTaxa, setCobrarTaxa] = useState(false);
+  const semTaxa = !e.retirada && e.entrega == null && entrega == null;
   const novo = p.situacao === 'novo';
   const total = p.total + (novo ? entrega ?? 0 : 0);
   const venda = p.situacao === 'novo' ? undefined : vendaLigada(p, state.config.vendas ?? []);
@@ -122,6 +125,14 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
           )}
         </div>
       )}
+      {novo && semTaxa && (
+        <Notice tone={cobrarTaxa ? 'bad' : 'warn'}>
+          Entrega <strong>a combinar</strong>: escreva a taxa antes de marcar como entregue.{' '}
+          <button type="button" className="link" onClick={() => setEntrega(0)}>
+            Foi sem taxa
+          </button>
+        </Notice>
+      )}
       {p.situacao === 'entregue' && (
         <p className={`ped-venda ${feita ? '' : 'falta'}`}>
           {feita ? (
@@ -140,7 +151,7 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
       )}
       <div className="row-gap wrap">
         {novo && (
-          <Button icon="check" disabled={ocupado || !forma} onClick={() => entregar(forma, entrega ?? 0)}>
+          <Button icon="check" disabled={ocupado || !forma} onClick={() => (semTaxa ? setCobrarTaxa(true) : entregar(forma, entrega ?? 0))}>
             Entregue · {formatBRL(total)}
           </Button>
         )}
