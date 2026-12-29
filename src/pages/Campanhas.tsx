@@ -1,7 +1,7 @@
 import { linkZapTexto } from '../core/zapLink';
 import { diaLocal } from '../core/vendas';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Notice, PageHeader } from '../ui/ui';
@@ -56,6 +56,14 @@ export default function Campanhas() {
   }, [clientes, vendas, fid]);
   const contagem = useMemo(() => Object.fromEntries(PUBLICOS.map((p) => [p.id, filtrarPublico(p.id, linhas).length])), [linhas]);
   const lista = filtrarPublico(publico, linhas);
+
+  // veio da dica "clientes pararam de comprar": já abre com a mensagem pronta
+  const [params] = useSearchParams();
+  useEffect(() => {
+    const m = modelos.find((x) => x.publico === params.get('publico'));
+    if (m) escolher(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!pode(papel, 'clientes')) return <Notice tone="warn">Só quem cuida dos clientes pode mandar campanhas.</Notice>;
 

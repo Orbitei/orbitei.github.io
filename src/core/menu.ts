@@ -1,5 +1,5 @@
 /**
- * Menu do painel. Poucas linhas: o que se usa toda hora fica solto (Início, Pedidos, Vendas) e o resto em famílias
+ * Menu do painel. Poucas linhas: o que se usa toda hora fica solto (Visão geral, Pedidos, Vendas) e o resto em famílias
  * que abrem ao tocar. Família que sobra com uma tela só vira a própria tela. Tudo puro, para testar.
  */
 import type { Acao } from './permissoes';
@@ -23,7 +23,7 @@ export interface Familia {
 }
 
 export const MENU: (ItemNav | Familia)[] = [
-  { to: '/', label: 'Início', icon: 'home', end: true },
+  { to: '/', label: 'Visão geral', icon: 'home', end: true },
   { to: '/pedidos', label: 'Pedidos', icon: 'sacola' },
   { to: '/vendas', label: 'Vendas (PDV)', icon: 'cart' },
   {

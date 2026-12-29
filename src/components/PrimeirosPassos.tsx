@@ -24,7 +24,7 @@ const marcar = (k: string) => {
 };
 
 /** Lista de primeiros passos na tela de início (some quando tudo está feito ou a pessoa esconde). */
-export function PrimeirosPassos() {
+export function PrimeirosPassos({ curto = false }: { curto?: boolean }) {
   const { state } = useApp();
   const { toast } = useFeedback();
   const [compartilhou, setCompartilhou] = useState(() => ler('compartilhou'));
@@ -47,6 +47,32 @@ export function PrimeirosPassos() {
     } catch {
       /* a pessoa cancelou o compartilhamento */
     }
+  }
+
+  // loja que já vende: só o que falta, numa linha
+  if (curto) {
+    const faltam = passos.filter((p) => !p.feito);
+    return (
+      <section className="passos-curto" aria-label="Primeiros passos">
+        <p>
+          <strong>{faltam.length === 1 ? 'Falta 1 passo' : `Faltam ${faltam.length} passos`}</strong> para completar a loja
+        </p>
+        {faltam.slice(0, 3).map((p) =>
+          p.id === 'compartilhar' ? (
+            <button key={p.id} type="button" className="btn btn-secondary" onClick={() => void compartilhar()}>
+              {p.titulo}
+            </button>
+          ) : (
+            <Link key={p.id} to={p.to} className="btn btn-secondary">
+              {p.titulo}
+            </Link>
+          ),
+        )}
+        <button type="button" className="link-btn" onClick={() => (marcar('escondido'), setEscondido(true))}>
+          Esconder
+        </button>
+      </section>
+    );
   }
 
   return (

@@ -1,0 +1,60 @@
+/* Visão geral: base no fundo, dominante no quadro de vendas, contraste só no que pede o olhar */
+.vg { display: grid; gap: 16px; }
+.vg h2 { margin: 0; font-size: 1.125rem; }
+.vg-periodo { justify-self: start; display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-control); overflow: hidden; background: var(--card); }
+.vg-periodo button { min-height: 44px; padding: 0 18px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.vg-periodo button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
+.vg-periodo button:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.vg-grade { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+.vg-vendido { min-width: 0; padding: 22px; border-radius: var(--r-panel); background: var(--primary); color: var(--on-primary); }
+.vg-vendido p { margin: 0; }
+.vg-total { font-family: var(--font-head); font-size: 2.625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.vg-var { color: var(--vg-contraste); }
+.vg-barras { display: flex; align-items: flex-end; gap: 9px; margin-top: 18px; }
+.vg-barras.n-30d { gap: 3px; }
+.vg-barras > div { flex: 1; min-width: 0; text-align: center; font-size: 0.8125rem; }
+.vg-barras i { display: block; margin-bottom: 6px; border-radius: 5px 5px 0 0; background: color-mix(in srgb, var(--on-primary) 38%, transparent); }
+.vg-barras .pico i { background: var(--vg-contraste); }
+.vg-barras span { display: block; min-height: 1.3em; white-space: nowrap; }
+.vg-barras.n-30d span { width: 0; margin: 0 auto; display: flex; justify-content: center; }
+.vg-numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.vg-numeros > div { display: flex; flex-direction: column; min-width: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.vg-numeros dt { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+.vg-numeros dd { margin: 2px 0; font-family: var(--font-head); font-size: 1.5rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.vg-numeros small { font-size: 0.8125rem; line-height: 1.35; color: var(--muted); }
+.vg-dicas, .vg-listas > section { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--card); }
+.vg-dicas > p { margin: 8px 0 0; color: var(--muted); }
+.vg-dicas .vg-nota { font-size: 0.875rem; }
+.vg-dicas ul, .vg-listas ol { list-style: none; margin: 8px 0 0; padding: 0; }
+.vg-dicas li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 0 14px 18px; border-top: 1px solid var(--line-2); }
+.vg-dicas li:first-child, .vg-listas li:first-child { border-top: 0; }
+.vg-dicas li::before { content: ''; position: absolute; left: 0; top: 20px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.vg-dicas li p { margin: 2px 0 0; font-size: 0.9375rem; color: var(--muted); }
+.vg-dicas li > span { flex: none; display: flex; align-items: center; gap: 14px; }
+.vg-dicas .link-btn { min-height: 44px; font-size: 0.875rem; color: var(--muted); }
+.vg-listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.vg-listas li { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-2); }
+.vg-listas li span { flex: 1; min-width: 0; }
+.vg-listas small { color: var(--muted); white-space: nowrap; }
+.vg-listas b { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.vg-mais { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--ink); }
+.vg-agora { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 26px; padding: 8px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.vg-agora > * { display: inline-flex; align-items: center; gap: 0.35em; min-height: 40px; color: var(--ink); }
+.vg-agora a { font-weight: 600; }
+.vg-agora a.tem::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.passos-curto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 18px; border: 1px dashed var(--line); border-radius: var(--radius); }
+.passos-curto > p { flex: 1 1 200px; margin: 0; }
+@media (max-width: 860px) {
+  .vg-grade { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .vg-periodo { justify-self: stretch; display: flex; }
+  .vg-periodo button { flex: 1; padding: 0 6px; }
+  .vg-vendido { padding: 18px; }
+  .vg-total { font-size: 2.125rem; }
+  .vg-barras { gap: 6px; }
+  .vg-dicas li { flex-direction: column; align-items: stretch; }
+  .vg-dicas li > span { justify-content: space-between; flex-direction: row-reverse; }
+  .vg-numeros > div { padding: 12px; }
+  .vg-numeros dd { font-size: 1.25rem; }
+}

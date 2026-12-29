@@ -69,7 +69,7 @@ export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch:
   }
 
   return (
-    <section className="card dcz">
+    <section className="card dcz" id="destaques">
       <h2>Destaques da casa</h2>
       <p className="muted small">Os cartões grandes do topo do catálogo. Você escolhe o tipo e o produto, e a arte se monta sozinha com a foto, o nome e o preço de verdade. Até {MAX_NO_AR} aparecem por vez, sempre na frente; depois passam os destaques automáticos.</p>
       <div className="dcz-novo" role="group" aria-label="Criar destaque">

@@ -276,6 +276,10 @@ export default function Vitrine() {
   const wa = normalizarWhatsapp(v.whatsapp) || normalizarWhatsapp(loja.telefone);
   const [busca, setBusca] = useSearchParams();
   const abaUrl = busca.get('aba');
+  const ir = busca.get('ir');
+  useEffect(() => {
+    if (ir === 'destaques') document.getElementById('destaques')?.scrollIntoView({ block: 'start' });
+  }, [ir]);
   const aba: 'visual' | 'pedido' | 'itens' | 'contato' = abaUrl === 'pedido' || abaUrl === 'itens' || abaUrl === 'contato' ? abaUrl : 'visual';
   const erroWa = v.whatsapp.trim() && !normalizarWhatsapp(v.whatsapp) ? 'Número incompleto. Use DDD + número, ex.: (86) 99999-9999.' : null;
   const erroIg = v.instagram.trim() && !normalizarInstagram(v.instagram) ? 'Não entendi. Use @usuario ou o endereço do perfil.' : null;

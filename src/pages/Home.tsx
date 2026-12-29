@@ -3,6 +3,7 @@ import { useApp } from '../state/store';
 import { useFeedback, useDocumentTitle } from '../ui/feedback';
 import { Icon } from '../ui/icons';
 import Entrada from './Entrada';
+import { VisaoGeral } from '../components/VisaoGeral';
 import { Avisos } from '../components/Avisos';
 import { PrimeirosPassos } from '../components/PrimeirosPassos';
 import { MarcaDaLoja, nomeDaLoja } from '../components/MarcaDaLoja';
@@ -21,9 +22,9 @@ const ATALHOS: { to: string; titulo: string; texto: string; icon: string; acao?:
   { to: '/pagina', titulo: 'Página da loja', texto: 'O catálogo que seus clientes abrem', icon: 'pagina', acao: 'loja' },
 ];
 
-/** Início da loja: quem está usando, a loja, o resumo do dia e os atalhos do dia a dia. */
+/** Visão geral da loja: o que precisa de atenção agora, os números, o que pode melhorar e os atalhos. O caixa vê só o dia. */
 export default function Home() {
-  useDocumentTitle('Início');
+  useDocumentTitle('Visão geral');
   const { state, act } = useApp();
   const { confirm } = useFeedback();
   const nav = useNavigate();
@@ -38,6 +39,9 @@ export default function Home() {
   const r = resumoDoDia(state.config.vendas, state.lista.produtos, novos, hoje);
   // lucro só para quem vê custos (o caixa nunca vê)
   const lucro = pode(papel, 'custos') && r.vendas ? resumoVendas((state.config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)) : null;
+  // números e dicas: dono e gerente, a partir da primeira venda. O caixa segue vendo só o dia
+  const jaVende = (state.config.vendas ?? []).some((v) => !v.cancelada);
+  const geral = pode(papel, 'relatorios') && pode(papel, 'custos') && jaVende && total > 0;
   const atalhos = ATALHOS.filter((a) => !a.acao || pode(papel, a.acao));
   const cadastra = pode(papel, 'produtos');
   const escondidos = pode(papel, 'loja') ? foraPorEstoque(state.lista, state.loja) : [];
@@ -98,7 +102,7 @@ export default function Home() {
         </p>
       )}
 
-      {pode(papel, 'loja') && <PrimeirosPassos />}
+      {pode(papel, 'loja') && !jaVende && <PrimeirosPassos />}
 
       {total === 0 ? (
         <section className="card inicio-vazio" aria-labelledby="inicio-vazio-t">
@@ -126,6 +130,23 @@ export default function Home() {
             )}
           </div>
         </section>
+      ) : geral ? (
+        <>
+          <div className="vg-agora" aria-label="Agora">
+            <Link to="/pedidos" className={r.pedidosNovos ? 'tem' : ''}>
+              {r.pedidosNovos ? `${r.pedidosNovos} ${r.pedidosNovos === 1 ? 'pedido novo' : 'pedidos novos'}` : 'Nenhum pedido esperando'}
+            </Link>
+            <span>
+              Hoje <b>{formatBRL(r.total)}</b> em {r.vendas} venda{r.vendas === 1 ? '' : 's'}
+            </span>
+            {r.estoqueBaixo.length > 0 && (
+              <Link to="/compras" className="tem">
+                {r.estoqueBaixo.length} {r.estoqueBaixo.length === 1 ? 'item com estoque baixo' : 'itens com estoque baixo'}
+              </Link>
+            )}
+          </div>
+          <VisaoGeral />
+        </>
       ) : (
         <section aria-labelledby="inicio-hoje">
           <h2 id="inicio-hoje" className="inicio-sub">
@@ -176,6 +197,8 @@ export default function Home() {
       </nav>
 
       <Avisos />
+
+      {pode(papel, 'loja') && jaVende && <PrimeirosPassos curto />}
 
       {pode(papel, 'importar') && (
         <details className="inicio-arquivo" open={total === 0}>

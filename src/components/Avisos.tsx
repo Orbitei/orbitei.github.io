@@ -7,7 +7,6 @@ import { marcaDoCardapio } from '../export/modelos/conteudo';
 import { lerUltimoPdf } from '../export/modelos/guarda';
 import { pode } from '../core/permissoes';
 import { useNuvem } from '../nuvem/NuvemProvider';
-import { usePedidos } from '../nuvem/PedidosProvider';
 import { vencendo } from '../core/validade';
 import { saldo } from '../core/contas';
 import { diaLocal } from '../core/vendas';
@@ -21,7 +20,6 @@ const br = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
 export function Avisos() {
   const { state } = useApp();
   const { fase, papel, loja: aberta } = useNuvem();
-  const { novos } = usePedidos();
   const hoje = diaLocal(new Date());
   // preço, nome ou produto mudou depois do último PDF baixado neste aparelho
   const { lista, loja, config } = state;
@@ -36,7 +34,6 @@ export function Avisos() {
   const semBackup =
     (fase !== 'conectado' || pode(papel, 'copias')) && state.lista.produtos.length > 0 && (!state.config.ultimoDownload || Date.now() - Date.parse(state.config.ultimoDownload) > 30 * 86400000);
   const itens: { tom: 'bad' | 'warn' | 'info'; texto: React.ReactNode; to: string; acao: string }[] = [];
-  if (novos) itens.push({ tom: 'warn', texto: <><strong>{novos} {plural(novos, 'pedido novo', 'pedidos novos')}</strong> do catálogo esperando.</>, to: '/pedidos', acao: 'Ver pedidos' });
   if (contas.length) itens.push({ tom: 'bad', texto: <><strong>{contas.length} {plural(contas.length, 'conta', 'contas')} a pagar</strong> {plural(contas.length, 'vencida', 'vencidas')} ou vencendo hoje.</>, to: '/contas', acao: 'Ver contas' });
   for (const v of venc.slice(0, 4))
     itens.push({
@@ -71,7 +68,8 @@ export function Avisos() {
     const d = historico(c, vendas).diasSemComprar;
     return d != null && d >= 60;
   }).length;
-  if (sumidos) itens.push({ tom: 'info', texto: <><strong>{sumidos} {plural(sumidos, 'cliente', 'clientes')}</strong> não compram há mais de 60 dias. Uma mensagem traz de volta.</>, to: '/clientes', acao: 'Ver sumidos' });
+  // dono e gerente já veem isto em "O que pode melhorar"
+  if (sumidos && !pode(papel, 'relatorios')) itens.push({ tom: 'info', texto: <><strong>{sumidos} {plural(sumidos, 'cliente', 'clientes')}</strong> não compram há mais de 60 dias. Uma mensagem traz de volta.</>, to: '/clientes', acao: 'Ver sumidos' });
   if (pdfVelho) itens.push({ tom: 'warn', texto: <>O cardápio mudou depois do <strong>PDF de {pdfVelho}</strong>. Quem recebeu o arquivo está vendo o antigo.</>, to: '/pdf', acao: 'Baixar o novo' });
   if (semBackup) itens.push({ tom: 'info', texto: fase === 'conectado' ? <>Guarde uma <strong>cópia fora da nuvem</strong>, no computador ou no pen drive. Uma vez por mês basta.</> : <>Faz tempo que não baixa um backup. Sem a nuvem, ele é a sua segurança.</>, to: '/excel', acao: 'Baixar cópia' });
   if (state.config.copiaFalhou && fase === 'conectado') itens.push({ tom: 'warn', texto: <>A <strong>cópia automática</strong> desta loja não coube na nuvem. Baixe um backup e guarde no computador.</>, to: '/excel', acao: 'Baixar backup' });

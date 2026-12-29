@@ -25,7 +25,7 @@ import { TrocarLojaMenu } from '../components/TrocarLojaMenu';
 
 /** Barra de baixo no celular: o essencial a um toque. */
 const BARRA: ItemNav[] = [
-  { to: '/', label: 'Início', icon: 'home', end: true },
+  { to: '/', label: 'Visão geral', icon: 'home', end: true },
   { to: '/vendas', label: 'PDV', icon: 'cart' },
   { to: '/pedidos', label: 'Pedidos', icon: 'sacola' },
   { to: '/produtos', label: 'Produtos', icon: 'box' },
