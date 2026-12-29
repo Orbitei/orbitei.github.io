@@ -1888,3 +1888,30 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .tp-pag.tp-papel::before { content: ''; position: absolute; inset: auto 0 0; height: 24px; background: #141210; clip-path: polygon(0 30%, 9% 12%, 17% 32%, 28% 8%, 38% 26%, 51% 6%, 60% 28%, 72% 10%, 84% 30%, 93% 12%, 100% 26%, 100% 100%, 0 100%); }
 .tp-pag.tp-papel em { top: 32px; }
 .tp-qual { display: grid; gap: 6px; max-width: 320px; margin: 4px 0 8px; font-weight: 600; font-size: 0.9rem; }
+
+/* ---------- página no computador ---------- */
+.aw-pag { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; height: 66px; padding: 34px 8px 6px; border-radius: 8px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1); }
+.aw-pag i { position: absolute; inset: 7px 8px auto; height: 22px; border-radius: 5px; }
+.aw-pag b { border-radius: 4px; background: #e4e0d9; }
+.aw-g i { inset: 0 0 auto; height: 40px; border-radius: 0 0 0 0; }
+.aw-g { padding-top: 46px; }
+.aw-g::before { content: ''; position: absolute; z-index: 1; left: 9px; top: 9px; width: 38%; height: 20px; background: linear-gradient(#141210 0 8px, transparent 8px 12px, #141210 12px); border-radius: 2px; }
+.aw-g::after { content: ''; position: absolute; z-index: 1; right: 14px; top: 6px; width: 32px; height: 28px; border-radius: 15px 15px 7px 7px; background: linear-gradient(#c97a2b 0 38%, #f7e6b0 38% 50%, #5b2f1b 50% 72%, #c97a2b 72%); }
+.aw { display: grid; gap: 10px; margin: 6px 0 10px; }
+.aw p, .aw .tp-qual { margin: 0; }
+.aw-t { margin-top: 6px; }
+.aw-ings { display: flex; flex-wrap: wrap; gap: 8px; }
+.aw-ing { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: 600 0.88rem/1.2 inherit; font-family: inherit; }
+.aw-ing[aria-pressed='true'] { border-color: var(--primary); }
+.aw-ing.vez { background: var(--primary); color: #fff; }
+.aw-ing:disabled { opacity: 0.5; }
+.aw-foto { overflow: hidden; display: grid; place-items: center; padding: 22px; border-radius: 16px; }
+.aw-foto > div { position: relative; width: min(100%, 320px); }
+.aw-foto.vez > div { cursor: crosshair; }
+.aw-foto img { display: block; width: 100%; height: auto; user-select: none; }
+.aw-foto span { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2.5px solid #141210; border-radius: 50%; background: #fff; pointer-events: none; }
+.aw-foto em { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); padding: 2px 8px; border-radius: 6px; background: #141210; color: #fff; font: 600 0.75rem/1.4 inherit; font-family: inherit; font-style: normal; white-space: nowrap; }
+.aw-foto .esq em { left: auto; right: 18px; }
+.aw-ver { justify-self: start; }
+.aw-tela { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.aw-tela iframe { display: block; border: 0; transform-origin: 0 0; }

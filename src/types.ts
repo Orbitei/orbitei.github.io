@@ -327,6 +327,8 @@ export interface VisualCardapio {
   topo?: 'raios' | 'rabiscos' | 'papel' | 'lanche';
   /** topo "lanche": id do produto que aparece (padrão: o primeiro com foto sem fundo) */
   topoProduto?: string;
+  /** modo restaurante, no computador: abertura grande com um lanche; pontos = setinhas (ingrediente e posição na foto, em %) */
+  web?: { ativo: boolean; produto?: string; pontos?: { t: string; x: number; y: number }[] };
 }
 
 /** Um capítulo da página de entrada: um tempero que pinta a tela ao rolar. */

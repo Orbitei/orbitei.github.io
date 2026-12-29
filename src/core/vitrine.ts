@@ -88,7 +88,20 @@ function visualDe(v: unknown): VisualCardapio | undefined {
   if (temaDe(o.esquema)) out.esquema = o.esquema as string;
   if (o.topo === 'raios' || o.topo === 'rabiscos' || o.topo === 'papel' || o.topo === 'lanche') out.topo = o.topo;
   if (typeof o.topoProduto === 'string' && o.topoProduto) out.topoProduto = o.topoProduto.slice(0, 64);
+  const web = webDe(o.web);
+  if (web) out.web = web;
   return Object.keys(out).length ? out : undefined;
+}
+
+function webDe(v: unknown): VisualCardapio['web'] {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const pct = (n: unknown) => typeof n === 'number' && n >= 0 && n <= 100;
+  const pontos = (Array.isArray(o.pontos) ? (o.pontos as Record<string, unknown>[]) : [])
+    .filter((p) => p && typeof p.t === 'string' && p.t && pct(p.x) && pct(p.y))
+    .slice(0, 4)
+    .map((p) => ({ t: (p.t as string).slice(0, 60), x: Math.round((p.x as number) * 10) / 10, y: Math.round((p.y as number) * 10) / 10 }));
+  return { ativo: o.ativo === true, ...(typeof o.produto === 'string' && o.produto ? { produto: o.produto.slice(0, 64) } : {}), ...(pontos.length ? { pontos } : {}) };
 }
 
 /** Lê a vitrine de uma loja de qualquer origem (Excel, backup, arquivo antigo) sem nunca lançar. */
@@ -350,6 +363,8 @@ export interface CardapioArquivo {
     /** desenho do topo (sem isto: raios); tpf = foto sem fundo do topo "lanche" */
     tp?: 'rabiscos' | 'papel' | 'lanche';
     tpf?: string;
+    /** abertura grande no computador: i = lanche, m = setinhas [ingrediente, x%, y%] */
+    wb?: { i?: string; m?: [string, number, number][] };
     /** cartão de visitas que abre: f = foto (nome na nuvem), r = altura ÷ largura; b = cor do fundo; i = 1: logos das redes em preto; d = a própria foto (só na prévia do sistema) */
     cv?: { f: string; r: number; b?: string; i?: 1; d?: string };
   };
@@ -578,6 +593,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
         ...(pronto && v.artes ? { ha: v.artes } : {}),
         ...(restaurante && vis.topo && vis.topo !== 'raios' ? { tp: vis.topo } : {}),
         ...(restaurante && vis.topo === 'lanche' && fotoTopo ? { tpf: fotoTopo } : {}),
+        ...(restaurante && vis.web?.ativo ? { wb: { ...(vis.web.produto && porId.get(vis.web.produto)?.fd ? { i: vis.web.produto, ...(vis.web.pontos?.length ? { m: vis.web.pontos.map((p) => [p.t, p.x, p.y] as [string, number, number]) } : {}) } : {}) } } : {}),
         ...(cartaoDe(v.cartao)?.abre ? { cv: { f: v.cartao!.foto, r: v.cartao!.razao, ...(cartaoDe(v.cartao)!.fundo ? { b: cartaoDe(v.cartao)!.fundo } : {}), ...(v.cartao!.icones === 'preto' ? { i: 1 as const } : {}) } } : {}),
       },
       categorias,

@@ -37,6 +37,7 @@ import { PALETAS } from '../core/entrada';
 import { temaDe, visualDoTema } from '../core/temas';
 import { EscolherTema } from '../components/EscolherTema';
 import { EscolherTopo } from '../components/EscolherTopo';
+import { AberturaWeb } from '../components/AberturaWeb';
 import { ArteDestaque } from '../components/ArteDestaque';
 import LinksCurtos from '../components/LinksCurtos';
 import { CartaoQueAbre } from '../components/CartaoQueAbre';
@@ -277,6 +278,7 @@ export default function Vitrine() {
                 <EscolherTema atual={visual.esquema} segmento={state.config.segmento} restaurante={restaurante} escolher={(t) => setVisual(visualDoTema(t))} />
                 {temaDe(visual.esquema) && <ArteDestaque atual={v.artes} cor={temaDe(visual.esquema)!.cor} escolher={(artes) => set({ artes })} />}
                 {restaurante && <EscolherTopo visual={visual} cor={temaDe(visual.esquema)?.cor ?? visual.destaque ?? coresLoja.destaque} produtos={lista.produtos.filter((p) => noCatalogo.has(p.id))} escolher={setVisual} />}
+                {restaurante && <AberturaWeb web={visual.web} cor={temaDe(visual.esquema)?.cor ?? visual.destaque ?? coresLoja.destaque} produtos={lista.produtos.filter((p) => noCatalogo.has(p.id))} fotos={soltas} arquivo={previa} escolher={(web) => setVisual({ web })} />}
               </>
             )}
             {(() => {
@@ -367,7 +369,7 @@ export default function Vitrine() {
             <p className="muted small">A cor da bolinha de cada produto (quando ele não tem foto) se escolhe no cadastro do produto, em “Catálogo e promoção”.</p>
             {v.visual && (
               <div className="vit-padrao">
-                <Button variant="secondary" icon="undo" onClick={() => set({ visual: visual.estilo || visual.tema || visual.topo ? { ...(visual.topo ? { topo: visual.topo } : {}), ...(visual.topoProduto ? { topoProduto: visual.topoProduto } : {}), ...(visual.estilo ? { estilo: visual.estilo } : {}), ...(visual.tema ? { tema: visual.tema } : {}) } : undefined })}>
+                <Button variant="secondary" icon="undo" onClick={() => set({ visual: visual.estilo || visual.tema || visual.topo || visual.web ? { ...(visual.topo ? { topo: visual.topo } : {}), ...(visual.web ? { web: visual.web } : {}), ...(visual.topoProduto ? { topoProduto: visual.topoProduto } : {}), ...(visual.estilo ? { estilo: visual.estilo } : {}), ...(visual.tema ? { tema: visual.tema } : {}) } : undefined })}>
                   Voltar às cores e letras padrão
                 </Button>
               </div>

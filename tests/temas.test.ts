@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { defaultStore } from '../src/core/defaults';
+import { ingredientesDe } from '../src/core/abertura';
 import { TEMAS, temasDoRamo, visualDoTema } from '../src/core/temas';
 import { montarCardapio, vitrineDe } from '../src/core/vitrine';
 
@@ -62,5 +63,18 @@ describe('arte do destaque', () => {
     expect(publicar({ estilo: 'restaurante', topo: 'lanche', topoProduto: 'nao-existe' })).not.toHaveProperty('tpf');
     expect(vitrineDe({ vitrine: { visual: { estilo: 'restaurante', topo: 'rabiscos', topoProduto: 'p1' } } } as never).visual).toEqual({ estilo: 'restaurante', topo: 'rabiscos', topoProduto: 'p1' });
     expect(vitrineDe({ vitrine: { visual: { estilo: 'restaurante', topo: 'zzz' } } } as never).visual).toEqual({ estilo: 'restaurante' });
+  });
+  it('abertura no computador: só ligada, só no restaurante, e as setinhas ficam dentro da foto', () => {
+    expect(publicar({ estilo: 'restaurante', web: { ativo: false } })).not.toHaveProperty('wb');
+    expect(publicar({ estilo: 'vitrine', web: { ativo: true } })).not.toHaveProperty('wb');
+    expect(publicar({ estilo: 'restaurante', web: { ativo: true, produto: 'nao-existe', pontos: [{ t: 'Bacon', x: 1, y: 1 }] } }).wb).toEqual({});
+    const web = vitrineDe({ vitrine: { visual: { web: { ativo: true, produto: 'p1', pontos: [{ t: 'Bacon', x: 80.04, y: 70 }, { t: 'Fora', x: 130, y: 2 }, { x: 1, y: 1 }] } } } } as never).visual?.web;
+    expect(web).toEqual({ ativo: true, produto: 'p1', pontos: [{ t: 'Bacon', x: 80, y: 70 }] });
+  });
+  it('ingredientes: o sistema separa igual ao catálogo (senão a setinha some)', () => {
+    const js = readFileSync('public/cardapio/cardapio.js', 'utf8');
+    const corpo = /function partesIngredientes\(t\) \{([\s\S]*?)\n {2}\}/.exec(js)![1];
+    const doCatalogo = new Function('t', corpo) as (t: string) => string[];
+    for (const t of ['Pão, 2 carnes de 120g, requeijão, molho da casa, 2 fatias de bacon.', 'Pão, carne 80g prensada na chapa com cebola, queijo muçarela e molho da casa.', 'Pão; queijo + bacon', '']) expect(ingredientesDe(t)).toEqual(doCatalogo(t));
   });
 });

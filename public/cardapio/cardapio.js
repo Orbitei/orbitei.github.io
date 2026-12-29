@@ -70,6 +70,7 @@
     whatsapp: '<path d="M4 20l1.3-4.2A8 8 0 1112 20a8 8 0 01-3.9-1z"/><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 .7c-.8-.4-1.6-1.2-2-2l.7-1-1-2z"/>',
     voltar: '<path d="M15 6l-6 6 6 6"/>',
     cesta: '<path d="M4 9h16l-1.5 10h-13zM8 9l3-5M16 9l-3-5"/>',
+    relogio: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5v4.8l3 1.9"/>',
     maps: '<path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
     ifood: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2"/>',
     site: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/>',
@@ -2148,6 +2149,90 @@
     var x = todosItens().filter(function (i) { return i.fd; })[0];
     return x ? x.fd : '';
   }
+  // ---------- abertura grande (só no computador, quando a loja liga) ----------
+  var TELA_GRANDE = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
+  /** O lanche da abertura: o da promoção que está no ar, senão o que a loja escolheu, senão o primeiro com foto sem fundo. */
+  function daAbertura() {
+    var w = dados && dados.loja.wb;
+    if (!COMIDA || !w || !TELA_GRANDE.matches) return null;
+    function serve(x) { return x && !x.eg && x.fd && porUn(x); }
+    var casa = casaR().filter(function (c) { return c.casa.t !== 'r' && serve(c.it); })[0];
+    if (casa) return { it: casa.it, casa: casa.casa };
+    var it = mapa['i:' + w.i];
+    if (!serve(it)) it = todosItens().filter(serve)[0];
+    return it ? { it: it } : null;
+  }
+  /** Nome em até duas linhas, com as duas o mais parecidas possível no tamanho. */
+  function duasLinhas(nome) {
+    var p = nome.trim().split(/\s+/), melhor = [nome.trim()], tam = Infinity;
+    for (var i = 1; i < p.length; i++) { var a = p.slice(0, i).join(' '), b = p.slice(i).join(' '), m = Math.max(a.length, b.length); if (m < tam) { tam = m; melhor = [a, b]; } }
+    return melhor;
+  }
+  function telaAbertura(ab) {
+    var it = ab.it, w = dados.loja.wb, casa = ab.casa;
+    var linhas = duasLinhas(it.n).map(function (t) { return h('span', { 'aria-hidden': 'true' }, h('i', { text: t })); });
+    var tit = h.apply(null, ['h2', { class: 'wa-tit', 'aria-label': it.n }].concat(linhas));
+    function ajustar() {
+      var W = tit.clientWidth; if (!W) return;
+      linhas.forEach(function (s) { s.style.fontSize = '100px'; });
+      var maior = Math.max.apply(null, linhas.map(function (s) { return s.firstChild.offsetWidth; }));
+      var px = Math.min(196, 99 * W / Math.max(1, maior));
+      linhas.forEach(function (s) { s.style.fontSize = px + 'px'; });
+    }
+    requestAnimationFrame(ajustar);
+    if (document.fonts && document.fonts.load) document.fonts.load('40px Anton').then(ajustar, function () {});
+    window.removeEventListener('resize', telaAbertura.r); telaAbertura.r = ajustar; window.addEventListener('resize', ajustar);
+    var img = document.createElement('img'); img.alt = '';
+    var caixa = h('div', { class: 'wa-img', 'aria-hidden': 'true' }, img);
+    img.addEventListener('load', function () { if (img.naturalWidth) caixa.style.setProperty('--r', String(img.naturalWidth / img.naturalHeight)); });
+    imgFotoG(img, it.fd); pedirFotoG(it.fd);
+    // setinhas: só o ingrediente que ainda está na descrição, no ponto que a loja marcou na foto
+    var vem = partesIngredientes(it.ig), marcas = it.i === w.i && Array.isArray(w.m) ? w.m.filter(function (m) { return Array.isArray(m) && vem.indexOf(m[0]) >= 0 && m[1] >= 0 && m[1] <= 100 && m[2] >= 0 && m[2] <= 100; }).slice(0, 4).sort(function (a, b) { return a[2] - b[2]; }) : [];
+    if (marcas.length) {
+      var sv = svgNs('svg', { class: 'wa-fios', viewBox: '0 0 100 100', preserveAspectRatio: 'none' }), ult = -20;
+      caixa.appendChild(sv);
+      marcas.forEach(function (m) {
+        var y = Math.max(m[2], ult + 11); ult = y;
+        sv.appendChild(svgNs('path', { d: 'M' + m[1] + ' ' + m[2] + 'L104 ' + y }));
+        var p = h('i', { class: 'wa-pt' }); p.style.left = m[1] + '%'; p.style.top = m[2] + '%'; caixa.appendChild(p);
+        var t = h('span', { class: 'wa-mk', text: m[0] }); t.style.top = y + '%'; caixa.appendChild(t);
+      });
+    }
+    var pedir = h('button', { class: 'wa-bt', type: 'button', 'aria-label': 'Pedir agora: ' + it.n + ', ' + L.brl(it.pu), onclick: function () {
+      function pos() { desenharConteudo(true); desenharBarra(); }
+      if (adsDo(it).length) return perguntarAdicionais(it, pos);
+      if (add(it.chave, 1)) { pos(); sugerirApos(it); }
+    } }, 'Pedir agora');
+    return h('section', { class: 'wa' + (marcas.length ? ' com-mk' : ''), 'aria-label': casa ? 'Promoção' : 'Destaque' }, h('div', { class: 'wa-in' },
+      h('div', { class: 'wa-tx' }, tit,
+        selinhoBrinde(it.i), casa && casa.x ? h('p', { class: 'wa-aviso', text: casa.x }) : brindeDe(it.i) ? h('p', { class: 'wa-aviso', text: regraBrinde(brindeDe(it.i)) }) : null,
+        h('div', { class: 'wa-cta' }, pedir, h('span', { class: 'wa-preco' }, it.pa > it.pu ? h('s', { text: L.brl(it.pa) }) : null, h('b', { text: L.brl(it.pu) })))),
+      caixa));
+  }
+  /** Combo desenhado com a quantidade certa de lanches (1, 2, 4), usando a foto sem fundo do lanche mais em conta dele. */
+  function lancheDoCombo(g) {
+    var q = /(\d+)\s*(lanche|hamb|burg)/i.exec(g.d || ''), o = g.o.slice().sort(function (a, b) { return a.it.pu - b.it.pu; })[0];
+    if (!q || !o || !(q[1] >= 1 && q[1] <= 4)) return null;
+    var n = semAcento(o.r).trim(), x = todosItens().filter(function (i) { return !i.gi && i.fd && semAcento(i.n).trim() === n; })[0];
+    return x ? { q: Number(q[1]), fd: x.fd } : null;
+  }
+  function comboW(g) {
+    var l = lancheDoCombo(g), pil = h('div', { class: 'wc-pil wc-' + l.q, 'aria-hidden': 'true' });
+    for (var i = 0; i < l.q; i++) { var im = document.createElement('img'); im.alt = ''; imgFotoG(im, l.fd); pil.appendChild(im); }
+    pedirFotoG(l.fd);
+    return h('article', { class: 'wc' }, pil, g.s ? h('em', { class: 'r-selo', text: g.s }) : null,
+      h('h3', { text: g.n }), g.d ? h('p', { text: g.d }) : null,
+      h('span', { class: 'wc-pr' }, h('small', { text: 'a partir de' }), h('b', { text: L.brl(g.min) })),
+      h('a', { class: 'wa-bt', href: '#/g/' + encodeURIComponent(g.id), 'aria-label': 'Escolher o ' + g.n }, 'Escolher o lanche'));
+  }
+  function fimW() {
+    var lj = dados.loja, res = resumoHorario(), e = entrega();
+    return h('section', { class: 'wf', 'aria-label': 'Horário e contato' }, h('div', { class: 'wf-in' },
+      res ? h('div', null, icone('relogio', 28), h('p', null, h('b', { text: 'Horário' }), h('span', { text: res }))) : null,
+      lj.endereco ? h('div', null, icone('maps', 28), h('p', null, h('b', { text: lj.endereco }), h('span', { text: e.ativa && e.retirada ? 'Entrega ou retirada na loja' : e.ativa ? 'Entrega' : 'Retirada na loja' }))) : null,
+      lj.whatsapp ? h('a', { class: 'wa-bt', href: L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}! Vim pelo cardápio.', lj.nome)), target: '_blank', rel: 'noopener noreferrer' }, icone('whatsapp', 20), 'Falar no WhatsApp') : null));
+  }
+
   function telaInicioR() {
     var lj = dados.loja, e = entrega();
     var st = L.statusRestaurante(lj.horarios, new Date());
@@ -2167,7 +2252,9 @@
         lj.slogan ? h('p', { class: 'r-slogan', text: lj.slogan }) : null,
         info.length ? h.apply(null, ['p', { class: 'r-info' }].concat(info)) : null,
         lanche ? h('span', { class: 'tp-foto', 'aria-hidden': 'true' }, fotoSolta(lanche)) : null),
+      ui.ab ? telaAbertura(ui.ab) : null,
       h('main', { id: 'conteudo', class: 'r-in' }),
+      ui.ab ? fimW() : null,
       h('footer', { class: 'r-rodape' }, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' }), h('span', { text: 'Feito com Orbitei' })));
   }
 
@@ -2203,12 +2290,14 @@
     // "Promo": primeira bolinha, com o que está em promoção ou com brinde agora. Sem nada ativo, não existe.
     var promos = [], ja = {}, ofertas = out.filter(function (x) { return x.nome === 'Ofertas'; })[0];
     function promo(x) { if (x && !x.eg && !ja[x.i || x.chave]) { ja[x.i || x.chave] = 1; promos.push(x); } }
-    casaR().forEach(function (c) { if (c.casa.t === 'b' || (c.casa.t === 'p' && c.it && c.it.pa > c.it.pu)) promo(c.it); });
+    casaR().forEach(function (c) { if (ui.ab && ui.ab.casa === c.casa) return; if (c.casa.t === 'b' || (c.casa.t === 'p' && c.it && c.it.pa > c.it.pu)) promo(c.it); });
     if (ofertas) ofertas.its.forEach(promo);
     if (promos.length) {
       if (ofertas) out.splice(out.indexOf(ofertas), 1);
       out.unshift({ id: 'promo', nome: 'Promo', titulo: promos.length > 1 ? 'Promoções de agora' : 'Promoção de agora', promo: true, its: promos, lista: true });
     }
+    // abertura grande e cardápio curto: "Mais pedidos" só repetiria os mesmos lanches
+    if (ui.ab && out.reduce(function (t, x) { return t + (x.nome === 'Mais pedidos' || x.promo ? 0 : x.its.length); }, 0) <= 20) out = out.filter(function (x) { return x.nome !== 'Mais pedidos' || x.monte; });
     return out;
   }
   /** O destaque do topo: a primeira oferta, senão o mais pedido, senão o primeiro com foto. Sem nenhum, não aparece. */
@@ -2633,7 +2722,7 @@
     }
   }
   /** Carrossel de destaques: passa sozinho a cada 5 s, para quando a pessoa mexe, e não anda para quem pediu menos movimento. */
-  function heroR(soCasa) {
+  function heroR(soCasa, menos) {
     vezArte = 0;
     clearInterval(heroR.t);
     var nvIds = dados.nv && Array.isArray(dados.nv.i) ? dados.nv.i.map(function (id) { return 'i:' + id; }) : [];
@@ -2642,7 +2731,7 @@
     montesR.forEach(function (m, k) { lista.splice(Math.min(lista.length, 1 + k), 0, { monte: m, n: m.n }); });
     // Destaques da casa (promoção, brinde, recado...) vêm primeiro; depois seguem os destaques automáticos, sem repetir o lanche
     var casa = casaR();
-    if (soCasa) { if (!casa.length) return null; lista = casa; }
+    if (soCasa) { casa = casa.filter(function (x) { return x.casa !== menos; }); if (!casa.length) return null; lista = casa; }
     else if (casa.length) { var naCasa = casa.map(function (x) { return x.it && x.it.i; }); lista = casa.concat(lista.filter(function (x) { return x.monte || naCasa.indexOf(x.i) < 0; })).slice(0, 6); }
     if (!lista.length) return null;
     var trilho = h('div', { class: 'r-hero-trilho' });
@@ -2717,7 +2806,7 @@
     if (!secs.length) { main.appendChild(h('p', { class: 'r-vazio', text: COMIDA ? 'O cardápio está sem produtos no momento.' : 'O catálogo está sem produtos no momento.' })); return; }
     var ultR = blocoUltimo();
     var novR = blocoNovidade(); if (novR) main.appendChild(novR);
-    var hero = heroR(); if (hero) main.appendChild(hero);
+    var hero = heroR(!!ui.ab, ui.ab && ui.ab.casa); if (hero) main.appendChild(hero);
     if (ultR) main.appendChild(ultR);
     var nav = h('nav', { class: 'r-cats', 'aria-label': 'Categorias', id: 'categorias' });
     var botoes = {};
@@ -2749,8 +2838,11 @@
       var fileira = !COMIDA && !sc.kits && !ui.abertas[sc.id] && i > 0 && !(sc.lista || sc.texto);
       var lim = COMIDA || sc.kits || ui.abertas[sc.id] ? Infinity : sc.lista || sc.texto ? 5 : fileira ? 8 : 4;
       if (fileira && sc.its.length > 2) corpo.className = 'r-grade r-fileira';
+      // bebida em cartão gigante rouba a vez do lanche
+      if (ui.ab && corpo.className === 'r-grade' && /bebid|refri|suco|drink|cervej|acompanh/i.test(sc.nome)) corpo.className = 'r-grade r-peq';
       var its = sc.its.slice(0, lim), resto = sc.its.length - its.length;
-      if (sc.kits) kits.forEach(function (kt) { corpo.appendChild(linhaKitR(kt, kitsTx)); });
+      if (ui.ab && its.length && !sc.monte && its.every(function (x) { return x.grupo && lancheDoCombo(x.grupo); })) { corpo.className = 'wc-lista'; its.forEach(function (x) { corpo.appendChild(comboW(x.grupo)); }); }
+      else if (sc.kits) kits.forEach(function (kt) { corpo.appendChild(linhaKitR(kt, kitsTx)); });
       else its.forEach(function (it) { corpo.appendChild(it.grupo ? (sc.lista || sc.texto ? linhaGrupoR(it.grupo, sc.texto) : cartaoGrupoR(it.grupo)) : sc.lista || sc.texto ? linhaR(it, sc.texto) : cartaoR(it)); });
       var cab = h('div', { class: 'r-tit-linha' }, h('h2', { class: 'r-tit', text: sc.titulo || sc.nome }),
         resto > 0 ? h('button', { class: 'r-ver-todos', type: 'button', 'aria-label': 'Ver todos os ' + sc.its.length + ' de ' + sc.nome, onclick: function () { ui.abertas[sc.id] = true; desenharConteudo(true); } }, 'Ver todos (' + sc.its.length + ')') : null);
@@ -2812,6 +2904,7 @@
       marca,
       rolavel(cats),
       h('div', { class: 'r-tb-dir' },
+        ui.ab && stTopo ? h('span', { class: 'r-tb-ab' + (stTopo.aberto ? ' aberto' : '') }, h('i', { 'aria-hidden': 'true' }), stTopo.texto) : null,
         bt(COMIDA ? 'Buscar no cardápio' : 'Buscar no catálogo', 'busca', REST && tl === 'inicio' && ui.buscando, REST ? abrirBusca : function () { if (tl !== 'inicio') { ir(''); setTimeout(focarBusca, 60); } else focarBusca(); }),
         !REST && lj.whatsapp ? h('a', { class: 'r-tb-ic', href: L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}! Vim pelo catálogo.', lj.nome)), target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Falar no WhatsApp', title: 'Falar no WhatsApp' }, icone('whatsapp', 22)) : null,
         lj.fid ? bt('Cartão fidelidade', 'cartao', tl === 'fidelidade', function () { ir('fidelidade'); }) : null,
@@ -3274,6 +3367,9 @@
     var r = rota();
     var foco = document.activeElement && document.activeElement.id;
     app.textContent = '';
+    ui.ab = daAbertura();
+    document.documentElement.classList.toggle('web-g', !!ui.ab);
+    if (ui.ab) { var tW = topoTexto(); document.documentElement.style.setProperty('--topo-t', tW); document.documentElement.style.setProperty('--topo-i', tW === '#141210' ? '#ffffff' : '#141210'); }
     var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(REST ? '--r-faixa' : '--k').trim() || '#2b1d17');
     app.appendChild(r.tela === 'pedido' ? telaPedido() : r.tela === 'produto' ? telaProduto(r.chave) : r.tela === 'grupo' ? telaGrupo(r.id) : r.tela === 'monte' ? (montesR[r.idx] ? telaProdutoUn(Object.assign({}, montesR[r.idx].base, { f: montesR[r.idx].f || montesR[r.idx].base.f }), montesR[r.idx].base.chave, montesR[r.idx]) : telaInicioR()) : r.tela === 'categoria' ? telaCategoria(r.idx) : r.tela === 'loja' ? telaLoja() : r.tela === 'fidelidade' ? telaFidelidade() : r.tela === 'conta' ? telaConta() : REST ? telaInicioR() : telaInicio());
     if (r.tela === 'inicio') desenharConteudo();
@@ -3281,6 +3377,8 @@
     if (foco) { var el = document.getElementById(foco); if (el && el.focus) { el.focus(); if (el.setSelectionRange && el.value != null) try { var l = el.value.length; el.setSelectionRange(l, l); } catch (e) { /* ignora */ } } }
     if (manterRolagem) window.scrollTo(0, y);
   }
+  // a janela passou do tamanho de tablet para o de computador (ou o contrário): troca a página
+  if (TELA_GRANDE.addEventListener) TELA_GRANDE.addEventListener('change', function () { if (dados && dados.loja && dados.loja.wb) desenhar(true); });
   // guarda a rolagem do início antes de abrir um produto
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('a[href^="#/p/"]');
