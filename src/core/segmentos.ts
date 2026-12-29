@@ -10,7 +10,7 @@ export type FuncaoId = 'balanca' | 'lotes' | 'etiquetas' | 'ficha' | 'adicionais
 /** Funções que mudam por segmento (as outras aparecem para todos). */
 export const FUNCOES: { id: FuncaoId; nome: string; rota: string; texto: string }[] = [
   { id: 'balanca', nome: 'Balança', rota: '/balanca', texto: 'Venda por peso e códigos da balança' },
-  { id: 'lotes', nome: 'Lotes de compra', rota: '/lotes', texto: 'Nota de compra: estoque, custo e ingredientes' },
+  { id: 'lotes', nome: 'Compras e notas', rota: '/lotes', texto: 'O que a loja comprou, com a foto da nota, o estoque e o custo' },
   { id: 'etiquetas', nome: 'Etiquetas', rota: '/etiquetas', texto: 'Etiquetas de preço, peso e código de barras' },
   { id: 'ficha', nome: 'Ficha técnica', rota: '/ficha', texto: 'Ingredientes e custo de cada item' },
   { id: 'adicionais', nome: 'Adicionais', rota: '/adicionais', texto: 'Bacon, cheddar e outros extras do lanche' },

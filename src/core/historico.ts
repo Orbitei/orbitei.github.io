@@ -25,11 +25,15 @@ export function registrosDe(antes: Nuvem, agora: Nuvem, por: string, quando = ne
   }
   const lotesNovos = [...agora.col.lotes.keys()].filter((id) => !antes.col.lotes.has(id));
   for (const id of lotesNovos) {
-    const l = agora.col.lotes.get(id) as unknown as { fornecedor?: string; numero?: string; itens?: unknown[] };
+    const l = agora.col.lotes.get(id) as unknown as { fornecedor?: string; numero?: string; itens?: unknown[]; tipo?: string; onde?: string; total?: number };
+    if (l.tipo === 'compra') {
+      r('Compra do dia', `${l.onde || 'Sem fornecedor'} · ${formatBRL(l.total ?? 0)}`);
+      continue;
+    }
     r('Lote de compra aplicado', `${l.fornecedor || 'Sem fornecedor'}${l.numero ? ` · nota ${l.numero}` : ''} · ${l.itens?.length ?? 0} ${l.itens?.length === 1 ? 'item' : 'itens'}`);
   }
   // cancelamentos também mexem no estoque: só conta ajuste manual quando nada disso aconteceu
-  const mexeuEstoquePorOutroMotivo = vendasNovas.size > 0 || lotesNovos.length > 0 || out.some((x) => x.acao === 'Venda cancelada');
+  const mexeuEstoquePorOutroMotivo = vendasNovas.size > 0 || lotesNovos.some((id) => (agora.col.lotes.get(id) as { tipo?: string }).tipo !== 'compra') || out.some((x) => x.acao === 'Venda cancelada');
 
   for (const p of agora.produtos.values()) {
     const a = antes.produtos.get(p.id) as Product | undefined;

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
-import { useNuvem } from '../nuvem/NuvemProvider';
+import { useNuvem, usePode } from '../nuvem/NuvemProvider';
 import { usePedidos } from '../nuvem/PedidosProvider';
 import { LOJA_ID } from '../core/lojaAtual';
 import { custoDoTexto } from '../core/adicionais';
-import { completarCustos, periodoDe } from '../core/relatorios';
+import { contaDoDia, investido } from '../core/investimento';
+import { completarCustos, noPeriodo, periodoDe } from '../core/relatorios';
 import { INICIO_VISITAS, movimento, pctTexto, type VisitaDia } from '../core/movimento';
 import { DIAS_MINIMOS, faltaHistorico, indicadores, JANELAS, recomendacoes, type Janela } from '../core/visaoGeral';
 import { vitrineDe } from '../core/vitrine';
@@ -59,6 +60,9 @@ export function VisaoGeral() {
 
   const vendas = useMemo(() => completarCustos(config.vendas ?? [], lista.produtos, (t) => custoDoTexto(t, config)).vendas, [config, lista.produtos]);
   const x = useMemo(() => indicadores(vendas, lista.produtos, janela), [vendas, lista.produtos, janela, hoje]); // eslint-disable-line react-hooks/exhaustive-deps
+  const podeCusto = usePode('custos');
+  const inv = investido(config.investimentos, config.lotes, x.periodo.de, x.periodo.ate);
+  const doPeriodo = noPeriodo(vendas, x.periodo);
   const mov = useMemo(() => movimento(visitas ?? {}, pedidos, periodoDe(janela)), [visitas, pedidos, janela, hoje]); // eslint-disable-line react-hooks/exhaustive-deps
   const dicas = useMemo(() => {
     const v = vitrineDe(loja);
@@ -102,6 +106,11 @@ export function VisaoGeral() {
               </>
             )}
           </p>
+          {podeCusto && inv.total > 0 && (
+            <p>
+              Investiu {formatBRL(inv.total)} em compras e ficou com <b>{formatBRL(contaDoDia(doPeriodo, inv.total).ficou)}</b>
+            </p>
+          )}
           {x.barras.length > 1 && (
             <div className={`vg-barras n-${janela}`} role="img" aria-label={`${j.titulo}: ${x.barras.map((b) => `${b.rotulo} ${formatBRL(b.total)}`).join(', ')}`}>
               {x.barras.map((b, i) => (

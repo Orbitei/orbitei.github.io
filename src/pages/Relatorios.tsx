@@ -11,6 +11,7 @@ import { custoDoTexto } from '../core/adicionais';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
+import { investido } from '../core/investimento';
 import { Button, Empty, Field, Indicadores, MoneyInput, Notice, PageHeader, Tabs } from '../ui/ui';
 import { Barras } from '../components/Barras';
 import { formatBRL } from '../core/money';
@@ -126,6 +127,7 @@ export default function Relatorios() {
   const est = useMemo(() => estoque(lista.produtos, vendas), [lista.produtos, vendas]);
   const [cen, setCen] = useState<Cenario>(CENARIO_PADRAO);
   const pot = useMemo(() => potencialEstoque(lista.produtos, vendas, config, cen), [lista.produtos, vendas, config, cen]);
+  const inv = useMemo(() => investido(config.investimentos, config.lotes, periodo.de, periodo.ate), [config.investimentos, config.lotes, periodo]);
   const cp = useMemo(() => compras(config.lotes ?? [], lista.produtos, config, periodo), [config, lista.produtos, periodo]);
 
   const r = pn.resumo;
@@ -705,7 +707,7 @@ export default function Relatorios() {
         <>
           <Indicadores
             itens={[
-              { rotulo: 'Gasto em compras', valor: formatBRL(cp.total), nota: `${cp.lotes} ${plural(cp.lotes, 'lote aplicado', 'lotes aplicados')} no período` },
+              { rotulo: 'Gasto em compras', valor: formatBRL(inv.total), nota: `${inv.compras.length} ${plural(inv.compras.length, 'compra do dia', 'compras do dia')} e ${cp.lotes} ${plural(cp.lotes, 'nota no estoque', 'notas no estoque')}` },
               { rotulo: 'Fornecedores', valor: cp.porFornecedor.length, nota: 'No período' },
               { rotulo: 'Custos que subiram', valor: cp.precos.filter((p) => (p.variacao ?? 0) > 0).length, nota: 'Na última compra, todo o histórico', tom: cp.precos.some((p) => (p.variacao ?? 0) > 0) ? 'warn' : 'neutro' },
               { rotulo: 'Abaixo do preço sugerido', valor: cp.margemBaixa.length, nota: 'Com os custos de hoje', tom: cp.margemBaixa.length ? 'warn' : 'neutro' },
@@ -715,7 +717,7 @@ export default function Relatorios() {
             <h2>Por fornecedor</h2>
             {cp.porFornecedor.length === 0 ? (
               <p className="muted">
-                Nenhum lote aplicado neste período. As compras entram em <Link to="/lotes">Lotes de compra</Link>.
+                Nenhum lote aplicado neste período. As compras entram em <Link to="/lotes">Compras e notas</Link>.
               </p>
             ) : (
               <ul className="pdv-pag">

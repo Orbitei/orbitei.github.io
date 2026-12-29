@@ -77,7 +77,7 @@ export const MENU: (ItemNav | Familia)[] = [
     titulo: 'Custos e estoque',
     icon: 'calc',
     itens: [
-      { to: '/lotes', label: 'Lotes de compra', icon: 'truck', acao: 'lotes' },
+      { to: '/lotes', label: 'Compras e notas', icon: 'truck', acao: 'lotes' },
       { to: '/compras', label: 'Lista de compras', icon: 'list' },
       { to: '/ficha', label: 'Ficha técnica', icon: 'calc', acao: 'custos' },
       { to: '/precificacao', label: 'Precificação', icon: 'calc', acao: 'custos' },

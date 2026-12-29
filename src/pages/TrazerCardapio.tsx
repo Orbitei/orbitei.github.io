@@ -8,18 +8,7 @@ import { importarItens, lerCardapioTexto, type ItemLido } from '../core/cardapio
 import { decodeText } from '../import/text';
 import { usePapel } from '../nuvem/NuvemProvider';
 import { pode } from '../core/permissoes';
-
-/** Lê a foto do cardápio no próprio aparelho (nada sai do navegador). A biblioteca só baixa quando precisa. */
-async function textoDaFoto(file: File, progresso: (p: number) => void): Promise<string> {
-  const { createWorker } = await import('tesseract.js');
-  const w = await createWorker('por', 1, { logger: (m: { status: string; progress: number }) => m.status === 'recognizing text' && progresso(m.progress) });
-  try {
-    const r = await w.recognize(file);
-    return r.data.text;
-  } finally {
-    await w.terminate();
-  }
-}
+import { textoDaFoto } from '../ui/lerFoto';
 
 /**
  * Trazer o cardápio, catálogo ou lista que a loja já tem (foto, PDF, texto ou digitando)

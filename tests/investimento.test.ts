@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { contaDoDia, investido, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
+import { dividir, juntar } from '../src/nuvem/modelo';
+import { criarBackup, juntarRestaurado, lerBackup } from '../src/core/backup';
+import { defaultSettings, defaultStore } from '../src/core/defaults';
+import type { Caixa, Lote, Venda } from '../src/types';
+
+const c = (o: Partial<Investimento> = {}): Investimento => ({ id: 'i1', dia: '2026-12-29', lancado: '2026-12-29T15:00:00.000Z', onde: 'Atacadão', total: 41280, loja: 6440, pessoal: 3000, pago: 'pix', ...o });
+const lote = (o: Partial<Lote> = {}): Lote => ({ id: 'l1', data: '2026-12-29', fornecedor: 'F', numero: '1', frete: 0, juros: 0, outras: 0, desconto: 0, rateio: 'valor', custo: 'medio', aplicadoEm: 'x', itens: [{ id: 'a', nome: 'Pão', produtoId: null, categoria: '', ncm: '', unidade: 'un', qtd: 10, valor: 100, desconto: 0 }], ...o }) as Lote;
+const caixa = (o: Partial<Caixa> = {}): Caixa => ({ id: 'cx', dia: '2026-12-29', abertoEm: '2026-12-29T18:00:00.000Z', abertoPor: '', trocoInicial: 5000, movimentos: [], ...o });
+const v = (o: Partial<Venda> = {}) => ({ id: 'v', quando: '2026-12-29T20:00:00.000Z', itens: [], desconto: 0, total: 100000, taxa: 0, pagamento: 'pix', pagamentoLabel: 'Pix', cliente: '', ...o }) as Venda;
+
+describe('investimento do dia', () => {
+  it('pessoal fica fora; vender e usar na loja somam', () => {
+    expect(paraVender(c())).toBe(31840);
+    expect(investido([c(), c({ id: 'i2', dia: '2026-12-28' })], [], '2026-12-29', '2026-12-29')).toMatchObject({ total: 38280, vender: 31840, loja: 6440, pessoal: 3000 });
+    expect(somaLinhas([{ nome: 'Carne', valor: 1000, destino: 'vender' }, { nome: 'Gás', valor: 500, destino: 'loja' }, { nome: 'Doce', valor: 200, destino: 'pessoal' }])).toEqual({ total: 1700, loja: 500, pessoal: 200 });
+  });
+  it('a nota do estoque entra, mas não duas vezes quando veio de uma compra', () => {
+    const t = investido([], [lote()], '2026-12-29', '2026-12-29').total;
+    expect(t).toBeGreaterThan(0);
+    expect(investido([c()], [lote()], '2026-12-29', '2026-12-29').total).toBe(38280 + t);
+    expect(investido([c()], [lote({ compra: 'i1' })], '2026-12-29', '2026-12-29').total).toBe(38280);
+    expect(investido([], [lote({ aplicadoEm: undefined })], '2026-12-29', '2026-12-29').total).toBe(0);
+  });
+  it('ficou do dia tira taxas, fiado e compras; cancelada não conta', () => {
+    const fiado = v({ id: 'f', total: 2000, pagamentos: [{ forma: 'fiado', label: 'Fiado', valor: 1500, taxa: 0 }, { forma: 'pix', label: 'Pix', valor: 500, taxa: 0 }] });
+    expect(contaDoDia([v({ taxa: 1000 }), fiado, v({ id: 'c', cancelada: 'x' })], 38280)).toEqual({ faturou: 102000, taxas: 1000, fiado: 1500, investiu: 38280, ficou: 61220 });
+  });
+  it('paga com o caixa vira retirada; corrigir troca o valor; apagar tira; caixa fechado não muda', () => {
+    const p = noCaixa([caixa()], 'i1', c({ pago: 'caixa' }), 'Ana');
+    expect(p[0].movimentos).toMatchObject([{ id: 'inv-i1', tipo: 'sangria', valor: 41280, motivo: 'Compra: Atacadão', por: 'Ana' }]);
+    const q = noCaixa(p, 'i1', c({ pago: 'caixa', total: 5000 }), 'Ana');
+    expect(q[0].movimentos.map((m) => m.valor)).toEqual([5000]);
+    expect(noCaixa(q, 'i1', c({ pago: 'pix' }), 'Ana')[0].movimentos).toEqual([]);
+    expect(noCaixa(q, 'i1', null, 'Ana')[0].movimentos).toEqual([]);
+    const fechado = [caixa({ id: 'n' }), { ...p[0], fechadoEm: 'x' }];
+    expect(noCaixa(fechado, 'i1', c({ pago: 'caixa', total: 1 }), 'Ana')).toEqual(fechado);
+  });
+  it('na nuvem fica junto dos lotes, sem se misturar, e fora do documento que o caixa lê', () => {
+    const config = { ...defaultSettings(), lotes: [lote()], investimentos: [c({ linhas: [{ nome: 'Carne', valor: 41280, destino: 'vender' }], foto: true })] };
+    const n = dividir({ lista: { nome: 'L', categorias: [], produtos: [] }, loja: defaultStore(), config });
+    expect([...n.col.lotes.keys()]).toEqual(['l1', 'i1']);
+    expect(JSON.stringify(n.raiz)).not.toContain('Atacadão');
+    const volta = juntar(n, { lista: { nome: '', categorias: [], produtos: [] }, loja: defaultStore(), config: defaultSettings() });
+    expect(volta.config.investimentos).toEqual(config.investimentos);
+    expect(volta.config.lotes?.map((l) => l.id)).toEqual(['l1']);
+  });
+  it('vai na cópia de segurança e não some ao restaurar', () => {
+    const cfg = { ...defaultSettings(), investimentos: [c()] };
+    const r = lerBackup(criarBackup({ nome: 'L', categorias: [], produtos: [] }, defaultStore(), cfg));
+    expect(r.ok && r.config.investimentos).toEqual([c()]);
+    expect(juntarRestaurado(cfg, defaultSettings()).investimentos).toEqual([c()]);
+    expect(lerInvestimentos([{ dia: 'x', total: 1 }, { dia: '2026-01-01', total: 100, loja: 900, pessoal: 50 }])).toMatchObject([{ loja: 100, pessoal: 0 }]);
+  });
+  it('acha o total no texto do cupom', () => {
+    expect(lerTotalNota('CARNE 5KG 189,90\nSUBTOTAL R$ 420,00\nDESCONTO 7,20\nVALOR A PAGAR R$ 412,80\nPIX 412,80\nTRIBUTOS TOTAIS 38,11')).toBe(41280);
+    expect(lerTotalNota('Qtd. total de itens 12\nTotal R$\n1.234,56')).toBe(123456);
+    expect(lerTotalNota('QTD TOTAL DE ITENS 12\nTROCO 3,00')).toBeNull();
+  });
+});

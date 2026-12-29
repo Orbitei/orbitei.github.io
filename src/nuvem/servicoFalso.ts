@@ -230,6 +230,25 @@ export async function pedidosEntre(desde: string, ate: string): Promise<Pedido[]
     return p && p.criado >= desde && p.criado < ate ? [p] : [];
   });
 }
+const notas = () => lerJson<Record<string, string>>(chave('notas'), {});
+const gestorAqui = () => {
+  const p = papelAqui();
+  if (p !== 'dono' && p !== 'gerente') throw negado();
+};
+export async function guardarNota(id: string, foto: string): Promise<void> {
+  gestorAqui();
+  localStorage.setItem(chave('notas'), JSON.stringify({ ...notas(), [id]: foto }));
+}
+export async function verNota(id: string): Promise<string | null> {
+  gestorAqui();
+  return notas()[id] ?? null;
+}
+export async function apagarNota(id: string): Promise<void> {
+  gestorAqui();
+  const { [id]: _x, ...resto } = notas();
+  void _x;
+  localStorage.setItem(chave('notas'), JSON.stringify(resto));
+}
 export async function visitasEntre(de: string, ate: string): Promise<Record<string, Record<string, number>>> {
   if (!papelAqui()) throw negado();
   return Object.fromEntries(Object.entries(lerJson<Record<string, Record<string, number>>>(chave('visitasOrigem'), {})).filter(([d]) => d >= de && d <= ate));

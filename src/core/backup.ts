@@ -1,4 +1,5 @@
 import { plataformasDe } from './plataformas';
+import { lerInvestimentos } from './investimento';
 import { ehRegime } from './regime';
 import { lerFichas } from './ficha';
 import type { FixedCost, InstallmentFee, ListaCompras, ListState, Lote, LoteItem, Product, Settings, StoreInfo, VariableCost, Venda, VendaItem, VendaPausada } from '../types';
@@ -154,6 +155,7 @@ function lerLote(raw: unknown): Lote | null {
     itens,
   };
   if (typeof raw.aplicadoEm === 'string') l.aplicadoEm = raw.aplicadoEm;
+  if (typeof raw.compra === 'string') l.compra = raw.compra;
   if (isObj(raw.preco)) {
     const r = raw.preco;
     l.preco = {
@@ -254,6 +256,8 @@ function lerConfig(raw: unknown): Settings {
     const x = lerLote(l);
     return x ? [x] : [];
   });
+  const inv = lerInvestimentos(raw.investimentos);
+  if (inv.length) cfg.investimentos = inv;
   if (Array.isArray(raw.vendas)) cfg.vendas = raw.vendas.flatMap((v) => {
     const x = lerVenda(v);
     return x ? [x] : [];
@@ -354,7 +358,7 @@ export function reporImagens(v: unknown, atual: unknown): unknown {
 }
 
 /** Registros do dia a dia que nunca somem ao restaurar. */
-const REGISTROS = ['vendas', 'clientes', 'contas', 'caixas', 'orcamentos', 'lotes'] as const;
+const REGISTROS = ['vendas', 'clientes', 'contas', 'caixas', 'orcamentos', 'lotes', 'investimentos'] as const;
 /**
  * Restaurar volta produtos, preços, custos e configurações ao que eram na cópia, mas vendas, clientes, contas,
  * caixas, orçamentos e compras feitos depois continuam. No que existe dos dois lados vale o de agora (mais novo).

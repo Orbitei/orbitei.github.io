@@ -1,5 +1,6 @@
 /** Resumos curtos do dia, da semana e do mês para mandar no WhatsApp. O tamanho não cresce com o número de vendas. */
 import type { Product, StoreInfo, Venda } from '../types';
+import { contaDoDia } from './investimento';
 import { formatBRL } from './money';
 import { plural } from './plural';
 import { noPeriodo, painel, periodoAnterior, ranking, type LinhaRanking, type Periodo } from './relatorios';
@@ -34,18 +35,22 @@ export function periodosDoResumo(tipo: TipoResumo, dia: string): { atual: Period
 const quanto = (l: LinhaRanking) => (l.unidade === 'kg' ? `${String(Number(l.qtd.toFixed(2))).replace('.', ',')} kg de ` : `${String(Number(l.qtd.toFixed(2))).replace('.', ',')}x `);
 const linhaProduto = (l: LinhaRanking, i: number) => `${i + 1}. ${quanto(l)}${l.nome}: *${formatBRL(l.total)}*`;
 
-export function resumoZapTexto(tipo: TipoResumo, dia: string, vendas: Venda[], produtos: Product[], loja: Pick<StoreInfo, 'nomeFantasia'>, verLucro: boolean, hoje = diaLocal(new Date()), linhaCardapio = ''): string {
+export function resumoZapTexto(tipo: TipoResumo, dia: string, vendas: Venda[], produtos: Product[], loja: Pick<StoreInfo, 'nomeFantasia'>, verLucro: boolean, hoje = diaLocal(new Date()), linhaCardapio = '', investiu = 0): string {
   const { atual, antes } = periodosDoResumo(tipo, dia);
   const { resumo: r, porDia } = painel(vendas, atual);
   const anterior = noPeriodo(vendas, antes).reduce((a, v) => a + (v.cancelada ? 0 : v.total), 0);
   const titulo = tipo === 'dia' ? (dia === hoje ? 'VENDAS DE HOJE' : 'VENDAS DO DIA') : tipo === 'semana' ? 'RESUMO DA SEMANA' : `RESUMO DE ${MESES[data(dia).getMonth()].toUpperCase()}`;
   const quando = atual.de === atual.ate ? longa(dia) : `${curta(atual.de)} a ${longa(atual.ate)}`;
   const linhas = [`*${titulo}*`, `_${loja.nomeFantasia ? `${loja.nomeFantasia} · ` : ''}${quando}_`, ''];
-  if (!r.vendas) return [...linhas, 'Nenhuma venda registrada.'].join('\n');
+  if (!r.vendas) return [...linhas, 'Nenhuma venda registrada.', ...(verLucro && investiu > 0 ? [`Investido em compras: *${formatBRL(investiu)}*`] : [])].join('\n');
 
   linhas.push('*Resumo*', `- Faturado: *${formatBRL(r.total)}* em ${r.vendas} ${plural(r.vendas, 'venda', 'vendas')}`, `- Ticket médio: *${formatBRL(r.ticketMedio)}*`);
   if (r.descontos > 0) linhas.push(`- Descontos: ${formatBRL(r.descontos)}`);
   if (verLucro) linhas.push(r.semCusto > 0 ? `- Lucro parcial: *${formatBRL(r.lucroBruto)}* _(falta o custo de ${formatBRL(r.semCusto)} em vendas)_` : `- Lucro bruto estimado: *${formatBRL(r.lucroBruto)}*`);
+  if (verLucro && investiu > 0) {
+    const c = contaDoDia(noPeriodo(vendas, atual), investiu);
+    linhas.push(`- Investido em compras: *${formatBRL(investiu)}*`, `- Ficou ${tipo === 'dia' ? 'do dia' : tipo === 'semana' ? 'da semana' : 'do mês'}: *${formatBRL(c.ficou)}*${c.fiado || c.taxas ? ` _(já sem ${[c.taxas && 'as taxas', c.fiado && 'o fiado'].filter(Boolean).join(' e ')})_` : ''}`);
+  }
   if (tipo !== 'dia') {
     const melhor = [...porDia].sort((a, b) => b.total - a.total)[0];
     linhas.push(`- Melhor dia: ${DIAS[data(melhor.dia).getDay()]}, ${curta(melhor.dia)} (*${formatBRL(melhor.total)}*)`);

@@ -22,6 +22,7 @@
  * {loja} é o link da loja (orbitei.com.br/{loja}). Cada loja só enxerga a sua parte.
  */
 import type { ListState, Lote, Product, Settings, StoreInfo, Venda } from '../types';
+import type { Investimento } from '../core/investimento';
 import { diaLocal } from '../core/vendas';
 import { defaultSettings, defaultStore } from '../core/defaults';
 import { lojaEmBranco } from '../core/lojaVazia';
@@ -37,6 +38,15 @@ export type Colecao = (typeof COLECOES)[number];
 export interface ItemColecao {
   id: string;
 }
+// As compras do dia ficam na mesma coleção dos lotes, que só dono e gerente leem, marcadas com `tipo`.
+// `itens` vazio: uma aba ainda na versão antiga lê o documento como um lote sem itens, sem quebrar.
+const comoDoc = (i: Investimento) => ({ ...i, tipo: 'compra', data: i.dia, itens: [] }) as unknown as ItemColecao;
+const ehCompra = (x: ItemColecao) => (x as { tipo?: string }).tipo === 'compra';
+const semDoc = (x: ItemColecao): Investimento => {
+  const { tipo: _t, data: _d, itens: _i, ...resto } = x as unknown as Investimento & { tipo: string; data: string; itens: unknown[] };
+  void [_t, _d, _i];
+  return resto;
+};
 const quandoLote = (l: Lote) => l.aplicadoEm ?? l.data ?? '';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ORDEM: Record<Colecao, (a: any, b: any) => number> = {
@@ -76,7 +86,7 @@ export interface Raiz {
   /** ids dos produtos na ordem da lista */
   ordem: string[];
   /** configurações sem as vendas e os lotes (que ficam em documentos próprios) */
-  config: Omit<Settings, 'vendas' | Colecao>;
+  config: Omit<Settings, 'vendas' | 'investimentos' | Colecao>;
 }
 
 /** O retrato da nuvem (ou do sistema, no mesmo formato). */
@@ -293,7 +303,7 @@ export function dividir(e: Estado, gestor = true): Nuvem {
     loja: limpo(e.loja),
     produtos: new Map(e.lista.produtos.map((p) => [p.id, limpo(produtoSemCusto(p))])),
     dias,
-    col: Object.fromEntries(COLECOES.map((c) => [c, new Map(((e.config[c] ?? []) as ItemColecao[]).map((x) => [x.id, limpo(x)]))])) as Nuvem['col'],
+    col: Object.fromEntries(COLECOES.map((c) => [c, new Map([...((e.config[c] ?? []) as ItemColecao[]), ...(c === 'lotes' ? (e.config.investimentos ?? []).map(comoDoc) : [])].map((x) => [x.id, limpo(x)]))])) as Nuvem['col'],
     privado: gestor ? { custos, config: limpo(cfgPriv), vendas: custosVendas } : null,
     legado: legadoVazio(),
   };
@@ -324,8 +334,10 @@ export function juntar(n: Nuvem, base: Estado): Estado {
     }))
     .sort((a, b) => b.quando.localeCompare(a.quando));
   const listas: Partial<Settings> = {};
+  const compras = [...n.col.lotes.values()].filter(ehCompra).map(semDoc).sort((a, b) => b.dia.localeCompare(a.dia) || b.lancado.localeCompare(a.lancado));
+  if (compras.length) listas.investimentos = compras;
   for (const c of COLECOES) {
-    const arr = [...n.col[c].values()].sort(ORDEM[c]);
+    const arr = [...n.col[c].values()].filter((x) => c !== 'lotes' || !ehCompra(x)).sort(ORDEM[c]);
     if (arr.length) (listas as Record<string, unknown>)[c] = arr;
   }
   // custo e margem: o que está em privado; senão o legado; senão o padrão. Nunca o que está na tela:
@@ -345,6 +357,7 @@ export function juntar(n: Nuvem, base: Estado): Estado {
 function stripConfig(c: Settings): Raiz['config'] {
   const resto: Record<string, unknown> = { ...c };
   delete resto.vendas;
+  delete resto.investimentos;
   for (const k of COLECOES) delete resto[k];
   return resto as Raiz['config'];
 }

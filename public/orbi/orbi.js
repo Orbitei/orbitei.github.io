@@ -21,13 +21,14 @@
   ];
   var PAINEL_Q = [
     { q: 'Um produto acabou. Como aviso no catálogo?', r: 'Em Produtos, toque em "Acabou" ao lado do produto. Ele continua no catálogo como "Em reposição", sem poder ser pedido. Quando chegar, toque em "Chegou".', l: '#/produtos', t: 'Abrir Produtos' },
-    { q: 'Chegou mercadoria. Como lanço?', r: 'Em Lotes de compra você lança o que chegou, com ou sem nota. O estoque soma sozinho e o custo de cada produto é atualizado.', l: '#/lotes', t: 'Abrir Lotes de compra' },
+    { q: 'Chegou mercadoria. Como lanço?', r: 'Em Custos e estoque, Compras e notas, você lança o que chegou, com ou sem nota. O estoque soma sozinho e o custo de cada produto é atualizado.', l: '#/lotes', t: 'Abrir Lotes de compra' },
     { q: 'Como registro uma venda no balcão?', r: 'Abra Vendas, toque nos produtos, escolha a forma de pagamento e finalize. O estoque baixa sozinho.', l: '#/vendas', t: 'Abrir o PDV' },
     { q: 'Lancei uma venda errada. Como corrijo?', r: 'Em Vendas, na aba "Vendas do dia", toque no lápis da venda. Ajuste e toque em "Salvar correção".', l: '#/vendas', t: 'Abrir o PDV' },
     { q: 'Chegou um pedido pelo catálogo. E agora?', r: 'Em Pedidos você vê tudo o que chegou. Entregou? Toque em "Entregue": a venda entra sozinha e o estoque baixa. Para mudar algo antes, use "Mudar no PDV".', l: '#/pedidos', t: 'Abrir Pedidos' },
     { q: 'Como mudo a logo, as cores ou o que aparece no catálogo?', r: 'Em Divulgar, Página da loja, você escolhe o tema e o que aparece no catálogo, com a prévia ao lado. A logo e as cores do painel ficam em Ajustes, Minha loja.', l: '#/pagina', t: 'Abrir Página da loja' },
     { q: 'Como faço uma promoção ou um kit?', r: 'No menu do cardápio, em combos, kits e ofertas, você monta combos e cria cupons. Para um destaque no topo do catálogo, use Página da loja, em Destaques da casa.', l: '#/kits', t: 'Abrir combos, kits e ofertas' },
     { q: 'Vendi pelo iFood ou outro app. Onde lanço?', r: 'No PDV, na aba iFood e outros. Escolha o app, toque nos lanches que saíram, confira o preço de lá e diga como pagaram. A comissão já sai descontada nos relatórios.', l: '#/vendas?aba=apps', t: 'Abrir iFood e outros' },
+    { q: 'Como anoto o que gastei em compras?', r: 'No PDV, em Vendas do dia, toque em Pôr compra. Pode ser só o total, item por item ou com a foto da nota. O dia mostra quanto faturou, investiu e ficou. Só dono e gerente veem.', l: '#/vendas?aba=dia&compra=nova', t: 'Pôr uma compra' },
     { q: 'Onde coloco a chave Pix?', r: 'Em Ajustes, Minha loja. Ela vale no PDV, no cardápio do cliente, nas placas e nos orçamentos. Só o dono muda.', l: '#/loja?ir=pix', t: 'Abrir a chave Pix' },
     { q: 'Como mudo a taxa de entrega e os horários?', r: 'Em Divulgar, Página da loja, na aba "Pedido e entrega".', l: '#/pagina?aba=pedido', t: 'Abrir Pedido e entrega' },
     { q: 'Como mudo a ordem do cardápio?', r: 'No menu do cardápio, em Categorias e ordem. Arraste as categorias e os itens: a ordem vale no catálogo e no PDV.', l: '#/categorias', t: 'Abrir Categorias e ordem' },

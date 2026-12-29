@@ -337,6 +337,11 @@ export async function visitasEntre(de: string, ate: string): Promise<Record<stri
   return Object.fromEntries(s.docs.map((d) => [d.id, d.data() as Record<string, number>]));
 }
 
+/** Foto da nota de uma compra: documento próprio em `privado` (só dono e gerente), lido só quando alguém abre. */
+export const guardarNota = async (id: string, foto: string): Promise<void> => setDoc(doc(db, 'lojas', LOJA_ID, 'privado', `nota-${id}`), { foto });
+export const verNota = async (id: string): Promise<string | null> => ((await getDoc(doc(db, 'lojas', LOJA_ID, 'privado', `nota-${id}`))).data()?.foto as string | undefined) ?? null;
+export const apagarNota = async (id: string): Promise<void> => deleteDoc(doc(db, 'lojas', LOJA_ID, 'privado', `nota-${id}`));
+
 /** Apaga pedidos de vez (só dono e gerente; as regras recusam o caixa). */
 export const apagarPedidos = async (ids: string[]): Promise<void> => {
   await Promise.all(ids.map((id) => deleteDoc(doc(db, 'lojas', LOJA_ID, 'pedidos', id))));

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Venda } from '../types';
 import { andarDia, porHora } from '../core/pdvTela';
 import { formatBRL } from '../core/money';
@@ -6,6 +7,9 @@ import { type ResumoVendas } from '../core/vendas';
 import type { TipoResumo } from '../core/resumoZap';
 import { Button, Empty, Notice } from '../ui/ui';
 import { useHoje } from '../ui/hoje';
+import { useContraste } from '../ui/contraste';
+import { contaDoDia, type ResumoInvestido } from '../core/investimento';
+import { ComprasDoDia } from './CompraDoDia';
 import { Icon } from '../ui/icons';
 
 interface Props {
@@ -24,13 +28,19 @@ interface Props {
   /** vendas daqui que são de pedidos feitos em outro dia */
   deOutroDia: { venda: Venda; criado: string }[];
   acertarDia: (l: { venda: Venda; criado: string }[], mover: boolean) => void;
+  /** o que a loja comprou no dia (só dono e gerente) */
+  compras: ResumoInvestido | null;
+  abrirCompra: boolean;
+  aoAbrirCompra: () => void;
 }
 
 /** PDV → Vendas do dia: total, pagamentos, mais vendidos, todas as vendas e o resumo do WhatsApp. */
-export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto, mandar, recibo, editar, cancelar, deOutroDia, acertarDia }: Props) {
+export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto, mandar, recibo, editar, cancelar, deOutroDia, acertarDia, compras, abrirCompra, aoAbrirCompra }: Props) {
   const hoje = useHoje();
   const datas = [...new Set(deOutroDia.map((x) => new Date(x.criado).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })))];
   const horas = porHora(vendas);
+  const contraste = useContraste();
+  const conta = contaDoDia(vendas, compras?.total ?? 0);
   const pico = Math.max(0, ...horas.map((h) => h.total));
   const nome = dia === hoje ? 'Vendido hoje' : dia === andarDia(hoje, -1) ? 'Vendido ontem' : `Vendido em ${dia.split('-').reverse().slice(0, 2).join('/')}`;
   return (
@@ -78,6 +88,36 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto
           </span>
         </Notice>
       )}
+      {compras && compras.total > 0 && (
+        <section className="dia-conta" aria-label="O dinheiro do dia" style={{ '--ap-contraste': contraste } as CSSProperties}>
+          <div>
+            <span>Faturou</span>
+            <strong>{formatBRL(conta.faturou)}</strong>
+          </div>
+          {conta.taxas > 0 && (
+            <div>
+              <span>Taxas</span>
+              <strong>{formatBRL(conta.taxas)}</strong>
+            </div>
+          )}
+          {conta.fiado > 0 && (
+            <div>
+              <span>Fiado a receber</span>
+              <strong>{formatBRL(conta.fiado)}</strong>
+            </div>
+          )}
+          <div>
+            <span>Investiu</span>
+            <strong>{formatBRL(conta.investiu)}</strong>
+          </div>
+          <div className="igual">
+            <span>Ficou do dia</span>
+            <strong>{conta.ficou < 0 ? `− ${formatBRL(-conta.ficou)}` : formatBRL(conta.ficou)}</strong>
+          </div>
+          <p>Não é o lucro: o que foi comprado e não vendido ainda está no estoque. O lucro conta só o custo do que saiu.</p>
+        </section>
+      )}
+      {compras && <ComprasDoDia r={compras} dia={dia} titulo={dia === hoje ? 'Compras de hoje' : `Compras de ${dia.split('-').reverse().slice(0, 2).join('/')}`} abrirJa={abrirCompra} aoAbrir={aoAbrirCompra} />}
       {vendas.length === 0 ? (
         <section className="card">
           <Empty icon="cart" titulo="Nenhuma venda neste dia">

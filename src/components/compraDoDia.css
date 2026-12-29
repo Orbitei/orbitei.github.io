@@ -1,0 +1,54 @@
+.cd-form { display: grid; gap: 16px; }
+.cd-form .field { margin: 0; }
+.cd-modos { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r-control); overflow: hidden; }
+.cd-modos button { min-height: 46px; border: 0; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.cd-modos button[aria-checked='true'] { background: var(--primary); color: var(--on-primary); }
+.cd-foto { display: flex; align-items: center; gap: 14px; }
+.cd-foto img { width: 60px; height: 76px; flex: none; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; }
+.cd-foto p { margin: 6px 0 0; }
+.cd-duas { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 12px; }
+.cd-partes { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cd-partes legend, .cd-pago p { margin: 0 0 4px; padding: 0; font-weight: 600; font-size: 0.9375rem; }
+.cd-partes label { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line-2); }
+.cd-partes legend + label { border-top: 0; }
+.cd-partes label > strong { text-align: right; font-variant-numeric: tabular-nums; }
+.cd-partes small { display: block; font-weight: 400; color: var(--muted); }
+.cd-item { display: grid; grid-template-columns: minmax(0, 1fr) 130px 132px 40px; gap: 8px; align-items: center; padding: 6px 0; }
+.cd-item select, .cd-item > input { min-height: 44px; width: 100%; }
+.cd-pago { display: flex; flex-wrap: wrap; gap: 8px; }
+.cd-pago p { flex: 0 0 100%; }
+.cd-pago button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.cd-pago button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.cd-soma { margin: 0; }
+.cd-fim { display: grid; }
+.cd-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.cd-topo h3 { margin: 0; }
+.cd-lista ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.cd-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-2); }
+.cd-lista li p { margin: 2px 0 0; font-size: 0.875rem; color: var(--muted); overflow-wrap: anywhere; }
+.cd-lista li small { color: var(--muted); }
+.cd-lista li b { font-variant-numeric: tabular-nums; }
+.cd-acoes { display: flex; justify-content: flex-end; }
+.cd-nota { display: block; width: 100%; height: auto; border-radius: 8px; }
+.dia-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 0; margin: 0 0 18px; padding: 18px 24px; border-radius: var(--r-panel); background: var(--primary); color: var(--on-primary); }
+.dia-conta > div { position: relative; }
+.dia-conta > div + div { padding-left: 52px; }
+.dia-conta > div + div::before { content: '−'; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); font-size: 1.375rem; }
+.dia-conta > .igual::before { content: '=' !important; }
+.dia-conta span { display: block; font-size: 0.875rem; }
+.dia-conta strong { font-family: var(--font-head); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.dia-conta .igual strong { font-size: 1.875rem; line-height: 1.15; color: var(--ap-contraste); }
+.dia-conta p { flex: 0 0 100%; margin: 0; font-size: 0.875rem; }
+@media (max-width: 620px) {
+  .cd-duas { grid-template-columns: minmax(0, 1fr); }
+  .cd-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; padding: 10px 0; border-top: 1px solid var(--line-2); }
+  .cd-item > input { grid-column: 1 / -1; }
+  .cd-lista li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cd-lista .cd-acoes { grid-column: 1 / -1; justify-content: flex-start; }
+  .dia-conta { display: grid; gap: 6px; padding: 16px 18px; }
+  .dia-conta > div { display: flex; align-items: baseline; justify-content: space-between; }
+  .dia-conta > div + div { padding-left: 0; }
+  .dia-conta > div + div::before { content: none; }
+  .dia-conta > .igual::before { content: none !important; }
+  .dia-conta > .igual { padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--on-primary) 30%, transparent); }
+}

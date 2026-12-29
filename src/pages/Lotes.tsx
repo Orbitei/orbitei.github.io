@@ -5,6 +5,9 @@ import { useApp } from '../state/store';
 import { criarRascunho } from '../state/rascunhos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Empty, Field, MoneyInput, Notice, PageHeader } from '../ui/ui';
+import { useHoje } from '../ui/hoje';
+import { investido } from '../core/investimento';
+import { ComprasDoDia, primeiroDoMes } from '../components/CompraDoDia';
 import { Icon } from '../ui/icons';
 import { aplicarLote, calcularLote, itemVazio, loteVazio, REGRA_PADRAO, sugerirCategoria, sugerirProduto } from '../core/lote';
 import { suggestedCents } from '../core/pricing';
@@ -70,7 +73,7 @@ function Qtd({ value, onChange, label }: { value: number; onChange: (v: number) 
 }
 
 export default function Lotes() {
-  useDocumentTitle('Lotes de compra');
+  useDocumentTitle('Compras e notas');
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const { lista, config } = state;
@@ -219,6 +222,11 @@ export default function Lotes() {
     if (ok) act.config((s) => ({ ...s, lotes: (s.lotes ?? []).filter((x) => x.id !== l.id) }));
   }
 
+  const hoje = useHoje();
+  const comprasMes = investido(config.investimentos, config.lotes, primeiroDoMes(hoje), hoje);
+  // compras já anotadas perto da data desta nota, para não contar o mesmo dinheiro duas vezes
+  const ligadas = new Set((config.lotes ?? []).map((l) => l.compra).filter(Boolean));
+  const candidatas = (config.investimentos ?? []).filter((i) => !ligadas.has(i.id) && Math.abs(Date.parse(i.dia) - Date.parse(lote.data || hoje)) <= 7 * 864e5);
   const vazio = lote.itens.length === 0;
   const novos = lote.itens.filter((i) => !i.produtoId).length;
   const categoriasLista = lista.categorias;
@@ -226,13 +234,14 @@ export default function Lotes() {
   return (
     <div className="page">
       <PageHeader
-        titulo="Lotes de compra"
-        subtitulo="Lance a nota do fornecedor com todos os itens. O frete, o juros e as demais despesas são divididos entre os produtos, e cada um ganha o custo real, o estoque e o aviso de quanto subiu ou desceu."
+        titulo="Compras e notas"
+        subtitulo="As compras do dia a dia entram com um valor e, se quiser, a foto da nota. Para atualizar estoque e custo de cada produto, lance a nota item por item."
       />
+      <ComprasDoDia r={comprasMes} dia="" titulo={`Compras deste mês${comprasMes.total ? `: ${formatBRL(comprasMes.total)}` : ''}`} />
 
       {vazio && (
         <section className="card lote-entrada">
-          <h2>Como você quer lançar a nota?</h2>
+          <h2>Lançar a nota no estoque, item por item</h2>
           <div className="lote-opcoes">
             <button type="button" className="lote-opcao" onClick={() => fileRef.current?.click()}>
               <Icon name="upload" size={24} />
@@ -596,6 +605,20 @@ export default function Lotes() {
               </table>
             </div>
             <div className="row-gap wrap">
+              {candidatas.length > 0 && (
+                <Field label="Esta nota já está nas compras do dia?" hint="Se já está, ela não conta duas vezes no investimento.">
+                  {(id) => (
+                    <select id={id} value={lote.compra ?? ''} onChange={(e) => mudar({ compra: e.target.value || undefined })}>
+                      <option value="">Não, é uma compra nova</option>
+                      {candidatas.map((i) => (
+                        <option key={i.id} value={i.id}>
+                          Sim: {i.onde || 'Compra'} de {dataBR(i.dia)}, {formatBRL(i.total)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
+              )}
               <Button icon="check" onClick={aplicar}>
                 Confirmar e atualizar estoque, custos e preços
               </Button>

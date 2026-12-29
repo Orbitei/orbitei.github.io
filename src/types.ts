@@ -474,6 +474,8 @@ export interface Lote {
   preco?: RegraPreco;
   /** ISO; só existe depois de aplicado ao estoque e aos custos */
   aplicadoEm?: string;
+  /** compra do dia de onde veio (o valor dela já conta no investimento) */
+  compra?: string;
 }
 
 /** Regra de preço de venda aplicada aos produtos de um lote. */
@@ -921,6 +923,8 @@ export interface Settings {
   vendas?: Venda[];
   /** lista de compras em montagem (opcional) */
   compras?: ListaCompras;
+  /** compras do dia a dia (o investimento do dia), só para dono e gerente */
+  investimentos?: import('./core/investimento').Investimento[];
   /** histórico de lotes aplicados (opcional; arquivos antigos não têm) */
   lotes?: Lote[];
   custosFixos: FixedCost[];

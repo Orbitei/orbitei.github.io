@@ -1,4 +1,5 @@
 import { idDaVenda, vendasDeOutroDia } from '../core/pedidoVenda';
+import { investido } from '../core/investimento';
 import { faturouNoDia } from '../core/plataformas';
 import { useHoje } from '../ui/hoje';
 import { ajustesDe, funcoesLigadas } from '../core/segmentos';
@@ -691,7 +692,7 @@ export default function Pdv() {
     // os pedidos ao vivo cobrem 30 dias: antes disso a linha sai só com as visitas
     const completo = new Date(`${p.de}T00:00:00`).getTime() >= Date.now() - 30 * 864e5;
     const doCardapio = linhaVisitas(somaVisitas(visitasMes, p), completo ? pedidosValidos(pedidosCat, p).length : null);
-    window.open(linkWhatsapp('', resumoZapTexto(tipo, dia, config.vendas ?? [], lista.produtos, state.loja, verCusto, undefined, doCardapio)), '_blank', 'noopener');
+    window.open(linkWhatsapp('', resumoZapTexto(tipo, dia, config.vendas ?? [], lista.produtos, state.loja, verCusto, undefined, doCardapio, verCusto ? investido(config.investimentos, config.lotes, p.de, p.ate).total : 0)), '_blank', 'noopener');
   }
   function porNaLista(ps: Product[]) {
     act.compras(porNaListaCompras(config.compras, ps));
@@ -802,7 +803,7 @@ export default function Pdv() {
         ))}
       </div>
 
-      {aba === 'dia' && <PdvDia dia={dia} setDia={setDia} vendas={doDia} res={res} pctSemana={pctSemana} verCusto={verCusto} qtdTexto={qtdTexto} mandar={mandarResumo} recibo={abrirRecibo} editar={(v) => void editar(v)} cancelar={(v) => void cancelar(v)} deOutroDia={verCusto ? vendasDeOutroDia(doDia, pedidosCat) : []} acertarDia={acertarDia} />}
+      {aba === 'dia' && <PdvDia dia={dia} setDia={setDia} vendas={doDia} res={res} pctSemana={pctSemana} verCusto={verCusto} qtdTexto={qtdTexto} mandar={mandarResumo} recibo={abrirRecibo} editar={(v) => void editar(v)} cancelar={(v) => void cancelar(v)} deOutroDia={verCusto ? vendasDeOutroDia(doDia, pedidosCat) : []} acertarDia={acertarDia} compras={verCusto ? investido(config.investimentos, config.lotes, dia, dia) : null} abrirCompra={param.get('compra') === 'nova'} aoAbrirCompra={() => setParam({ aba: 'dia' }, { replace: true })} />}
 
       {aba === 'apps' && (
         <Suspense fallback={null}>

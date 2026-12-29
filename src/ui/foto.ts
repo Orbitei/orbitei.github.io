@@ -124,3 +124,34 @@ export async function fotoCapaPdf(file: File): Promise<string> {
     URL.revokeObjectURL(url);
   }
 }
+
+/** Foto de nota ou cupom: em cinza e leve (o texto continua legível), para guardar muitas sem pesar. */
+export async function fotoNota(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise<void>((ok, erro) => {
+      img.onload = () => ok();
+      img.onerror = () => erro(new Error('Este arquivo não parece ser uma imagem.'));
+      img.src = url;
+    });
+    let menor = '';
+    for (const [lado, q] of [[1500, 0.6], [1300, 0.5], [1100, 0.45], [900, 0.4]] as const) {
+      const k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const x = c.getContext('2d')!;
+      x.imageSmoothingQuality = 'high';
+      x.filter = 'grayscale(1) contrast(1.1)';
+      x.drawImage(img, 0, 0, c.width, c.height);
+      const u = c.toDataURL('image/webp', q);
+      menor = u.startsWith('data:image/webp') ? u : c.toDataURL('image/jpeg', q);
+      if (menor.length < 160_000) return menor;
+    }
+    if (menor.length > 700_000) throw new Error('Esta foto é pesada demais. Tire outra mais de perto da nota.');
+    return menor;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
