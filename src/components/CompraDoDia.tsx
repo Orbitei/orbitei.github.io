@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useNuvem, usePapel, useQuem } from '../nuvem/NuvemProvider';
@@ -186,7 +186,7 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
 }
 
 /** As compras de um período: pôr, ver a foto, corrigir e apagar. Só para dono e gerente. */
-export function ComprasDoDia({ r, dia, titulo, abrirJa, aoAbrir }: { r: ResumoInvestido; dia: string; titulo: string; abrirJa?: boolean; aoAbrir?: () => void }) {
+export function ComprasDoDia({ r, dia, titulo, extra, abrirJa, aoAbrir }: { r: ResumoInvestido; dia: string; titulo: string; extra?: ReactNode; abrirJa?: boolean; aoAbrir?: () => void }) {
   const { act } = useApp();
   const { toast, confirm } = useFeedback();
   const { servico } = useNuvem();
@@ -220,9 +220,12 @@ export function ComprasDoDia({ r, dia, titulo, abrirJa, aoAbrir }: { r: ResumoIn
     <section className={`card cd-lista${vazio ? ' vazia' : ''}`}>
       <div className="cd-topo">
         <h3>{titulo}</h3>
-        <Button variant="secondary" icon="plus" onClick={() => setForm({ compra: null })}>
-          Pôr compra
-        </Button>
+        <div className="cd-lado">
+          {extra}
+          <Button variant="secondary" icon="plus" onClick={() => setForm({ compra: null })}>
+            Pôr compra
+          </Button>
+        </div>
       </div>
       {!vazio && (
         <ul>
@@ -274,5 +277,3 @@ export function ComprasDoDia({ r, dia, titulo, abrirJa, aoAbrir }: { r: ResumoIn
     </section>
   );
 }
-
-export const primeiroDoMes = (dia = diaLocal(new Date())) => `${dia.slice(0, 8)}01`;

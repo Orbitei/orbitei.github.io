@@ -52,3 +52,5 @@
   .dia-conta > .igual::before { content: none !important; }
   .dia-conta > .igual { padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--on-primary) 30%, transparent); }
 }
+.cd-lado { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cd-lado input { width: auto; min-height: 44px; }
