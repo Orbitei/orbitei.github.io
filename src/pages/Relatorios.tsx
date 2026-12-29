@@ -35,14 +35,19 @@ const num = (n: number, casas = 3) => n.toLocaleString('pt-BR', { maximumFractio
 const reais = (c: number) => (Math.abs(c) >= 100000 ? `${c < 0 ? '−' : ''}R$ ${num(Math.round(Math.abs(c) / 100), 0)}` : formatBRL(c));
 
 /** Avisa quando o lucro usa custo estimado ou quando há produto vendido sem custo nenhum. */
-function AvisoCusto({ estimados, semCusto }: { estimados: number; semCusto: number }) {
-  if (!estimados && !semCusto) return null;
+function AvisoCusto({ estimados, semCusto, semTaxa }: { estimados: number; semCusto: number; semTaxa: number }) {
+  if (!estimados && !semCusto && !semTaxa) return null;
   return (
-    <Notice tone={semCusto ? 'warn' : 'info'}>
+    <Notice tone={semCusto || semTaxa ? 'warn' : 'info'}>
       {estimados > 0 && <>{estimados} {plural(estimados, 'item foi vendido', 'itens foram vendidos')} antes de o custo ser cadastrado: o lucro usa o custo de hoje. </>}
       {semCusto > 0 && (
         <>
-          {semCusto} {plural(semCusto, 'produto vendido ainda está', 'produtos vendidos ainda estão')} sem custo, então o lucro mostrado é maior que o real. <Link to="/produtos">Preencha o custo em Produtos</Link>.
+          {semCusto} {plural(semCusto, 'produto vendido ainda está', 'produtos vendidos ainda estão')} sem custo, então o lucro mostrado é maior que o real. <Link to="/produtos">Preencha o custo em Produtos</Link>.{' '}
+        </>
+      )}
+      {semTaxa > 0 && (
+        <>
+          Falta informar quanto os apps ficaram em {formatBRL(semTaxa)} de vendas: o lucro mostrado é maior que o real. <Link to="/plataformas">Informar</Link>.
         </>
       )}
     </Notice>
@@ -207,10 +212,10 @@ export default function Relatorios() {
               { rotulo: 'Faturado', valor: formatBRL(r.total), nota: <><Variacao agora={r.total} antes={pn.anterior.total} /> {comparacao}</> },
               { rotulo: 'Vendas', valor: r.vendas, nota: <><Variacao agora={r.vendas} antes={pn.anterior.vendas} /> {comparacao}</> },
               { rotulo: 'Ticket médio', valor: formatBRL(r.ticketMedio), nota: <><Variacao agora={r.ticketMedio} antes={pn.anterior.ticketMedio} /> {comparacao}</> },
-              { rotulo: r.semCusto > 0 ? 'Lucro parcial' : 'Lucro bruto', valor: formatBRL(r.lucroBruto), nota: r.semCusto > 0 ? `Falta o custo de ${formatBRL(r.semCusto)} em vendas: o lucro real é menor` : 'Vendas − custo dos produtos − taxas', tom: r.lucroBruto > 0 ? 'ok' : r.vendas ? 'warn' : 'neutro' },
+              { rotulo: r.semCusto > 0 || r.semTaxa > 0 ? 'Lucro parcial' : 'Lucro bruto', valor: formatBRL(r.lucroBruto), nota: r.semCusto > 0 ? `Falta o custo de ${formatBRL(r.semCusto)} em vendas: o lucro real é menor` : r.semTaxa > 0 ? 'Falta informar a comissão dos apps' : 'Vendas − custo dos produtos − taxas', tom: r.lucroBruto > 0 ? 'ok' : r.vendas ? 'warn' : 'neutro' },
             ]}
           />
-          <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} />
+          <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} semTaxa={r.semTaxa} />
           {semVendas ? (
             <Empty icon="cart" titulo="Nenhuma venda neste período">As vendas feitas no PDV aparecem aqui. Escolha outro período ou registre vendas.</Empty>
           ) : (
@@ -246,7 +251,7 @@ export default function Relatorios() {
           <Empty icon="cart" titulo="Nenhuma venda neste período" />
         ) : (
           <>
-            <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} />
+            <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} semTaxa={r.semTaxa} />
             <section className="card">
               <div className="card-head">
                 <h2>Produtos</h2>
@@ -322,7 +327,7 @@ export default function Relatorios() {
 
       {aba === 'resultado' && (
         <>
-          <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} />
+          <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} semTaxa={r.semTaxa} />
           {config.custosFixos.length === 0 && (
             <Notice tone="warn">
               Nenhuma despesa fixa cadastrada (aluguel, luz, internet…). Sem elas o lucro fica maior do que é. Cadastre em <Link to="/precificacao">Precificação</Link>.
@@ -371,7 +376,7 @@ export default function Relatorios() {
               )}
               <div className={`sub ${res.lucro < 0 ? 'neg' : 'pos'}`}>
                 <dt>
-                  {res.semCusto > 0 ? 'Lucro parcial' : 'Lucro da loja'} <small>{res.margemLiquida != null ? `${String(res.margemLiquida).replace('.', ',')}% das vendas` : ''}</small>
+                  {res.semCusto > 0 || res.semTaxa > 0 ? 'Lucro parcial' : 'Lucro da loja'} <small>{res.margemLiquida != null ? `${String(res.margemLiquida).replace('.', ',')}% das vendas` : ''}</small>
                 </dt>
                 <dd>{formatBRL(res.lucro)}</dd>
               </div>

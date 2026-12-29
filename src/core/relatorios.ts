@@ -268,6 +268,8 @@ export interface Resultado {
   mensalidades: number;
   /** itens vendidos sem custo cadastrado (valor vendido): o lucro é parcial */
   semCusto: number;
+  /** vendido em apps sem informar o que eles ficaram: o lucro é parcial */
+  semTaxa: number;
   /** impostos, embalagens e outros custos variáveis cadastrados na precificação */
   variaveis: number;
   /** o que sobra de cada venda para pagar as despesas fixas */
@@ -337,6 +339,7 @@ export function resultado(vendas: Venda[], s: Settings, p: Periodo): Resultado {
     taxas: r.taxas,
     mensalidades,
     semCusto: r.semCusto,
+    semTaxa: r.semTaxa,
     variaveis,
     contribuicao,
     despesasFixas,

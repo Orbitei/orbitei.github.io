@@ -201,6 +201,8 @@ export interface ResumoVendas {
   custo: number;
   /** quanto foi vendido em itens sem custo cadastrado: se > 0, o lucro é parcial (maior que o real) */
   semCusto: number;
+  /** quanto foi vendido em apps sem informar o que eles ficaram: se > 0, o lucro também é parcial */
+  semTaxa: number;
   /** total − custo − taxas (sem custos fixos) */
   lucroBruto: number;
   ticketMedio: number;
@@ -246,6 +248,7 @@ export function resumoVendas(vendas: Venda[]): ResumoVendas {
     liquido: total - taxas,
     custo,
     semCusto: soma((v) => v.itens.reduce((a, i) => a + (i.custo == null ? i.total : 0), 0)),
+    semTaxa: soma((v) => (v.taxaAInformar ? v.total : 0)),
     lucroBruto: total - custo - taxas,
     ticketMedio: ok.length ? Math.round(total / ok.length) : 0,
     porPagamento: [...pag.values()].sort((a, b) => b.total - a.total),

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { avaliar, comPrecoNa, descontoPct, MODELOS_PLATAFORMA, novaPlataforma, plataformasDaLoja, plataformasDe, precoNa, precoRedondo, resumoMes, vendaNaPlataforma, type Plataforma } from '../src/core/plataformas';
+import { appsParaLancar, comQuantoCaiu, faturouNoDia, lancadas, avaliar, comPrecoNa, descontoPct, MODELOS_PLATAFORMA, novaPlataforma, plataformasDaLoja, plataformasDe, precoNa, precoRedondo, resumoMes, vendaNaPlataforma, type Plataforma } from '../src/core/plataformas';
+import { lerVenda } from '../src/core/backup';
+import { resumoVendas } from '../src/core/vendas';
 import type { Product, Settings } from '../src/types';
 
 const cfg = (o: Partial<Settings> = {}): Settings => ({ custosFixos: [], custosVariaveis: [{ id: 'i', descricao: 'Simples', tipo: 'percentual', valor: 6 }], margem: { modo: 'margem', valor: 30 }, pagamentos: [], pagamentoBase: 'pix', rateio: { metodo: 'faturamento', faturamentoPrevisto: 0, quantidadePrevista: 0 }, ...o } as unknown as Settings);
@@ -45,5 +47,35 @@ describe('outras plataformas', () => {
     expect(plataformasDaLoja({ ifood: { plano: 'entrega', comissao: 20 } })[0]).toMatchObject({ id: 'ifood', nome: 'iFood', comissao: 20 });
     expect(novaPlataforma('ifood-basico', [ifood]).id).toBe('ifood-2');
     expect(plataformasDe([{ id: 'x', comissao: 500 }, { id: '../' }])).toEqual([expect.objectContaining({ id: 'x', comissao: 60 })]);
+  });
+  it('apps prontos sem cadastro, sem repetir os da loja', () => {
+    expect(appsParaLancar([]).map((p) => p.nome)).toEqual(['iFood', '99Food']);
+    expect(appsParaLancar([{ ...ifood, id: 'app', nome: 'ifood' }]).map((p) => p.id)).toEqual(['app', '99food']);
+  });
+  it('preço escrito na hora, o que caiu na conta e o que falta informar', () => {
+    const q = '2026-12-21T20:00:00.000Z';
+    const pronto = appsParaLancar([])[0];
+    const v = vendaNaPlataforma([{ produto: burger(), qtd: 3, preco: 2590 }], pronto, q)!;
+    expect([v.total, v.taxa, v.taxaAInformar]).toEqual([7770, 0, true]);
+    expect(resumoVendas([v])).toMatchObject({ total: 7770, semTaxa: 7770 });
+    const certo = comQuantoCaiu(v, 6600);
+    expect([certo.taxa, certo.taxaAInformar, certo.total]).toEqual([1170, undefined, 7770]);
+    expect(resumoVendas([certo])).toMatchObject({ semTaxa: 0, liquido: 6600 });
+    const direto = vendaNaPlataforma([{ produto: burger(), qtd: 1, preco: 2500 }], ifood, q, undefined, 0, 2000)!;
+    expect([direto.taxa, direto.taxaAInformar]).toEqual([500, undefined]);
+    // pelo contrato não falta nada
+    expect(vendaNaPlataforma([{ produto: burger(), qtd: 1 }], ifood, q)!.taxaAInformar).toBeUndefined();
+    // caiu tudo: taxa zero informada não é "falta informar"
+    expect(vendaNaPlataforma([{ produto: burger(), qtd: 1 }], pronto, q, undefined, 0, 2000)!.taxaAInformar).toBeUndefined();
+    expect(lancadas([certo, { ...v, id: 'x' }]).map((x) => x.id)).toEqual(['x', certo.id]);
+  });
+  it('o dia junta a loja e os apps, sem cancelados', () => {
+    const v = vendaNaPlataforma([{ produto: burger(), qtd: 1 }], app99, '2026-12-21T15:00:00.000Z')!;
+    const loja = { ...v, id: 'l', canal: undefined, total: 3000 };
+    expect(faturouNoDia([v, loja, { ...v, id: 'c', cancelada: 'x' }, { ...v, id: 'o', quando: '2026-12-19T15:00:00.000Z' }], '2026-12-21')).toEqual({ loja: 3000, apps: [{ id: '99food', nome: '99Food', total: 2000 }], total: 5000 });
+  });
+  it('a cópia de segurança guarda a marca de comissão a informar', () => {
+    const v = vendaNaPlataforma([{ produto: burger(), qtd: 1 }], appsParaLancar([])[0], '2026-12-21T15:00:00.000Z')!;
+    expect(lerVenda(JSON.parse(JSON.stringify(v)))).toMatchObject({ canal: 'ifood', taxaAInformar: true });
   });
 });

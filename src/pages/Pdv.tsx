@@ -518,7 +518,7 @@ export default function Pdv() {
 
   /** Traz uma venda já lançada de volta para o PDV, para corrigir itens, desconto, pagamento ou cliente. */
   async function editar(v: Venda) {
-    if (v.canal) return toast('Esta venda é de uma plataforma (iFood, 99Food…). Para corrigir sem perder a comissão, cancele em Vendas → iFood e outros apps e lance de novo.', 'erro');
+    if (v.canal) return toast('Esta venda é de uma plataforma (iFood, 99Food…). Para corrigir sem perder a comissão, cancele em Vendas → iFood e outros e lance de novo.', 'erro');
     const conta = (config.contas ?? []).find((c) => c.vendaId === v.id && !c.cancelada);
     if (conta && conta.pagamentos.length) return toast('Esta venda foi no fiado e o cliente já pagou parte. Para corrigir, cancele a venda e lance de novo.', 'erro');
     if (r.linhas.length && r.editando?.id !== v.id) {
@@ -858,7 +858,7 @@ export default function Pdv() {
                     Colar pedido do WhatsApp
                   </Button>
                   <Link to="/plataformas" className="btn btn-ghost">
-                    <Icon name="truck" /> Lançar venda do iFood e outros apps
+                    <Icon name="truck" /> Lançar venda do iFood e outros
                   </Link>
                   {!retro && <VendaOutroDia retro={retro} setRetro={(x) => { setRetro(x); setMaisOpcoes(false); }} esperado={esperado} setEsperado={setEsperado} manter={manterData} setManter={setManterData} total={fech.total} itens={itens.length} />}
                   <p className="muted small">

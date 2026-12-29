@@ -567,6 +567,8 @@ export interface Venda {
   editada?: string;
   /** de onde veio a venda: id da plataforma (iFood, 99Food…) lançada à mão; vazio = balcão/catálogo */
   canal?: string;
+  /** venda de app lançada sem dizer quanto ele ficou: o lucro sai incompleto até informar */
+  taxaAInformar?: true;
   /** taxa de entrega cobrada do cliente, em centavos (já somada no total) */
   entrega?: number;
 }

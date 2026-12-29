@@ -1,0 +1,71 @@
+/* Vendas dos apps: dominante na escolha e na soma, contraste só no total do dia */
+.plataformas .ap-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+.ap-apps, .ap-dia { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ap-apps button, .ap-dia button, .ap-dia input { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.ap-dia input { width: auto; padding: 0 12px; font-weight: 500; }
+.ap-apps button[aria-checked='true'], .ap-dia button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.ap-outro { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
+.ap-outro input { flex: 0 1 280px; min-height: 44px; }
+.ap-grade { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.ap-busca { position: relative; }
+.ap-busca .search { display: flex; }
+.ap-busca input { width: 100%; min-height: 48px; }
+.ap-achados { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); list-style: none; margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: 0 10px 28px rgb(0 0 0 / .14); }
+.ap-achados button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ap-achados button:hover, .ap-achados button:focus-visible, .ap-achados li:first-child button { background: var(--primary-soft); }
+.ap-achados small { flex: none; color: var(--muted); font-weight: 500; }
+.ap-achados li.muted { padding: 10px 12px; }
+.ap-linhas { margin-top: 14px; }
+.ap-cab, .ap-linha { display: grid; grid-template-columns: minmax(0, 1fr) 140px 130px 96px 44px; gap: 12px; align-items: center; }
+.ap-cab { padding-bottom: 6px; font-size: 0.875rem; color: var(--muted); }
+.ap-cab span:nth-child(4), .ap-linha > b { text-align: right; font-variant-numeric: tabular-nums; }
+.ap-linha { padding: 10px 0; border-top: 1px solid var(--line-2); }
+.ap-linha > strong { font-weight: 600; line-height: 1.3; }
+.ap-qtd { display: flex; align-items: center; height: 44px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); }
+.ap-qtd button { flex: none; width: 42px; height: 100%; display: grid; place-items: center; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.ap-qtd button:disabled { opacity: .35; cursor: default; }
+.ap-qtd input { flex: 1; min-width: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: none; text-align: center; font-weight: 700; }
+.ap-tirar { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.ap-atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ap-atalhos p { flex: 0 0 100%; margin: 0; font-size: 0.9375rem; color: var(--muted); }
+.ap-atalhos button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 0.9375rem; cursor: pointer; }
+.ap-atalhos button:hover { background: var(--card); }
+.ap-total { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--card); }
+.ap-total h2, .ap-total p { margin: 0; }
+.ap-total h2 { font-size: 1.0625rem; }
+.ap-total .field { margin: 0; }
+.ap-total .link-btn { justify-self: start; min-height: 44px; }
+.ap-valor { font-family: var(--font-head); font-size: 2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ap-ficou { display: flex; justify-content: space-between; gap: 12px; font-size: 0.9375rem; }
+.ap-faturou { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 0; margin: 20px 0; padding: 18px 24px; border-radius: var(--r-panel); background: var(--primary); color: var(--on-primary); }
+.ap-faturou span { display: block; font-size: 0.875rem; }
+.ap-faturou strong { font-family: var(--font-head); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.ap-faturou .mais, .ap-faturou .igual { position: relative; padding-left: 52px; }
+.ap-faturou .mais::before, .ap-faturou .igual::before { content: '+'; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); font-size: 1.375rem; }
+.ap-faturou .igual::before { content: '='; }
+.ap-faturou .igual strong { font-size: 1.875rem; line-height: 1.15; color: var(--ap-contraste); }
+.ap-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 14px; }
+.ap-acoes .link-btn, .ap-mais .link-btn, .plat-volta { min-height: 44px; }
+.ap-informar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.ap-informar .field { margin: 0; flex: 0 1 220px; }
+.ap-mais { display: flex; flex-wrap: wrap; gap: 0 24px; }
+@media (max-width: 1080px) { .ap-grade { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) {
+  .ap-topo > * { width: 100%; }
+  .ap-dia input { flex: 1; min-width: 0; }
+  .ap-cab { display: none; }
+  .ap-linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px 10px; grid-template-areas: 'nome total tirar' 'qtd preco preco'; }
+  .ap-linha > strong { grid-area: nome; }
+  .ap-linha > .ap-qtd { grid-area: qtd; }
+  .ap-linha > .input-affix { grid-area: preco; }
+  .ap-linha > b { grid-area: total; }
+  .ap-tirar { grid-area: tirar; }
+  .ap-faturou { display: grid; gap: 6px; padding: 16px 18px; }
+  .ap-faturou > div { display: flex; align-items: baseline; justify-content: space-between; }
+  .ap-faturou .mais, .ap-faturou .igual { padding-left: 0; }
+  .ap-faturou .mais::before, .ap-faturou .igual::before { content: none; }
+  .ap-faturou .igual { padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--on-primary) 30%, transparent); }
+  .ap-faturou .igual strong { font-size: 1.625rem; }
+  .plat-lancadas li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ap-acoes { grid-column: 1 / -1; justify-content: flex-start; }
+}

@@ -36,7 +36,7 @@ export const MENU: (ItemNav | Familia)[] = [
     principal: '/vendas',
     itens: [
       { to: '/vendas', label: 'PDV', sozinho: 'Vendas (PDV)', icon: 'cart' },
-      { to: '/plataformas', label: 'iFood e outros apps', icon: 'truck', acao: 'vender' },
+      { to: '/plataformas', label: 'iFood e outros', icon: 'truck', acao: 'vender' },
       { to: '/orcamento', label: 'Orçamentos', icon: 'file', acao: 'orcamentos' },
     ],
   },

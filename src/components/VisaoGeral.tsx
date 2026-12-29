@@ -12,7 +12,7 @@ import { DIAS_MINIMOS, faltaHistorico, indicadores, JANELAS, recomendacoes, type
 import { vitrineDe } from '../core/vitrine';
 import { formatBRL } from '../core/money';
 import { plural } from '../core/plural';
-import { contrast, isHex, mix } from '../ui/theme';
+import { useContraste } from '../ui/contraste';
 import './visaoGeral.css';
 
 const chave = (k: string) => `orbitei-geral-${LOJA_ID || 'aparelho'}-${k}`;
@@ -32,14 +32,6 @@ const guardar = (k: string, v: unknown) => {
 };
 /** "Agora não" vale 14 dias, neste aparelho. */
 const ESPERA = 14 * 864e5;
-
-/** A cor de contraste da loja, visível sobre a dominante (mistura com o texto até aparecer). */
-function contrasteSobre(destaque: string, dominante: string, texto: string): string {
-  if (![destaque, dominante, texto].every(isHex)) return texto;
-  let c = destaque;
-  for (let i = 0; i < 12 && contrast(c, dominante) < 3; i++) c = mix(c, texto, 0.15);
-  return c;
-}
 
 /**
  * Os números da loja e o que pode melhorar. Três cores da loja: a base no fundo, a dominante no quadro de vendas
@@ -78,13 +70,7 @@ export function VisaoGeral() {
   const mostrar = dicas.filter((r) => !(adiadas[r.id] && agora - adiadas[r.id] < ESPERA)).slice(0, 3);
   const falta = faltaHistorico(vendas, hoje);
 
-  const cor = useMemo(() => {
-    const s = getComputedStyle(document.documentElement);
-    const de = (k: string) => s.getPropertyValue(k).trim();
-    return contrasteSobre(de('--accent'), de('--primary'), de('--on-primary'));
-    // as cores do painel saem das cores da loja
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loja.cores]);
+  const cor = useContraste();
 
   const j = JANELAS.find((k) => k.id === janela)!;
   const pico = Math.max(0, ...x.barras.map((b) => b.total));
@@ -132,7 +118,7 @@ export function VisaoGeral() {
           <div>
             <dt>Lucro estimado</dt>
             <dd>{x.vendas ? formatBRL(x.lucro) : '–'}</dd>
-            <small>{!x.vendas ? 'sem vendas' : x.semCusto > 0 ? `falta o custo de ${formatBRL(x.semCusto)} em vendas` : `${x.margem}% do vendido, antes das despesas fixas`}</small>
+            <small>{!x.vendas ? 'sem vendas' : x.semCusto > 0 ? `falta o custo de ${formatBRL(x.semCusto)} em vendas` : x.semTaxa > 0 ? `falta informar a comissão de ${formatBRL(x.semTaxa)} nos apps` : `${x.margem}% do vendido, antes das despesas fixas`}</small>
           </div>
           <div>
             <dt>Valor por venda</dt>

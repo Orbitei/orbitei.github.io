@@ -155,11 +155,47 @@ export function avaliar(p: Product, s: Settings, plat: Plataforma): Avaliacao {
   return { preco, taxa, outros, custo, sobra, sobraPct, sobraBalcaoPct: balcao, sugerido, estado };
 }
 
-/** Venda lançada à mão: itens com o preço da plataforma; a "taxa" é o que a plataforma fica. */
-export function vendaNaPlataforma(linhas: { produto: Product; qtd: number }[], plat: Plataforma, quando: string, por?: string, entrega = 0): Venda | null {
+/** Os apps para escolher: os da loja, mais iFood e 99Food já prontos (sem taxa: ela é opcional). */
+export function appsParaLancar(plats: Plataforma[]): Plataforma[] {
+  const prontos = [
+    { id: 'ifood', nome: 'iFood' },
+    { id: '99food', nome: '99Food' },
+  ].filter((x) => !plats.some((p) => p.id === x.id || p.nome.trim().toLowerCase() === x.nome.toLowerCase()));
+  return [...plats, ...prontos.map((x) => ({ ...x, comissao: 0, taxaOnline: 0, pagoNoApp: 100, mensalidade: 0, limiteMensalidade: 0, comissaoNaEntrega: true }))];
+}
+
+/** A venda com o que o app ficou, pelo valor que caiu (ou vai cair) na conta. */
+export function comQuantoCaiu(v: Venda, caiu: number): Venda {
+  const { taxaAInformar: _falta, ...resto } = v;
+  void _falta;
+  return { ...resto, taxa: v.total - Math.min(v.total, Math.max(0, Math.round(caiu))) };
+}
+
+/** O dia da loja: as vendas de fora dos apps, cada app e a soma. */
+export function faturouNoDia(vendas: Venda[], dia: string): { loja: number; apps: { id: string; nome: string; total: number }[]; total: number } {
+  const apps = new Map<string, { id: string; nome: string; total: number }>();
+  let loja = 0;
+  for (const v of vendas) {
+    if (v.cancelada || diaLocal(v.quando) !== dia) continue;
+    if (!v.canal) loja += v.total;
+    else {
+      const a = apps.get(v.canal) ?? { id: v.canal, nome: v.pagamentoLabel, total: 0 };
+      a.total += v.total;
+      apps.set(v.canal, a);
+    }
+  }
+  const l = [...apps.values()];
+  return { loja, apps: l, total: loja + l.reduce((a, x) => a + x.total, 0) };
+}
+
+/**
+ * Venda lançada à mão: itens com o preço da plataforma (ou o escrito na hora); a "taxa" é o que a plataforma fica,
+ * pelo que caiu na conta ou, sem isso, pelo contrato. Sem nenhum dos dois, fica marcado que falta informar.
+ */
+export function vendaNaPlataforma(linhas: { produto: Product; qtd: number; preco?: number }[], plat: Plataforma, quando: string, por?: string, entrega = 0, caiu?: number | null): Venda | null {
   const itens: VendaItem[] = [];
-  for (const { produto: p, qtd } of linhas) {
-    const preco = precoNa(p, plat.id);
+  for (const { produto: p, qtd, preco: escrito } of linhas) {
+    const preco = escrito ?? precoNa(p, plat.id);
     if (!(qtd > 0) || preco == null) continue;
     const un = unidadeDeVenda(p);
     const q = qtdNoProduto(p, qtd, un);
@@ -172,7 +208,8 @@ export function vendaNaPlataforma(linhas: { produto: Product; qtd: number }[], p
   const total = produtos + frete;
   const base = plat.comissaoNaEntrega ? total : produtos;
   const taxa = Math.round((base * plat.comissao) / 100 + (total * plat.taxaOnline * plat.pagoNoApp) / 10000);
-  return {
+  const semTaxa = caiu == null && descontoPct(plat) === 0;
+  const venda: Venda = {
     id: newId(),
     quando: new Date(quando).toISOString(),
     itens,
@@ -187,7 +224,9 @@ export function vendaNaPlataforma(linhas: { produto: Product; qtd: number }[], p
     ...(por ? { por } : {}),
     // outro dia (no relógio da loja): guarda quando foi lançada, como a venda de outro dia do PDV
     ...(diaLocal(new Date(quando)) !== diaLocal(new Date()) ? { lancadaEm: new Date().toISOString() } : {}),
+    ...(semTaxa ? { taxaAInformar: true as const } : {}),
   };
+  return caiu == null ? venda : comQuantoCaiu(venda, caiu);
 }
 
 /** Uma plataforma no mês: vendido, o que ela ficou e a mensalidade, se passou do limite. */
@@ -199,8 +238,9 @@ export function resumoMes(vendas: Venda[], plat: Plataforma, mes: string) {
   return { pedidos: doMes.length, vendido, taxas, mensalidade, repasse: vendido - taxas - mensalidade };
 }
 
-/** Últimas vendas lançadas em plataformas (para conferir o que já foi lançado). */
-export function lancadas(vendas: Venda[], plats: Plataforma[], limite = 20): Venda[] {
-  const ids = new Set(plats.map((p) => p.id));
-  return vendas.filter((v) => v.canal && ids.has(v.canal)).slice(0, limite);
+/** Últimas vendas lançadas em apps (para conferir e completar), as que faltam informar primeiro. */
+export function lancadas(vendas: Venda[], limite = 20): Venda[] {
+  const l = vendas.filter((v) => v.canal);
+  const falta = (v: Venda) => (v.taxaAInformar && !v.cancelada ? 0 : 1);
+  return [...l].sort((a, b) => falta(a) - falta(b) || b.quando.localeCompare(a.quando)).slice(0, limite);
 }

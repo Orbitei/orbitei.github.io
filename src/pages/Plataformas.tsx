@@ -1,46 +1,58 @@
-import { plural } from '../core/plural';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { Button, Empty, Field, MoneyInput, Notice, NumberInput, PageHeader } from '../ui/ui';
+import { Button, Field, MoneyInput, Notice, NumberInput, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import {
+  appsParaLancar,
   avaliar,
   comPrecoNa,
+  comQuantoCaiu,
   descontoPct,
+  faturouNoDia,
   lancadas,
   MODELOS_PLATAFORMA,
   novaPlataforma,
   plataformasDaLoja,
   precoNa,
-  resumoMes,
   temPrecoProprio,
   vendaNaPlataforma,
   type Avaliacao,
   type Plataforma,
 } from '../core/plataformas';
-import { unidadeDeVenda } from '../core/vendas';
+import { maisVendidos } from '../core/pdvExtras';
+import { diaLocal, qtdNoProduto, unidadeDeVenda } from '../core/vendas';
 import { usePapel, useQuem } from '../nuvem/NuvemProvider';
 import { pode } from '../core/permissoes';
-import type { Product, Settings } from '../types';
+import type { Product, Settings, Venda } from '../types';
+import { useContraste } from '../ui/contraste';
+import './plataformas.css';
 
-type Aba = 'lancar' | 'precos' | 'plataformas';
+const dataCurta = (dia: string) => `${dia.slice(8)}/${dia.slice(5, 7)}`;
+type Vista = 'lancar' | 'precos' | 'plataformas';
 
-const hojeISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const pct = (v: number | null) => (v == null ? '—' : `${String(v).replace('.', ',')}%`);
 const nomeDe = (p: Plataforma) => p.nome || 'Sem nome';
+/** o que está sendo lançado em um app (fica guardado ao trocar de app) */
+interface Rascunho {
+  linhas: { id: string; qtd: number; preco: number | null }[];
+  caiu: number | null;
+  entrega: number | null;
+}
+const VAZIO: Rascunho = { linhas: [], caiu: null, entrega: null };
+const andar = (dia: string, n: number) => {
+  const [a, m, d] = dia.split('-').map(Number);
+  return diaLocal(new Date(a, m - 1, d + n));
+};
 
 /**
- * Vendas por outras plataformas (iFood, 99Food…), lançadas à mão: entram no caixa e nos relatórios
- * com o nome da plataforma e a comissão já descontada; cada produto pode ter um preço em cada uma.
+ * Vendas do iFood, 99Food e outros, lançadas à mão numa tela só: o app, os lanches com o preço de lá e pronto.
+ * Somam no dia, baixam o estoque e aparecem nos relatórios com o nome do app. Taxas do contrato são opcionais.
  */
 export default function Plataformas() {
-  useDocumentTitle('iFood e outros apps');
+  useDocumentTitle('iFood e outros');
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const papel = usePapel();
@@ -49,12 +61,18 @@ export default function Plataformas() {
   const mexePreco = pode(papel, 'produtos');
   const { config, lista } = state;
   const plats = plataformasDaLoja(config);
-  const [aba, setAba] = useState<Aba>(plats.length || !verCusto ? 'lancar' : 'plataformas');
-  const [platId, setPlatId] = useState(plats[0]?.id ?? '');
+  const apps = appsParaLancar(plats);
+  const [vista, setVista] = useState<Vista>('lancar');
+  const [platId, setPlatId] = useState(() => (config.vendas ?? []).find((v) => v.canal && apps.some((p) => p.id === v.canal))?.canal ?? apps[0].id);
+  const app = apps.find((p) => p.id === platId) ?? apps[0];
   const plat = plats.find((p) => p.id === platId) ?? plats[0];
+  const [rascunhos, setRascunhos] = useState<Record<string, Rascunho>>({});
+  const [outro, setOutro] = useState<string | null>(null);
+  const hoje = diaLocal(new Date());
+  // depois da meia-noite, o que se lança ainda é o movimento de ontem
+  const [dia, setDia] = useState(() => (new Date().getHours() < 5 ? andar(hoje, -1) : hoje));
 
   const produtos = useMemo(() => lista.produtos.filter((p) => p.venda != null && p.venda > 0).sort((a, b) => a.categoria.localeCompare(b.categoria, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR')), [lista.produtos]);
-  const mes = hojeISO().slice(0, 7);
 
   const salvarPlats = (fn: (l: Plataforma[]) => Plataforma[]) => act.config((s: Settings) => {
     const { ifood: _velho, ...resto } = s;
@@ -63,39 +81,46 @@ export default function Plataformas() {
   });
   const mudarPlat = (id: string, patch: Partial<Plataforma>) => salvarPlats((l) => l.map((p) => (p.id === id ? { ...p, ...patch } : p)));
 
-  const abas: [Aba, string][] = [['lancar', 'Lançar vendas'], ...(verCusto ? ([['precos', 'Preços nas plataformas']] as [Aba, string][]) : []), ...(verCusto ? ([['plataformas', 'Minhas plataformas']] as [Aba, string][]) : [])];
+  function criarOutro(e: FormEvent) {
+    e.preventDefault();
+    const nome = (outro ?? '').trim();
+    if (!nome) return;
+    const ja = apps.find((p) => norm(p.nome) === norm(nome));
+    if (ja) setPlatId(ja.id);
+    else {
+      const nova = { ...novaPlataforma('outra', plats), nome };
+      salvarPlats((l) => [...l, nova]);
+      setPlatId(nova.id);
+    }
+    setOutro(null);
+  }
+
+  function lancar(r: Rascunho): boolean {
+    const itens = r.linhas.flatMap((l) => {
+      const produto = produtos.find((p) => p.id === l.id);
+      return produto && l.qtd > 0 && l.preco ? [{ produto, qtd: l.qtd, preco: l.preco }] : [];
+    });
+    const v = vendaNaPlataforma(itens, app, `${dia}T${new Date().toTimeString().slice(0, 8)}`, quem, r.entrega ?? 0, r.caiu);
+    if (!v) return false;
+    // guarda o app e os preços de lá para a próxima vez já vir preenchido
+    if (verCusto && !plats.some((p) => p.id === app.id)) salvarPlats((l) => [...l, app]);
+    if (mexePreco) for (const { produto, preco } of itens) if (preco !== precoNa(produto, app.id)) act.salvarProduto(comPrecoNa(produto, app.id, preco));
+    act.registrarVenda(v);
+    toast(`${formatBRL(v.total)} do ${nomeDe(app)} somados ao dia ${dataCurta(dia)}.`);
+    return true;
+  }
 
   return (
     <div className="page plataformas">
-      <PageHeader titulo="iFood e outros apps" subtitulo="Vendeu pelo iFood, 99Food ou outro app? Lance aqui: a venda entra no caixa e nos relatórios com o nome da plataforma e a comissão já descontada, e você vê se o preço de lá está bom." />
-
-      {plats.length > 0 && (
-        <div className="plat-resumo" role="group" aria-label="Plataformas neste mês">
-          {plats.map((p) => {
-            const r = resumoMes(config.vendas ?? [], p, mes);
-            return (
-              <div key={p.id}>
-                <span>{nomeDe(p)} · este mês</span>
-                <strong>{formatBRL(r.vendido)}</strong>
-                <small>
-                  {r.pedidos} {plural(r.pedidos, 'lançamento', 'lançamentos')} · ficou {formatBRL(r.taxas + r.mensalidade)} · caiu {formatBRL(r.repasse)}
-                </small>
-              </div>
-            );
-          })}
-        </div>
+      <PageHeader titulo={vista === 'lancar' ? 'O que vendeu nos apps?' : 'iFood e outros'} />
+      {vista !== 'lancar' && (
+        <button type="button" className="link-btn plat-volta" onClick={() => setVista('lancar')}>
+          ← Voltar para as vendas
+        </button>
       )}
 
-      <div className="tabs" role="tablist" aria-label="Outras plataformas">
-        {abas.map(([k, t]) => (
-          <button key={k} type="button" role="tab" aria-selected={aba === k} className={`tab${aba === k ? ' on' : ''}`} onClick={() => setAba(k)}>
-            {t}
-          </button>
-        ))}
-      </div>
-
-      {(aba === 'lancar' || aba === 'precos') && plats.length > 1 && plat && (
-        <div className="plat-escolha" role="radiogroup" aria-label="Plataforma">
+      {vista === 'precos' && plats.length > 1 && plat && (
+        <div className="plat-escolha" role="radiogroup" aria-label="App">
           {plats.map((p) => (
             <button key={p.id} type="button" role="radio" aria-checked={p.id === plat.id} className={`chip${p.id === plat.id ? ' on' : ''}`} onClick={() => setPlatId(p.id)}>
               {nomeDe(p)}
@@ -104,30 +129,76 @@ export default function Plataformas() {
         </div>
       )}
 
-      {aba === 'lancar' &&
-        (plat ? (
-          <>
-            <Lancar
-              key={plat.id}
-              plat={plat}
-              produtos={produtos}
-              aoLancar={(itens, dia, entrega) => {
-                const v = vendaNaPlataforma(itens, plat, `${dia}T${new Date().toTimeString().slice(0, 8)}`, quem, entrega);
-                if (!v) return false;
-                act.registrarVenda(v);
-                toast(`Venda do ${v.pagamentoLabel} lançada: ${formatBRL(v.total)}. Ficou com a plataforma ${formatBRL(v.taxa)}.`);
-                return true;
-              }}
-            />
-            <Lancadas vendas={lancadas(config.vendas ?? [], plats)} plats={plats} cancelar={pode(papel, 'vender') ? async (id) => { const v = (config.vendas ?? []).find((x) => x.id === id); if (v && (await confirm({ titulo: `Cancelar o lançamento de ${formatBRL(v.total)} do ${v.pagamentoLabel}?`, mensagem: 'A venda sai dos relatórios e os produtos voltam para o estoque.', confirmar: 'Cancelar lançamento', perigo: true }))) act.cancelarVenda(id); } : undefined} />
-          </>
-        ) : (
-          <Empty icon="truck" titulo="Cadastre a primeira plataforma">
-            {verCusto ? 'Em “Minhas plataformas”, escolha iFood, 99Food ou outra e preencha a comissão do seu contrato.' : 'Peça ao dono ou ao gerente para cadastrar as plataformas (iFood, 99Food…) que a loja usa.'}
-          </Empty>
-        ))}
+      {vista === 'lancar' && (
+        <>
+          <div className="ap-topo">
+            <div className="ap-apps" role="radiogroup" aria-label="App">
+              {apps.map((p) => (
+                <button key={p.id} type="button" role="radio" aria-checked={outro == null && p.id === app.id} onClick={() => { setPlatId(p.id); setOutro(null); }}>
+                  {nomeDe(p)}
+                </button>
+              ))}
+              {verCusto && (
+                <button type="button" aria-expanded={outro != null} onClick={() => setOutro(outro == null ? '' : null)}>
+                  Outro
+                </button>
+              )}
+            </div>
+            <div className="ap-dia">
+              {[andar(hoje, -1), hoje].map((d, i) => (
+                <button key={d} type="button" aria-pressed={dia === d} onClick={() => setDia(d)}>
+                  {i ? 'Hoje' : 'Ontem'}
+                </button>
+              ))}
+              <input type="date" aria-label="Dia da venda" value={dia} max={hoje} onChange={(e) => e.target.value && e.target.value <= hoje && setDia(e.target.value)} />
+            </div>
+          </div>
+          {outro != null && (
+            <form className="ap-outro" onSubmit={criarOutro}>
+              <label htmlFor="ap-nome">Nome do app</label>
+              <input id="ap-nome" autoFocus maxLength={30} value={outro} placeholder="Ex.: Keeta, Rappi, Aiqfome" onChange={(e) => setOutro(e.target.value)} />
+              <Button type="submit" disabled={!outro.trim()}>Usar este app</Button>
+            </form>
+          )}
+          <LancarNoApp
+            app={app}
+            produtos={produtos}
+            vendas={config.vendas ?? []}
+            dia={dia}
+            hoje={hoje}
+            guardaPreco={mexePreco}
+            r={rascunhos[app.id] ?? VAZIO}
+            mudar={(fn) => setRascunhos((x) => ({ ...x, [app.id]: fn(x[app.id] ?? VAZIO) }))}
+            aoLancar={(r) => {
+              if (lancar(r)) setRascunhos((x) => ({ ...x, [app.id]: VAZIO }));
+            }}
+          />
+          <Lancadas
+            vendas={lancadas(config.vendas ?? [])}
+            informar={verCusto ? (v, caiu) => {
+              act.editarVenda({ ...comQuantoCaiu(v, caiu), editada: new Date().toISOString() });
+              toast(`Anotado: o ${v.pagamentoLabel} ficou com ${formatBRL(v.total - caiu)}.`);
+            } : undefined}
+            cancelar={pode(papel, 'vender') ? async (v) => {
+              if (await confirm({ titulo: `Cancelar o lançamento de ${formatBRL(v.total)} do ${v.pagamentoLabel}?`, mensagem: 'A venda sai dos relatórios e os produtos voltam para o estoque.', confirmar: 'Cancelar lançamento', perigo: true })) act.cancelarVenda(v.id);
+            } : undefined}
+          />
+          {verCusto && (
+            <p className="ap-mais">
+              {plats.length > 0 && (
+                <button type="button" className="link-btn" onClick={() => setVista('precos')}>
+                  Conferir se os preços dos apps compensam
+                </button>
+              )}
+              <button type="button" className="link-btn" onClick={() => setVista('plataformas')}>
+                Taxas do contrato
+              </button>
+            </p>
+          )}
+        </>
+      )}
 
-      {aba === 'precos' && verCusto && plat && (
+      {vista === 'precos' && verCusto && plat && (
         <section className="card">
           <h2>O preço no {nomeDe(plat)} está bom?</h2>
           <p className="muted">
@@ -193,10 +264,10 @@ export default function Plataformas() {
         </section>
       )}
 
-      {aba === 'plataformas' && verCusto && (
+      {vista === 'plataformas' && verCusto && (
         <section className="card">
-          <h2>Minhas plataformas</h2>
-          <p className="muted">Cadastre onde você vende e as taxas do seu contrato. Os valores de partida são os públicos; confira no painel de cada plataforma.</p>
+          <h2>Taxas do contrato</h2>
+          <p className="muted">É opcional. Com as taxas aqui, o sistema calcula sozinho quanto fica com cada app quando você não informar o que caiu na conta. Os valores de partida são os públicos; confira no painel de cada plataforma.</p>
           {plats.map((p) => (
             <fieldset key={p.id} className="plat-cfg">
               <legend>{nomeDe(p)}</legend>
@@ -278,110 +349,226 @@ function Estado({ a }: { a: Avaliacao }) {
   return <mark className="mt mt-atencao" title={`No balcão sobra ${pct(a.sobraBalcaoPct)}`}>Sobra pouco</mark>;
 }
 
-function Lancar({ plat, produtos, aoLancar }: { plat: Plataforma; produtos: Product[]; aoLancar: (itens: { produto: Product; qtd: number }[], dia: string, entrega: number) => boolean }) {
+/** A tela de todo dia: os lanches que saíram, o preço no app e a soma com o que a loja vendeu. */
+function LancarNoApp({ app, produtos, vendas, dia, hoje, guardaPreco, r, mudar, aoLancar }: { app: Plataforma; produtos: Product[]; vendas: Venda[]; dia: string; hoje: string; guardaPreco: boolean; r: Rascunho; mudar: (fn: (r: Rascunho) => Rascunho) => void; aoLancar: (r: Rascunho) => void }) {
   const [busca, setBusca] = useState('');
-  const [qtd, setQtd] = useState<Record<string, number>>({});
-  const [dia, setDia] = useState(hojeISO());
-  const [entrega, setEntrega] = useState<number | null>(null);
-  const lista = useMemo(() => {
-    const q = norm(busca.trim());
-    return q ? produtos.filter((p) => norm(p.nome).includes(q) || norm(p.categoria).includes(q)) : produtos;
-  }, [produtos, busca]);
-  const escolhidos = produtos.filter((p) => (qtd[p.id] ?? 0) > 0);
-  const total = escolhidos.reduce((a, p) => {
+  const [comEntrega, setComEntrega] = useState(false);
+  const contraste = useContraste();
+  const naLista = new Set(r.linhas.map((l) => l.id));
+  const topo = useMemo(() => {
+    const doApp = vendas.filter((v) => v.canal === app.id && !v.cancelada);
+    return maisVendidos(doApp.length ? doApp : vendas, produtos, 14);
+  }, [vendas, produtos, app.id]);
+  const q = norm(busca.trim());
+  const achados = q ? produtos.filter((p) => norm(p.nome).includes(q) || norm(p.categoria).includes(q)).slice(0, 8) : [];
+  const passo = (p: Product) => (['g', 'ml'].includes(unidadeDeVenda(p)) ? 100 : 1);
+  const mudarLinha = (id: string, patch: Partial<Rascunho['linhas'][number]>) => mudar((x) => ({ ...x, linhas: x.linhas.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
+  const por = (p: Product) => {
+    mudar((x) => (x.linhas.some((l) => l.id === p.id) ? { ...x, linhas: x.linhas.map((l) => (l.id === p.id ? { ...l, qtd: l.qtd + passo(p) } : l)) } : { ...x, linhas: [...x.linhas, { id: p.id, qtd: passo(p), preco: precoNa(p, app.id) }] }));
+    setBusca('');
+  };
+  const linhas = r.linhas.flatMap((l) => {
+    const p = produtos.find((x) => x.id === l.id);
+    if (!p) return [];
     const un = unidadeDeVenda(p);
-    const q = (qtd[p.id] ?? 0) / (un === 'g' || un === 'ml' ? 1000 : 1);
-    return a + Math.round((precoNa(p, plat.id) ?? 0) * q);
-  }, 0);
-  const passo = (p: Product) => (unidadeDeVenda(p) === 'g' || unidadeDeVenda(p) === 'ml' ? 100 : 1);
+    return [{ ...l, p, un, total: Math.round((l.preco ?? 0) * (qtdNoProduto(p, l.qtd, un)?.toNumber() ?? 0)) }];
+  });
+  const total = linhas.reduce((a, l) => a + l.total, 0) + (r.entrega ?? 0);
+  const semPreco = linhas.some((l) => !l.preco);
+  const semQtd = linhas.some((l) => !(l.qtd > 0));
+  const passou = r.caiu != null && r.caiu > total;
+  const contrato = descontoPct(app);
+  const fica = r.caiu != null ? total - r.caiu : (vendaNaPlataforma(linhas.map((l) => ({ produto: l.p, qtd: l.qtd, preco: l.preco ?? 0 })), app, new Date().toISOString(), undefined, r.entrega ?? 0)?.taxa ?? 0);
+  const ja = faturouNoDia(vendas, dia);
+  const jaApp = ja.apps.find((a) => a.id === app.id)?.total ?? 0;
+  const partes = [
+    ...ja.apps.filter((a) => a.id !== app.id),
+    ...(jaApp + total > 0 ? [{ id: app.id, nome: nomeDe(app), total: jaApp + total }] : []),
+  ];
+  const quando = dia === hoje ? 'hoje' : `em ${dataCurta(dia)}`;
   return (
-    <section className="card">
-      <h2>O que saiu no {nomeDe(plat)}</h2>
-      <p className="muted">Lance pedido por pedido ou o total do dia. Os preços são os do {nomeDe(plat)} (aba “Preços nas plataformas”); o estoque sai igual a uma venda no balcão.</p>
-      <div className="plat-topo">
-        <label className="search">
-          <Icon name="search" />
-          <input type="search" placeholder="Buscar produto" aria-label="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        </label>
-        <label className="plat-campo">
-          Taxa de entrega cobrada
-          <MoneyInput ariaLabel="Taxa de entrega cobrada dos clientes" value={entrega} onChange={setEntrega} />
-        </label>
-        <label className="plat-campo">
-          Dia da venda
-          <input type="date" value={dia} max={hojeISO()} onChange={(e) => setDia(e.target.value || hojeISO())} />
-        </label>
-      </div>
-      <ul className="plat-lista">
-        {lista.map((p) => {
-          const n = qtd[p.id] ?? 0;
-          const un = unidadeDeVenda(p);
-          return (
-            <li key={p.id} className={n > 0 ? 'on' : ''}>
-              <span className="plat-nome">
-                <strong>{p.nome}</strong>
-                <small className="muted">
-                  {formatBRL(precoNa(p, plat.id))}
-                  {temPrecoProprio(p, plat.id) ? ` no ${nomeDe(plat)}` : ''}
-                  {un !== 'un' ? ` / ${p.unidade}` : ''}
-                </small>
-              </span>
-              <span className="plat-qtd">
-                <button type="button" className="icon-btn" aria-label={`Tirar ${p.nome}`} onClick={() => setQtd((q) => ({ ...q, [p.id]: Math.max(0, n - passo(p)) }))} disabled={n === 0}>
-                  <Icon name="minus" />
+    <>
+      <div className="ap-grade">
+        <section aria-label={`Lanches vendidos no ${nomeDe(app)}`}>
+          <div className="ap-busca">
+            <label className="search">
+              <Icon name="search" />
+              <input
+                type="search"
+                placeholder="Escreva o nome do lanche"
+                aria-label="Escreva o nome do lanche"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && achados[0]) {
+                    e.preventDefault();
+                    por(achados[0]);
+                  } else if (e.key === 'Escape') setBusca('');
+                }}
+              />
+            </label>
+            {q && (
+              <ul className="ap-achados">
+                {achados.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" onClick={() => por(p)}>
+                      <span>{p.nome}</span>
+                      <small>{formatBRL(precoNa(p, app.id))}{unidadeDeVenda(p) === 'un' ? '' : ` / ${p.unidade}`}</small>
+                    </button>
+                  </li>
+                ))}
+                {!achados.length && <li className="muted">Nenhum item do cardápio com esse nome.</li>}
+              </ul>
+            )}
+          </div>
+          {linhas.length > 0 && (
+            <div className="ap-linhas">
+              <div className="ap-cab" aria-hidden="true">
+                <span>Lanche</span>
+                <span>Quantos</span>
+                <span>Preço no app</span>
+                <span>Total</span>
+                <span />
+              </div>
+              {linhas.map((l) => (
+                <div key={l.id} className="ap-linha">
+                  <strong>{l.p.nome}</strong>
+                  <span className="ap-qtd">
+                    <button type="button" aria-label={`Diminuir ${l.p.nome}`} disabled={l.qtd <= passo(l.p)} onClick={() => mudarLinha(l.id, { qtd: Math.max(passo(l.p), l.qtd - passo(l.p)) })}>
+                      <Icon name="minus" />
+                    </button>
+                    <input
+                      inputMode="numeric"
+                      aria-label={`Quantos ${l.p.nome}${l.un === 'un' ? '' : ` em ${l.un}`}`}
+                      value={l.qtd || ''}
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => mudarLinha(l.id, { qtd: Math.min(l.un === 'un' ? 999 : 99999, Number(e.target.value.replace(/\D/g, '')) || 0) })}
+                    />
+                    {l.un !== 'un' && <small>{l.un}</small>}
+                    <button type="button" aria-label={`Aumentar ${l.p.nome}`} onClick={() => mudarLinha(l.id, { qtd: l.qtd + passo(l.p) })}>
+                      <Icon name="plus" />
+                    </button>
+                  </span>
+                  <MoneyInput ariaLabel={`Preço de ${l.p.nome} no ${nomeDe(app)}`} value={l.preco} onChange={(v) => mudarLinha(l.id, { preco: v })} />
+                  <b>{formatBRL(l.total)}</b>
+                  <button type="button" className="ap-tirar" aria-label={`Tirar ${l.p.nome}`} onClick={() => mudar((x) => ({ ...x, linhas: x.linhas.filter((y) => y.id !== l.id) }))}>
+                    <Icon name="x" />
+                  </button>
+                </div>
+              ))}
+              {guardaPreco && <p className="muted small">O preço fica guardado para a próxima vez. Ele não muda o preço do balcão nem do cardápio.</p>}
+            </div>
+          )}
+          {!q && topo.some((p) => !naLista.has(p.id)) && (
+            <div className="ap-atalhos">
+              <p>{linhas.length ? 'Pôr mais' : 'Toque no que saiu'}</p>
+              {topo.filter((p) => !naLista.has(p.id)).slice(0, linhas.length ? 4 : 8).map((p) => (
+                <button key={p.id} type="button" onClick={() => por(p)}>
+                  <Icon name="plus" /> {p.nome}
                 </button>
-                <span aria-live="polite">{n > 0 ? `${n}${un === 'un' ? '' : ` ${un}`}` : '0'}</span>
-                <button type="button" className="icon-btn" aria-label={`Pôr ${p.nome}`} onClick={() => setQtd((q) => ({ ...q, [p.id]: n + passo(p) }))}>
-                  <Icon name="plus" />
-                </button>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="plat-fim">
-        <span>
-          {escolhidos.length} {plural(escolhidos.length, 'produto', 'produtos')}{entrega ? ` + entrega ${formatBRL(entrega)}` : ''} · <strong>{formatBRL(total + (entrega ?? 0))}</strong>
-        </span>
-        <Button
-          icon="check"
-          disabled={!escolhidos.length}
-          onClick={() => {
-            if (aoLancar(escolhidos.map((p) => ({ produto: p, qtd: qtd[p.id] })), dia, entrega ?? 0)) {
-              setQtd({});
-              setEntrega(null);
-            }
-          }}
-        >
-          Lançar venda do {nomeDe(plat)}
-        </Button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="ap-total" aria-label={`Total no ${nomeDe(app)}`}>
+          <h2>Total no {nomeDe(app)}</h2>
+          <p className="ap-valor" aria-live="polite">{formatBRL(total)}</p>
+          {jaApp > 0 && <p className="muted small">Já tem {formatBRL(jaApp)} do {nomeDe(app)} lançados {quando}. Este valor soma com eles.</p>}
+          {comEntrega || r.entrega ? (
+            <Field label="Taxa de entrega cobrada (opcional)">{(id) => <MoneyInput id={id} value={r.entrega} onChange={(v) => mudar((x) => ({ ...x, entrega: v }))} />}</Field>
+          ) : (
+            <button type="button" className="link-btn" onClick={() => setComEntrega(true)}>
+              Pôr taxa de entrega
+            </button>
+          )}
+          <Field label="Quanto vai cair na conta? (opcional)" erro={passou ? 'Não pode ser maior que o total vendido.' : undefined}>
+            {(id) => <MoneyInput id={id} value={r.caiu} onChange={(v) => mudar((x) => ({ ...x, caiu: v }))} />}
+          </Field>
+          {total > 0 && !passou && (r.caiu != null || contrato > 0) ? (
+            <p className="ap-ficou">
+              <span>Fica com o {nomeDe(app)}{r.caiu == null ? ', pelo contrato' : ''}</span>
+              <b>{formatBRL(fica)}</b>
+            </p>
+          ) : (
+            !passou && contrato === 0 && <p className="muted small">Se não souber agora, deixe vazio e informe depois.</p>
+          )}
+          <Button icon="check" disabled={!linhas.length || semPreco || semQtd || passou} onClick={() => aoLancar(r)}>
+            {dia === hoje ? 'Somar ao dia' : `Somar ao dia ${dataCurta(dia)}`}
+          </Button>
+          {semPreco && <p className="small">Falta o preço no app em um dos lanches.</p>}
+          {semQtd && <p className="small">Falta a quantidade em um dos lanches.</p>}
+        </section>
       </div>
-    </section>
+
+      <section className="ap-faturou" aria-label="Faturamento do dia" style={{ '--ap-contraste': contraste } as CSSProperties}>
+        <div>
+          <span>Loja</span>
+          <strong>{formatBRL(ja.loja)}</strong>
+        </div>
+        {partes.map((a) => (
+          <div key={a.id} className="mais">
+            <span>{a.nome}</span>
+            <strong>{formatBRL(a.total)}</strong>
+          </div>
+        ))}
+        <div className="igual">
+          <span>{total > 0 ? 'Vai fechar' : 'Faturou'} {quando}</span>
+          <strong>{formatBRL(ja.total + total)}</strong>
+        </div>
+      </section>
+    </>
   );
 }
 
-/** O que já foi lançado: para conferir e não lançar duas vezes. */
-function Lancadas({ vendas, plats, cancelar }: { vendas: import('../types').Venda[]; plats: Plataforma[]; cancelar?: (id: string) => void }) {
+/** O que já foi lançado: para conferir, completar o que caiu na conta e não lançar duas vezes. */
+function Lancadas({ vendas, informar, cancelar }: { vendas: Venda[]; informar?: (v: Venda, caiu: number) => void; cancelar?: (v: Venda) => void }) {
+  const [aberta, setAberta] = useState<string | null>(null);
+  const [caiu, setCaiu] = useState<number | null>(null);
   if (!vendas.length) return null;
-  const nome = (id?: string) => nomeDe(plats.find((p) => p.id === id) ?? ({ nome: '' } as Plataforma));
   return (
     <section className="card">
-      <h2>Últimos lançamentos</h2>
+      <h2>Já lançados</h2>
       <ul className="plat-lancadas">
         {vendas.map((v) => (
           <li key={v.id} className={v.cancelada ? 'cancelada' : ''}>
             <span>
-              <strong>{nome(v.canal)}</strong> · {new Date(v.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+              <strong>{v.pagamentoLabel}</strong>, {dataCurta(diaLocal(v.quando))}
               <small className="muted block">{v.itens.map((i) => `${i.qtd}${i.unidade === 'un' ? '×' : ` ${i.unidade}`} ${i.nome}`).join(', ')}{v.entrega ? ` + entrega ${formatBRL(v.entrega)}` : ''}</small>
             </span>
             <span className="num">
               <strong>{formatBRL(v.total)}</strong>
-              <small className="muted block">{v.cancelada ? 'Cancelada' : `ficou ${formatBRL(v.taxa)}`}</small>
+              <small className="muted block">{v.cancelada ? 'Cancelado' : v.taxaAInformar ? 'falta a comissão' : `caem ${formatBRL(v.total - v.taxa)}`}</small>
             </span>
-            {cancelar && !v.cancelada && (
-              <button type="button" className="link-btn danger" onClick={() => cancelar(v.id)} aria-label={`Cancelar lançamento de ${formatBRL(v.total)}`}>
-                Cancelar
-              </button>
+            {!v.cancelada && (
+              <span className="ap-acoes">
+                {informar && (
+                  <button type="button" className="link-btn" aria-expanded={aberta === v.id} onClick={() => { setAberta(aberta === v.id ? null : v.id); setCaiu(v.taxaAInformar ? null : v.total - v.taxa); }}>
+                    {v.taxaAInformar ? 'Informar quanto caiu' : 'Corrigir quanto caiu'}
+                  </button>
+                )}
+                {cancelar && (
+                  <button type="button" className="link-btn danger" onClick={() => cancelar(v)} aria-label={`Cancelar lançamento de ${formatBRL(v.total)}`}>
+                    Cancelar
+                  </button>
+                )}
+              </span>
+            )}
+            {aberta === v.id && informar && !v.cancelada && (
+              <form
+                className="ap-informar"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (caiu == null || caiu > v.total) return;
+                  informar(v, caiu);
+                  setAberta(null);
+                }}
+              >
+                <Field label="Quanto caiu na conta" erro={caiu != null && caiu > v.total ? 'Não pode ser maior que o total vendido.' : undefined}>
+                  {(id) => <MoneyInput id={id} value={caiu} onChange={setCaiu} />}
+                </Field>
+                <Button type="submit" disabled={caiu == null || caiu > v.total}>Salvar</Button>
+              </form>
             )}
           </li>
         ))}

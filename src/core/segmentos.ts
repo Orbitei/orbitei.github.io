@@ -21,7 +21,7 @@ export const FUNCOES: { id: FuncaoId; nome: string; rota: string; texto: string 
   { id: 'automacao', nome: 'Automação', rota: '/automacao', texto: 'Avisos para outros sistemas' },
   { id: 'contas', nome: 'Contas e fiado', rota: '/contas', texto: 'O que pagar, o que receber e o fiado' },
   { id: 'campanhas', nome: 'Campanhas', rota: '/campanhas', texto: 'Mensagens para trazer o cliente de volta' },
-  { id: 'plataformas', nome: 'iFood e outros apps', rota: '/plataformas', texto: 'Lançar as vendas de lá, com a comissão e o preço certo' },
+  { id: 'plataformas', nome: 'iFood e outros', rota: '/plataformas', texto: 'Lançar as vendas de lá, com a comissão e o preço certo' },
   { id: 'posta', nome: 'Posta Aí', rota: '/posta-ai', texto: 'Ideias e artes para o Instagram' },
 ];
 

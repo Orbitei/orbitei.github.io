@@ -29,6 +29,8 @@ export interface Indicadores {
   margem: number | null;
   /** valor vendido sem custo cadastrado: o lucro sai incompleto */
   semCusto: number;
+  /** vendido em apps sem informar o que eles ficaram */
+  semTaxa: number;
   /** null: a loja ainda não vendia no período anterior inteiro */
   variacao: number | null;
   /** clientes identificados que compraram, e quantos já tinham comprado antes */
@@ -78,6 +80,7 @@ export function indicadores(vendas: Venda[], produtos: Product[], j: Janela, ago
     lucro: r.lucroBruto,
     margem: r.total > 0 ? Math.round((r.lucroBruto / r.total) * 100) : null,
     semCusto: r.semCusto,
+    semTaxa: r.semTaxa,
     variacao: comecou && comecou <= antes.de && vendidoAntes > 0 ? Math.round(variacao(r.total, vendidoAntes)!) : null,
     clientes: noPer.size,
     voltaram: [...noPer].filter((k) => (compras.get(k) ?? 0) >= 2).length,

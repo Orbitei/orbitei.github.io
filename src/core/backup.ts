@@ -165,7 +165,7 @@ function lerLote(raw: unknown): Lote | null {
   return l;
 }
 
-function lerVenda(raw: unknown): Venda | null {
+export function lerVenda(raw: unknown): Venda | null {
   if (!isObj(raw) || !Array.isArray(raw.itens) || typeof raw.quando !== 'string') return null;
   const itens: VendaItem[] = raw.itens.flatMap((i) =>
     isObj(i) && typeof i.produtoId === 'string' && num(i.qtd) != null && num(i.total) != null
@@ -196,6 +196,7 @@ function lerVenda(raw: unknown): Venda | null {
   if (typeof raw.editada === 'string') v.editada = raw.editada;
   if (typeof raw.cupom === 'string' && /^[A-Z0-9]{1,20}$/.test(raw.cupom)) v.cupom = raw.cupom;
   if (typeof raw.canal === 'string' && /^[a-z0-9-]{1,40}$/i.test(raw.canal)) v.canal = raw.canal;
+  if (v.canal && raw.taxaAInformar === true) v.taxaAInformar = true;
   if (typeof raw.entrega === 'number' && raw.entrega > 0) v.entrega = Math.round(raw.entrega);
   return v;
 }
