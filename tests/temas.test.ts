@@ -54,4 +54,13 @@ describe('arte do destaque', () => {
     expect(pub({ visual: { estilo: 'restaurante' }, artes: 'mescla' }).loja).not.toHaveProperty('ha');
     expect(vitrineDe({ vitrine: { artes: 'zz' } } as never)).not.toHaveProperty('artes');
   });
+  it('topo escolhido vai para o catálogo; raios é o padrão e a vitrine não recebe', () => {
+    expect(publicar({ estilo: 'restaurante', topo: 'papel' })).toMatchObject({ tp: 'papel' });
+    expect(publicar({ estilo: 'restaurante', topo: 'raios' })).not.toHaveProperty('tp');
+    expect(publicar({ estilo: 'vitrine', topo: 'papel' })).not.toHaveProperty('tp');
+    // produto que não está no catálogo não leva foto
+    expect(publicar({ estilo: 'restaurante', topo: 'lanche', topoProduto: 'nao-existe' })).not.toHaveProperty('tpf');
+    expect(vitrineDe({ vitrine: { visual: { estilo: 'restaurante', topo: 'rabiscos', topoProduto: 'p1' } } } as never).visual).toEqual({ estilo: 'restaurante', topo: 'rabiscos', topoProduto: 'p1' });
+    expect(vitrineDe({ vitrine: { visual: { estilo: 'restaurante', topo: 'zzz' } } } as never).visual).toEqual({ estilo: 'restaurante' });
+  });
 });

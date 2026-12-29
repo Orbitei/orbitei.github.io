@@ -1308,7 +1308,7 @@
     }
     g.o.forEach(function (o) {
       opcoes.appendChild(h('button', { type: 'button', role: 'radio', class: 'gr-op', 'data-k': o.it.chave, onclick: function () { escolhido = o.it.chave; ui.grupo = ui.grupo || {}; ui.grupo[id] = escolhido; atualizar(); } },
-        h('span', { class: 'gr-bola', 'aria-hidden': 'true' }), h('span', { class: 'gr-tx' }, h('span', { class: 'gr-nome' }, h('b', { text: o.r }), REST && vemNoLanche(o.r) ? h('span', { class: 'gr-vem', text: vemNoLanche(o.r) }) : null), h('small', { text: o.it.eg ? 'Em reposição' : L.brl(o.it.pu) }))));
+        h('span', { class: 'gr-bola', 'aria-hidden': 'true' }), h('span', { class: 'gr-tx' }, h('span', { class: 'gr-nome' }, h('b', { text: o.r }), COMIDA && vemNoLanche(o.r) ? h('span', { class: 'gr-vem', text: vemNoLanche(o.r) }) : null), h('small', { text: o.it.eg ? 'Em reposição' : L.brl(o.it.pu) }))));
     });
     menos.addEventListener('click', function () { q = Math.max(1, q - 1); atualizar(); });
     mais.addEventListener('click', function () { q = Math.min(99, q + 1); atualizar(); });
@@ -1319,7 +1319,7 @@
     });
     atualizar();
     var stpG = h('div', { class: 'stp grande', role: 'group', 'aria-label': 'Quantidade' }, menos, valor, mais);
-    return h('div', { class: 'wrap' + (REST ? ' det-novo' : '') },
+    return h('div', { class: 'wrap' + (COMIDA ? ' det-novo' : '') },
       h('div', { class: 'hero-prod' + (g.f ? '' : ' sem') }, g.f ? h('img', { class: 'hero-fundo', src: g.f, alt: '' }) : null, foto,
         h('button', { class: 'voltar-flut', type: 'button', 'aria-label': 'Voltar', onclick: function () { voltar(); } }, icone('voltar'))),
       h('div', { class: 'det' },
@@ -1328,10 +1328,10 @@
         g.d ? h('p', { class: 'det-chamada', text: 'Vem: ' + g.d }) : null,
         h('h3', { text: g.q }),
         opcoes,
-        REST ? null : h('h3', { text: 'Quantos?' }),
-        REST ? null : h('div', { class: 'escolha escolha-un' }, stpG),
-        REST ? null : botao),
-      REST ? barraPor(stpG, botao) : null);
+        COMIDA ? null : h('h3', { text: 'Quantos?' }),
+        COMIDA ? null : h('div', { class: 'escolha escolha-un' }, stpG),
+        COMIDA ? null : botao),
+      COMIDA ? barraPor(stpG, botao) : null);
   }
   /** Combo: os ingredientes do lanche de mesmo nome no cardápio. Sem lanche com esse nome, não inventa. */
   function vemNoLanche(nome) {
@@ -1382,7 +1382,8 @@
   function blocoVem(it) {
     var partes = REST && it.ig ? partesIngredientes(it.ig) : [];
     if (partes.length < 2) return null;
-    return h('section', { class: 'det-vem', 'aria-label': 'O que vem' }, h('h3', { text: 'O que vem' }), h('p', { text: String(it.ig).trim() }));
+    return h('section', { class: 'det-vem', 'aria-label': 'O que vem' }, h('h3', { text: 'O que vem' }),
+      COMIDA ? h('p', { text: String(it.ig).trim() }) : h.apply(null, ['ul', { class: 'det-vem-lista' }].concat(partes.map(function (x) { return h('li', { text: x }); }))));
   }
   /** "Pão, 2 carnes de 120g, requeijão e bacon." -> ["Pão", "2 carnes de 120g", "Requeijão", "Bacon"] */
   function partesIngredientes(t) {
@@ -1676,13 +1677,13 @@
     function atualizar() {
       valor.textContent = String(q); menos.disabled = q <= 1; mais.disabled = q >= 99;
       botao.disabled = !!it.eg;
-      botao.textContent = it.eg ? 'Em reposição · volta em breve' : 'Adicionar ' + (REST ? '' : qtdTxt(it, q) + ' ') + '· ' + L.brl(precoDe(it, q));
+      botao.textContent = it.eg ? 'Em reposição · volta em breve' : 'Adicionar ' + (COMIDA ? '' : qtdTxt(it, q) + ' ') + '· ' + L.brl(precoDe(it, q));
     }
     menos.addEventListener('click', function () { q = Math.max(1, q - 1); ui.qtdUn[chave] = q; atualizar(); });
     mais.addEventListener('click', function () { q = Math.min(99, q + 1); ui.qtdUn[chave] = q; atualizar(); });
     var adSel = {};
     var adsIt = mt ? mt.ads : adsDo(it);
-    var blocoAd = adsIt.length ? blocoAdicionais(adSel, function () { atualizar(); }, adsIt, mt ? 'Turbine sua ' + (/fritas|batata/i.test(mt.n) ? 'batata' : 'escolha') : null, REST && !mt) : null;
+    var blocoAd = adsIt.length ? blocoAdicionais(adSel, function () { atualizar(); }, adsIt, mt ? 'Turbine sua ' + (/fritas|batata/i.test(mt.n) ? 'batata' : 'escolha') : null, COMIDA && !mt) : null;
     // "Monte o seu": as versões prontas, com o preço delas, num toque
     var blocoProntos = mt && mt.prontos.length ? h('section', { class: 'ad prontas' }, h('h3', { text: 'Mais pedidas' }), h('p', { class: 'ad-dica', text: 'Prontas para pedir, ou monte a sua abaixo.' }),
       mt.prontos.reduce(function (ul, x) {
@@ -1692,7 +1693,7 @@
       }, h('ul', { class: 'ad-lista' }))) : null;
     function precoUn() { return it.pu + somaAd(adSel); }
     var atualizar0 = atualizar;
-    atualizar = function () { atualizar0(); if (blocoAd && !it.eg) botao.textContent = 'Adicionar ' + (REST ? '' : qtdTxt(it, q) + ' ') + '· ' + L.brl(precoUn() * q); };
+    atualizar = function () { atualizar0(); if (blocoAd && !it.eg) botao.textContent = 'Adicionar ' + (COMIDA ? '' : qtdTxt(it, q) + ' ') + '· ' + L.brl(precoUn() * q); };
     botao.addEventListener('click', function () {
       if (it.eg) return;
       var k = blocoAd ? chaveComAd(chave, adSel) : chave;
@@ -1717,7 +1718,7 @@
     if (it.al) rot.push(h('span', { text: 'Alérgicos: ' + it.al }));
     var tem = Object.keys(carrinho).reduce(function (t, k) { return k === chave || k.indexOf(chave + '|a=') === 0 ? t + carrinho[k] : t; }, 0);
     var stp = h('div', { class: 'stp grande', role: 'group', 'aria-label': 'Quantidade de ' + it.n }, menos, valor, mais);
-    return h('div', { class: 'wrap' + (REST ? ' det-novo' : '') }, hero,
+    return h('div', { class: 'wrap' + (COMIDA ? ' det-novo' : '') }, hero,
       h('div', { class: 'det' },
         h('h1', { text: mt ? mt.n : it.n }),
         h.apply(null, ['p', { class: 'det-preco' + (it.pa ? ' promo' : '') }].concat(precoPartes(it, ' '))),
@@ -1729,13 +1730,13 @@
         rot.length ? h('div', { class: 'rotulo' }, rot.reduce(function (f, el, i) { if (i) f.appendChild(h('br')); f.appendChild(el); return f; }, document.createDocumentFragment())) : null,
         blocoProntos,
         blocoAd,
-        REST ? null : h('h3', { text: 'Quantos você quer?' }),
-        REST ? null : h('div', { class: 'escolha escolha-un' }, stp, h('span', { class: 'escolha-ud', text: it.ud })),
+        COMIDA ? null : h('h3', { text: 'Quantos você quer?' }),
+        COMIDA ? null : h('div', { class: 'escolha escolha-un' }, stp, h('span', { class: 'escolha-ud', text: it.ud })),
         tem ? h('p', { class: 'no-ped' }, icone('check', 14), 'Você já tem ' + qtdTxt(it, tem) + ' no pedido. ', h('button', { class: 'link', type: 'button', onclick: function () { Object.keys(carrinho).forEach(function (k) { if (k === chave || k.indexOf(chave + '|a=') === 0) delete carrinho[k]; }); guardar(); desenhar(); } }, 'Tirar')) : null,
-        REST ? null : botao,
+        COMIDA ? null : botao,
         junto.length ? h('section', { class: 'junto' }, h('h3', { text: 'Quem levou também levou' }),
           junto.reduce(function (d, x) { d.appendChild(cartao(x)); return d; }, h('div', { class: 'trilho' }))) : null),
-      REST ? barraPor(stp, botao) : null);
+      COMIDA ? barraPor(stp, botao) : null);
   }
   /** Quantidade e botão presos embaixo: dá para pedir a qualquer altura da página. */
   function barraPor(stp, botao) { return h('div', { class: 'det-barra' }, stp, botao); }
@@ -2140,6 +2141,13 @@
     if (!/^#[0-9a-f]{6}$/i.test(f)) return 'var(--r-texto)';
     return (lumHex(f) + .05) / (lumHex('#141210') + .05) >= 1.05 / (lumHex(f) + .05) ? '#141210' : '#ffffff';
   }
+  /** Topo "com o hambúrguer": a foto sem fundo escolhida, ou a primeira que o cardápio tiver. */
+  function lancheDoTopo(nome) {
+    var ok = /^foto-[a-z0-9]{6,40}$/;
+    if (ok.test(nome || '')) return nome;
+    var x = todosItens().filter(function (i) { return i.fd; })[0];
+    return x ? x.fd : '';
+  }
   function telaInicioR() {
     var lj = dados.loja, e = entrega();
     var st = L.statusRestaurante(lj.horarios, new Date());
@@ -2149,14 +2157,16 @@
     else if (e.retirada) info.push(h('span', { text: 'Só retirada' }));
     if (e.ativa && e.minimo > 0) info.push(h('span', { text: 'Pedido mínimo ' + L.brl(e.minimo) }));
     if (e.ativa && e.gratisAcima > 0) info.push(h('span', { text: 'Grátis acima de ' + L.brl(e.gratisAcima) }));
+    var tt = topoTexto(), lanche = COMIDA && lj.tp === 'lanche' ? lancheDoTopo(lj.tpf) : '';
     return h('div', { class: 'r-wrap' },
-      h('header', { class: 'r-topo', style: '--topo-t:' + topoTexto() },
+      h('header', { class: 'r-topo' + (COMIDA ? ' tp tp-' + (lj.tp === 'lanche' && !lanche ? 'raios' : lj.tp || 'raios') : ''), style: '--topo-t:' + tt + ';--topo-i:' + (tt === '#141210' ? '#ffffff' : '#141210') },
         h('div', { class: 'r-faixa', 'aria-hidden': 'true' }),
         botaoConta('ct-topo ct-r'),
         h('a', { class: 'r-logo', href: '#/loja', 'aria-label': 'Sobre a ' + lj.nome }, logoEl('r-logo-img')),
         h('h1', { class: 'r-nome', text: lj.nome }),
         lj.slogan ? h('p', { class: 'r-slogan', text: lj.slogan }) : null,
-        info.length ? h.apply(null, ['p', { class: 'r-info' }].concat(info)) : null),
+        info.length ? h.apply(null, ['p', { class: 'r-info' }].concat(info)) : null,
+        lanche ? h('span', { class: 'tp-foto', 'aria-hidden': 'true' }, fotoSolta(lanche)) : null),
       h('main', { id: 'conteudo', class: 'r-in' }),
       h('footer', { class: 'r-rodape' }, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' }), h('span', { text: 'Feito com Orbitei' })));
   }

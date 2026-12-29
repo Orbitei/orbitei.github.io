@@ -323,6 +323,10 @@ export interface VisualCardapio {
   escuro?: string;
   /** tema pronto (core/temas); mexer numa cor à mão tira o tema */
   esquema?: string;
+  /** modo restaurante: desenho do topo (padrão: raios) */
+  topo?: 'raios' | 'rabiscos' | 'papel' | 'lanche';
+  /** topo "lanche": id do produto que aparece (padrão: o primeiro com foto sem fundo) */
+  topoProduto?: string;
 }
 
 /** Um capítulo da página de entrada: um tempero que pinta a tela ao rolar. */

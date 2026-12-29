@@ -86,6 +86,8 @@ function visualDe(v: unknown): VisualCardapio | undefined {
   if (o.estilo === 'restaurante' || o.estilo === 'emporio' || o.estilo === 'vitrine') out.estilo = o.estilo;
   if (o.tema === 'escuro' || o.tema === 'claro') out.tema = o.tema;
   if (temaDe(o.esquema)) out.esquema = o.esquema as string;
+  if (o.topo === 'raios' || o.topo === 'rabiscos' || o.topo === 'papel' || o.topo === 'lanche') out.topo = o.topo;
+  if (typeof o.topoProduto === 'string' && o.topoProduto) out.topoProduto = o.topoProduto.slice(0, 64);
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -345,6 +347,9 @@ export interface CardapioArquivo {
     sg?: 0;
     /** arte do destaque (sem isto: variado) */
     ha?: 'recorte' | 'mescla' | 'cartao';
+    /** desenho do topo (sem isto: raios); tpf = foto sem fundo do topo "lanche" */
+    tp?: 'rabiscos' | 'papel' | 'lanche';
+    tpf?: string;
     /** cartão de visitas que abre: f = foto (nome na nuvem), r = altura ÷ largura; b = cor do fundo; i = 1: logos das redes em preto; d = a própria foto (só na prévia do sistema) */
     cv?: { f: string; r: number; b?: string; i?: 1; d?: string };
   };
@@ -535,6 +540,8 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   const hs = v.horarios;
   const fid = extras.fidelidade;
   const pronto = cartoes ? temaDe(vis.esquema) : undefined;
+  // só produto que está mesmo no catálogo
+  const fotoTopo = vis.topoProduto ? porId.get(vis.topoProduto)?.fd : undefined;
   return {
     arquivo: {
       v: 1,
@@ -569,6 +576,8 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
         ...(v.convite?.desligado ? { conv: 0 as const } : v.convite && (v.convite.titulo.trim() || v.convite.texto.trim()) ? { conv: { t: v.convite.titulo.trim(), x: v.convite.texto.trim() } } : {}),
         ...(restaurante && v.sugestoes === false ? { sg: 0 as const } : {}),
         ...(pronto && v.artes ? { ha: v.artes } : {}),
+        ...(restaurante && vis.topo && vis.topo !== 'raios' ? { tp: vis.topo } : {}),
+        ...(restaurante && vis.topo === 'lanche' && fotoTopo ? { tpf: fotoTopo } : {}),
         ...(cartaoDe(v.cartao)?.abre ? { cv: { f: v.cartao!.foto, r: v.cartao!.razao, ...(cartaoDe(v.cartao)!.fundo ? { b: cartaoDe(v.cartao)!.fundo } : {}), ...(v.cartao!.icones === 'preto' ? { i: 1 as const } : {}) } } : {}),
       },
       categorias,
