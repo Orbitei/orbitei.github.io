@@ -54,3 +54,7 @@
 }
 .cd-lado { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .cd-lado input { width: auto; min-height: 44px; }
+.cd-foto { align-items: flex-start; }
+.cd-foto .cd-rotulo { margin: 0 0 6px; font-weight: 600; font-size: 0.9375rem; }
+.cd-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (hover: hover) and (pointer: fine) { .cd-botoes .so-toque { display: none; } }

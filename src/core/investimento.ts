@@ -6,7 +6,6 @@
 import type { Caixa, Lote, Venda } from '../types';
 import { calcularLote } from './lote';
 import { newId } from './normalize';
-import { diaLocal } from './vendas';
 
 export type Destino = 'vender' | 'loja' | 'pessoal';
 export type PagoCom = 'pix' | 'cartao' | 'caixa' | 'dinheiro';
@@ -137,7 +136,7 @@ export function lerTotalNota(texto: string): number | null {
   const ls = texto.split('\n').map((l) => l.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase());
   ls.forEach((l, i) => {
     if (/SUB ?-?TOTAL/.test(l)) return;
-    const peso = /VALOR (A PAGAR|TOTAL)|TOTAL (R\$|A PAGAR|DA NOTA|GERAL)|VL\.? ?TOTAL/.test(l) ? 3 : /\bTOTAL\b/.test(l) && !/ITENS|TRIBUT|IMPOST|DESCON|SUB ?TOTAL|QTD/.test(l) ? 2 : 0;
+    const peso = /\bA PAGAR\b/.test(l) ? 4 : /VALOR (A PAGAR|TOTAL)|TOTAL (R\$|A PAGAR|DA NOTA|GERAL)|VL\.? ?TOTAL/.test(l) ? 3 : /\bTOTAL\b/.test(l) && !/ITENS|TRIBUT|IMPOST|DESCON|SUB ?TOTAL|QTD/.test(l) ? 2 : 0;
     if (!peso) return;
     const m = [...l.matchAll(valor)].at(-1) ?? [...(ls[i + 1] ?? '').matchAll(valor)].at(-1);
     if (m) candidatos.push({ peso, v: Number(m[1].replace(/\./g, '')) * 100 + Number(m[2]) });
@@ -146,4 +145,69 @@ export function lerTotalNota(texto: string): number | null {
   return melhor?.v ?? null;
 }
 
-export const diaDaCompra = (hoje = new Date()) => diaLocal(hoje);
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** O que costuma ser para usar na loja, e não para vender. A pessoa confere e troca. */
+const PARA_A_LOJA = /DETERG|SABAO|SABONETE|AGUA SANIT|DESINFET|ALCOOL|ESPONJA|PALHA DE ACO|PANO|VASSOURA|RODO|LIXO|LUVA|TOUCA|GUARDANAPO|PAPEL (TOALHA|HIG|ALUM|MANT|ACOPL)|EMBALAG|MARMIT|SACOLA|SACO |COPO DESC|CANUDO|TALHER|FILME PVC|BOBINA|GAS |BOTIJ|CARVAO|LIMPA/;
+const VALOR = String.raw`(\d{1,3}(?:\.\d{3})+|\d+)\s?[,.]\s?(\d{2})(?!\d)`;
+const cents = (m: RegExpMatchArray | null) => (m ? Number(m[1].replace(/\./g, '')) * 100 + Number(m[2]) : 0);
+
+/** Tira a sujeira das bordas da foto: traços, e letra ou sinal solto antes do texto e depois do último número. */
+const limparLinha = (t: string) =>
+  t
+    .replace(/[|_~`´"“”'‘’=—–:;!]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[^\dA-Za-zÀ-ÿ#]+/, '')
+    .replace(/^[A-Za-zÀ-ÿ&]{1,2}[.,]? (?=\d)/, '')
+    .replace(/(\d)\s+[^\d\s]{1,2}(?:\s+[^\d\s])?$/, '$1')
+    .replace(/([A-Za-zÀ-ÿ\d]{2})\s+[-+.*íÍéÉêÊáÁàÀúÚóÓ&]$/, '$1')
+    .trim();
+
+/**
+ * Lê os itens de um cupom de mercado (texto de foto). Aceita o item numa linha só ou com a quantidade e o valor
+ * na linha de baixo. A foto falha em letras e números: serve para adiantar, a pessoa confere antes de salvar.
+ */
+export function lerCupom(texto: string): { total: number | null; itens: LinhaCompra[] } {
+  const total = lerTotalNota(texto);
+  const itens: LinhaCompra[] = [];
+  let nome = '';
+  let desconto = 0;
+  let comecou = false;
+  for (const bruta of texto.split('\n')) {
+    const l = limparLinha(bruta);
+    const L = semAcento(l).toUpperCase();
+    if (!L) continue;
+    // daqui para baixo é pagamento, tributo e propaganda
+    if (comecou && /^(QTD|QTDE|QUANT)\w*\.? ?(TOTAL|DE ITENS)|SUB ?-?TOTAL|VALOR (TOTAL|A PAGAR)|^TOTAL|FORMA (DE )?PAG/.test(L)) {
+      for (const d of texto.split('\n').map(limparLinha)) if (/^(TOTAL )?DESCONTO/i.test(semAcento(d)) && !desconto) desconto = cents(d.match(new RegExp(`${VALOR}\\D*$`)));
+      break;
+    }
+    if (/CNPJ|CPF|\bIE\b|INSCR|ENDERECO|\bCEP\b|DOCUMENTO|CUPOM|NFC|DANFE|EXTRATO|CODIGO|DESCRICAO|^ITEM\b|\bUN ?VL|WWW|TEL/.test(L) && !/\d[,.]\d{2}\D*$/.test(L)) continue;
+    const fim = l.match(new RegExp(`${VALOR}\\s*[A-Z*]{0,3}\\s*$`));
+    // tira o número do item e o código de barras do começo; a quantidade e o preço do fim
+    const semCodigo = l.replace(/^\d{1,3}\s+(?=\S)/, '').replace(/^\d{4,14}\s+/, '');
+    const limpo = semCodigo.replace(/\s+\d+(?:[.,]\d+)?\s?(?:UN|UND|KG|PC|PCT|CX|L|LT|G|FD|BD|DZ|EM)?\s?[xX*]\s?(?:R\$)?\s?\d.*$/i, '').replace(/\s+\d+(?:[.,]\d+)?\s?(?:UN|UND|KG|PC|PCT|CX|LT|FD|BD|DZ)\s+\d+[.,]\d{2}.*$/i, '').replace(new RegExp(`\\s+(?:R\\$\\s?)?${VALOR}\\s*[A-Z*]{0,3}\\s*$`), '').trim();
+    const temNome = (semAcento(limpo).match(/[A-Za-z]/g) ?? []).length >= 3 && !/^\d+(?:[.,]\d+)?\s?(UN|KG|PC|CX|LT|PCT)?\s?[xX*]/i.test(l);
+    if (!fim) {
+      if (temNome) nome = limpo;
+      continue;
+    }
+    const v = cents(fim);
+    const n = temNome ? limpo : nome;
+    if (!v || !n) continue;
+    comecou = true;
+    nome = '';
+    const bonito = n.replace(/\s+/g, ' ').replace(/ [a-z]$/i, '').slice(0, 80);
+    itens.push({ nome: bonito.charAt(0).toUpperCase() + bonito.slice(1).toLowerCase(), valor: v, destino: PARA_A_LOJA.test(`${semAcento(n).toUpperCase()} `) ? 'loja' : 'vender' });
+  }
+  // desconto do cupom inteiro: dividido entre os itens, para a soma bater com o que foi pago
+  const soma = itens.reduce((a, i) => a + i.valor, 0);
+  if (total && desconto > 0 && Math.abs(soma - desconto - total) <= 2 && soma > desconto) {
+    let resta = total;
+    itens.forEach((i, k) => {
+      i.valor = k === itens.length - 1 ? resta : Math.round((i.valor * total) / soma);
+      resta -= i.valor;
+    });
+  }
+  return { total, itens };
+}

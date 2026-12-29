@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contaDoDia, investido, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
+import { contaDoDia, investido, lerCupom, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
 import { dividir, juntar } from '../src/nuvem/modelo';
 import { criarBackup, juntarRestaurado, lerBackup } from '../src/core/backup';
 import { defaultSettings, defaultStore } from '../src/core/defaults';
@@ -57,5 +57,20 @@ describe('investimento do dia', () => {
     expect(lerTotalNota('CARNE 5KG 189,90\nSUBTOTAL R$ 420,00\nDESCONTO 7,20\nVALOR A PAGAR R$ 412,80\nPIX 412,80\nTRIBUTOS TOTAIS 38,11')).toBe(41280);
     expect(lerTotalNota('Qtd. total de itens 12\nTotal R$\n1.234,56')).toBe(123456);
     expect(lerTotalNota('QTD TOTAL DE ITENS 12\nTROCO 3,00')).toBeNull();
+  });
+  // textos que o leitor de fotos devolveu de cupons de teste (inventados) fotografados tortos
+  it('lê os itens de um cupom com a quantidade na linha de baixo, com desconto', () => {
+    const r = lerCupom("AAA A: CP !Á o ed\n—  ATACADAO PARNAIBA LTDA &\n— CNPJ 12.345.678/0001-90 -\nAV SAO SEBASTIÃO 1200 PARNAIBA PI -\n| DOCUMENTO AUXILIAR DA NOTA FISCAL é\n— DE CONSUMIDOR ELETRONICA &\n— CODIGO DESCRICAO QTDE UN VL UNIT VL TOTAL É\n001 7891000100103 CARNE MOIDA KG F\ne 2,500 KG X 29,90 74,75 =\n092 7896004000855 PAO HAMBURGUER BUN -\nÀ 6 UN X 7,49 44,94 S\n— 093 7891149103102 QUEIJO CHEDDAR 1K6 -\nE. 1 UN X 42,90 42,90 -\n— 904 7894900010015 REFRI COLA LATA í\n= 12 UN X 3,29 39,48 Ê\n— 005 7891022100013 DETERGENTE NEUTRO É\n: 2 UN X 2,59 5,18 ê\n— 006 7896090122233 GUARDANAPO 50F |\n= 4 UN X 1,99 7,96 Ú\n— QTDE TOTAL DE ITENS 6 É\n— VALOR TOTAL R$ 215,21 :\n— DESCONTO R$ 5,21 |\n— VALOR A PAGAR R$ 210,00 |\n— FORMA DE PAGAMENTO VALOR PAGO\nPIA 210,00 '\n— TRIBUTOS TOTAIS 38,20\n");
+    expect(r.total).toBe(21000);
+    expect(r.itens.map((i) => [i.nome, i.destino])).toEqual([['Carne moida kg', 'vender'], ['Pao hamburguer bun', 'vender'], ['Queijo cheddar 1k6', 'vender'], ['Refri cola lata', 'vender'], ['Detergente neutro', 'loja'], ['Guardanapo 50f', 'loja']]);
+    expect(r.itens.reduce((a, i) => a + i.valor, 0)).toBe(21000);
+  });
+  it('lê os itens de um cupom de uma linha por item', () => {
+    const r = lerCupom("— SUPERMERCADO BOM PRECO Í\n— CNPJ: 98.765.432/0001-10 :\n| CUPOM FISCAL ELETRONICO :\n| com DESC QTD UN VLUN VLITEM |\n1 1023 ALFACE CRESPA 3 UN x 2,99 8,97 É\n| 2 1168 TOMATE KG 1,235 KG x 8,99 11,10 ;\n| 3 2201 BACON FATIADO 2 PCT x 18,90 37,80 :\n| 4 3310 SACOLA PLASTICA 1 UN x 14,50 14,50 Í\n| 5 4120 MAIONESE 3KG 1 UN x 32,90 32,90 |\n— TOTAL R$ 105,27 |\n| DINHEIRO 119,00\n| TROCO 4,73\n");
+    expect(r.total).toBe(10527);
+    expect(r.itens.map((i) => [i.nome, i.valor, i.destino])).toEqual([['Alface crespa', 897, 'vender'], ['Tomate kg', 1110, 'vender'], ['Bacon fatiado', 3780, 'vender'], ['Sacola plastica', 1450, 'loja'], ['Maionese 3kg', 3290, 'vender']]);
+  });
+  it('foto que não é cupom não inventa item', () => {
+    expect(lerCupom('BOM DIA\nloja aberta\n(86) 99999-0000')).toEqual({ total: null, itens: [] });
   });
 });

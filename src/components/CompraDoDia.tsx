@@ -7,9 +7,10 @@ import { useHoje } from '../ui/hoje';
 import { Button, Field, Modal, MoneyInput } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { caixaAberto } from '../core/caixa';
-import { DESTINOS, lerTotalNota, noCaixa, PAGO_COM, paraVender, somaLinhas, type Destino, type Investimento, type LinhaCompra, type PagoCom, type ResumoInvestido } from '../core/investimento';
+import { DESTINOS, lerCupom, noCaixa, PAGO_COM, paraVender, somaLinhas, type Destino, type Investimento, type LinhaCompra, type PagoCom, type ResumoInvestido } from '../core/investimento';
 import { formatBRL } from '../core/money';
 import { newId } from '../core/normalize';
+import { plural } from '../core/plural';
 import { pode } from '../core/permissoes';
 import { diaLocal } from '../core/vendas';
 import './compraDoDia.css';
@@ -37,6 +38,18 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
   const [lendo, setLendo] = useState('');
   const [salvando, setSalvando] = useState(false);
   const fotoRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  /** itens lidos da foto, ainda não usados */
+  const [lidos, setLidos] = useState<LinhaCompra[]>([]);
+  const porItemRef = useRef(porItem);
+  porItemRef.current = porItem;
+  const linhasRef = useRef(linhas);
+  linhasRef.current = linhas;
+  const usarLidos = (l: LinhaCompra[]) => {
+    setLinhas(l.map((x) => ({ ...x, key: newId() })));
+    setPorItem(true);
+    setLidos([]);
+  };
   const totalRef = useRef(total);
   totalRef.current = total;
 
@@ -60,17 +73,25 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
     } catch (e) {
       return toast(e instanceof Error ? e.message : 'Não consegui abrir esta foto.', 'erro');
     }
-    if (porItem || totalRef.current) return;
-    // tenta achar o total na foto; sem conseguir, a pessoa escreve
-    setLendo('Procurando o total na foto…');
+    // tenta ler o cupom aqui no aparelho; o que não der, a pessoa escreve
+    setLidos([]);
+    setLendo('Lendo a foto. Pode ir preenchendo.');
     try {
       const { textoDaFoto } = await import('../ui/lerFoto');
       // sem internet a leitura não responde: desiste e a pessoa escreve
-      const v = lerTotalNota(await Promise.race([textoDaFoto(f, () => undefined), new Promise<string>((ok) => setTimeout(() => ok(''), 25_000))]));
-      if (v && !totalRef.current) {
-        setTotal(v);
-        setLendo(`Li ${formatBRL(v)} na foto. Confira se está certo.`);
-      } else setLendo('Não achei o total na foto. Escreva abaixo.');
+      const { total: v, itens } = lerCupom(await Promise.race([textoDaFoto(f, () => undefined), new Promise<string>((ok) => setTimeout(() => ok(''), 25_000))]));
+      if (v && !totalRef.current) setTotal(v);
+      const soma = itens.reduce((a, i) => a + i.valor, 0);
+      const bate = !v || Math.abs(soma - v) <= 5;
+      setLendo(
+        itens.length
+          ? `Li ${itens.length} ${plural(itens.length, 'item', 'itens')}, ${formatBRL(soma)}${bate ? '' : `, mas o cupom diz ${formatBRL(v!)}: algum item ficou de fora ou saiu errado`}. Confira antes de salvar.`
+          : v
+            ? `Li o total de ${formatBRL(v)}, mas não os itens. Confira o valor.`
+            : 'Não consegui ler esta foto. Escreva abaixo: ela fica guardada do mesmo jeito.',
+      );
+      setLidos(itens);
+      if (porItemRef.current && itens.length && !linhasRef.current.some((l) => l.valor || l.nome.trim())) usarLidos(itens);
     } catch {
       setLendo('');
     }
@@ -109,11 +130,23 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
         <div className="cd-foto">
           {foto && <img src={foto} alt="Foto da nota" />}
           <div>
-            <Button variant="secondary" icon="camera" onClick={() => fotoRef.current?.click()}>
-              {foto || compra?.foto ? 'Trocar a foto da nota' : 'Foto da nota (opcional)'}
-            </Button>
+            <p className="cd-rotulo">Cupom ou nota fiscal (opcional){compra?.foto && !foto ? ': já tem foto' : ''}</p>
+            <div className="cd-botoes">
+              <Button variant="secondary" icon="camera" className="so-toque" onClick={() => cameraRef.current?.click()}>
+                Tirar foto
+              </Button>
+              <Button variant="secondary" icon="upload" onClick={() => fotoRef.current?.click()}>
+                {foto || compra?.foto ? 'Trocar a foto' : 'Enviar foto'}
+              </Button>
+            </div>
             {lendo && <p className="small" role="status">{lendo}</p>}
+            {lidos.length > 0 && (
+              <Button variant="ghost" icon="list" onClick={() => usarLidos(lidos)}>
+                Usar os {lidos.length} itens lidos
+              </Button>
+            )}
           </div>
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden aria-label="Tirar foto da nota" onChange={(e) => { void receberFoto(e.target.files?.[0]); e.target.value = ''; }} />
           <input ref={fotoRef} type="file" accept="image/*" hidden aria-label="Foto da nota" onChange={(e) => { void receberFoto(e.target.files?.[0]); e.target.value = ''; }} />
         </div>
       )}
