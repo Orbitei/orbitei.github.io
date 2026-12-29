@@ -187,6 +187,11 @@
       escondeMonte[base.chave] = idx; prontos.forEach(function (x) { escondeMonte[x.chave] = idx; });
     });
   }
+  /** Produto base sem foto própria (Batata Frita): usa a foto que a loja pôs no "Monte o seu" dele, em vez da letra. */
+  function fotoMonteR(it, cls) {
+    var m = it && it.i ? montesR.filter(function (x) { return x.base.i === it.i && x.f; })[0] : null;
+    return m ? fotoR(m.f, it.n, cls) : null;
+  }
   function frasesMonte(m) { return m.x || 'Turbine com ' + m.ads.slice(0, 3).map(function (a) { return a.n.toLowerCase(); }).join(', ') + '.'; }
   /** Cartão largo do "Monte o seu", no lugar das batatas na lista. */
   function cartaoMonteR(m) {
@@ -742,14 +747,14 @@
   function corDe(it) { return it.c || tomPara(it); }
   // ---------- peças ----------
   function foto(it, cls, grande) {
-    if (REST) return arteR(it, cls) || iniR(it.n, cls);
+    if (REST) return arteR(it, cls) || fotoMonteR(it, cls) || iniR(it.n, cls);
     if (it.f) return h('img', { class: cls, src: it.f, alt: '', loading: 'lazy' });
     return h('img', { class: cls + ' monte', src: poteURL(corDe(it), grande ? 480 : 200, null, tipoDe(it.n, it.cat)), alt: '' });
   }
   /** Bolinha da lista: a foto redonda ou a cor do tempero. */
   function bolinha(it, cls) {
     if (it.f) return h('img', { class: 'bola ' + (cls || ''), src: it.f, alt: '', loading: 'lazy' });
-    if (REST) return iniR(it.n, 'bola ' + (cls || ''));
+    if (REST) return fotoMonteR(it, 'bola ' + (cls || '')) || iniR(it.n, 'bola ' + (cls || ''));
     return h('span', { class: 'bola ' + (cls || ''), style: '--cor:' + corDe(it), 'aria-hidden': 'true' });
   }
   /** Novidade da casa: lançamento da loja, com o preço normal (não é promoção: nada riscado, sem selo de oferta). */
