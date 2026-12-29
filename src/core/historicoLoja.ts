@@ -6,11 +6,13 @@ import type { HorarioDia, Registro, StoreInfo, Vitrine } from '../types';
 import type { Nuvem } from '../nuvem/modelo';
 import { formatBRL } from './money';
 import { newId } from './normalize';
+import { FUNCOES } from './segmentos';
 import { temaDe } from './temas';
 import { DIAS } from './vitrine';
 
 export const ACAO_VISUAL = 'Visual mudou';
 export const ACAO_PIX = 'Chave Pix mudou';
+const ACAO_PECAS = 'Funções da loja mudaram';
 
 export interface Mudanca {
   acao: string;
@@ -47,6 +49,7 @@ function campos(n: Nuvem): Record<string, unknown> {
     'Entrega mudou': v.entrega ?? null,
     'Formas de pagamento mudaram': v.pagamentos ?? null,
     'Taxas do cartão mudaram': c.taxas ?? null,
+    [ACAO_PECAS]: (c as { pecas?: unknown }).pecas ?? {},
     'Logo mudou': l.logo ?? null,
     [ACAO_VISUAL]: retratoVisual(l),
     'Cartão de visita mudou': { c: v.cartao ?? null, b: v.botoes ?? null },
@@ -111,6 +114,10 @@ function detalhe(m: Mudanca): string {
       const t = (x: unknown) => { const y = x as { debito?: number; creditoVista?: number } | null; return `débito ${pct(y?.debito)}, crédito ${pct(y?.creditoVista)}`; };
       const [a, b] = [t(m.antes), t(m.agora)];
       return a === b ? 'Taxas do parcelado' : `${a} → ${b}`;
+    }
+    case ACAO_PECAS: {
+      const [a, b] = [m.antes, m.agora] as Record<string, boolean>[];
+      return FUNCOES.flatMap((f) => (b[f.id] === undefined || a[f.id] === b[f.id] ? [] : [`${b[f.id] ? 'Ligou' : 'Desligou'} ${f.nome}`])).join(' · ') || 'Voltou ao padrão';
     }
     case 'Logo mudou':
       return m.agora ? (m.antes ? 'Trocou a imagem' : 'Enviou a imagem') : 'Tirou a imagem';

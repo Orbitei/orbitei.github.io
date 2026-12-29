@@ -25,6 +25,7 @@ const Pedidos = lazyNovo(() => import('./pages/Pedidos'));
 const Contas = lazyNovo(() => import('./pages/Contas'));
 const PostaAi = lazyNovo(() => import('./pages/PostaAi'));
 const Equipe = lazyNovo(() => import('./pages/Equipe'));
+const Funcoes = lazyNovo(() => import('./pages/Funcoes'));
 const Ominis = lazyNovo(() => import('./pages/Ominis'));
 const FichaTecnica = lazyNovo(() => import('./pages/FichaTecnica'));
 const Adicionais = lazyNovo(() => import('./pages/Adicionais'));
@@ -39,6 +40,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="loja" element={<Loja />} />
         <Route path="equipe" element={<Equipe />} />
+        <Route path="funcoes" element={<Funcoes />} />
         <Route path="pagina" element={<Vitrine />} />
         <Route path="kits" element={<Kits />} />
         <Route path="produtos" element={<Produtos />} />

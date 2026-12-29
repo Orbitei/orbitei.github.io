@@ -1923,3 +1923,32 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 
 .pf-arte { display: grid; gap: 4px; margin-top: 10px; font-size: .88rem; font-weight: 600; }
 .pf-arte select { max-width: 340px; font-weight: 400; }
+
+/* menu em famílias: uma aberta por vez, telas recuadas */
+.nav-fam > .nav-item > svg:last-child { margin-left: auto; opacity: 0.7; transition: transform 0.15s; }
+.nav-fam > .nav-item > .nav-count + svg:last-child { margin-left: 0; }
+.nav-fam.aberta > .nav-item > svg:last-child { transform: rotate(90deg); }
+.nav-filhos { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px 22px; padding-left: 8px; border-left: 1px solid rgba(255, 255, 255, 0.18); }
+@media (max-width: 860px) {
+  .nav.aberto .nav-grupo { grid-template-columns: minmax(0, 1fr); }
+  .nav.aberto .nav-filhos .nav-item { min-height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) { .nav-fam > .nav-item > svg:last-child { transition: none; } }
+
+/* funções da loja: chave de ligar e desligar */
+.pecas { list-style: none; margin: 0; padding: 0; }
+.pecas li { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line-2); }
+.pecas li:first-child { border-top: 0; }
+.pecas label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; cursor: pointer; }
+.pecas label > span { flex: 1; min-width: 0; }
+.pecas label strong, .pecas label small { display: block; }
+.pecas-uso { font-weight: 600; }
+.pecas li > a { flex: 0 0 48px; min-height: 44px; display: flex; align-items: center; justify-content: flex-end; }
+.pecas li > label:only-child { padding-right: 64px; }
+.pecas input.liga { appearance: none; box-sizing: border-box; flex: none; width: 48px; min-width: 48px; height: 28px; min-height: 28px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: #8a8a84; position: relative; cursor: pointer; transition: background 0.15s; }
+.pecas input.liga::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.pecas input.liga:checked { background: var(--primary); }
+.pecas input.liga:checked::after { transform: translateX(20px); }
+.pecas input.liga:disabled { opacity: 0.5; cursor: not-allowed; }
+.pecas input.liga:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .pecas input.liga, .pecas input.liga::after { transition: none; } }

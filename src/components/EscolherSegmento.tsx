@@ -18,7 +18,7 @@ export function EscolherSegmento() {
     const v = vitrineDe(state.loja);
     if (novo && !v.visual?.estilo && novo.catalogo !== 'emporio') act.loja({ vitrine: { ...v, visual: { ...v.visual, estilo: novo.catalogo } } });
   }
-  const escondidas = seg && !state.config.mostrarTudo ? FUNCOES.filter((f) => !funcoesLigadas(seg.id, undefined, false).has(f.id)) : [];
+  const escondidas = seg ? FUNCOES.filter((f) => !funcoesLigadas(seg.id, undefined, !!state.config.mostrarTudo, state.config.pecas).has(f.id)) : [];
   return (
     <section className="card form-grid" aria-labelledby="loja-segmento">
       <h2 id="loja-segmento">Tipo de negócio</h2>
@@ -49,11 +49,9 @@ export function EscolherSegmento() {
           )}
         </div>
       )}
-      <label className="check">
-        <input type="checkbox" checked={!!state.config.mostrarTudo} onChange={(e) => act.config((c) => ({ ...c, mostrarTudo: e.target.checked || undefined }))} />
-        <span>Mostrar todas as funções no menu</span>
-      </label>
-      <p className="muted small">Precisa de algo que não aparece? Peça para a equipe Orbitei ligar para a sua loja.</p>
+      <p className="small">
+        Ligue ou desligue cada função em <Link to="/funcoes">Funções da loja</Link>.
+      </p>
     </section>
   );
 }

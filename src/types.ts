@@ -863,6 +863,8 @@ export interface Settings {
   segmento?: string;
   /** mostrar no menu todas as funções, mesmo as que o segmento esconde */
   mostrarTudo?: boolean;
+  /** peças que a loja ligou ou desligou (Ajustes → Funções da loja) */
+  pecas?: Partial<Record<import('./core/segmentos').FuncaoId, boolean>>;
   /** automação (beta): webhook que recebe avisos de pedidos */
   integracoes?: import('./core/eventos').Integracoes;
   /** dados de restaurante que o Orbitei ainda não usa (vindos da importação do JottaV): adicionais, combos, bairros… */

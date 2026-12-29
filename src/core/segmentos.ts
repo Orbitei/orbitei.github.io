@@ -1,11 +1,11 @@
 /**
  * Segmentos: o sistema já vem arrumado para o tipo de negócio da loja.
  * O segmento só esconde do menu o que não faz sentido (nada é apagado) e troca algumas palavras.
- * A loja pode mostrar tudo ("Mostrar todas as funções") e a equipe Orbitei pode ligar ou desligar
+ * A loja liga e desliga as peças em Ajustes → Funções da loja (config.pecas), e a equipe Orbitei pode ligar ou desligar
  * funções de uma loja (pedido do cliente), por cima do segmento.
  */
 
-export type FuncaoId = 'balanca' | 'lotes' | 'etiquetas' | 'ficha' | 'adicionais' | 'kits' | 'orcamento' | 'precificacao' | 'compras' | 'automacao';
+export type FuncaoId = 'balanca' | 'lotes' | 'etiquetas' | 'ficha' | 'adicionais' | 'kits' | 'orcamento' | 'precificacao' | 'compras' | 'automacao' | 'contas' | 'campanhas' | 'plataformas' | 'posta';
 
 /** Funções que mudam por segmento (as outras aparecem para todos). */
 export const FUNCOES: { id: FuncaoId; nome: string; rota: string; texto: string }[] = [
@@ -19,6 +19,10 @@ export const FUNCOES: { id: FuncaoId; nome: string; rota: string; texto: string 
   { id: 'precificacao', nome: 'Precificação', rota: '/precificacao', texto: 'Custos, taxas e margem' },
   { id: 'compras', nome: 'Lista de compras', rota: '/compras', texto: 'O que comprar para repor' },
   { id: 'automacao', nome: 'Automação', rota: '/automacao', texto: 'Avisos para outros sistemas' },
+  { id: 'contas', nome: 'Contas e fiado', rota: '/contas', texto: 'O que pagar, o que receber e o fiado' },
+  { id: 'campanhas', nome: 'Campanhas', rota: '/campanhas', texto: 'Mensagens para trazer o cliente de volta' },
+  { id: 'plataformas', nome: 'Outras plataformas', rota: '/plataformas', texto: 'iFood e outras: taxas e preço certo' },
+  { id: 'posta', nome: 'Posta Aí', rota: '/posta-ai', texto: 'Ideias e artes para o Instagram' },
 ];
 
 export type EstiloCatalogo = 'restaurante' | 'vitrine' | 'emporio';
@@ -37,7 +41,7 @@ export interface Segmento {
   dica: string;
 }
 
-const BASE: FuncaoId[] = ['precificacao', 'compras', 'automacao'];
+const BASE: FuncaoId[] = ['precificacao', 'compras', 'automacao', 'contas', 'campanhas', 'plataformas', 'posta'];
 const s = (id: string, nome: string, grupo: Segmento['grupo'], funcoes: FuncaoId[], kits: string, catalogo: EstiloCatalogo, dica: string): Segmento => ({ id, nome, grupo, funcoes: [...funcoes, ...BASE], kits, catalogo, dica });
 
 export const SEGMENTOS: Segmento[] = [
@@ -78,12 +82,12 @@ export const premioPadrao = (id: string | undefined) => {
 };
 export const GRUPOS_SEGMENTO = ['Comida', 'Peso e frescos', 'Loja', 'Entrega', 'Outro'] as const;
 
-/** Funções ligadas para a loja: o segmento; "mostrar tudo" liga todas; por cima de tudo, a escolha da equipe Orbitei. */
-export function funcoesLigadas(segmento: string | undefined, ajustes: Partial<Record<FuncaoId, boolean>> | undefined, mostrarTudo: boolean): Set<FuncaoId> {
+/** Funções ligadas para a loja: o segmento; "mostrar tudo" liga todas; depois a escolha da loja; por cima de tudo, a da equipe Orbitei. */
+export function funcoesLigadas(segmento: string | undefined, ajustes: Partial<Record<FuncaoId, boolean>> | undefined, mostrarTudo: boolean, pecas?: Partial<Record<FuncaoId, boolean>>): Set<FuncaoId> {
   const seg = segmentoDe(segmento);
   // sem segmento escolhido: tudo aparece (lojas antigas continuam como estavam)
   const base = new Set<FuncaoId>(mostrarTudo || !seg ? FUNCOES.map((f) => f.id) : seg.funcoes);
-  for (const [k, v] of Object.entries(ajustes ?? {})) {
+  for (const [k, v] of Object.entries({ ...pecas, ...ajustes })) {
     if (!FUNCOES.some((f) => f.id === k)) continue;
     if (v) base.add(k as FuncaoId);
     else base.delete(k as FuncaoId);

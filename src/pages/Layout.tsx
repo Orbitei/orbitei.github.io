@@ -9,13 +9,13 @@ import { custoDoTexto } from '../core/adicionais';
 import { Icon } from '../ui/icons';
 import { AvisoGeralBar } from '../components/AvisoGeralBar';
 import { lojaDoErro } from '../monitor/erros';
-import { ajustesDe, funcoesLigadas, rotaVisivel, segmentoDe } from '../core/segmentos';
+import { ajustesDe, funcoesLigadas, segmentoDe } from '../core/segmentos';
 import { OrbiteiLogo } from '../components/OrbiteiLogo';
 import { useSaveBackup, useSaveExcel } from '../export/useSave';
 import { NuvemBox } from '../nuvem/NuvemBox';
 import { useNuvem } from '../nuvem/NuvemProvider';
-import { pode, type Acao } from '../core/permissoes';
-import type { Papel } from '../core/lojas';
+import { pode } from '../core/permissoes';
+import { ehFamilia, familiaDe, menuDa, telaProibida, type Familia, type ItemNav } from '../core/menu';
 import { usePedidos } from '../nuvem/PedidosProvider';
 import { saldo } from '../core/contas';
 import { ehOminis } from '../core/lojas';
@@ -23,66 +23,6 @@ import { diaLocal } from '../core/vendas';
 import { MarcaDaLoja, nomeDaLoja } from '../components/MarcaDaLoja';
 import { TrocarLojaMenu } from '../components/TrocarLojaMenu';
 
-interface ItemNav {
-  to: string;
-  label: string;
-  icon: string;
-  end?: boolean;
-  /** o que o papel precisa poder para ver (sem: todos veem) */
-  acao?: Acao;
-  /** usado de vez em quando: fica dentro de "Mais funções" */
-  mais?: true;
-}
-/** Menu em grupos: o que se usa no balcão primeiro. */
-const GRUPOS: { titulo: string; itens: ItemNav[] }[] = [
-  { titulo: '', itens: [{ to: '/', label: 'Início', icon: 'home', end: true }] },
-  {
-    titulo: 'Vender',
-    itens: [
-      { to: '/vendas', label: 'Vendas (PDV)', icon: 'cart' },
-      { to: '/pedidos', label: 'Pedidos', icon: 'sacola' },
-      { to: '/plataformas', label: 'Outras plataformas', icon: 'truck', acao: 'vender', mais: true },
-      { to: '/orcamento', label: 'Orçamento', icon: 'file', acao: 'orcamentos', mais: true },
-      { to: '/clientes', label: 'Clientes', icon: 'user' },
-      { to: '/campanhas', label: 'Campanhas', icon: 'send', acao: 'clientes', mais: true },
-      { to: '/contas', label: 'Contas e fiado', icon: 'calc' },
-    ],
-  },
-  {
-    titulo: 'Estoque',
-    itens: [
-      { to: '/produtos', label: 'Produtos', icon: 'box' },
-      { to: '/adicionais', label: 'Adicionais', icon: 'plus', acao: 'produtos' },
-      { to: '/ficha', label: 'Ficha técnica', icon: 'calc', acao: 'custos' },
-      { to: '/lotes', label: 'Lotes de compra', icon: 'truck', acao: 'lotes', mais: true },
-      { to: '/compras', label: 'Lista de compras', icon: 'list', mais: true },
-      { to: '/etiquetas', label: 'Etiquetas', icon: 'label', acao: 'produtos', mais: true },
-      { to: '/balanca', label: 'Balança', icon: 'scale', acao: 'config', mais: true },
-      { to: '/categorias', label: 'Categorias', icon: 'tag', acao: 'produtos', mais: true },
-    ],
-  },
-  {
-    titulo: 'Loja',
-    itens: [
-      { to: '/loja', label: 'Minha loja', icon: 'store', acao: 'loja' },
-      { to: '/equipe', label: 'Equipe', icon: 'user', acao: 'loja', mais: true },
-      { to: '/pagina', label: 'Página da loja', icon: 'pagina', acao: 'loja' },
-      { to: '/kits', label: 'Kits e ofertas', icon: 'tag', acao: 'loja' },
-      { to: '/posta-ai', label: 'Posta Aí', icon: 'sparkle', acao: 'loja', mais: true },
-      { to: '/precificacao', label: 'Precificação', icon: 'calc', acao: 'custos' },
-      { to: '/automacao', label: 'Automação', icon: 'send', acao: 'config', mais: true },
-    ],
-  },
-  {
-    titulo: 'Números e arquivos',
-    itens: [
-      { to: '/relatorios', label: 'Relatórios', icon: 'chart', acao: 'relatorios' },
-      { to: '/pdf', label: 'Cardápio em PDF', icon: 'pdf', acao: 'loja' },
-      { to: '/importar', label: 'Importar arquivo', icon: 'upload', acao: 'importar', mais: true },
-      { to: '/excel', label: 'Salvar em Excel', icon: 'sheet', acao: 'custos', mais: true },
-    ],
-  },
-];
 /** Barra de baixo no celular: o essencial a um toque. */
 const BARRA: ItemNav[] = [
   { to: '/', label: 'Início', icon: 'home', end: true },
@@ -90,12 +30,6 @@ const BARRA: ItemNav[] = [
   { to: '/pedidos', label: 'Pedidos', icon: 'sacola' },
   { to: '/produtos', label: 'Produtos', icon: 'box' },
 ];
-
-/** Telas que o papel não abre (o menu já as esconde; o endereço digitado também não abre). */
-function telaProibida(papel: Papel, caminho: string): boolean {
-  const item = GRUPOS.flatMap((g) => g.itens).find((n) => n.to !== '/' && (caminho === n.to || caminho.startsWith(`${n.to}/`)));
-  return !!item?.acao && !pode(papel, item.acao);
-}
 
 export default function Layout() {
   const { state, act } = useApp();
@@ -144,16 +78,13 @@ export default function Layout() {
   );
   const ominis = ehOminis(nuvem.email);
   const nomeLoja = nomeDaLoja(state.loja, naNuvem ? nuvem.loja?.nome : undefined);
-  const ligadas = funcoesLigadas(state.config.segmento, ajustesDe(nuvem.loja?.funcoes), !!state.config.mostrarTudo);
-  const nomeKits = segmentoDe(state.config.segmento)?.kits;
-  const grupos = GRUPOS.map((g) => ({
-    ...g,
-    itens: g.itens.filter((n) => (!n.acao || pode(papel, n.acao)) && rotaVisivel(n.to, ligadas)).map((n) => (n.to === '/kits' && nomeKits ? { ...n, label: nomeKits } : n)),
-  })).filter((g) => g.itens.length);
-  // o menu começa curto; "Mais funções" lembra a escolha neste aparelho e abre sozinho quando a tela aberta está lá
-  const [mais, setMaisEstado] = useState(() => { try { return localStorage.getItem('orbitei.menu-mais') === '1'; } catch { return false; } });
-  const setMais = (v: boolean) => { setMaisEstado(v); try { localStorage.setItem('orbitei.menu-mais', v ? '1' : '0'); } catch { /* só não lembra */ } };
-  const maisAberto = mais || grupos.some((g) => g.itens.some((n) => n.mais && n.to === pathname));
+  const ligadas = funcoesLigadas(state.config.segmento, ajustesDe(nuvem.loja?.funcoes), !!state.config.mostrarTudo, state.config.pecas);
+  const comida = segmentoDe(state.config.segmento)?.grupo === 'Comida' || (!state.config.segmento && !!state.config.restaurante);
+  const itensMenu = menuDa(papel, ligadas, state.config.segmento, comida);
+  // uma família aberta por vez; ao mudar de tela, abre a família dela
+  const daTela = familiaDe(itensMenu, pathname);
+  const [aberta, setAberta] = useState(daTela);
+  useEffect(() => setAberta(daTela), [daTela, pathname]);
   const proibida = telaProibida(papel, pathname);
   // o custo de quem tem receita completa vem da Ficha técnica (Produtos, PDV e relatórios usam o mesmo número)
   const mudaCusto = pode(papel, 'custos') && pode(papel, 'produtos');
@@ -204,6 +135,33 @@ export default function Layout() {
       </em>
     ) : null;
 
+  const tela = (n: ItemNav) => (
+    <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+      <Icon name={n.icon} />
+      <span>{n.label}</span>
+      {selo(n.to)}
+    </NavLink>
+  );
+  /** Abre a família e, se as telas dela ficarem abaixo da borda, rola o menu até elas. */
+  const abrirFamilia = (id: string, caixa: HTMLElement | null) => {
+    setAberta(id);
+    if (id) window.setTimeout(() => caixa?.scrollIntoView({ block: 'nearest' }), 0);
+  };
+  const familia = (f: Familia) => {
+    const abre = aberta === f.id;
+    return (
+      <div key={f.id} className={`nav-fam ${abre ? 'aberta' : ''}`}>
+        <button type="button" className={`nav-item ${!abre && daTela === f.id ? 'active' : ''}`} aria-expanded={abre} onClick={(e) => abrirFamilia(abre ? '' : f.id, e.currentTarget.parentElement)}>
+          <Icon name={f.icon} />
+          <span>{f.titulo}</span>
+          {!abre && vencidas > 0 && f.itens.some((n) => n.to === '/contas') && selo('/contas')}
+          <Icon name="chevron" size={16} />
+        </button>
+        {abre && <div className="nav-filhos">{f.itens.map(tela)}</div>}
+      </div>
+    );
+  };
+
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -229,25 +187,10 @@ export default function Layout() {
           </div>
         )}
         <nav className={`nav ${menu ? 'aberto' : ''}`} aria-label="Principal" id="menu-principal">
-          {grupos.map((g) => (
-            <div key={g.titulo || 'inicio'} className="nav-grupo">
-              {g.titulo && <span className="nav-titulo">{g.titulo}</span>}
-              {g.itens.filter((n) => maisAberto || !n.mais).map((n) => (
-                <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-                  <Icon name={n.icon} />
-                  <span>{n.label}</span>
-                  {selo(n.to)}
-                </NavLink>
-              ))}
-            </div>
-          ))}
+          <div className="nav-grupo">
+            {itensMenu.map((x) => (ehFamilia(x) ? familia(x) : tela(x)))}
+          </div>
           <div className="nav-grupo nav-mais">
-            {grupos.some((g) => g.itens.some((n) => n.mais)) && (
-              <button type="button" className="nav-item" aria-expanded={maisAberto} onClick={() => setMais(!maisAberto)}>
-                <Icon name={maisAberto ? 'minus' : 'plus'} />
-                <span>{maisAberto ? 'Menos funções' : 'Mais funções'}</span>
-              </button>
-            )}
             <button type="button" className="nav-item" onClick={() => { setMenu(false); (window as unknown as { abrirOrbi?: () => void }).abrirOrbi?.(); }}>
               <Icon name="info" />
               <span>Ajuda</span>

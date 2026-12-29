@@ -77,7 +77,7 @@ export default function Lotes() {
   const nuvem = useNuvem();
   const fichas = config.fichas ?? FICHAS_VAZIAS;
   // quem faz comida (ficha técnica ligada) compra ingrediente: ele não vira produto de venda
-  const usaFicha = funcoesLigadas(config.segmento, ajustesDe(nuvem.loja?.funcoes), !!config.mostrarTudo).has('ficha') && (!!config.segmento || fichas.insumos.length > 0);
+  const usaFicha = funcoesLigadas(config.segmento, ajustesDe(nuvem.loja?.funcoes), !!config.mostrarTudo, config.pecas).has('ficha') && (!!config.segmento || fichas.insumos.length > 0);
   const insumosOrd = useMemo(() => [...fichas.insumos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), [fichas.insumos]);
   // a regra de preço da última nota fica lembrada para a próxima
   const regraLembrada: RegraPreco = config.lotes?.[0]?.preco ?? REGRA_PADRAO;
