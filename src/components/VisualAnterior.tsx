@@ -8,7 +8,7 @@ import { useFeedback } from '../ui/feedback';
 import { Button } from '../ui/ui';
 
 /** Volta a aparência do catálogo para como era antes de uma mudança. Voltar também fica registrado: dá para desfazer. */
-export function VisualAnterior() {
+export function VisualAnterior({ aoVoltar }: { aoVoltar?: () => void }) {
   const { state, act } = useApp();
   const { fase, servico, registrarJa } = useNuvem();
   const { toast } = useFeedback();
@@ -33,6 +33,7 @@ export function VisualAnterior() {
     if (!antes) return toast('Este visual não pôde ser lido.', 'erro');
     if (JSON.stringify(antes) === JSON.stringify(retratoVisual(state.loja))) return toast('O catálogo já está com este visual.');
     act.loja(comVisual({ ...state.loja, vitrine: vitrineDe(state.loja) }, antes));
+    aoVoltar?.();
     setLista(null);
     toast('Visual de antes de volta. Confira na prévia.');
   }

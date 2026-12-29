@@ -11,6 +11,7 @@ import { LOGO_COLORS } from '../core/defaults';
 import { isHex } from '../ui/theme';
 import type { Colors } from '../types';
 import { useNuvem } from '../nuvem/NuvemProvider';
+import { Link } from 'react-router-dom';
 import { ehOminis } from '../core/lojas';
 import { pode } from '../core/permissoes';
 
@@ -26,6 +27,8 @@ export default function Loja() {
   const { toast } = useFeedback();
   const { loja } = state;
   const [paleta, setPaleta] = useState<string[]>([]);
+  // cor escolhida à mão é ajuste fino da equipe Orbitei; a loja usa as da logo
+  const equipe = ehOminis(useNuvem().email);
   const fileRef = useRef<HTMLInputElement>(null);
   const src = logoSrc(loja);
 
@@ -119,6 +122,8 @@ export default function Loja() {
             </Button>
           </div>
         </div>
+        {equipe && (
+          <>
         <div className="color-grid">
           {COLOR_FIELDS.map((c) => (
             <Field key={c.k} label={c.label} hint={c.hint}>
@@ -162,6 +167,9 @@ export default function Loja() {
             </div>
           </div>
         )}
+          </>
+        )}
+        <p className="muted small">As cores do catálogo se escolhem em <Link to="/pagina">Página da loja</Link>, entre os temas prontos.</p>
         <Notice tone="info">As cores saem da sua logo e mudam na hora, em todo o sistema. O fundo fica sempre claro e os textos escolhem sozinhos branco ou escuro, para manter a leitura.</Notice>
       </section>
     </div>

@@ -1952,3 +1952,13 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .pecas input.liga:disabled { opacity: 0.5; cursor: not-allowed; }
 .pecas input.liga:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .pecas input.liga, .pecas input.liga::after { transition: none; } }
+
+/* visual em rascunho: barra que fica à vista até publicar ou descartar */
+.vis-barra { position: sticky; bottom: 16px; z-index: 30; margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 18px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--ink); box-shadow: var(--shadow-pop); }
+.vis-barra p { margin: 0; flex: 1 1 260px; }
+.vis-barra > div { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 860px) {
+  .vis-barra { bottom: calc(72px + env(safe-area-inset-bottom)); padding: 12px; }
+  .vis-barra > div { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .vis-barra .btn-primary { grid-column: 1 / -1; order: -1; }
+}

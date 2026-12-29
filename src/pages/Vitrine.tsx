@@ -36,6 +36,8 @@ import { logoSrc } from '../ui/logo';
 import { PALETAS } from '../core/entrada';
 import { temaDe, visualDoTema } from '../core/temas';
 import { EscolherTema } from '../components/EscolherTema';
+import { ehOminis } from '../core/lojas';
+import { comRascunho, guardarRascunho, lerRascunho, mudarRascunho, type Rascunho } from '../core/rascunhoVisual';
 import { VisualAnterior } from '../components/VisualAnterior';
 import { EscolherTopo } from '../components/EscolherTopo';
 import { AberturaWeb } from '../components/AberturaWeb';
@@ -58,8 +60,32 @@ export default function Vitrine() {
   const { state, act } = useApp();
   const { toast } = useFeedback();
   const { lista, loja } = state;
-  const v = vitrineDe(loja);
-  const set = (patch: Partial<VitrineCfg>) => act.loja({ vitrine: { ...v, ...patch } });
+  // o que está no ar; o visual em mudança fica num rascunho até publicar
+  const vivo = vitrineDe(loja);
+  const lojaId = LOJA_ID || 'aparelho';
+  const [rasc, setRasc] = useState(() => lerRascunho(lojaId));
+  useEffect(() => setRasc(lerRascunho(lojaId)), [lojaId]);
+  const v = comRascunho(vivo, rasc);
+  const set = (patch: Partial<VitrineCfg>) => act.loja({ vitrine: { ...vivo, ...patch } });
+  const rascunhar = (patch: Partial<Rascunho>) => {
+    const n = mudarRascunho(vivo, rasc, patch);
+    setRasc(n);
+    guardarRascunho(lojaId, n);
+    setVerNoAr(false);
+  };
+  const largar = () => {
+    setRasc(null);
+    guardarRascunho(lojaId, null);
+    setVerNoAr(false);
+  };
+  /** na prévia: a mudança ou o que o cliente vê agora */
+  const [verNoAr, setVerNoAr] = useState(false);
+  function publicarVisual() {
+    if (!rasc) return;
+    set({ visual: rasc.visual ?? undefined, artes: rasc.artes ?? undefined });
+    largar();
+    toast('Visual publicado. Se não gostar, use “Voltar a um visual anterior”.');
+  }
   const entrega = v.entrega ?? ENTREGA_PADRAO;
   const conv = v.convite ?? { titulo: '', texto: '' };
   const fidCfg = state.config.fidelidade;
@@ -99,7 +125,9 @@ export default function Vitrine() {
   };
   const [tipoNovo, setTipoNovo] = useState<TipoBotao>('maps');
 
-  const { fase, servico, catalogo } = useNuvem();
+  const { fase, servico, catalogo, email } = useNuvem();
+  // cor livre é ajuste fino da equipe Orbitei; a loja escolhe entre os temas prontos
+  const equipe = ehOminis(email);
   const naNuvem = fase === 'conectado';
   // capa do cartão que abre: vai junto com a prévia, sem esperar a publicação
   const nomeCapa = v.cartao?.foto ?? '';
@@ -124,17 +152,27 @@ export default function Vitrine() {
       vivo = false;
     };
   }, [nomesSoltas, naNuvem, servico]);
-  const resultado = useMemo(() => montarCardapio(lista, loja, loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante }), [lista, loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante]);
+  const extrasDoCatalogo = { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante };
+  const resultado = useMemo(() => montarCardapio(lista, loja, loja.logo, new Date(), extrasDoCatalogo),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lista, loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante]);
   const semFoto = resultado.semFoto + catalogo.semFoto;
   const noCatalogo = useMemo(() => new Set(resultado.arquivo.categorias.flatMap((c) => c.itens.map((i) => i.i))), [resultado]);
   // loja sem produtos: a prévia mostra produtos de exemplo (só aqui, nunca no catálogo publicado)
   const semProdutos = lista.produtos.length === 0;
-  const estiloRestaurante = v.visual?.estilo === 'restaurante';
+  const naPrevia = verNoAr ? vivo : v;
+  const estiloRestaurante = naPrevia.visual?.estilo === 'restaurante';
   // gramas e mixes só para quem vende por peso (pelo ramo ou porque já tem produto por quilo)
   const porPeso = vendePorPeso(state.config.segmento) || state.lista.produtos.some((p) => p.unidade === 'kg' || p.unidade === 'g');
+  const visualPrevia = JSON.stringify([naPrevia.visual, naPrevia.artes]);
   const previa = useMemo(
-    () => (semProdutos ? montarCardapio({ ...lista, produtos: exemplos(estiloRestaurante) }, loja, loja.logo, new Date(), {}).arquivo : resultado.arquivo),
-    [semProdutos, estiloRestaurante, lista, loja, resultado],
+    () => {
+      const l = { ...loja, vitrine: naPrevia };
+      if (semProdutos) return montarCardapio({ ...lista, produtos: exemplos(estiloRestaurante) }, l, loja.logo, new Date(), {}).arquivo;
+      return rasc && !verNoAr ? montarCardapio(lista, l, loja.logo, new Date(), extrasDoCatalogo).arquivo : resultado.arquivo;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [semProdutos, estiloRestaurante, lista, loja, resultado, visualPrevia],
   );
 
   // ---------- prévia: a própria página do cliente, dentro de um quadro ----------
@@ -169,7 +207,7 @@ export default function Vitrine() {
     // mexeu numa cor à mão: deixa de ser o tema pronto
     if (!('esquema' in patch) && ['principal', 'destaque', 'papel', 'escuro', 'tema'].some((k) => k in patch)) delete n.esquema;
     (Object.keys(n) as (keyof VisualCardapio)[]).forEach((k) => n[k] === undefined && delete n[k]);
-    set({ visual: Object.keys(n).length ? n : undefined });
+    rascunhar({ visual: Object.keys(n).length ? n : null });
   };
   const restaurante = visual.estilo === 'restaurante';
   const cartoes = restaurante || visual.estilo === 'vitrine';
@@ -273,17 +311,23 @@ export default function Vitrine() {
                 </select>
               )}
             </Field>
+            <h3 className="vit-sub">Tema</h3>
+            <p className="muted small">Cores que já combinam. A mudança aparece na prévia, e só vai para o cliente quando você publicar.</p>
+            {!temaDe(visual.esquema) && (visual.principal || visual.destaque || visual.papel || visual.fundo) && (
+              <p className="small">
+                Hoje a sua página usa <strong>cores próprias</strong>. Elas continuam valendo até você escolher um tema.
+              </p>
+            )}
+            {!cartoes && <EscolherTema atual={visual.esquema} segmento={state.config.segmento} restaurante={false} escolher={(t) => setVisual(visualDoTema(t))} />}
             {cartoes && (
               <>
-                <h3 className="vit-sub">Tema</h3>
-                <p className="muted small">Cores que já combinam. A prévia muda na hora.</p>
                 <EscolherTema atual={visual.esquema} segmento={state.config.segmento} restaurante={restaurante} escolher={(t) => setVisual(visualDoTema(t))} />
-                {temaDe(visual.esquema) && <ArteDestaque atual={v.artes} cor={temaDe(visual.esquema)!.cor} escolher={(artes) => set({ artes })} />}
+                {temaDe(visual.esquema) && <ArteDestaque atual={v.artes} cor={temaDe(visual.esquema)!.cor} escolher={(artes) => rascunhar({ artes: artes ?? null })} />}
                 {restaurante && <EscolherTopo visual={visual} cor={temaDe(visual.esquema)?.cor ?? visual.destaque ?? coresLoja.destaque} produtos={lista.produtos.filter((p) => noCatalogo.has(p.id))} escolher={setVisual} />}
                 {restaurante && <AberturaWeb web={visual.web} cor={temaDe(visual.esquema)?.cor ?? visual.destaque ?? coresLoja.destaque} produtos={lista.produtos.filter((p) => noCatalogo.has(p.id))} fotos={soltas} arquivo={previa} escolher={(web) => setVisual({ web })} />}
               </>
             )}
-            {(() => {
+            {equipe && (() => {
               const cores = (
                 <>
             {cartoes && (
@@ -349,7 +393,7 @@ export default function Vitrine() {
               );
               return cartoes ? (
                 <details className="vit-mais">
-                  <summary>Personalizar cores</summary>
+                  <summary>Personalizar cores (só a equipe Orbitei vê)</summary>
                   {temaDe(visual.esquema) && <p className="muted small">Mudar uma cor aqui troca o tema pronto pelas suas cores.</p>}
                   {cores}
                 </details>
@@ -369,10 +413,10 @@ export default function Vitrine() {
               )}
             </Field>}
             <p className="muted small">A cor da bolinha de cada produto (quando ele não tem foto) se escolhe no cadastro do produto, em “Catálogo e promoção”.</p>
-            <VisualAnterior />
-            {v.visual && (
+            <VisualAnterior aoVoltar={largar} />
+            {equipe && v.visual && (
               <div className="vit-padrao">
-                <Button variant="secondary" icon="undo" onClick={() => set({ visual: visual.estilo || visual.tema || visual.topo || visual.web ? { ...(visual.topo ? { topo: visual.topo } : {}), ...(visual.web ? { web: visual.web } : {}), ...(visual.topoProduto ? { topoProduto: visual.topoProduto } : {}), ...(visual.estilo ? { estilo: visual.estilo } : {}), ...(visual.tema ? { tema: visual.tema } : {}) } : undefined })}>
+                <Button variant="secondary" icon="undo" onClick={() => rascunhar({ visual: visual.estilo || visual.tema || visual.topo || visual.web ? { ...(visual.topo ? { topo: visual.topo } : {}), ...(visual.web ? { web: visual.web } : {}), ...(visual.topoProduto ? { topoProduto: visual.topoProduto } : {}), ...(visual.estilo ? { estilo: visual.estilo } : {}), ...(visual.tema ? { tema: visual.tema } : {}) } : null })}>
                   Voltar às cores e letras padrão
                 </Button>
               </div>
@@ -839,9 +883,27 @@ export default function Vitrine() {
           <div className="vit-phone">
             <iframe ref={frame} title="Prévia da página do cliente" src={`${import.meta.env.BASE_URL}cardapio/?preview=1`} />
           </div>
-          <p className="muted small">Esta é a página real do cliente, atualizada enquanto você edita.</p>
+          <p className="muted small">{rasc && !verNoAr ? 'Prévia da mudança. O cliente ainda vê a página de antes.' : 'Esta é a página que o cliente vê agora.'}</p>
         </aside>
       </div>
+      {rasc && (
+        <div className="vis-barra" role="region" aria-label="Visual não publicado">
+          <p>
+            <strong>Visual ainda não publicado.</strong> O cliente continua vendo o de antes.
+          </p>
+          <div>
+            <button type="button" className="btn btn-ghost" onClick={largar}>
+              Descartar
+            </button>
+            <button type="button" className="btn btn-secondary" aria-pressed={verNoAr} onClick={() => setVerNoAr(!verNoAr)}>
+              {verNoAr ? 'Ver a mudança' : 'Ver o de hoje'}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={publicarVisual}>
+              Publicar visual
+            </button>
+          </div>
+        </div>
+      )}
 
     </div>
   );
