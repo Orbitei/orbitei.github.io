@@ -28,6 +28,7 @@ import { Icon } from '../ui/icons';
 import { comDesconto, descontoDoTexto, diaLocal, fecharPdv, formasPdv, itemVenda, lerPedidoWhatsapp, moverEstoque, qtdNoProduto, qtdPorValor, resumoVendas, unidadeDeVenda } from '../core/vendas';
 import { bolinhas, cartaoDe, fidelidadeDaLoja, linhaCartao } from '../core/fidelidade';
 import { clienteDaVenda, estoqueBaixo, linkWhatsapp, maisVendidos, porNaListaCompras, reciboTexto, semanaPassada, ultimaCompra, variacao } from '../core/pdvExtras';
+import { cupomNaVenda, cupomValendo, cuponsDe, cuponsDoPdv, descontoCurto, hojeISO, livresDoLote } from '../core/cupons';
 import { balancaDe, lerEtiquetaBalanca } from '../core/balanca';
 import { formatBRL, parseNumberBR } from '../core/money';
 import { norm, newId } from '../core/normalize';
@@ -60,6 +61,8 @@ interface Pago {
 }
 interface Rascunho {
   linhas: Linha[];
+  /** cupom da loja: manda no lugar do desconto digitado */
+  cupom?: string;
   desconto: { tipo: 'valor' | 'pct'; valor: number | null };
   pagos: Pago[];
   /** taxa de entrega cobrada do cliente (centavos) */
@@ -201,7 +204,25 @@ export default function Pdv() {
   });
   // linha cujo produto foi apagado (ou ficou sem preço) depois de pausar: avisa, nunca some calada
   const sumidos = r.linhas.filter((l) => !itens.some((x) => x.l === l));
-  const fech = fecharPdv(itens.map((x) => x.it), r.desconto, r.pagos.map((pg) => ({ forma: pg.forma, valor: pg.valor ?? 0 })), config, r.entrega ?? 0);
+  // cupom: refeito a cada mudança nos itens (compra mínima, %); os de panfleto não valem duas vezes
+  const cupons = cuponsDe(vitrineDe(state.loja).cupons);
+  const diaCupom = retro ? retro.slice(0, 10) : hojeISO();
+  const cuponsProntos = cuponsDoPdv(cupons, diaCupom);
+  const temPanfleto = cupons.some((c) => c.lote && cupomValendo(c, diaCupom) && livresDoLote(c).length > 0);
+  const subItens = itens.reduce((a, x) => a + x.it.total, 0);
+  const gastos = (config.vendas ?? []).filter((v) => v.cupom && !v.cancelada && v.id !== r.editando?.id).map((v) => v.cupom!);
+  const cup = r.cupom ? cupomNaVenda(cupons, r.cupom, subItens, diaCupom, gastos) : null;
+  const descVenda = cup ? { tipo: 'valor' as const, valor: cup.ok ? cup.desconto : 0 } : r.desconto;
+  const [codCupom, setCodCupom] = useState('');
+  const [erroCupom, setErroCupom] = useState('');
+  const porCupom = (codigo: string) => {
+    const x = cupomNaVenda(cupons, codigo, subItens, diaCupom, gastos);
+    setErroCupom(x.ok ? '' : x.erro);
+    if (!x.ok) return;
+    setCodCupom('');
+    atualizar((y) => ({ ...y, cupom: x.codigo, desconto: { tipo: 'valor', valor: null } }));
+  };
+  const fech = fecharPdv(itens.map((x) => x.it), descVenda, r.pagos.map((pg) => ({ forma: pg.forma, valor: pg.valor ?? 0 })), config, r.entrega ?? 0);
   // valor do Pix: a parte lançada em Pix ou, sem forma escolhida, o total (a venda entra como Pix)
   const valorPix = r.pagos.length ? r.pagos.filter((pg) => pg.forma === 'pix').reduce((a, pg) => a + (pg.valor ?? 0), 0) : fech.total;
   const formas = formasPdv(config);
@@ -370,7 +391,7 @@ export default function Pdv() {
   // ---------- pausar, retomar, cancelar ----------
   function pausar() {
     if (!r.linhas.length) return;
-    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra, adCusto }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}), ...(adCusto ? { adCusto } : {}) })), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}), ...(r.desconto.tipo === 'pct' && r.desconto.valor ? { descontoPct: r.desconto.valor } : {}), ...(r.entrega ? { entrega: r.entrega } : {}), ...(r.pedido ? { pedido: r.pedido } : {}) };
+    const p: VendaPausada = { id: newId(), quando: new Date().toISOString(), cliente: r.cliente.trim(), ...(r.clienteId ? { clienteId: r.clienteId } : {}), linhas: r.linhas.map(({ produtoId, qtd, unidade, total, desconto, extra, adCusto }) => ({ produtoId, qtd, unidade, ...(total != null ? { total } : {}), ...(desconto ? { desconto } : {}), ...(extra ? { extra } : {}), ...(adCusto ? { adCusto } : {}) })), ...(r.cupom ? { cupom: r.cupom } : {}), ...(r.desconto.tipo === 'valor' && r.desconto.valor ? { desconto: r.desconto.valor } : {}), ...(r.desconto.tipo === 'pct' && r.desconto.valor ? { descontoPct: r.desconto.valor } : {}), ...(r.entrega ? { entrega: r.entrega } : {}), ...(r.pedido ? { pedido: r.pedido } : {}) };
     if (r.pedido) ligarVenda(r.pedido, p.id);
     act.config((s) => ({ ...s, vendasPausadas: [...(s.vendasPausadas ?? []), p] }));
     setR(vazio());
@@ -386,6 +407,7 @@ export default function Pdv() {
       ...(p.clienteId ? { clienteId: p.clienteId } : {}),
       linhas: p.linhas.map((l) => ({ key: newId(), ...l, ...(l.extra && l.total != null && l.qtd > 0 ? { precoOrig: l.total / l.qtd } : {}) })),
       ...(p.descontoPct ? { desconto: { tipo: 'pct' as const, valor: p.descontoPct } } : p.desconto ? { desconto: { tipo: 'valor' as const, valor: p.desconto } } : {}),
+      ...(p.cupom ? { cupom: p.cupom } : {}),
       ...(p.entrega ? { entrega: p.entrega } : {}),
       ...(p.pedido ? { pedido: p.pedido } : {}),
       // pedido do catálogo: o pagamento que o cliente escolheu já vem lançado
@@ -407,7 +429,7 @@ export default function Pdv() {
     if (retro && !r.pagos.length) return toast('Escolha a forma de pagamento desta venda.', 'erro');
     if (fech.total <= 0 && !(await confirm({ titulo: 'Fechar a venda por R$ 0,00?', mensagem: 'O desconto cobriu tudo: a venda entra sem valor, mas o estoque sai. Confira se o desconto está certo.', confirmar: 'Fechar mesmo assim' }))) return;
     // sem pagamento lançado: assume que veio tudo na primeira forma escolhida (Pix)
-    const pagamentos = r.pagos.length ? fech : fecharPdv(itens.map((x) => x.it), r.desconto, [{ forma: 'pix', valor: fech.total }], config, r.entrega ?? 0);
+    const pagamentos = r.pagos.length ? fech : fecharPdv(itens.map((x) => x.it), descVenda, [{ forma: 'pix', valor: fech.total }], config, r.entrega ?? 0);
     if (r.pagos.length && fech.falta > 0) return toast(`Ainda falta receber ${formatBRL(fech.falta)}.`, 'erro');
     if (r.pagos.length && fech.excesso > 0) return toast(`O pagamento passou ${formatBRL(fech.excesso)} da conta e não há dinheiro para dar troco. Ajuste os valores.`, 'erro');
     const fiado = pagamentos.pagamentos.filter((p) => p.forma === 'fiado').reduce((a, p) => a + p.valor, 0);
@@ -445,6 +467,8 @@ export default function Pdv() {
         return antes ? { ...x.it, custo: antes.custo } : x.it;
       }),
       desconto: pagamentos.desconto,
+      // corrigindo a venda sem mexer no desconto, o cupom dela continua escrito
+      ...(cup?.ok ? { cupom: cup.codigo } : ed?.cupom && !r.cupom && ed.desconto === pagamentos.desconto ? { cupom: ed.cupom } : {}),
       total: pagamentos.total,
       ...(r.entrega ? { entrega: r.entrega } : {}),
       pagamento: principal.forma,
@@ -938,8 +962,8 @@ export default function Pdv() {
                 <button type="button" aria-expanded={abreE || !!r.entrega} className={r.entrega ? 'on' : ''} onClick={() => setAbreE(!abreE)}>
                   Entrega
                 </button>
-                <button type="button" aria-expanded={abreD || !!r.desconto.valor} className={r.desconto.valor ? 'on' : ''} onClick={() => setAbreD(!abreD)}>
-                  Desconto
+                <button type="button" aria-expanded={abreD || !!r.desconto.valor || !!r.cupom} className={r.desconto.valor || r.cupom ? 'on' : ''} onClick={() => setAbreD(!abreD)}>
+                  {cuponsProntos.length || temPanfleto ? 'Desconto ou cupom' : 'Desconto'}
                 </button>
               </div>
             {(abreC || !!r.cliente || r.pagos.some((pg) => pg.forma === 'fiado')) && <label className="pdv2-cliente">
@@ -995,7 +1019,42 @@ export default function Pdv() {
                   <MoneyInput ariaLabel="Taxa de entrega" value={r.entrega ?? null} onChange={(v) => atualizar((x) => ({ ...x, entrega: v }))} />
                 </div>
               )}
-              {(abreD || !!r.desconto.valor) && (
+              {r.cupom ? (
+                <div className="pv-cupom" role="status">
+                  <span>
+                    Cupom <strong>{r.cupom}</strong>
+                    {cup && !cup.ok && <small className="pv-cupom-erro">{cup.erro}</small>}
+                  </span>
+                  <button type="button" className="link-btn" onClick={() => atualizar((x) => ({ ...x, cupom: undefined }))}>
+                    Tirar
+                  </button>
+                </div>
+              ) : abreD && (cuponsProntos.length > 0 || temPanfleto) ? (
+                <div className="pv-cupons">
+                  {cuponsProntos.length > 0 && (
+                    <div role="group" aria-label="Cupons ativos">
+                      {cuponsProntos.map((c) => (
+                        <button key={c.id} type="button" onClick={() => porCupom(c.codigo)}>
+                          {c.codigo} <small>−{descontoCurto(c)}</small>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {temPanfleto && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        porCupom(codCupom);
+                      }}
+                    >
+                      <input aria-label="Código do cupom de panfleto" placeholder="Código do panfleto" autoCapitalize="characters" autoComplete="off" value={codCupom} onChange={(e) => setCodCupom(e.target.value)} />
+                      <button type="submit">Aplicar</button>
+                    </form>
+                  )}
+                  {erroCupom && <p className="pv-cupom-erro" role="alert">{erroCupom}</p>}
+                </div>
+              ) : null}
+              {!r.cupom && (abreD || !!r.desconto.valor) && (
                 <div className="pv-campo">
                   <span aria-hidden="true">Desconto na venda</span>
             <div className="row-gap">
@@ -1033,7 +1092,7 @@ export default function Pdv() {
                 )}
                 {fech.descontoItens + fech.desconto > 0 && (
                   <div>
-                    <dt>Descontos</dt>
+                    <dt>{cup?.ok && !fech.descontoItens ? `Cupom ${cup.codigo}` : 'Descontos'}</dt>
                     <dd>− {formatBRL(fech.descontoItens + fech.desconto)}</dd>
                   </div>
                 )}

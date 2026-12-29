@@ -104,18 +104,18 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     );
   }, [ativo, servico]);
 
-  // cupom de panfleto vale uma vez: o que apareceu num pedido sai do catálogo.
+  // cupom de panfleto vale uma vez: o que apareceu num pedido ou numa venda do PDV sai do catálogo.
   // Só quem pode mexer na loja marca: no caixa a mudança seria desfeita e o aviso voltaria sem parar.
   // Enquanto o dono ou o gerente não abre o painel, o pedido com cupom repetido já mostra o alerta.
   const marca = pode(papel, 'loja');
   useEffect(() => {
     if (!marca) return;
-    const usados = pedidos.filter((p) => p.cupom && p.situacao !== 'cancelado').map((p) => p.cupom!);
+    const usados = [...pedidos.filter((p) => p.cupom && p.situacao !== 'cancelado'), ...(state.config.vendas ?? []).filter((v) => v.cupom && !v.cancelada)].map((x) => x.cupom!);
     if (!usados.length) return;
     const v = vitrineDe(state.loja);
     const n = marcarUsados(cuponsDe(v.cupons), usados);
     if (n) act.loja({ vitrine: { ...v, cupons: n } });
-  }, [pedidos, state.loja, act, marca]);
+  }, [pedidos, state.loja, state.config.vendas, act, marca]);
 
   const novos = pedidos.filter((p) => p.situacao === 'novo').length;
   useEffect(() => {

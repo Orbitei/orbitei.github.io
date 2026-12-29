@@ -520,6 +520,8 @@ export interface VendaPausada {
   linhas: { produtoId: string; qtd: number; unidade: string; total?: number; desconto?: string; extra?: string; adCusto?: number }[];
   /** desconto na venda inteira, em centavos (ex.: cupom do catálogo) */
   desconto?: number;
+  /** cupom posto no PDV: o desconto é refeito ao retomar */
+  cupom?: string;
   /** desconto na venda inteira em % (guardado como %, para não virar valor fixo) */
   descontoPct?: number;
   /** taxa de entrega cobrada do cliente, em centavos */
@@ -531,6 +533,8 @@ export interface VendaPausada {
 }
 
 export interface Venda {
+  /** cupom usado no PDV (o valor dele está em `desconto`) */
+  cupom?: string;
   id: string;
   /** ISO */
   quando: string;

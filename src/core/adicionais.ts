@@ -84,9 +84,52 @@ export function adicionaisDoProduto(s: Pick<Settings, 'restaurante'>, produtoId:
   const o = r?.opcoes.find((x) => x.produtoId === produtoId);
   // base do "Monte o seu" (ex.: a batata): os adicionais escolhidos nele
   const monte = r?.monteSeu.find((m) => m.ativo && m.baseId === produtoId);
-  if (r && monte && !o?.usaAdicionais) return r.adicionais.filter((a) => monte.adicionais.includes(a.id) && (!soVendaveis || (a.ativo && a.disponivel && a.nome.trim())));
+  // vale a lista do Monte, a mesma que o cliente vê (o produto marcado para "todos" não traz blend para a batata)
+  if (r && monte) return r.adicionais.filter((a) => monte.adicionais.includes(a.id) && (!soVendaveis || (a.ativo && a.disponivel && a.nome.trim())));
   if (!r || !o?.usaAdicionais) return [];
   return r.adicionais.filter((a) => (!soVendaveis || (a.ativo && a.disponivel && a.nome.trim())) && (!o.adicionais || o.adicionais.includes(a.id)));
+}
+
+/** Onde cada adicional entra: uma coluna por categoria com lanches, mais o "Monte o seu". Combos e bebidas ficam de fora. */
+export interface ColunaAdicional {
+  id: string;
+  nome: string;
+  /** vazio na coluna do Monte */
+  produtos: string[];
+  /** posição em monteSeu */
+  monte?: number;
+}
+export function colunasDosAdicionais(s: Settings, produtos: Product[], categorias: string[], emGrupo: Set<string>): ColunaAdicional[] {
+  const montes = s.restaurante?.monteSeu ?? [];
+  const bases = new Set(montes.filter((m) => m.ativo && m.baseId).map((m) => m.baseId!));
+  const usa = (id: string) => !!s.restaurante?.opcoes.find((o) => o.produtoId === id)?.usaAdicionais;
+  const vendaveis = produtos.filter((p) => p.venda && p.venda > 0 && !bases.has(p.id) && !emGrupo.has(p.id));
+  const cats = [...categorias, ...new Set(vendaveis.map((p) => p.categoria))].filter((c, i, a) => a.indexOf(c) === i);
+  const cols = cats.flatMap((c): ColunaAdicional[] => {
+    const ps = vendaveis.filter((p) => p.categoria === c);
+    if (!ps.length || (!ps.some((p) => usa(p.id)) && !/lanche|burg|hamb|pizza|a[cç]a[ií]|por[cç]|prato|marmit/i.test(c))) return [];
+    return [{ id: `c:${c}`, nome: c || 'Sem categoria', produtos: ps.map((p) => p.id) }];
+  });
+  return [...cols, ...montes.flatMap((m, i) => (m.ativo && m.baseId ? [{ id: `m:${i}`, nome: m.nome || 'Monte o seu', produtos: [], monte: i }] : []))];
+}
+/** 'sim' em todos os produtos da coluna, 'parte' em alguns, 'nao' em nenhum. */
+export function entraNaColuna(s: Settings, ad: string, c: ColunaAdicional): 'sim' | 'parte' | 'nao' {
+  if (c.monte != null) return s.restaurante?.monteSeu[c.monte]?.adicionais.includes(ad) ? 'sim' : 'nao';
+  const n = c.produtos.filter((id) => { const x = aceitaAdicionais(s, id); return x.usa && (!x.ids || x.ids.includes(ad)); }).length;
+  return n === 0 ? 'nao' : n === c.produtos.length ? 'sim' : 'parte';
+}
+export function porNaColuna(s: Settings, ad: string, c: ColunaAdicional, entra: boolean): Settings {
+  const todos = (s.restaurante?.adicionais ?? []).map((a) => a.id);
+  const com = (atual: string[]) => (entra ? todos.filter((x) => x === ad || atual.includes(x)) : atual.filter((x) => x !== ad));
+  if (c.monte != null) {
+    const m = s.restaurante?.monteSeu[c.monte];
+    return m ? salvarMonte(s, c.monte, { ...m, adicionais: com(m.adicionais) }) : s;
+  }
+  return c.produtos.reduce((acc, id) => {
+    const x = aceitaAdicionais(acc, id);
+    const novo = com(x.usa ? (x.ids ?? todos) : []);
+    return definirAdicionaisDoProduto(acc, id, novo.length > 0, novo.length === todos.length ? undefined : novo);
+  }, s);
 }
 
 export function aceitaAdicionais(s: Pick<Settings, 'restaurante'>, produtoId: string): { usa: boolean; ids?: string[] } {
@@ -164,7 +207,7 @@ export function sugerirMonteBatata(produtos: import('../types').Product[], ads: 
   const batatas = produtos.filter((p) => p.venda && p.venda > 0 && /batata|fritas/i.test(norm(p.nome)) && !/combo/i.test(norm(`${p.categoria} ${p.nome}`)));
   if (!batatas.length) return null;
   const base = batatas.find((p) => /^batata(s)? frita(s)?$/.test(norm(p.nome).trim())) ?? [...batatas].sort((a, b) => (a.venda ?? 0) - (b.venda ?? 0))[0];
-  return { nome: 'Monte sua fritas', ativo: true, baseId: base.id, adicionais: ads.map((a) => a.id), texto: 'Turbine do seu jeito', prontos: batatas.filter((p) => p.id !== base.id).map((p) => p.id) };
+  return { nome: 'Monte sua fritas', ativo: true, baseId: base.id, adicionais: ads.filter((a) => !/blend|hamb[uú]rguer|carne/i.test(a.nome)).map((a) => a.id), texto: 'Turbine do seu jeito', prontos: batatas.filter((p) => p.id !== base.id).map((p) => p.id) };
 }
 
 /**

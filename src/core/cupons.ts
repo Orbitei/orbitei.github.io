@@ -179,6 +179,15 @@ export function avaliarCupom(cupons: CupomPublicado[], codigo: string, sub: numb
   return { ok: true, codigo: cod, desconto };
 }
 
+/** Cupons que o PDV oferece para tocar (os de panfleto são digitados: cada código vale uma vez). */
+export function cuponsDoPdv(cupons: CupomCardapio[], hoje = hojeISO()): CupomCardapio[] {
+  return cupons.filter((c, i) => !c.lote && cupomValendo(c, hoje) && cupons.findIndex((x) => !x.lote && x.codigo === c.codigo && cupomValendo(x, hoje)) === i);
+}
+/** Cupom na venda do balcão: mesma conta do catálogo. `gastos` = códigos já usados em outras vendas (só barra os de panfleto). */
+export function cupomNaVenda(cupons: CupomCardapio[], codigo: string, sub: number, hoje = hojeISO(), gastos: string[] = []) {
+  return avaliarCupom(cuponsParaCardapio(marcarUsados(cupons, gastos) ?? cupons, hoje), codigo, sub, hoje);
+}
+
 export function textoCupom(c: CupomCardapio): string {
   const quanto = c.tipo === 'pct' ? `${c.valor}% de desconto` : `${formatBRL(c.valor)} de desconto`;
   const min = c.minimo > 0 ? ` em pedidos a partir de ${formatBRL(c.minimo)}` : '';

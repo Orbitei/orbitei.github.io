@@ -1962,3 +1962,11 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
   .vis-barra > div { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
   .vis-barra .btn-primary { grid-column: 1 / -1; order: -1; }
 }
+
+/* onde cada adicional entra */
+.ad-onde { width: auto; min-width: min(100%, 420px); }
+.ad-onde thead th:not(:first-child), .ad-onde td { text-align: center; }
+.ad-onde tbody th { text-align: left; font-weight: 600; background: none; color: var(--ink); }
+.ad-onde td { padding: 0; }
+.ad-onde td label { display: grid; place-items: center; min-height: 48px; min-width: 90px; cursor: pointer; }
+.ad-onde td input { width: 22px; height: 22px; }

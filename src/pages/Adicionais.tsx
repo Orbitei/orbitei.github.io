@@ -7,7 +7,7 @@ import { Button, Empty, MoneyInput, NumberInput, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import { norm } from '../core/normalize';
-import { aceitaAdicionais, apagarAdicional, salvarMonte, sugerirMonteBatata, definirAdicionaisDoProduto, insumoParecido, lucroAdicional, moverAdicional, novoAdicional, salvarAdicional } from '../core/adicionais';
+import { aceitaAdicionais, colunasDosAdicionais, entraNaColuna, porNaColuna, apagarAdicional, salvarMonte, sugerirMonteBatata, definirAdicionaisDoProduto, insumoParecido, lucroAdicional, moverAdicional, novoAdicional, salvarAdicional } from '../core/adicionais';
 import { FICHAS_VAZIAS, novoInsumo, unidadesCompativeis, type UnidadeFicha } from '../core/ficha';
 import { pode } from '../core/permissoes';
 import { fotoProduto } from '../ui/foto';
@@ -270,11 +270,15 @@ export default function Adicionais() {
         <p className="muted small">“Tem hoje” desmarcado: acabou o bacon, ele some do catálogo até você marcar de novo. Ligado a um ingrediente da <Link to="/ficha">Ficha técnica</Link>, o sistema mostra quanto custa e quanto sobra.</p>
       </section>
 
+      {ads.length > 0 && <OndeEntra ads={ads} />}
+
       {ads.length > 0 && <MonteSeu ads={ads} />}
 
       {ads.length > 0 && (
         <section className="card">
-          <h2>Quais produtos aceitam</h2>
+          <h2>Produto por produto</h2>
+          <details>
+            <summary>Ajustar um produto diferente dos outros</summary>
           <p className="muted">{aceitam ? `${aceitam} ${plural(aceitam, 'produto aceita', 'produtos aceitam')} adicionais.` : 'Marque os produtos em que o cliente pode acrescentar.'} Ao marcar um produto, ele aceita todos os adicionais da lista; toque em “escolher” para limitar (o açaí aceita leite em pó, o Smash aceita bacon).</p>
           {porCategoria.map(([cat, lista]) => {
             const todos = lista.every((p) => aceitaAdicionais(cfg, p.id).usa);
@@ -293,9 +297,55 @@ export default function Adicionais() {
               </fieldset>
             );
           })}
+          </details>
         </section>
       )}
     </div>
+  );
+}
+
+/** Tabela: onde cada adicional entra (hambúrguer, batata…). Vale igual para o cardápio e o PDV. */
+function OndeEntra({ ads }: { ads: AdicionalRestaurante[] }) {
+  const { state, act } = useApp();
+  const grupos = state.loja.vitrine?.grupos ?? [];
+  const cols = colunasDosAdicionais(state.config, state.lista.produtos, state.lista.categorias, new Set(grupos.flatMap((g) => g.itens.map((i) => i.produtoId))));
+  if (!cols.length) return null;
+  return (
+    <section className="card">
+      <h2>Onde cada adicional entra</h2>
+      <p className="muted">Marque o que combina com cada coisa. Vale igual no cardápio do cliente e no PDV.</p>
+      <div className="table-scroll">
+        <table className="table ad-onde">
+          <thead>
+            <tr>
+              <th>Adicional</th>
+              {cols.map((c) => (
+                <th key={c.id}>{c.nome}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ads.map((a) => (
+              <tr key={a.id}>
+                <th scope="row">{a.nome || 'Sem nome'}</th>
+                {cols.map((c) => {
+                  const e = entraNaColuna(state.config, a.id, c);
+                  return (
+                    <td key={c.id}>
+                      <label>
+                        <input type="checkbox" aria-label={`${a.nome} em ${c.nome}`} checked={e === 'sim'} ref={(x) => { if (x) x.indeterminate = e === 'parte'; }} onChange={() => act.config((s) => porNaColuna(s, a.id, c, e !== 'sim'))} />
+                        {e === 'parte' && <small className="muted">em alguns</small>}
+                      </label>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {grupos.length > 0 && <p className="muted small">Combos ainda não recebem adicional.</p>}
+    </section>
   );
 }
 

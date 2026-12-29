@@ -194,6 +194,7 @@ function lerVenda(raw: unknown): Venda | null {
   if (typeof raw.cancelada === 'string') v.cancelada = raw.cancelada;
   if (typeof raw.lancadaEm === 'string') v.lancadaEm = raw.lancadaEm;
   if (typeof raw.editada === 'string') v.editada = raw.editada;
+  if (typeof raw.cupom === 'string' && /^[A-Z0-9]{1,20}$/.test(raw.cupom)) v.cupom = raw.cupom;
   if (typeof raw.canal === 'string' && /^[a-z0-9-]{1,40}$/i.test(raw.canal)) v.canal = raw.canal;
   if (typeof raw.entrega === 'number' && raw.entrega > 0) v.entrega = Math.round(raw.entrega);
   return v;
@@ -207,7 +208,7 @@ function lerPausada(raw: unknown): VendaPausada | null {
       : [],
   );
   if (!linhas.length) return null;
-  return { id: str(raw.id) || newKey(), quando: str(raw.quando), cliente: str(raw.cliente), ...(str(raw.clienteId) ? { clienteId: str(raw.clienteId) } : {}), linhas, ...(num(raw.desconto) != null && (raw.desconto as number) > 0 ? { desconto: Math.round(raw.desconto as number) } : {}), ...(num(raw.descontoPct) != null && (raw.descontoPct as number) > 0 ? { descontoPct: raw.descontoPct as number } : {}), ...(cent(raw.entrega) > 0 ? { entrega: cent(raw.entrega) } : {}), ...(str(raw.forma) ? { forma: str(raw.forma) } : {}), ...(str(raw.pedido) ? { pedido: str(raw.pedido) } : {}) };
+  return { id: str(raw.id) || newKey(), quando: str(raw.quando), cliente: str(raw.cliente), ...(str(raw.clienteId) ? { clienteId: str(raw.clienteId) } : {}), linhas, ...(num(raw.desconto) != null && (raw.desconto as number) > 0 ? { desconto: Math.round(raw.desconto as number) } : {}), ...(num(raw.descontoPct) != null && (raw.descontoPct as number) > 0 ? { descontoPct: raw.descontoPct as number } : {}), ...(str(raw.cupom) ? { cupom: str(raw.cupom).slice(0, 20) } : {}), ...(cent(raw.entrega) > 0 ? { entrega: cent(raw.entrega) } : {}), ...(str(raw.forma) ? { forma: str(raw.forma) } : {}), ...(str(raw.pedido) ? { pedido: str(raw.pedido) } : {}) };
 }
 
 function lerCompras(raw: unknown): ListaCompras | null {

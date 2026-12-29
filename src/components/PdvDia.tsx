@@ -155,7 +155,7 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto
                     <strong>{v.cliente || 'Balcão'}</strong>
                     <span>{v.itens.map((i) => `${i.nome} (${qtdTexto(i.qtd, i.unidade)})`).join(', ')}</span>
                     <small className="muted">
-                      {[v.por && `por ${v.por}`, v.lancadaEm && 'lançada depois', v.editada && 'corrigida'].filter(Boolean).join(', ')}
+                      {[v.por && `por ${v.por}`, v.lancadaEm && 'lançada depois', v.editada && 'corrigida', v.cupom && `cupom ${v.cupom}`].filter(Boolean).join(', ')}
                     </small>
                   </div>
                   <span className="pd-forma">{v.cancelada ? <span className="chip chip-bad">cancelada</span> : v.pagamentoLabel}</span>
