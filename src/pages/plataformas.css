@@ -78,3 +78,4 @@
 .ap-pago button[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 .ap-pago label { display: grid; grid-template-columns: 1fr 140px; align-items: center; gap: 12px; min-height: 44px; }
 .ap-pago label b { text-align: right; font-variant-numeric: tabular-nums; }
+.ap-ficou b { white-space: nowrap; }
