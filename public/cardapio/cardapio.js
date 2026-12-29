@@ -195,6 +195,8 @@
       var prontos = (Array.isArray(m.p) ? m.p : []).map(function (id) { return mapa['i:' + id]; }).filter(function (x) { return x && porUn(x); });
       var idx = montesR.length;
       var fm = typeof m.f === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(m.f) ? m.f : '';
+      // a foto da batata costuma estar só no Monte: o produto passa a ter a mesma em todo lugar (pedido, sugestões, arte)
+      if (!base.f && fm) base.f = fm;
       montesR.push({ f: fm || base.f || '', idx: idx, n: String(m.n || 'Monte o seu').slice(0, 40), x: String(m.x || '').slice(0, 80), base: base, ads: ads, prontos: prontos, chave: 'm:' + idx });
       escondeMonte[base.chave] = idx; prontos.forEach(function (x) { escondeMonte[x.chave] = idx; });
     });

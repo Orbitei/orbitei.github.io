@@ -543,6 +543,13 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
     .map((m) => ({ n: (m.nome.trim() || 'Monte o seu').slice(0, 40), x: (m.texto ?? '').trim().slice(0, 80), b: m.baseId!, a: m.adicionais.filter((id) => adPub.some((a) => a.i === id)), p: (m.prontos ?? []).filter((id) => id !== m.baseId && porId.get(id)?.pu).slice(0, 6), ...(m.foto && /^data:image\/(jpeg|png|webp);base64,/.test(m.foto) && m.foto.length < 160_000 ? { f: m.foto } : {}) }))
     .filter((m) => m.a.length)
     .slice(0, 3);
+  // "Monte" desligado: o cartão dele não vai para o catálogo, mas a foto continua sendo a do produto base
+  for (const m of rest?.monteSeu ?? []) {
+    const base = m.baseId ? porId.get(m.baseId) : undefined;
+    if (!m.foto || !base || base.f || msPub.some((x) => x.b === m.baseId) || fotos + m.foto.length > LIMITE_FOTOS) continue;
+    base.f = m.foto;
+    fotos += m.foto.length;
+  }
   // destaques da casa: ligados, dentro do prazo e com produto que está no catálogo
   const casaPub = casaParaCardapio(v.casa ?? [], new Set(porId.keys()), hoje, achadorDeBrinde(lista.produtos, rest?.adicionais ?? []));
   // combos prontos com tudo o que vem neles no catálogo: o cliente pode "virar combo" no pedido
@@ -657,6 +664,13 @@ function lerBotoes(raw: unknown[]): BotaoCartao[] {
     if (!TIPOS.has(x.tipo as TipoBotao)) return [];
     return [{ id: typeof x.id === 'string' && x.id ? x.id : newId(), tipo: x.tipo as TipoBotao, rotulo: str(x.rotulo, ''), valor: str(x.valor, ''), ativo: x.ativo !== false }];
   });
+}
+
+/** Para o PDF: o produto base do "Monte o seu" leva a foto do Monte (no catálogo ela vai uma vez só, para não pesar). */
+export function comFotosDoMonte<T extends { categorias: { itens: { i?: string; f?: string }[] }[]; ms?: { b: string; f?: string }[] }>(a: T): T {
+  const m = new Map((a.ms ?? []).flatMap((x) => (x.f ? [[x.b, x.f] as const] : [])));
+  if (!m.size) return a;
+  return { ...a, categorias: a.categorias.map((c) => ({ ...c, itens: c.itens.map((i) => (i.i && !i.f && m.has(i.i) ? { ...i, f: m.get(i.i) } : i)) })) };
 }
 
 /** Só endereços http(s); "site.com.br/x" ganha https://. Qualquer outro esquema (javascript:, data:…) é recusado. */

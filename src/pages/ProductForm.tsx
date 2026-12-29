@@ -63,6 +63,8 @@ function comoVendeDe(u: string): ComoVende {
 export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo: boolean; onClose: () => void }) {
   const { state, act } = useApp();
   const [d, setD] = useState<Product>(inicial);
+  // sem foto própria, vale a do "Monte o seu" em que ele é a base
+  const doMonte = state.config.restaurante?.monteSeu.find((m) => m.baseId === d.id)?.foto;
   const [erroFoto, setErroFoto] = useState('');
   const [catSel, setCatSel] = useState<string>(inicial.categoria);
   const [novaCat, setNovaCat] = useState('');
@@ -451,7 +453,8 @@ export function ProductForm({ inicial, novo, onClose }: { inicial: Product; novo
         <fieldset className="span-2 pf-extra">
           <legend>Catálogo e promoção</legend>
           <div className="pf-foto">
-            {d.foto ? <img src={d.foto} alt={`Foto de ${d.nome || 'produto'}`} /> : <span className="pf-foto-vazia" aria-hidden="true">sem foto</span>}
+            {d.foto || doMonte ? <img src={d.foto || doMonte} alt={`Foto de ${d.nome || 'produto'}`} /> : <span className="pf-foto-vazia" aria-hidden="true">sem foto</span>}
+            {!d.foto && doMonte && <small className="muted">Usando a foto do “Monte o seu”.</small>}
             <div className="row-gap wrap">
               <label className="btn btn-secondary">
                 {d.foto ? 'Trocar foto' : 'Pôr foto'}

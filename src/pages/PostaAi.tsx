@@ -1,3 +1,4 @@
+import { produtosComFoto } from '../core/adicionais';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -74,7 +75,7 @@ export default function PostaAi() {
   const setPa = (patch: Partial<ConfigPostaAi>) => act.config((c) => ({ ...c, postaAi: { ...(c.postaAi ?? {}), ...patch } }));
 
   // ---------------------------------------------------------------- ideias
-  const ideias = useMemo(() => gerarIdeias({ produtos: lista.produtos, loja, config, hoje }), [lista.produtos, loja, config, hoje]);
+  const ideias = useMemo(() => gerarIdeias({ produtos: produtosComFoto(lista.produtos, config.restaurante), loja, config, hoje }), [lista.produtos, loja, config, hoje]);
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const doFiltro = (id: Filtro) =>
     ideias.filter((i) => {

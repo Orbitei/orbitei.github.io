@@ -6,7 +6,7 @@ import { useFeedback } from '../ui/feedback';
 import { Button, Empty, Field, Notice, downloadBlob } from '../ui/ui';
 import { slug } from '../core/normalize';
 import { cfgOrcamento, dadosPix } from '../core/orcamentos';
-import { linkCardapio, montarCardapio } from '../core/vitrine';
+import { linkCardapio, montarCardapio, comFotosDoMonte } from '../core/vitrine';
 import { nomeDaLoja } from '../components/MarcaDaLoja';
 import { logoInicial } from '../ui/logo';
 import { fotoCapaPdf } from '../ui/foto';
@@ -87,7 +87,7 @@ export function CardapioPdf() {
     [lista, loja, config.vendas, config.lotes, config.orcamentoCfg, config.fidelidade, config.restaurante],
   );
   const nome = nomeDaLoja(loja, nuvem.loja?.nome);
-  const arquivo = useMemo(() => ({ ...a, loja: { ...a.loja, nome } }), [a, nome]);
+  const arquivo = useMemo(() => ({ ...comFotosDoMonte(a), loja: { ...a.loja, nome } }), [a, nome]);
   const op: OpcoesCardapio = useMemo(() => ({ formato: formato === 'celular' ? 'celular' : 'a4', fundo, fotos, semCategorias: sem, link: linkCardapio(window.location.href, formato === 'a4' ? undefined : 'whatsapp') }), [formato, fundo, fotos, sem]);
   const chave = useMemo(() => JSON.stringify([{ ...arquivo, gerado: '' }, op, formato, modelo === 'classico' ? fundo : { ...esc, fundo: modelo === 'lousa' ? esc.fundo : '', frase: modelo === 'faroeste' ? esc.frase : '' }, capa, edicao]), [arquivo, op, formato, esc, modelo, fundo, capa, edicao]);
   const marca = useMemo(() => marcaDoCardapio(arquivo), [arquivo]);

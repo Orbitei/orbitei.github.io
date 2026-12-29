@@ -2,7 +2,7 @@
  * Adicionais do lanche (bacon, cheddar…): uma lista só da loja, quais produtos aceitam e quanto custa cada um
  * (quando ligado a um ingrediente da Ficha técnica). Vale para o catálogo e para o PDV.
  */
-import type { AdicionalRestaurante, ExtrasRestaurante, OpcoesItemRestaurante, Settings } from '../types';
+import type { Product, AdicionalRestaurante, ExtrasRestaurante, OpcoesItemRestaurante, Settings } from '../types';
 import { custoBase, type FichasTecnicas, type UnidadeFicha } from './ficha';
 import { newId, norm } from './normalize';
 
@@ -165,4 +165,14 @@ export function sugerirMonteBatata(produtos: import('../types').Product[], ads: 
   if (!batatas.length) return null;
   const base = batatas.find((p) => /^batata(s)? frita(s)?$/.test(norm(p.nome).trim())) ?? [...batatas].sort((a, b) => (a.venda ?? 0) - (b.venda ?? 0))[0];
   return { nome: 'Monte sua fritas', ativo: true, baseId: base.id, adicionais: ads.map((a) => a.id), texto: 'Turbine do seu jeito', prontos: batatas.filter((p) => p.id !== base.id).map((p) => p.id) };
+}
+
+/**
+ * A foto da batata costuma ser posta só no "Monte o seu". O produto sem foto usa a do Monte dele,
+ * para ela aparecer em todas as telas (PDV, destaques, Posta Aí), e não só no cartão do Monte.
+ */
+export function produtosComFoto(produtos: Product[], r: ExtrasRestaurante | undefined): Product[] {
+  const m = new Map((r?.monteSeu ?? []).flatMap((x) => (x.baseId && x.foto ? [[x.baseId, x.foto] as const] : [])));
+  if (!m.size || !produtos.some((p) => !p.foto && m.has(p.id))) return produtos;
+  return produtos.map((p) => (!p.foto && m.has(p.id) ? { ...p, foto: m.get(p.id) } : p));
 }

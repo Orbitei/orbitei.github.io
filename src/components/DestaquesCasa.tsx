@@ -1,3 +1,4 @@
+import { produtosComFoto } from '../core/adicionais';
 import './destaquesCasa.css';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -24,6 +25,7 @@ const ROTULO: Record<Situacao, { texto: string; tom: 'ok' | 'warn' | 'neutral' }
 /** Destaques da casa: a loja escolhe o tipo e o produto, e a arte do topo do catálogo se monta sozinha. */
 export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch: Partial<Vitrine>) => void; noCatalogo: Set<string> }) {
   const { state } = useApp();
+  const comFoto = produtosComFoto(state.lista.produtos, state.config.restaurante);
   const { confirm } = useFeedback();
   const lista = v.casa ?? [];
   const [aberto, setAberto] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export function DestaquesCasa({ v, set, noCatalogo }: { v: Vitrine; set: (patch:
         <ul className="dcz-lista">
           {lista.map((d, i) => {
             const tipo = TIPOS_DESTAQUE.find((t) => t.id === d.tipo)!;
-            const p = state.lista.produtos.find((x) => x.id === d.produto);
+            const p = comFoto.find((x) => x.id === d.produto);
             const abrir = aberto === d.id;
             const st = ROTULO[sit[i]];
             const nome = [d.linha1, d.linha2].filter(Boolean).join(' ') || `${tipo.nome} sem título`;
