@@ -2,6 +2,7 @@
  * Painel com a cara da loja (white-label): a porta {site}/{loja}/painel, a marca lida do catálogo público,
  * as cores do painel com contraste AA e o resumo do dia do Início. Tudo puro, para testar.
  */
+import { temaDoPainelPronto } from './temasPainel';
 import type { Colors, Product, Venda } from '../types';
 import { RESERVADOS } from './lojas';
 import { diaLocal } from './vendas';
@@ -134,19 +135,22 @@ export function temaDoPainel(c: Partial<Colors>): Record<string, string> {
   const botao = parLegivel(primaria);
   const escuro = parLegivel(misturar(prim, '#000000', 0.38));
   const destaque = parLegivel(dest);
+  const pronto = temaDoPainelPronto(c);
   const destaqueSuave = misturar(dest, '#FFFFFF', 0.86);
   return {
     '--primary': botao.fundo,
-    '--on-primary': botao.texto,
-    '--primary-dark': escuro.fundo,
-    '--on-dark': escuro.texto,
+    '--on-primary': pronto ? papel : botao.texto,
+    // no tema pronto o menu é a própria cor dominante, com o texto na cor de base
+    '--primary-dark': pronto ? prim : escuro.fundo,
+    '--on-dark': pronto ? papel : escuro.texto,
+    '--base': papel,
     '--primary-soft': misturar(botao.fundo, '#FFFFFF', 0.88),
     '--accent': destaque.fundo,
     '--on-accent': destaque.texto,
     '--accent-soft': destaqueSuave,
     '--accent-ink': corDeTexto(dest, destaqueSuave),
     '--paper': papel,
-    '--bg': misturar(papel, '#FFFFFF', 0.55),
+    '--bg': misturar(papel, '#FFFFFF', pronto ? 0.72 : 0.55),
     '--bg-2': misturar(papel, '#FFFFFF', 0.25),
   };
 }

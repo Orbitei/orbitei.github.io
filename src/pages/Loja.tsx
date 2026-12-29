@@ -8,6 +8,7 @@ import { Button, Field, Notice, PageHeader } from '../ui/ui';
 import { logoSrc } from '../ui/logo';
 import { paletteFromImage, shrinkImage } from '../export/palette';
 import { coresDaLogo, fundoSuave } from '../core/coresLogo';
+import { TemasPainel } from '../components/TemasPainel';
 import { LOGO_COLORS } from '../core/defaults';
 import { isHex } from '../ui/theme';
 import type { Colors } from '../types';
@@ -128,6 +129,9 @@ export default function Loja() {
             </Button>
           </div>
         </div>
+        <p className="muted">Combinações prontas de três cores para o painel. Mudam na hora, em todas as telas.</p>
+        <TemasPainel cores={loja.cores} escolher={(cores) => act.loja({ cores })} />
+        {!loja.vitrine?.visual?.principal && <p className="small">O catálogo ainda não tem um tema próprio e também usa estas cores. Para separar, escolha um tema em <Link to="/pagina">Página da loja</Link>.</p>}
         {equipe && (
           <>
         <div className="color-grid">
@@ -177,7 +181,7 @@ export default function Loja() {
         )}
         </Trava>
         <p className="muted small">As cores do catálogo se escolhem em <Link to="/pagina">Página da loja</Link>, entre os temas prontos.</p>
-        <Notice tone="info">As cores saem da sua logo e mudam na hora, em todo o sistema. O fundo fica sempre claro e os textos escolhem sozinhos branco ou escuro, para manter a leitura.</Notice>
+        <Notice tone="info">Escolha um tema pronto ou use as cores da logo. O fundo fica sempre claro e os textos escolhem sozinhos branco ou escuro, para manter a leitura.</Notice>
       </section>
     </div>
   );

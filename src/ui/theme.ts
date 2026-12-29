@@ -1,4 +1,5 @@
 import { temaDoPainel } from '../core/marcaLoja';
+import { temaDoPainelPronto } from '../core/temasPainel';
 import type { Colors } from '../types';
 
 function rgb(hex: string): [number, number, number] {
@@ -39,4 +40,6 @@ export function isHex(v: string): boolean {
 export function applyTheme(c: Colors): void {
   const root = document.documentElement.style;
   for (const [k, v] of Object.entries(temaDoPainel(c))) root.setProperty(k, v);
+  if (temaDoPainelPronto(c)) document.documentElement.dataset.painel = 'tema';
+  else delete document.documentElement.dataset.painel;
 }
