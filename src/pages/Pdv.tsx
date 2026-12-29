@@ -29,6 +29,7 @@ import { comDesconto, descontoDoTexto, diaLocal, fecharPdv, formasPdv, itemVenda
 import { bolinhas, cartaoDe, fidelidadeDaLoja, linhaCartao } from '../core/fidelidade';
 import { clienteDaVenda, estoqueBaixo, linkWhatsapp, maisVendidos, porNaListaCompras, reciboTexto, semanaPassada, ultimaCompra, variacao } from '../core/pdvExtras';
 import { cupomNaVenda, cupomValendo, cuponsDe, cuponsDoPdv, descontoCurto, hojeISO, livresDoLote } from '../core/cupons';
+import { comparador } from '../core/ordemCardapio';
 import { balancaDe, lerEtiquetaBalanca } from '../core/balanca';
 import { formatBRL, parseNumberBR } from '../core/money';
 import { norm, newId } from '../core/normalize';
@@ -183,7 +184,7 @@ export default function Pdv() {
 
   const porId = useMemo(() => new Map(lista.produtos.map((p) => [p.id, p])), [lista.produtos]);
   const comFoto = useMemo(() => produtosComFoto(lista.produtos, config.restaurante), [lista.produtos, config.restaurante]);
-  const vendaveis = useMemo(() => comFoto.filter((p) => p.venda != null && p.venda > 0).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), [comFoto]);
+  const vendaveis = useMemo(() => comFoto.filter((p) => p.venda != null && p.venda > 0).sort(comparador(vitrineDe(state.loja).ordem)), [comFoto, state.loja]);
   const achados = useMemo(() => {
     const q = norm(busca);
     if (!q || pareceEtiqueta(busca)) return [];

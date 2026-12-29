@@ -71,13 +71,19 @@ describe('F8: papéis', () => {
   it('tudo da loja: a equipe lê, só gestor grava (cópias só gestor lê)', () => {
     const b = bloco('/{col}/{resto=**}');
     expect(b).toContain("allow read: if suporte(loja) || (membro(loja) && (!(col in ['copias', 'privado', 'custoVendas', 'lotes', 'orcamentos', 'historico']) || gestor(loja)));");
-    expect(b).toContain('allow write: if gestor(loja);');
+    expect(b).toContain("allow write: if gestor(loja) && !(col in ['meta', 'historico']);");
     expect(plano).not.toMatch(/allow (read, )?write: if membro\(loja\)/);
   });
   it('raiz: caixa só muda config.vendasPausadas e config.compras', () => {
-    expect(plano).toContain('allow update: if gestor(loja) || (membro(loja) && raizDoCaixa());');
+    expect(plano).toContain('allow update: if dono(loja) || (gestor(loja) && pixIgual()) || (membro(loja) && raizDoCaixa());');
     expect(funcao('raizDoCaixa')).toContain("affectedKeys().hasOnly(['config'])");
     expect(funcao('raizDoCaixa')).toContain("config.diff(resource.data.config).affectedKeys().hasOnly(['vendasPausadas', 'compras'])");
+  });
+  it('Pix e WhatsApp: só o dono; visual: dono e suporte', () => {
+    const m = bloco('/meta/{doc}');
+    expect(m).toContain('allow update: if dono(loja) || (gestor(loja) && contatoIgual() && (suporte(loja) || visualIgual()));');
+    expect(m).toContain('allow delete: if dono(loja) || suporte(loja);');
+    expect(funcao('pixIgual')).toContain("d.get('pixChave', '') == a.get('pixChave', '')");
   });
   it('produtos: caixa só o estoque', () => {
     expect(bloco('/produtos/{id}')).toContain('allow update: if membro(loja) && soEstoque();');
@@ -97,7 +103,8 @@ describe('F8: papéis', () => {
     expect(bloco('/{col}/{id}')).toContain("allow create, update: if membro(loja) && (col in ['clientes', 'caixas']");
     expect(bloco('/{col}/{id}')).toContain("col == 'contas' && request.resource.data.get('tipo', '') == 'receber'");
     expect(bloco('/{col}/{id}')).toContain("resource == null || resource.data.get('tipo', '') == 'receber'");
-    expect(bloco('/historico/{id}')).toContain('allow create: if membro(loja);');
+    expect(bloco('/historico/{id}')).toContain('allow create: if membro(loja) || suporte(loja);');
+    expect(bloco('/historico/{id}')).toContain('allow update: if gestor(loja) && request.resource.data == resource.data;');
   });
   it('pedidos: equipe muda só situação e venda pausada', () => {
     expect(bloco('/pedidos/{id}')).toContain('allow update: if membro(loja) && situacaoDoPedido();');

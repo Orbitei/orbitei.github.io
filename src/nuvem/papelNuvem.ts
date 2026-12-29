@@ -7,7 +7,9 @@
  *   - desfazerOps: volta, no retrato, as partes de gravações recusadas.
  */
 import type { Papel } from '../core/lojas';
-import { CONFIG_CAIXA, podeGravar } from '../core/permissoes';
+import type { Vitrine } from '../types';
+import { vitrineDe } from '../core/vitrine';
+import { CONFIG_CAIXA, podeGravar, TRAVA_LOJA_CONTATO, TRAVA_LOJA_VISUAL } from '../core/permissoes';
 import { aplicarOps, del, igual, planejarEscritas, type Nuvem, type Op, type Raiz } from './modelo';
 
 /** O documento como a nuvem tem agora (no formato que as regras enxergam). */
@@ -35,6 +37,7 @@ export function docDe(n: Nuvem, caminho: string[]): Record<string, unknown> | un
 /** Que parte da tela a gravação mexe, em palavras do lojista. */
 export function oQueE(op: Op): string {
   const [, , col] = op.caminho;
+  if ((op as { trava?: boolean }).trava) return op.caminho.length === 2 ? 'a chave Pix' : 'o WhatsApp de vendas e o visual da loja';
   if (op.caminho.length === 2) return 'as configurações da loja';
   if (col === 'meta') return 'os dados e a página da loja';
   if (col === 'produtos') return 'produtos, preços e custos';
@@ -50,10 +53,16 @@ export function oQueE(op: Op): string {
  * e tira o que o papel não pode gravar. Na raiz, guarda o que o caixa pode (vendas pausadas e lista de compras).
  * Devolve as gravações permitidas, as tiradas e o retrato que a nuvem terá (é o que a tela deve mostrar).
  */
-export function filtrarPorPapel(papel: Papel | '', base: Nuvem, atual: Nuvem): { ops: Op[]; recusadas: Op[]; permitido: Nuvem } {
+export function filtrarPorPapel(papel: Papel | '', base: Nuvem, atual: Nuvem, suporte = false): { ops: Op[]; recusadas: Op[]; permitido: Nuvem } {
+  if (papel === 'gerente') {
+    // Pix, WhatsApp e visual ficam como o dono deixou; o resto do que o gerente mudou segue
+    const t = manterTravados(base, atual, suporte);
+    const ops = planejarEscritas(base, t.nuvem);
+    return { ops, recusadas: t.mudou, permitido: ops.length ? aplicarOps(base, ops) : base };
+  }
   const todas = planejarEscritas(base, atual);
-  // dono e gerente gravam tudo; a base segue o que foi gravado (e mantém o legado até a limpeza)
-  if (papel === 'dono' || papel === 'gerente') return { ops: todas, recusadas: [], permitido: todas.length ? aplicarOps(base, todas) : base };
+  // o dono grava tudo; a base segue o que foi gravado (e mantém o legado até a limpeza)
+  if (papel === 'dono') return { ops: todas, recusadas: [], permitido: todas.length ? aplicarOps(base, todas) : base };
   const ops: Op[] = [];
   const recusadas: Op[] = [];
   for (const op of todas) {
@@ -69,6 +78,67 @@ export function filtrarPorPapel(papel: Papel | '', base: Nuvem, atual: Nuvem): {
     }
   }
   return { ops, recusadas, permitido: recusadas.length ? aplicarOps(base, ops) : atual };
+}
+
+type Obj = Record<string, unknown>;
+const ler = (o: unknown, c: string[]): unknown => c.reduce<unknown>((x, k) => (x && typeof x === 'object' ? (x as Obj)[k] : undefined), o);
+const nada = (x: unknown) => x == null || (typeof x === 'string' && !x.trim());
+/** Copia de `de` para `o` o valor em `c` (sem valor lá, tira daqui). Não muda o original. */
+function repor(o: Obj, de: unknown, c: string[]): Obj {
+  const [k, ...resto] = c;
+  const n = { ...o };
+  if (resto.length) {
+    if (n[k] && typeof n[k] === 'object') n[k] = repor(n[k] as Obj, (de as Obj | undefined)?.[k], resto);
+    else if (ler(de, c) !== undefined) n[k] = repor({}, (de as Obj)[k], resto);
+    return n;
+  }
+  const v = (de as Obj | undefined)?.[k];
+  if (v === undefined) delete n[k];
+  else n[k] = v;
+  return n;
+}
+
+const PIX = ['pixTipo', 'pixChave', 'pixNome', 'pixCidade', 'pixOriginal'].map((k) => ['config', 'orcamentoCfg', k]);
+const PIX_VAZIO: Obj = { pixTipo: 'cnpj', pixChave: '', pixNome: '', pixCidade: '' };
+
+/** O retrato com Pix, WhatsApp e visual como a nuvem tem (o dono é quem muda; o suporte também muda o visual). */
+export function manterTravados(base: Nuvem, atual: Nuvem, suporte: boolean): { nuvem: Nuvem; mudou: Op[] } {
+  const mudou: Op[] = [];
+  let { loja, raiz } = atual;
+  const voltar = (o: Obj, de: Obj, travas: string[][]) => {
+    let mexeu = false;
+    let avisa = false;
+    for (const c of travas) {
+      const a = ler(o, c);
+      const b = ler(de, c);
+      if ((nada(a) && nada(b)) || igual(a, b)) continue;
+      // o visual guardado por uma versão antiga pode só estar escrito de outro jeito: repõe sem avisar
+      const v = c[0] === 'vitrine' ? (c[1] as 'visual') : null;
+      if (!v || !igual(vitrineDe(o as { vitrine?: Vitrine })[v], vitrineDe(de as { vitrine?: Vitrine })[v])) avisa = true;
+      o = repor(o, de, c);
+      mexeu = true;
+    }
+    return { o, mexeu, avisa };
+  };
+  if (base.loja && loja) {
+    const r = voltar(loja as unknown as Obj, base.loja as unknown as Obj, suporte ? TRAVA_LOJA_CONTATO : [...TRAVA_LOJA_CONTATO, ...TRAVA_LOJA_VISUAL]);
+    if (r.mexeu) {
+      loja = r.o as unknown as Nuvem['loja'];
+      if (r.avisa) mudou.push({ caminho: ['lojas', '', 'meta', 'loja'], trava: true } as Op);
+    }
+  }
+  if (base.raiz && raiz) {
+    // nunca teve orçamento configurado: a chave continua vazia
+    const de = (base.raiz.config.orcamentoCfg ? base.raiz : { config: { orcamentoCfg: PIX_VAZIO } }) as unknown as Obj;
+    if (raiz.config.orcamentoCfg && !igual(ler(raiz, ['config', 'orcamentoCfg', 'pixChave']) || '', ler(de, ['config', 'orcamentoCfg', 'pixChave']) || '') || (base.raiz.config.orcamentoCfg && raiz.config.orcamentoCfg)) {
+      const r = voltar(raiz as unknown as Obj, de, PIX);
+      if (r.mexeu) {
+        raiz = r.o as unknown as Raiz;
+        mudou.push({ caminho: ['lojas', ''], trava: true } as Op);
+      }
+    }
+  }
+  return { nuvem: loja !== atual.loja || raiz !== atual.raiz ? { ...atual, loja, raiz } : atual, mudou };
 }
 
 /** Vendas de um dia: as novas num lote; cada venda já existente que mudou (cancelamento) numa gravação própria com `c`. */

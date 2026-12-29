@@ -1,3 +1,5 @@
+import { Trava } from '../ui/Trava';
+import { usePode } from '../nuvem/NuvemProvider';
 import { linkZapTexto } from '../core/zapLink';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -91,6 +93,7 @@ export default function Orcamento() {
   const nav = useNavigate();
   const { loja, config } = state;
   const cfg = cfgOrcamento(config.orcamentoCfg);
+  const podePix = usePode('pixContato');
   const salvos = config.orcamentos ?? [];
   const [r, setR] = useState<Rascunho>(() => rascunho.ler() ?? vazio(cfg));
   const [busca, setBusca] = useState('');
@@ -690,6 +693,7 @@ export default function Orcamento() {
           </div>
           <h3 className="orc-sub" id="orc-pix">Pix copia e cola</h3>
           <p className="muted small">Com a chave preenchida, o orçamento leva o QR code e o código do Pix já com o valor. O cliente paga sem pedir a chave.</p>
+          <Trava livre={podePix} oQue="a chave Pix">
           <PixDoBanco cfg={cfg} setCfg={setCfg} />
           <div className="form-grid">
             <Field label="Tipo de chave">
@@ -715,6 +719,7 @@ export default function Orcamento() {
             </Field>
             <Field label="Cidade">{(id) => <input id={id} autoComplete="off" value={cfg.pixCidade} onChange={(e) => setCfg({ pixCidade: e.target.value })} />}</Field>
           </div>
+          </Trava>
           {pixIncompleto && <Notice tone="warn">Falta o nome ou a cidade: sem eles o banco não aceita o código.</Notice>}
           {pix && <Notice tone="ok">Pix pronto. Faça um teste: pague um orçamento de R$ 1,00 para a própria loja antes de mandar para clientes.</Notice>}
         </details>

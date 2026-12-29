@@ -3,7 +3,7 @@
  * As mesmas regras valem no Firestore (firestore.rules) e na nuvem falsa (src/nuvem/servicoFalso.ts).
  *
  *   dono     tudo da loja, e só ele cuida da equipe e do nome da loja
- *   gerente  tudo da loja, menos a equipe
+ *   gerente  tudo da loja, menos a equipe, o Pix, o WhatsApp de vendas e o visual (só o dono)
  *   caixa    vende (PDV), pausa e cancela vendas, mexe no estoque só pela venda, cuida de clientes,
  *            contas a receber, abre e fecha o caixa, muda a situação dos pedidos e marca produto que acabou/chegou.
  *            Nunca: catálogo público, configurações, página da loja, lotes, custos, cópias, produtos.
@@ -30,14 +30,19 @@ export type Acao =
   | 'relatorios'
   | 'apagar' // apagar clientes, contas, vendas e outros registros
   | 'equipe' // convidar, trocar papel, remover
-  | 'nomeLoja';
+  | 'nomeLoja'
+  | 'pixContato' // chave Pix, telefone e WhatsApp que recebe os pedidos
+  | 'visual'; // tema, cores e logomarca
 
 export const ACOES_CAIXA: readonly Acao[] = ['vender', 'caixa', 'clientes', 'contas', 'pedidos', 'listaCompras', 'disponivel'];
+
+/** O gerente não mexe: um erro aqui manda o dinheiro ou os pedidos para outro lugar, ou muda a cara da loja. */
+export const SO_DO_DONO: readonly Acao[] = ['equipe', 'nomeLoja', 'pixContato', 'visual'];
 
 /** Pode fazer? `papel` vem de papelDe (a Ominis entra como gerente; '' = sem acesso). */
 export function pode(papel: Papel | '', acao: Acao): boolean {
   if (papel === 'dono') return true;
-  if (papel === 'gerente') return acao !== 'equipe' && acao !== 'nomeLoja';
+  if (papel === 'gerente') return !SO_DO_DONO.includes(acao);
   if (papel === 'caixa') return ACOES_CAIXA.includes(acao);
   return false;
 }
@@ -60,6 +65,20 @@ export const CONFIG_CAIXA = ['vendasPausadas', 'compras'] as const;
 export const CAMPOS_PEDIDO = ['situacao', 'vendaPausada'] as const;
 export const SITUACOES = ['novo', 'separando', 'pronto', 'entregue', 'cancelado'] as const;
 
+/** Campos travados, por documento. O suporte Orbitei muda o visual, nunca o Pix nem o WhatsApp. */
+export const TRAVA_LOJA_CONTATO = [['telefone'], ['vitrine', 'whatsapp']];
+export const TRAVA_LOJA_VISUAL = [['vitrine', 'visual'], ['vitrine', 'artes'], ['cores'], ['logo']];
+export const TRAVA_PIX = [['config', 'orcamentoCfg', 'pixChave'], ['config', 'orcamentoCfg', 'pixOriginal']];
+const pega = (o: unknown, c: string[]): unknown => c.reduce<unknown>((x, k) => (x && typeof x === 'object' ? (x as Record<string, unknown>)[k] : undefined), o);
+const vazio = (x: unknown) => (x == null || ehDel(x) || (typeof x === 'string' && !x.trim()) ? '' : x);
+/** A gravação muda algum dos campos? Sem `campos`, o documento inteiro é trocado. */
+function mexe(g: Gravacao, atual: Record<string, unknown> | undefined, travas: string[][]): boolean {
+  return travas.some((c) => {
+    if (g.campos && !g.campos.some((f) => f.every((k, i) => i >= c.length || k === c[i]))) return false;
+    return !mesmo(vazio(pega(g.dados, c)), vazio(pega(atual, c)));
+  });
+}
+
 const ehDel = (v: unknown) => !!v && typeof v === 'object' && '__del' in (v as object);
 const so = (lista: string[], permitidos: readonly string[]) => lista.every((x) => permitidos.includes(x));
 const mesmo = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -68,10 +87,18 @@ const mesmo = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b
  * A regra deixa gravar? `atual` é o documento como está agora (undefined se não existe).
  * Caminho: ['lojas', loja, ...]. Dono e gerente gravam tudo da loja; o caixa, só o que está acima.
  */
-export function podeGravar(papel: Papel | '', g: Gravacao, atual?: Record<string, unknown>): boolean {
+export function podeGravar(papel: Papel | '', g: Gravacao, atual?: Record<string, unknown>, suporte = false): boolean {
   const [base, , col, id, ...resto] = g.caminho;
   if (base !== 'lojas' || !papel) return false;
-  if (papel === 'dono' || papel === 'gerente') return true;
+  if (papel === 'dono') return true;
+  if (papel === 'gerente') {
+    // histórico: só acrescenta
+    if (col === 'historico') return !g.apagar && (!atual || mesmo(atual, g.dados));
+    if (!atual) return true;
+    if (g.caminho.length === 2) return g.apagar ? suporte : !mexe(g, atual, TRAVA_PIX);
+    if (col === 'meta' && id === 'loja') return g.apagar ? suporte : !mexe(g, atual, suporte ? TRAVA_LOJA_CONTATO : [...TRAVA_LOJA_CONTATO, ...TRAVA_LOJA_VISUAL]);
+    return true;
+  }
   if (resto.length) return false;
 
   // raiz da loja: só vendas pausadas e lista de compras, dentro de config

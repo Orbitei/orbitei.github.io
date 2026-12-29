@@ -1,3 +1,4 @@
+import { Trava } from '../ui/Trava';
 import { plural } from '../core/plural';
 import { DestaquesCasa } from '../components/DestaquesCasa';
 import { CardapioVendaMais } from '../components/CardapioVendaMais';
@@ -30,7 +31,7 @@ import { LOGO_COLORS } from '../core/defaults';
 import { botoesPadrao, linkBotao, novoBotao, TIPOS_BOTAO } from '../core/vitrine';
 import { Icon } from '../ui/icons';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useNuvem } from '../nuvem/NuvemProvider';
+import { useNuvem, usePode } from '../nuvem/NuvemProvider';
 import { cfgOrcamento, contatosLoja, dadosPix } from '../core/orcamentos';
 import { logoSrc } from '../ui/logo';
 import { PALETAS } from '../core/entrada';
@@ -128,6 +129,8 @@ export default function Vitrine() {
   const { fase, servico, catalogo, email } = useNuvem();
   // cor livre é ajuste fino da equipe Orbitei; a loja escolhe entre os temas prontos
   const equipe = ehOminis(email);
+  const podeVisual = usePode('visual');
+  const podeContato = usePode('pixContato');
   const naNuvem = fase === 'conectado';
   // capa do cartão que abre: vai junto com a prévia, sem esperar a publicação
   const nomeCapa = v.cartao?.foto ?? '';
@@ -302,6 +305,7 @@ export default function Vitrine() {
           {aba === 'visual' && (
           <section className="card">
             <h2>Aparência do catálogo</h2>
+            <Trava livre={podeVisual} oQue="o visual">
             <Field label="Estilo do catálogo" hint={restaurante ? 'Cartões com foto, destaque grande e tema escuro ou claro, com palavras de cardápio. Bom para lanchonete, hamburgueria e restaurante.' : visual.estilo === 'vitrine' ? 'O mesmo visual moderno da hamburgueria, falando de catálogo. Funciona com venda por peso e por unidade. Bom para empório, loja e mercearia.' : 'Lista com preço por 100 g ou por unidade. Bom para quem tem muitos produtos sem foto.'}>
               {(id) => (
                 <select id={id} value={visual.estilo === 'restaurante' || visual.estilo === 'vitrine' ? visual.estilo : 'emporio'} onChange={(e) => setVisual({ estilo: e.target.value === 'restaurante' || e.target.value === 'vitrine' ? e.target.value : undefined })}>
@@ -421,6 +425,7 @@ export default function Vitrine() {
                 </Button>
               </div>
             )}
+            </Trava>
           </section>
           )}
 
@@ -437,8 +442,8 @@ export default function Vitrine() {
               <Field label="Frase da loja" className="span-2" hint="Aparece abaixo do nome. Vazio = usa as “Informações adicionais” da Minha loja.">
                 {(id) => <input id={id} value={v.slogan} onChange={(e) => set({ slogan: e.target.value })} placeholder={loja.informacoes || 'Ex.: Feito com carinho, todo dia'} maxLength={90} />}
               </Field>
-              <Field label="WhatsApp de vendas" className="span-2" erro={erroWa} hint={wa ? `Os pedidos chegam em +${wa}.` : 'É para este número que o pedido do cliente é enviado.'}>
-                {(id) => <input id={id} value={v.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} inputMode="tel" placeholder={loja.telefone || '(86) 99999-9999'} />}
+              <Field label="WhatsApp de vendas" className="span-2" erro={erroWa} hint={!podeContato ? 'Só o dono da loja muda este número.' : wa ? `Os pedidos chegam em +${wa}.` : 'É para este número que o pedido do cliente é enviado.'}>
+                {(id) => <input id={id} disabled={!podeContato} value={v.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} inputMode="tel" placeholder={loja.telefone || '(86) 99999-9999'} />}
               </Field>
               <Field label="Instagram da loja" erro={erroIg}>
                 {(id) => <input id={id} value={v.instagram} onChange={(e) => set({ instagram: e.target.value })} placeholder="@sualoja" autoCapitalize="none" />}

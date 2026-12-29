@@ -205,6 +205,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   );
 
   /** Papel de quem está usando a loja aberta (sem loja: dono, o sistema é todo dele). */
+  /** é da equipe Orbitei, de fora da equipe da loja (muda o visual, nunca o Pix nem o WhatsApp) */
+  const suporteAgora = useCallback(() => ehOminis(emailRef.current) && !!lojaRef.current && !lojaRef.current.equipe.includes(emailRef.current.toLowerCase()), []);
   const papelAgora = useCallback((): Papel | '' => (lojaRef.current ? papelDe(lojaRef.current, emailRef.current) : 'dono'), []);
   /** Dono e gerente leem e gravam custos; o caixa não. */
   const gestorAgora = useCallback(() => pode(papelAgora(), 'custos'), [papelAgora]);
@@ -262,7 +264,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     const lojaDeste = lojaRef.current?.id ?? '';
     const papel = papelAgora();
     // o que o papel não pode mudar nem sai daqui: a tela volta e avisa
-    const f = filtrarPorPapel(papel, base.current, dividirAgora(stateRef.current));
+    const f = filtrarPorPapel(papel, base.current, dividirAgora(stateRef.current), suporteAgora());
     const { recusadas } = f;
     // dono/gerente: depois que o custo já está em privado, limpa o custo dos documentos antigos (produto, venda, raiz)
     // (numa rodada à parte, só depois que o SERVIDOR confirmou os custos novos: se algo falhar antes, o antigo continua lá)
@@ -367,7 +369,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         // voltou depois de um erro, na mesma loja: o que ficou aqui (vendas inclusive) vai por cima do que está na nuvem
         const velha = retomar.current;
         retomar.current = null;
-        const { ops } = filtrarPorPapel(papelAgora(), velha, dividirAgora(stateRef.current));
+        const { ops } = filtrarPorPapel(papelAgora(), velha, dividirAgora(stateRef.current), suporteAgora());
         ir('conectado');
         mostrar(aplicarOps(base.current, ops));
         enviar();
@@ -846,7 +848,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
 
   /** Quantas alterações se perdem se sair agora: as mandadas sem resposta e as que ainda nem saíram. */
   const naoChegaram = useCallback(() => {
-    const falta = filtrarPorPapel(papelAgora(), base.current, dividirAgora(stateRef.current)).ops;
+    const falta = filtrarPorPapel(papelAgora(), base.current, dividirAgora(stateRef.current), suporteAgora()).ops;
     const todas = [...noAr.current, ...falta];
     const vendas = todas.filter((o) => o.caminho[2] === 'vendasDia').reduce((n, o) => n + Object.keys((o.dados?.v ?? {}) as object).length, 0);
     return { total: todas.length, vendas };
@@ -1048,7 +1050,9 @@ export function usePapel(): Papel {
 }
 /** Pode fazer isto na loja aberta? (src/core/permissoes.ts) */
 export function usePode(acao: Acao): boolean {
-  return pode(usePapel(), acao);
+  const { email } = useNuvem();
+  const papel = usePapel();
+  return pode(papel, acao) || (acao === 'visual' && papel === 'gerente' && ehOminis(email));
 }
 
 /** Enquanto a loja escolhida não chega: nada de tela de outra loja por baixo. */

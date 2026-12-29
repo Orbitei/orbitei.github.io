@@ -206,6 +206,8 @@ export interface Vitrine {
   mostrarSemEstoque?: string[];
   /** produtos que aparecem juntos num cartão, com o cliente escolhendo um (ex.: combos por tamanho) */
   grupos?: import('./core/combosCardapio').GrupoVitrine[];
+  /** ids na ordem escolhida pela loja, dentro de cada categoria (sem isto: por nome) */
+  ordem?: string[];
   /** restaurante: sugerir batata, bebida… quando o cliente põe algo no pedido (padrão: sim) */
   sugestoes?: boolean;
   /** arte do destaque: produto solto, foto que se mistura na cor ou foto inteira ('cartao') (sem isto: variado) */

@@ -1,3 +1,4 @@
+import { Trava } from '../ui/Trava';
 import { siteDoOrbitei } from '../nuvem/logosLojas';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../state/store';
@@ -10,7 +11,7 @@ import { coresDaLogo, fundoSuave } from '../core/coresLogo';
 import { LOGO_COLORS } from '../core/defaults';
 import { isHex } from '../ui/theme';
 import type { Colors } from '../types';
-import { useNuvem } from '../nuvem/NuvemProvider';
+import { useNuvem, usePode } from '../nuvem/NuvemProvider';
 import { Link } from 'react-router-dom';
 import { ehOminis } from '../core/lojas';
 import { pode } from '../core/permissoes';
@@ -55,6 +56,8 @@ export default function Loja() {
     }
   }
 
+  const podeVisual = usePode('visual');
+  const podeContato = usePode('pixContato');
   // o fundo fica sempre claro: a cor escolhida vira um tom leve dela (nada forte no sistema)
   const setCor = (k: keyof Colors, v: string) => act.loja({ cores: { ...loja.cores, [k]: k === 'fundo' && /^#[0-9A-F]{6}$/i.test(v) ? fundoSuave(v) : v } });
   const text = (k: 'nomeFantasia' | 'razaoSocial' | 'cnpj' | 'endereco' | 'telefone' | 'informacoes') => ({
@@ -80,7 +83,7 @@ export default function Loja() {
             <Field label="Endereço (opcional)" className="span-2">
               {(id) => <input id={id} {...text('endereco')} />}
             </Field>
-            <Field label="Telefone / WhatsApp (opcional)">{(id) => <input id={id} {...text('telefone')} inputMode="tel" />}</Field>
+            <Field label="Telefone / WhatsApp (opcional)">{(id) => <input id={id} {...text('telefone')} disabled={!podeContato} inputMode="tel" />}</Field>
             <Field label="Informações adicionais (opcional)" hint="Ex.: slogan, horário, site, Instagram.">
               {(id) => <input id={id} {...text('informacoes')} />}
             </Field>
@@ -90,6 +93,7 @@ export default function Loja() {
 
         <section className="card">
           <h2>Logomarca</h2>
+          <Trava livre={podeVisual} oQue="a logomarca">
           <div className="logo-preview">
             <img src={src} alt={`Logomarca de ${loja.nomeFantasia}`} />
           </div>
@@ -105,10 +109,12 @@ export default function Loja() {
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { enviar(e.target.files?.[0]); e.target.value = ''; }} />
           </div>
           <small className="muted">A logo enviada fica guardada dentro do arquivo Excel que você salvar, então basta enviá-la uma vez por lista.</small>
+          </Trava>
         </section>
       </div>
 
       <section className="card">
+        <Trava livre={podeVisual} oQue="as cores">
         <div className="card-head">
           <h2>Cores</h2>
           <div className="row-gap">
@@ -169,6 +175,7 @@ export default function Loja() {
         )}
           </>
         )}
+        </Trava>
         <p className="muted small">As cores do catálogo se escolhem em <Link to="/pagina">Página da loja</Link>, entre os temas prontos.</p>
         <Notice tone="info">As cores saem da sua logo e mudam na hora, em todo o sistema. O fundo fica sempre claro e os textos escolhem sozinhos branco ou escuro, para manter a leitura.</Notice>
       </section>

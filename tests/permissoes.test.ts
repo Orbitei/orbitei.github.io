@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ACOES_CAIXA, pode, podeGravar, type Acao } from '../src/core/permissoes';
+import { ACOES_CAIXA, SO_DO_DONO, pode, podeGravar, type Acao } from '../src/core/permissoes';
 import { del, inc } from '../src/nuvem/modelo';
 
-const TODAS: Acao[] = ['vender', 'caixa', 'clientes', 'contas', 'pedidos', 'listaCompras', 'produtos', 'custos', 'lotes', 'orcamentos', 'loja', 'publicar', 'config', 'importar', 'copias', 'relatorios', 'apagar', 'equipe', 'nomeLoja'];
+const TODAS: Acao[] = ['vender', 'caixa', 'clientes', 'contas', 'pedidos', 'listaCompras', 'produtos', 'custos', 'lotes', 'orcamentos', 'loja', 'publicar', 'config', 'importar', 'copias', 'relatorios', 'apagar', 'equipe', 'nomeLoja', 'pixContato', 'visual'];
 const L = (...p: string[]) => ['lojas', 'x', ...p];
 
 describe('pode(papel, ação)', () => {
   it('dono faz tudo; gerente tudo menos equipe e nome da loja', () => {
     for (const a of TODAS) expect(pode('dono', a)).toBe(true);
-    for (const a of TODAS) expect(pode('gerente', a)).toBe(a !== 'equipe' && a !== 'nomeLoja');
+    for (const a of TODAS) expect(pode('gerente', a)).toBe(!SO_DO_DONO.includes(a));
   });
   it('caixa: só PDV, caixa, clientes, contas, pedidos e lista de compras', () => {
     for (const a of TODAS) expect(pode('caixa', a)).toBe(ACOES_CAIXA.includes(a));

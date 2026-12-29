@@ -32,7 +32,7 @@ export const MENU: (ItemNav | Familia)[] = [
     icon: 'box',
     itens: [
       { to: '/produtos', label: 'Produtos', icon: 'box' },
-      { to: '/categorias', label: 'Categorias', icon: 'tag', acao: 'produtos' },
+      { to: '/categorias', label: 'Categorias e ordem', icon: 'tag', acao: 'produtos' },
       { to: '/adicionais', label: 'Adicionais', icon: 'plus', acao: 'produtos' },
       { to: '/kits', label: 'Kits e ofertas', icon: 'tag', acao: 'loja' },
       { to: '/etiquetas', label: 'Etiquetas', icon: 'label', acao: 'produtos' },

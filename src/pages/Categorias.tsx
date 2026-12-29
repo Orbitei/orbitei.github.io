@@ -4,10 +4,13 @@ import { useFeedback, useDocumentTitle } from '../ui/feedback';
 import { Button, Empty, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { norm } from '../core/normalize';
+import { OrdemItens } from '../components/OrdemItens';
+import { cartoesDaCategoria } from '../core/ordemCardapio';
+import { vitrineDe } from '../core/vitrine';
 import { planoCategorias } from '../core/categorias';
 
 export default function Categorias() {
-  useDocumentTitle('Categorias');
+  useDocumentTitle('Categorias e ordem');
   const { state, act } = useApp();
   const { confirm, toast } = useFeedback();
   const [nova, setNova] = useState('');
@@ -16,6 +19,13 @@ export default function Categorias() {
   const count = (c: string) => produtos.filter((p) => p.categoria === c).length;
   const semCat = produtos.filter((p) => !p.categoria).length;
   const plano = planoCategorias(categorias);
+  const [aberta, setAberta] = useState<string | null>(null);
+  const v = vitrineDe(state.loja);
+  const mover = (i: number, d: -1 | 1) => {
+    const n = [...categorias];
+    [n[i], n[i + d]] = [n[i + d], n[i]];
+    act.organizarCategorias([], n);
+  };
 
   async function organizar() {
     const ok = await confirm({
@@ -89,7 +99,7 @@ export default function Categorias() {
 
   return (
     <div className="page narrow">
-      <PageHeader titulo="Categorias" subtitulo="Organize os produtos do seu jeito. Crie, renomeie e exclua quando quiser." />
+      <PageHeader titulo="Categorias e ordem" subtitulo="A ordem daqui é a que o cliente vê no cardápio, e a mesma do PDV." />
 
       {plano.mudou && produtos.length > 0 && (
         <section className="card cat-sugestao" aria-labelledby="cat-sug-titulo">
@@ -125,8 +135,8 @@ export default function Categorias() {
         </Empty>
       ) : (
         <ul className="list-card">
-          {categorias.map((c) => (
-            <li key={c}>
+          {categorias.map((c, i) => (
+            <li key={c} className={aberta === c ? 'ord-aberta' : ''}>
               {edit?.de === c ? (
                 <form
                   className="add-row inline"
@@ -152,6 +162,17 @@ export default function Categorias() {
                     </small>
                   </span>
                   <span className="row-actions">
+                    {cartoesDaCategoria(produtos, c, v).length > 1 && (
+                      <button type="button" className="link-btn" aria-expanded={aberta === c} aria-label={`Ordem dos itens de ${c}`} onClick={() => setAberta(aberta === c ? null : c)}>
+                        {aberta === c ? 'Fechar' : 'Ordem dos itens'}
+                      </button>
+                    )}
+                    <button type="button" className="icon-btn" aria-label={`Subir ${c}`} disabled={i === 0} onClick={() => mover(i, -1)}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+                    </button>
+                    <button type="button" className="icon-btn" aria-label={`Descer ${c}`} disabled={i === categorias.length - 1} onClick={() => mover(i, 1)}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                    </button>
                     <button type="button" className="icon-btn" aria-label={`Renomear ${c}`} onClick={() => setEdit({ de: c, texto: c })}>
                       <Icon name="edit" />
                     </button>
@@ -159,6 +180,7 @@ export default function Categorias() {
                       <Icon name="trash" />
                     </button>
                   </span>
+                  {aberta === c && <OrdemItens categoria={c} />}
                 </>
               )}
             </li>

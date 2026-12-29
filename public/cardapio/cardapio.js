@@ -1256,13 +1256,15 @@
   function blocoAdicionais(sel, mudou, ads, titulo, curta) {
     var lista = h('ul', { class: 'ad-lista' });
     (ads || adicionaisR).forEach(function (a) {
-      var v = h('b', { text: '0', 'aria-live': 'polite' });
-      var menos = h('button', { type: 'button', 'aria-label': 'Tirar ' + a.n, disabled: true }, icone('menos', 18));
+      var ja = sel[a.i] || 0;
+      var v = h('b', { text: String(ja), 'aria-live': 'polite' });
+      var menos = h('button', { type: 'button', 'aria-label': 'Tirar ' + a.n, disabled: ja <= 0 }, icone('menos', 18));
       var mais = h('button', { type: 'button', 'aria-label': 'Adicionar ' + a.n }, icone('mais', 18));
       function pintar() { var q = sel[a.i] || 0; v.textContent = String(q); menos.disabled = q <= 0; mais.disabled = q >= a.m; li.classList.toggle('on', q > 0); mudou(); }
       menos.addEventListener('click', function () { sel[a.i] = Math.max(0, (sel[a.i] || 0) - 1); if (!sel[a.i]) delete sel[a.i]; pintar(); });
       mais.addEventListener('click', function () { sel[a.i] = Math.min(a.m, (sel[a.i] || 0) + 1); pintar(); });
       var li = h('li', null, h('span', { class: 'ad-nome' }, a.n, h('small', { text: '+ ' + L.brl(a.p) })), h('span', { class: 'ad-stp' }, menos, v, mais));
+      if (ja) { li.classList.add('on'); mais.disabled = ja >= a.m; }
       lista.appendChild(li);
     });
     // lista comprida não pode ficar entre o cliente e o botão: 4 à vista, o resto a um toque
@@ -1347,25 +1349,37 @@
     var foto = h('img', { class: 'hero-img', src: g.f || '', alt: '' });
     var opcoes = h('div', { class: 'gr-ops', role: 'radiogroup', 'aria-label': g.q });
     function it() { return mapa[escolhido]; }
+    // adicionais do combo escolhido: trocar de lanche mantém os que ele também aceita
+    var caixaAd = h('div', { class: 'gr-ad' }), qtLanches = /(\d+)\s*(lanche|hamb|burg)/i.exec(g.d || '');
+    function turbinar() {
+      var ads = adsDo(it());
+      Object.keys(adSel).forEach(function (i) { if (!ads.some(function (a) { return a.i === i; })) delete adSel[i]; });
+      caixaAd.textContent = '';
+      if (!ads.length) return;
+      caixaAd.appendChild(blocoAdicionais(adSel, atualizar, ads, 'Turbine seu combo', true));
+      if (qtLanches && Number(qtLanches[1]) > 1) caixaAd.appendChild(h('p', { class: 'ad-dica', text: 'Escreva na observação do pedido em qual lanche vai cada adicional.' }));
+    }
     function atualizar() {
       var x = it();
       valor.textContent = String(q); menos.disabled = q <= 1; mais.disabled = q >= 99;
       botao.disabled = !!x.eg;
-      botao.textContent = x.eg ? 'Em reposição · escolha outra opção' : 'Adicionar · ' + L.brl(x.pu * q);
+      botao.textContent = x.eg ? 'Em reposição · escolha outra opção' : 'Adicionar · ' + L.brl((x.pu + somaAd(adSel)) * q);
       if (x.f) foto.src = x.f;
       Array.prototype.forEach.call(opcoes.children, function (b) { var on = b.getAttribute('data-k') === escolhido; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.classList.toggle('on', on); });
     }
     g.o.forEach(function (o) {
-      opcoes.appendChild(h('button', { type: 'button', role: 'radio', class: 'gr-op', 'data-k': o.it.chave, onclick: function () { escolhido = o.it.chave; ui.grupo = ui.grupo || {}; ui.grupo[id] = escolhido; atualizar(); } },
+      opcoes.appendChild(h('button', { type: 'button', role: 'radio', class: 'gr-op', 'data-k': o.it.chave, onclick: function () { escolhido = o.it.chave; ui.grupo = ui.grupo || {}; ui.grupo[id] = escolhido; turbinar(); atualizar(); } },
         h('span', { class: 'gr-bola', 'aria-hidden': 'true' }), h('span', { class: 'gr-tx' }, h('span', { class: 'gr-nome' }, h('b', { text: o.r }), COMIDA && vemNoLanche(o.r) ? h('span', { class: 'gr-vem', text: vemNoLanche(o.r) }) : null), h('small', { text: o.it.eg ? 'Em reposição' : L.brl(o.it.pu) }))));
     });
     menos.addEventListener('click', function () { q = Math.max(1, q - 1); atualizar(); });
     mais.addEventListener('click', function () { q = Math.min(99, q + 1); atualizar(); });
     botao.addEventListener('click', function () {
-      var k = escolhido;
-      if (it().eg || !cabe(k)) return; carrinho[k] = Math.min(99, (carrinho[k] || 0) + q); guardar(); avisar(q + ' · ' + it().n + ' no pedido');
+      var k = chaveComAd(escolhido, adSel);
+      if (k !== escolhido && !derivar(k)) return;
+      if (it().eg || !cabe(k)) return; carrinho[k] = Math.min(99, (carrinho[k] || 0) + q); guardar(); avisar(q + ' · ' + (mapa[k] || it()).n + ' no pedido');
       voltar();
     });
+    turbinar();
     atualizar();
     var stpG = h('div', { class: 'stp grande', role: 'group', 'aria-label': 'Quantidade' }, menos, valor, mais);
     return h('div', { class: 'wrap' + (COMIDA ? ' det-novo' : '') },
@@ -1377,6 +1391,7 @@
         g.d ? h('p', { class: 'det-chamada', text: 'Vem: ' + g.d }) : null,
         h('h3', { text: g.q }),
         opcoes,
+        caixaAd,
         COMIDA ? null : h('h3', { text: 'Quantos?' }),
         COMIDA ? null : h('div', { class: 'escolha escolha-un' }, stpG),
         COMIDA ? null : botao),

@@ -17,12 +17,12 @@ describe('onde cada adicional entra', () => {
     expect(ids(base(), 'bt')).toEqual(['bacon', 'calabresa']);
     expect(ids(base(), 'smash')).toEqual(['blend', 'bacon', 'calabresa']);
   });
-  it('colunas: hambúrgueres e batata; bebida, combo e a base do Monte ficam de fora', () => {
-    expect(colunasDosAdicionais(base(), ps, ['Hambúrgueres', 'Combos', 'Acompanhamentos', 'Bebidas'], new Set(['cb'])).map((c) => c.nome)).toEqual(['Hambúrgueres', 'Batata']);
+  it('colunas: hambúrgueres, combos e batata; bebida e a base do Monte ficam de fora', () => {
+    expect(colunasDosAdicionais(base(), ps, ['Hambúrgueres', 'Combos', 'Acompanhamentos', 'Bebidas']).map((c) => c.nome)).toEqual(['Hambúrgueres', 'Combos', 'Batata']);
   });
   it('tirar e pôr por coluna não mexe na outra', () => {
     let s = base();
-    const [h, m] = colunasDosAdicionais(s, ps, ['Hambúrgueres'], new Set(['cb']));
+    const [h, , m] = colunasDosAdicionais(s, ps, ['Hambúrgueres']);
     s = porNaColuna(s, 'calabresa', h, false);
     expect([ids(s, 'smash'), ids(s, 'brutao'), ids(s, 'bt')]).toEqual([['blend', 'bacon'], ['blend', 'bacon'], ['bacon', 'calabresa']]);
     expect([entraNaColuna(s, 'calabresa', h), entraNaColuna(s, 'calabresa', m)]).toEqual(['nao', 'sim']);
@@ -36,7 +36,7 @@ describe('onde cada adicional entra', () => {
   it('só em alguns produtos aparece como parte', () => {
     const s = base();
     s.restaurante!.opcoes[0].adicionais = ['bacon'];
-    const [h] = colunasDosAdicionais(s, ps, ['Hambúrgueres'], new Set());
+    const [h] = colunasDosAdicionais(s, ps, ['Hambúrgueres']);
     expect(entraNaColuna(s, 'blend', h)).toBe('parte');
   });
 });

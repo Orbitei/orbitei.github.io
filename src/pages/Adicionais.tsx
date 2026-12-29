@@ -307,8 +307,7 @@ export default function Adicionais() {
 /** Tabela: onde cada adicional entra (hambúrguer, batata…). Vale igual para o cardápio e o PDV. */
 function OndeEntra({ ads }: { ads: AdicionalRestaurante[] }) {
   const { state, act } = useApp();
-  const grupos = state.loja.vitrine?.grupos ?? [];
-  const cols = colunasDosAdicionais(state.config, state.lista.produtos, state.lista.categorias, new Set(grupos.flatMap((g) => g.itens.map((i) => i.produtoId))));
+  const cols = colunasDosAdicionais(state.config, state.lista.produtos, state.lista.categorias);
   if (!cols.length) return null;
   return (
     <section className="card">
@@ -344,7 +343,7 @@ function OndeEntra({ ads }: { ads: AdicionalRestaurante[] }) {
           </tbody>
         </table>
       </div>
-      {grupos.length > 0 && <p className="muted small">Combos ainda não recebem adicional.</p>}
+      {cols.some((c) => /combo/i.test(c.nome)) && <p className="muted small">No combo, o adicional é cobrado uma vez. Com mais de um lanche, o cliente é avisado para escrever em qual ele vai.</p>}
     </section>
   );
 }

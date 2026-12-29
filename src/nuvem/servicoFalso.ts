@@ -108,6 +108,11 @@ function papelAqui(d: Docs = ler()): Papel | '' {
   if (a) return papelDe(a, quem);
   return ehOminis(quem) ? 'gerente' : '';
 }
+/** É da equipe Orbitei, de fora da equipe da loja? */
+function suporteAqui(d: Docs = ler()): boolean {
+  const quem = usuario()?.email ?? '';
+  return ehOminis(quem) && !acessoDe(d, LOJA_ID)?.equipe.includes(quem);
+}
 /** Chave de uma parte da loja aberta no localStorage (cada loja separada). */
 const chave = (parte: string) => `falso.${parte}.${LOJA_ID}`;
 const lerJson = <T,>(k: string, vazio: T): T => JSON.parse(localStorage.getItem(k) ?? 'null') ?? vazio;
@@ -165,7 +170,7 @@ function aplicarNoBanco(ops: Op[]) {
   const d = ler();
   // como as regras: o lote inteiro é recusado se uma gravação não puder (nada é gravado)
   const papel = papelAqui(d);
-  for (const op of ops) if (op.caminho[1] !== LOJA_ID || !podeGravar(papel, op, d[op.caminho.join('/')])) throw negado();
+  for (const op of ops) if (op.caminho[1] !== LOJA_ID || !podeGravar(papel, op, d[op.caminho.join('/')], suporteAqui(d))) throw negado();
   for (const op of ops) {
     const k = op.caminho.join('/');
     if (op.apagar) delete d[k];
@@ -253,7 +258,7 @@ export async function apagarPedidos(ids: string[]) {
 export async function mudarPedido(id: string, patch: Partial<Pedido>) {
   const t = lerPedidos();
   const op = { caminho: ['lojas', LOJA_ID, 'pedidos', id], dados: patch as Record<string, unknown>, campos: Object.keys(patch).map((c) => [c]) };
-  if (!podeGravar(papelAqui(), op, t[id] as Record<string, unknown> | undefined)) throw negado();
+  if (!podeGravar(papelAqui(), op, t[id] as Record<string, unknown> | undefined, suporteAqui())) throw negado();
   t[id] = { ...(t[id] as object), ...patch };
   localStorage.setItem(chave('pedidos'), JSON.stringify(t));
   window.dispatchEvent(new StorageEvent('storage', { key: chave('pedidos') }));

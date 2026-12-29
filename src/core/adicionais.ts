@@ -90,7 +90,7 @@ export function adicionaisDoProduto(s: Pick<Settings, 'restaurante'>, produtoId:
   return r.adicionais.filter((a) => (!soVendaveis || (a.ativo && a.disponivel && a.nome.trim())) && (!o.adicionais || o.adicionais.includes(a.id)));
 }
 
-/** Onde cada adicional entra: uma coluna por categoria com lanches, mais o "Monte o seu". Combos e bebidas ficam de fora. */
+/** Onde cada adicional entra: uma coluna por categoria com lanches, mais o "Monte o seu". Bebidas ficam de fora. */
 export interface ColunaAdicional {
   id: string;
   nome: string;
@@ -99,15 +99,15 @@ export interface ColunaAdicional {
   /** posição em monteSeu */
   monte?: number;
 }
-export function colunasDosAdicionais(s: Settings, produtos: Product[], categorias: string[], emGrupo: Set<string>): ColunaAdicional[] {
+export function colunasDosAdicionais(s: Settings, produtos: Product[], categorias: string[]): ColunaAdicional[] {
   const montes = s.restaurante?.monteSeu ?? [];
   const bases = new Set(montes.filter((m) => m.ativo && m.baseId).map((m) => m.baseId!));
   const usa = (id: string) => !!s.restaurante?.opcoes.find((o) => o.produtoId === id)?.usaAdicionais;
-  const vendaveis = produtos.filter((p) => p.venda && p.venda > 0 && !bases.has(p.id) && !emGrupo.has(p.id));
+  const vendaveis = produtos.filter((p) => p.venda && p.venda > 0 && !bases.has(p.id));
   const cats = [...categorias, ...new Set(vendaveis.map((p) => p.categoria))].filter((c, i, a) => a.indexOf(c) === i);
   const cols = cats.flatMap((c): ColunaAdicional[] => {
     const ps = vendaveis.filter((p) => p.categoria === c);
-    if (!ps.length || (!ps.some((p) => usa(p.id)) && !/lanche|burg|hamb|pizza|a[cç]a[ií]|por[cç]|prato|marmit/i.test(c))) return [];
+    if (!ps.length || (!ps.some((p) => usa(p.id)) && !/lanche|burg|hamb|pizza|a[cç]a[ií]|por[cç]|combo|prato|marmit/i.test(c))) return [];
     return [{ id: `c:${c}`, nome: c || 'Sem categoria', produtos: ps.map((p) => p.id) }];
   });
   return [...cols, ...montes.flatMap((m, i) => (m.ativo && m.baseId ? [{ id: `m:${i}`, nome: m.nome || 'Monte o seu', produtos: [], monte: i }] : []))];

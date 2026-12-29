@@ -1,3 +1,4 @@
+import { comparador } from './ordemCardapio';
 import { achadorDeBrinde, casaDe, casaParaCardapio, type DestaquePublicado } from './destaquesCasa';
 import { linkZapTexto } from './zapLink';
 import { divulgaDe } from './divulga';
@@ -119,6 +120,7 @@ export function vitrineDe(loja: Pick<StoreInfo, 'vitrine'> | null | undefined): 
     minGramas: min,
     ocultos: Array.isArray(v.ocultos) ? v.ocultos.filter((x): x is string => typeof x === 'string') : [],
     ocultarSemEstoque: v.ocultarSemEstoque === true,
+    ...(Array.isArray(v.ordem) && v.ordem.length ? { ordem: v.ordem.filter((x): x is string => typeof x === 'string') } : {}),
     ...(Array.isArray(v.mostrarSemEstoque) ? { mostrarSemEstoque: v.mostrarSemEstoque.filter((x): x is string => typeof x === 'string') } : {}),
     ...(lerGrupos(v.grupos).length ? { grupos: lerGrupos(v.grupos) } : {}),
     ...(v.sugestoes === false ? { sugestoes: false } : {}),
@@ -481,7 +483,8 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   }
   const ordem = [...lista.categorias.filter((c) => porCat.has(c)), ...[...porCat.keys()].filter((c) => !lista.categorias.includes(c) && c !== 'Outros'), ...(porCat.has('Outros') ? ['Outros'] : [])];
   const unicas = [...new Set(ordem)];
-  const categorias = unicas.map((nome) => ({ nome, itens: porCat.get(nome)!.sort((a, b) => a.n.localeCompare(b.n, 'pt-BR')) }));
+  const cmp = comparador(v.ordem);
+  const categorias = unicas.map((nome) => ({ nome, itens: porCat.get(nome)!.sort((a, b) => cmp({ id: a.i, nome: a.n }, { id: b.i, nome: b.n })) }));
   // cartões com escolha: só os produtos que estão no catálogo; com menos de 2, o grupo não aparece
   const grPub: GrupoPublicado[] = [];
   for (const g of v.grupos ?? []) {
