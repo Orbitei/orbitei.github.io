@@ -338,7 +338,7 @@ export async function mudarPlano(loja: string, plano: Acesso['plano']): Promise<
   localStorage.setItem(DB, JSON.stringify(d));
 }
 
-export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', 'privado', 'custoVendas', ...COLECOES] as const;
+export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', 'privado', 'custoVendas', 'sinal', ...COLECOES] as const;
 export type DocDaLoja = { caminho: string; dados: Record<string, unknown> };
 export async function copiaDaLoja(loja: string): Promise<DocDaLoja[]> {
   if (!ehOminis(usuario()?.email ?? '')) throw negado();
@@ -422,8 +422,13 @@ export async function visitasDesde(loja: string, dia: string): Promise<Record<st
   const t = JSON.parse(localStorage.getItem(`falso.visitasDia.${loja}`) ?? '{}') as Record<string, number>;
   return Object.fromEntries(Object.entries(t).filter(([d]) => d >= dia));
 }
+export async function sinalDeUso(quando: string): Promise<void> {
+  localStorage.setItem(chave('sinal'), quando);
+}
 export async function usoDaLoja(loja: string): Promise<{ ultimo: string; produtos: number }> {
   const h = (JSON.parse(localStorage.getItem(`falso.historico.${loja}`) ?? '[]') as Registro[]).sort((a, b) => b.quando.localeCompare(a.quando));
+  const usou = localStorage.getItem(`falso.sinal.${loja}`) ?? '';
+  if (usou > (h[0]?.quando ?? '')) return { ultimo: usou, produtos: colDe(loja, 'produtos').length };
   return { ultimo: h[0]?.quando ?? localStorage.getItem(`falso.uso.${loja}`) ?? '', produtos: colDe(loja, 'produtos').length || Number(localStorage.getItem(`falso.produtos.${loja}`) ?? 0) };
 }
 

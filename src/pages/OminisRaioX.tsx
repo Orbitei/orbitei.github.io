@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Button, Chip } from '../ui/ui';
-import { formatBRL } from '../core/money';
 import { diasAtras, raioX, saude, SAUDE, type RaioX as Dados } from '../core/raioX';
 import { variacao } from '../core/comercial';
 import type { Acesso } from '../core/lojas';
@@ -13,8 +12,6 @@ type Servico = {
   recuperarSenha: (email: string) => Promise<void>;
 };
 
-const reais = (c: number) => formatBRL(c).replace(/,00$/, '');
-
 export function SeloSaude({ ultimo, hoje }: { ultimo: string | undefined; hoje: string }) {
   if (ultimo === undefined) return <span className="om-sub">…</span>;
   const s = saude(ultimo, hoje);
@@ -22,7 +19,7 @@ export function SeloSaude({ ultimo, hoje }: { ultimo: string | undefined; hoje: 
   return <Chip tone={SAUDE[s.tipo].tom}>{`${SAUDE[s.tipo].nome}${s.tipo === 'nova' ? '' : quando}`}</Chip>;
 }
 
-/** Como a loja está vendendo e usando o sistema (últimos 30 dias). Só números somados. */
+/** Como a loja está vendendo e usando o sistema (últimos 30 dias). Só contagens: nenhum valor em R$ nem dado de cliente. */
 export function RaioXLoja({ loja, servico, hoje, ultimo, produtos, avisar }: { loja: Acesso; servico: Servico; hoje: string; ultimo?: string; produtos?: number; avisar: (t: string, tom?: 'erro') => void }) {
   const [d, setD] = useState<Dados | null>(null);
   const [erro, setErro] = useState(false);
@@ -56,22 +53,19 @@ export function RaioXLoja({ loja, servico, hoje, ultimo, produtos, avisar }: { l
         <span />
       </div>
     );
-  const delta = variacao(d.faturamento, d.faturamentoAntes);
-  const max = Math.max(1, ...d.serie.map((s) => s.total));
+  const delta = variacao(d.vendas, d.vendasAntes);
+  const max = Math.max(1, ...d.serie.map((s) => s.vendas));
   const i = sel ?? d.serie.length - 1;
   const s = d.serie[i];
   return (
     <div className="om-raiox">
+      <p className="muted small">Só quantidades, para saber se a loja precisa de ajuda. O valor vendido fica com a loja.</p>
       <div className="om-raiox-kpis">
         <div className="om-mini destaque">
-          <span>Vendeu em 30 dias</span>
-          <strong>{reais(d.faturamento)}</strong>
-          {delta != null && <b className={delta >= 0 ? 'sobe' : 'desce'}>{delta >= 0 ? '▲' : '▼'} {delta >= 200 && d.faturamentoAntes > 0 ? `${String(Math.round((d.faturamento / d.faturamentoAntes) * 10) / 10).replace('.', ',')}×` : `${Math.abs(delta)}%`} sobre os 30 dias antes</b>}
-        </div>
-        <div className="om-mini">
-          <span>Vendas</span>
+          <span>Vendas em 30 dias</span>
           <strong>{d.vendas}</strong>
-          <small>ticket médio {reais(d.ticket)}</small>
+          {delta != null && <b className={delta >= 0 ? 'sobe' : 'desce'}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)}%</b>}
+          <small>{delta == null ? 'sem comparação ainda' : 'contra os 30 dias antes'}</small>
         </div>
         <div className="om-mini">
           <span>Frequência</span>
@@ -81,7 +75,7 @@ export function RaioXLoja({ loja, servico, hoje, ultimo, produtos, avisar }: { l
         <div className="om-mini">
           <span>Pedidos pelo catálogo</span>
           <strong>{d.pedidos}</strong>
-          <small>{d.pedidos ? reais(d.pedidosValor) : 'nenhum ainda'}</small>
+          <small>{d.pedidos ? 'nos últimos 30 dias' : 'nenhum ainda'}</small>
         </div>
         <div className="om-mini">
           <span>Visitas no catálogo</span>
@@ -100,16 +94,15 @@ export function RaioXLoja({ loja, servico, hoje, ultimo, produtos, avisar }: { l
               onMouseEnter={() => setSel(k)}
               onFocus={() => setSel(k)}
               onClick={() => setSel(k)}
-              aria-label={`${diaBR(x.dia)}: ${x.vendas} vendas, ${formatBRL(x.total)}`}
+              aria-label={`${diaBR(x.dia)}: ${x.vendas} vendas`}
             >
-              <span style={{ height: `${x.vendas ? Math.max(6, (x.total / max) * 100) : 3}%` }} />
+              <span style={{ height: `${x.vendas ? Math.max(6, (x.vendas / max) * 100) : 3}%` }} />
             </button>
           ))}
         </div>
         <p className="om-graf-dica">
           <strong>{diaBR(s.dia)}</strong>
           <span>{s.vendas} venda{s.vendas === 1 ? '' : 's'}</span>
-          <span>{formatBRL(s.total)}</span>
         </p>
       </div>
 

@@ -496,7 +496,7 @@ export async function mudarPlano(loja: string, plano: Acesso['plano']): Promise<
 }
 
 /** Partes de cada loja no banco (para a cópia e para excluir a loja inteira). */
-export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', 'privado', 'custoVendas', ...COLECOES] as const;
+export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', 'privado', 'custoVendas', 'sinal', ...COLECOES] as const;
 export type DocDaLoja = { caminho: string; dados: Record<string, unknown> };
 
 /** Lê tudo da loja (Ominis, com o suporte ligado pela loja): vira o arquivo de cópia antes de excluir. */
@@ -597,13 +597,20 @@ export async function visitasDesde(loja: string, dia: string): Promise<Record<st
   const s = await getDocs(query(collection(db, 'lojas', loja, 'visitas'), where(documentId(), '>=', dia)));
   return Object.fromEntries(s.docs.map((d) => [d.id, Number((d.data() as { v?: number }).v) || 0]));
 }
+/** Avisa que a loja usou o sistema (venda também conta). Só a hora: nada do que foi feito. */
+export function sinalDeUso(quando: string): Promise<void> {
+  return setDoc(doc(db, 'lojas', LOJA_ID, 'sinal', 'uso'), { quando });
+}
 /** Raio-X: quando a loja mexeu no sistema pela última vez ('' se nunca) e quantos produtos tem. */
 export async function usoDaLoja(loja: string): Promise<{ ultimo: string; produtos: number }> {
-  const [h, p] = await Promise.all([
+  const [h, p, u] = await Promise.all([
     getDocs(query(collection(db, 'lojas', loja, 'historico'), orderBy('quando', 'desc'), limit(1))).catch(() => null),
     getCountFromServer(collection(db, 'lojas', loja, 'produtos')).catch(() => null),
+    getDoc(doc(db, 'lojas', loja, 'sinal', 'uso')).catch(() => null),
   ]);
-  return { ultimo: h?.docs[0] ? String((h.docs[0].data() as { quando?: string }).quando ?? '') : '', produtos: p?.data().count ?? 0 };
+  const mudou = h?.docs[0] ? String((h.docs[0].data() as { quando?: string }).quando ?? '') : '';
+  const usou = u?.exists() ? String((u.data() as { quando?: string }).quando ?? '') : '';
+  return { ultimo: usou > mudou ? usou : mudou, produtos: p?.data().count ?? 0 };
 }
 
 /** Contato do dono para a cobrança (WhatsApp ou telefone da Minha loja). */

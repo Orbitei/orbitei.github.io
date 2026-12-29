@@ -71,11 +71,13 @@ export const TRAVA_LOJA_VISUAL = [['vitrine', 'visual'], ['vitrine', 'artes'], [
 export const TRAVA_PIX = [['config', 'orcamentoCfg', 'pixChave'], ['config', 'orcamentoCfg', 'pixOriginal']];
 const pega = (o: unknown, c: string[]): unknown => c.reduce<unknown>((x, k) => (x && typeof x === 'object' ? (x as Record<string, unknown>)[k] : undefined), o);
 const vazio = (x: unknown) => (x == null || ehDel(x) || (typeof x === 'string' && !x.trim()) ? '' : x);
+/** Como o Firestore compara: a ordem das chaves não conta. */
+const emOrdem = (x: unknown): unknown => (Array.isArray(x) ? x.map(emOrdem) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, emOrdem(v)])) : x);
 /** A gravação muda algum dos campos? Sem `campos`, o documento inteiro é trocado. */
 function mexe(g: Gravacao, atual: Record<string, unknown> | undefined, travas: string[][]): boolean {
   return travas.some((c) => {
     if (g.campos && !g.campos.some((f) => f.every((k, i) => i >= c.length || k === c[i]))) return false;
-    return !mesmo(vazio(pega(g.dados, c)), vazio(pega(atual, c)));
+    return !mesmo(emOrdem(vazio(pega(g.dados, c))), emOrdem(vazio(pega(atual, c))));
   });
 }
 

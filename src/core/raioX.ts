@@ -25,6 +25,8 @@ export interface RaioX {
   visitas: number;
   /** pedidos / visitas, em % (null sem visitas) */
   conversao: number | null;
+  /** número de vendas dos `dias` anteriores, para comparar */
+  vendasAntes: number;
   /** faturamento dos `dias` anteriores, para comparar */
   faturamentoAntes: number;
 }
@@ -49,7 +51,7 @@ export function raioX(vendasDia: Record<string, Record<string, Venda>>, pedidos:
   const iniAntes = diasAtras(hoje, dias * 2 - 1);
   const serie = Array.from({ length: dias }, (_, i) => ({ dia: diasAtras(hoje, dias - 1 - i), total: 0, vendas: 0 }));
   const porDia = new Map(serie.map((s) => [s.dia, s]));
-  let vendas = 0, faturamento = 0, faturamentoAntes = 0, ultimaVenda = '';
+  let vendas = 0, faturamento = 0, faturamentoAntes = 0, vendasAntes = 0, ultimaVenda = '';
   for (const [dia, mapa] of Object.entries(vendasDia)) {
     for (const v of Object.values(mapa ?? {})) {
       if (!v || v.cancelada) continue;
@@ -63,7 +65,10 @@ export function raioX(vendasDia: Record<string, Record<string, Venda>>, pedidos:
           s.vendas++;
         }
         if ((v.quando ?? dia) > ultimaVenda) ultimaVenda = v.quando ?? dia;
-      } else if (dia >= iniAntes && dia < ini) faturamentoAntes += t;
+      } else if (dia >= iniAntes && dia < ini) {
+        faturamentoAntes += t;
+        vendasAntes++;
+      }
     }
   }
   const noPeriodo = pedidos.filter((p) => diaBR(p.criado) >= ini && p.situacao !== 'cancelado');
@@ -81,6 +86,7 @@ export function raioX(vendasDia: Record<string, Record<string, Venda>>, pedidos:
     visitas,
     conversao: visitas ? Math.round((noPeriodo.length / visitas) * 1000) / 10 : null,
     faturamentoAntes,
+    vendasAntes,
   };
 }
 

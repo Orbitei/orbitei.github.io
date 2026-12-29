@@ -53,6 +53,11 @@ describe('trava: Pix, WhatsApp e visual', () => {
     expect(r.permitido.loja!.vitrine!.slogan).toBe('Oi');
     for (const op of r.ops) expect(podeGravar('gerente', op, docDe(base, op.caminho))).toBe(true);
   });
+  it('visual guardado com os campos em outra ordem não vira recusa', () => {
+    const a = { ...LOJA, vitrine: { visual: { tema: 'escuro', estilo: 'restaurante' } } };
+    const b = { ...LOJA, vitrine: { visual: { estilo: 'restaurante', tema: 'escuro' }, slogan: 'x' } };
+    expect(podeGravar('gerente', { caminho: ['lojas', 'loja', 'meta', 'loja'], dados: b as never }, a as never)).toBe(true);
+  });
   it('histórico: ninguém reescreve nem apaga', () => {
     const c = ['lojas', 'loja', 'historico', 'h1'];
     expect(podeGravar('gerente', { caminho: c, dados: { a: 1 } })).toBe(true);

@@ -370,3 +370,5 @@ input[type=color] { width: 48px; height: 40px; padding: 2px; border-radius: 10px
 .om-excluir-campo input { min-height: 40px; }
 .om-excluir-erro { color: #a3332a; font-size: .875rem; }
 .om-excluir-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.om-raiox-kpis .om-mini.destaque small { color: inherit; opacity: .85; }

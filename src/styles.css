@@ -1978,3 +1978,5 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 
 .trava { border: 0; margin: 0; padding: 0; min-width: 0; display: contents; }
 .trava[disabled] :is(input, select, button, textarea) { opacity: .55; cursor: not-allowed; }
+.ord .ad-ordem { order: -1; }
+.list-card .row-actions .link-btn { margin-right: 10px; }

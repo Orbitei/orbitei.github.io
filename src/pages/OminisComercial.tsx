@@ -25,6 +25,7 @@ export const diaBR = (iso: string) => iso.split('-').reverse().join('/');
 /** Selo da situação do pagamento. */
 export function SeloPagamento({ s }: { s: Situacao }) {
   if (s.tipo === 'teste') return <Chip tone="info">Teste: faltam {s.faltam} dias</Chip>;
+  if (s.tipo === 'decidir') return <Chip tone="warn">Teste acabou: falta decidir</Chip>;
   if (s.tipo === 'em-dia') return <Chip tone="ok">Em dia · próximo {diaBR(s.proximo).slice(0, 5)}</Chip>;
   if (s.tipo === 'vence-logo') return <Chip tone="warn">{s.faltam === 0 ? 'Vence hoje' : `Vence em ${s.faltam} dia${s.faltam > 1 ? 's' : ''}`}</Chip>;
   const chip = <Chip tone="bad">{`Atrasada ${s.dias} dia${s.dias === 1 ? '' : 's'}`}</Chip>;

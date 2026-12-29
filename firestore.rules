@@ -34,6 +34,24 @@ service cloud.firestore {
       return suporte(loja) || (membro(loja) && acesso(loja).papeis.get(email(), 'caixa') in ['dono', 'gerente']);
     }
 
+    // ---------- o que só o dono muda: chave Pix, telefone, WhatsApp de vendas e visual ----------
+    // o suporte da Ominis pode mudar o visual, nunca o Pix nem o WhatsApp
+    function pixIgual() {
+      let a = resource.data.get('config', {}).get('orcamentoCfg', {});
+      let d = request.resource.data.get('config', {}).get('orcamentoCfg', {});
+      return d.get('pixChave', '') == a.get('pixChave', '') && d.get('pixOriginal', '') == a.get('pixOriginal', '');
+    }
+    function contatoIgual() {
+      return request.resource.data.get('telefone', '') == resource.data.get('telefone', '')
+        && request.resource.data.get('vitrine', {}).get('whatsapp', '') == resource.data.get('vitrine', {}).get('whatsapp', '');
+    }
+    function visualIgual() {
+      return request.resource.data.get('vitrine', {}).get('visual', null) == resource.data.get('vitrine', {}).get('visual', null)
+        && request.resource.data.get('vitrine', {}).get('artes', null) == resource.data.get('vitrine', {}).get('artes', null)
+        && request.resource.data.get('cores', null) == resource.data.get('cores', null)
+        && request.resource.data.get('logo', null) == resource.data.get('logo', null);
+    }
+
     // ---------- o que o caixa pode gravar (o resto é só de dono e gerente) ----------
     // raiz da loja: só vendas pausadas e lista de compras, dentro de config
     function raizDoCaixa() {
@@ -179,14 +197,21 @@ service cloud.firestore {
     // O caixa grava só o que o PDV precisa (veja as funções acima e src/core/permissoes.ts).
     match /lojas/{loja} {
       allow read: if membro(loja) || suporte(loja);
-      allow create, delete: if gestor(loja);
-      allow update: if gestor(loja) || (membro(loja) && raizDoCaixa());
+      allow create: if gestor(loja);
+      allow delete: if dono(loja) || suporte(loja);
+      allow update: if dono(loja) || (gestor(loja) && pixIgual()) || (membro(loja) && raizDoCaixa());
 
       // cópias (backup completo), custos e margens (privado, custoVendas), compras (lotes), orçamentos e o
       // histórico de alterações: só dono, gerente e a Ominis leem. O caixa vende sem ver custo nem lucro.
       match /{col}/{resto=**} {
         allow read: if suporte(loja) || (membro(loja) && (!(col in ['copias', 'privado', 'custoVendas', 'lotes', 'orcamentos', 'historico']) || gestor(loja)));
-        allow write: if gestor(loja);
+        allow write: if gestor(loja) && !(col in ['meta', 'historico']);
+      }
+      // dados e página da loja: Pix, WhatsApp e visual só o dono muda
+      match /meta/{doc} {
+        allow create: if gestor(loja);
+        allow delete: if dono(loja) || suporte(loja);
+        allow update: if dono(loja) || (gestor(loja) && contatoIgual() && (suporte(loja) || visualIgual()));
       }
 
       // caixa: estoque pela venda
@@ -207,9 +232,17 @@ service cloud.firestore {
           || (col == 'contas' && request.resource.data.get('tipo', '') == 'receber'
               && (resource == null || resource.data.get('tipo', '') == 'receber')));
       }
-      // histórico de alterações: toda a equipe acrescenta; ninguém da equipe muda o que já foi escrito
+      // sinal de uso: a equipe grava só a hora em que o sistema foi usado (a Administração vê se a loja parou)
+      match /sinal/uso {
+        allow create, update: if membro(loja) && request.resource.data.keys().hasOnly(['quando'])
+          && request.resource.data.quando is string && request.resource.data.quando.size() <= 40;
+      }
+      // histórico de alterações: toda a equipe acrescenta; ninguém muda o que já foi escrito, nem o dono
+      // (repetir o mesmo envio passa; apagar, só a Ominis, ao excluir a loja inteira)
       match /historico/{id} {
-        allow create: if membro(loja);
+        allow create: if membro(loja) || suporte(loja);
+        allow update: if gestor(loja) && request.resource.data == resource.data;
+        allow delete: if suporte(loja);
       }
 
       // catálogo e página da loja: qualquer pessoa lê (só nome, categoria, preço e foto; nunca custos); só dono e gerente publicam

@@ -71,6 +71,10 @@ export interface FichaCliente {
   atendimentos?: Atendimento[];
   /** dia em que a loja saiu (pausada por cancelamento ou atraso); vazio = segue cliente */
   saida?: string;
+  /** períodos em que ficou parada e voltou: não geram mensalidade */
+  pausas?: { de: string; ate: string }[];
+  /** só na tela, nunca gravado: a loja ainda está "em teste" (não contratou) */
+  emTeste?: boolean;
   atualizado?: string;
 }
 
@@ -142,19 +146,51 @@ export const venceEm = (mes: string, dia: number) => `${mes}-${String(Math.min(2
 
 export type Situacao =
   | { tipo: 'teste'; faltam: number }
+  | { tipo: 'decidir'; dias: number }
   | { tipo: 'em-dia'; proximo: string }
   | { tipo: 'vence-logo'; vence: string; faltam: number }
   | { tipo: 'atrasado'; vence: string; dias: number; /** mensalidades em aberto */ meses: number; acao: 'aguardar' | 'lembrar' | 'pausar' };
+
+/** O vencimento caiu num período em que a loja estava parada (ou depois de sair)? */
+const parada = (f: FichaCliente, v: string) => (!!f.saida && v > f.saida) || !!f.pausas?.some((p) => v > p.de && v < p.ate);
+/** Teste que ninguém contratou: não vira receita nem atraso. */
+export const semContrato = (f: FichaCliente) => !!f.emTeste && !f.pagamentos.length;
+/** A loja voltou depois de parada: o período fica guardado e não é cobrado. */
+export function voltar(f: FichaCliente, hoje: string): FichaCliente {
+  if (!f.saida) return f;
+  const { saida, ...resto } = f;
+  return { ...resto, pausas: [...(f.pausas ?? []), { de: saida, ate: hoje }].slice(-24) };
+}
+/** Contratou depois de o teste acabar: a assinatura começa no dia em que decidiu. */
+export const contratar = (f: FichaCliente, hoje: string): FichaCliente =>
+  f.pagamentos.length || hoje <= f.inicio ? f : { ...f, inicio: hoje, vencimento: Math.min(28, Number(hoje.slice(8, 10)) || 10) };
+
+/**
+ * Quanto vence neste mês: a mensalidade, ou o ano inteiro no mês em que o plano anual renova
+ * (os outros 11 meses não têm nada a receber).
+ */
+export function aReceber(f: FichaCliente, cat: CatalogoComercial, mes: string): number {
+  const v = venceEm(mes, f.vencimento);
+  if (semContrato(f) || v < f.inicio || parada(f, v)) return 0;
+  if (f.ciclo !== 'anual') return mensalidade(f, cat);
+  const pago = f.pagamentos.find((p) => p.mes === mes);
+  const antes = f.pagamentos.find((p) => p.mes === somaMeses(mes, -1));
+  if (pago) return antes?.pagoEm === pago.pagoEm ? 0 : f.pagamentos.filter((p) => p.pagoEm === pago.pagoEm).reduce((a, p) => a + p.valor, 0);
+  return antes || venceEm(somaMeses(mes, -1), f.vencimento) < f.inicio ? valorCobranca(f, cat) : 0;
+}
+/** Dinheiro que entrou no mês, pela data em que foi pago. */
+export const entrou = (f: FichaCliente, mes: string) => f.pagamentos.filter((p) => p.pagoEm.slice(0, 7) === mes).reduce((a, p) => a + p.valor, 0);
 
 /** Meses com vencimento já passado (desde o começo da assinatura) que não foram pagos, do mais antigo ao mais novo. */
 export function mesesEmAberto(f: FichaCliente, hoje: string): string[] {
   const pagos = new Set(f.pagamentos.map((p) => p.mes));
   const abertos: string[] = [];
+  if (semContrato(f)) return abertos;
   let mes = f.inicio.slice(0, 7);
-  for (let i = 0; i < 240 && venceEm(mes, f.vencimento) <= hoje; i++, mes = proximoMes(mes)) {
+  for (let i = 0; i < 240 && venceEm(mes, f.vencimento) < hoje; i++, mes = proximoMes(mes)) {
     const v = venceEm(mes, f.vencimento);
-    // loja que saiu não acumula dívida depois da saída
-    if (v >= f.inicio && !pagos.has(mes) && (!f.saida || v <= f.saida)) abertos.push(mes);
+    // loja que saiu ou ficou parada não acumula dívida desse tempo
+    if (v >= f.inicio && !pagos.has(mes) && !parada(f, v)) abertos.push(mes);
   }
   return abertos;
 }
@@ -165,6 +201,7 @@ export function mesesEmAberto(f: FichaCliente, hoje: string): string[] {
  */
 export function situacao(f: FichaCliente, hoje: string, cat: Pick<CatalogoComercial, 'lembreteDias' | 'pausaDias'>): Situacao {
   if (hoje < f.inicio) return { tipo: 'teste', faltam: entreDias(hoje, f.inicio) };
+  if (semContrato(f)) return { tipo: 'decidir', dias: entreDias(f.inicio, hoje) };
   const abertos = mesesEmAberto(f, hoje);
   if (abertos.length) {
     const vence = venceEm(abertos[0], f.vencimento);
@@ -172,10 +209,13 @@ export function situacao(f: FichaCliente, hoje: string, cat: Pick<CatalogoComerc
     return { tipo: 'atrasado', vence, dias, meses: abertos.length, acao: dias >= cat.pausaDias ? 'pausar' : dias >= cat.lembreteDias ? 'lembrar' : 'aguardar' };
   }
   const mes = hoje.slice(0, 7);
-  const proxMes = hoje >= venceEm(mes, f.vencimento) ? proximoMes(mes) : mes;
+  // no próprio dia ainda é "vence hoje"; mês já pago (ou o ano inteiro) passa para o próximo em aberto
+  let proxMes = hoje > venceEm(mes, f.vencimento) ? proximoMes(mes) : mes;
+  const pagos = new Set(f.pagamentos.map((p) => p.mes));
+  while (pagos.has(proxMes)) proxMes = proximoMes(proxMes);
   const proximo = venceEm(proxMes, f.vencimento);
   const faltam = entreDias(hoje, proximo);
-  if (faltam <= 3 && !f.pagamentos.some((p) => p.mes === proxMes)) return { tipo: 'vence-logo', vence: proximo, faltam };
+  if (faltam <= 3) return { tipo: 'vence-logo', vence: proximo, faltam };
   return { tipo: 'em-dia', proximo };
 }
 function proximoMes(mes: string) {
@@ -189,6 +229,8 @@ export function mesAPagar(f: FichaCliente, hoje: string, cat: Pick<CatalogoComer
   if (s.tipo === 'atrasado') return s.vence.slice(0, 7);
   if (s.tipo === 'vence-logo') return s.vence.slice(0, 7);
   if (s.tipo === 'em-dia') return s.proximo.slice(0, 7);
+  // teste que acabou: o primeiro mês é o de hoje
+  if (s.tipo === 'decidir') return hoje.slice(0, 7);
   return f.inicio.slice(0, 7);
 }
 
@@ -212,16 +254,16 @@ export function pontualidade(f: FichaCliente): { total: number; emDia: number } 
   return { total: f.pagamentos.length, emDia };
 }
 
-/** Números do topo: previsto e recebido no mês, e quantas lojas em cada situação. */
+/** Números do topo: o que vence e o que entrou no mês (as mesmas contas do gráfico), e quantas lojas em cada situação. */
 export function resumoMes(fichas: FichaCliente[], cat: CatalogoComercial, hoje: string) {
   const mes = hoje.slice(0, 7);
   let previsto = 0, recebido = 0;
-  const conta = { teste: 0, 'em-dia': 0, 'vence-logo': 0, atrasado: 0 };
+  const conta = { teste: 0, decidir: 0, 'em-dia': 0, 'vence-logo': 0, atrasado: 0 };
   for (const f of fichas) {
     const s = situacao(f, hoje, cat);
     conta[s.tipo]++;
-    if (s.tipo !== 'teste') previsto += mensalidade(f, cat);
-    recebido += f.pagamentos.filter((p) => p.pagoEm.slice(0, 7) === mes).reduce((a, p) => a + p.valor, 0);
+    previsto += aReceber(f, cat, mes);
+    recebido += entrou(f, mes);
   }
   return { previsto, recebido, conta };
 }
@@ -273,6 +315,7 @@ export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
             .map((a) => ({ id: txt(a.id, 40) || newId(), quando: dataOk(a.quando) || '2026-01-01', problema: txt(a.problema, 500), solucao: txt(a.solucao, 1000), feito: a.feito === true })),
         }
       : {}),
+    ...(Array.isArray(raw.pausas) && raw.pausas.length ? { pausas: raw.pausas.filter(isObj).flatMap((p) => (dataOk(p.de) && dataOk(p.ate) ? [{ de: dataOk(p.de), ate: dataOk(p.ate) }] : [])).slice(-24) } : {}),
     ...(dataOk(raw.saida) ? { saida: dataOk(raw.saida) } : {}),
     ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}),
   };
@@ -290,17 +333,15 @@ export function ultimosMeses(hoje: string, n: number): string[] {
 }
 
 /**
- * Previsto x recebido por mês (competência). Previsto: mensalidade de hoje de cada loja
- * que já tinha passado do teste naquele vencimento. Recebido: pagamentos daquele mês.
+ * A receber x entrou, por mês. A receber: o que vencia naquele mês. Entrou: o dinheiro pela data do pagamento.
  */
 export function serieMeses(fichas: FichaCliente[], cat: CatalogoComercial, hoje: string, n = 6): { mes: string; previsto: number; recebido: number }[] {
   return ultimosMeses(hoje, n).map((mes) => {
     let previsto = 0, recebido = 0;
     for (const f of fichas) {
-      const v = venceEm(mes, f.vencimento);
-      // loja que saiu conta até o mês da saída; o que ela pagou continua no recebido
-      if (v >= f.inicio && (!f.saida || v <= f.saida)) previsto += mensalidade(f, cat);
-      recebido += f.pagamentos.filter((p) => p.mes === mes).reduce((s, p) => s + p.valor, 0);
+      // loja que saiu conta até o mês da saída; o que ela pagou continua no que entrou
+      previsto += aReceber(f, cat, mes);
+      recebido += entrou(f, mes);
     }
     return { mes, previsto, recebido };
   });

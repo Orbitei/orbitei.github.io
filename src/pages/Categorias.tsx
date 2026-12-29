@@ -7,6 +7,7 @@ import { norm } from '../core/normalize';
 import { OrdemItens } from '../components/OrdemItens';
 import { cartoesDaCategoria } from '../core/ordemCardapio';
 import { vitrineDe } from '../core/vitrine';
+import { segmentoDe } from '../core/segmentos';
 import { planoCategorias } from '../core/categorias';
 
 export default function Categorias() {
@@ -19,6 +20,8 @@ export default function Categorias() {
   const count = (c: string) => produtos.filter((p) => p.categoria === c).length;
   const semCat = produtos.filter((p) => !p.categoria).length;
   const plano = planoCategorias(categorias);
+  // a organização sugerida é a de empório (grãos, temperos…)
+  const comida = segmentoDe(state.config.segmento)?.catalogo === 'restaurante' || vitrineDe(state.loja).visual?.estilo === 'restaurante';
   const [aberta, setAberta] = useState<string | null>(null);
   const v = vitrineDe(state.loja);
   const mover = (i: number, d: -1 | 1) => {
@@ -101,7 +104,7 @@ export default function Categorias() {
     <div className="page narrow">
       <PageHeader titulo="Categorias e ordem" subtitulo="A ordem daqui é a que o cliente vê no cardápio, e a mesma do PDV." />
 
-      {plano.mudou && produtos.length > 0 && (
+      {plano.mudou && produtos.length > 0 && !comida && (
         <section className="card cat-sugestao" aria-labelledby="cat-sug-titulo">
           <div>
             <h2 id="cat-sug-titulo">Organização sugerida</h2>
@@ -123,7 +126,7 @@ export default function Categorias() {
           adicionar();
         }}
       >
-        <input aria-label="Nome da nova categoria" placeholder="Nome da nova categoria (ex.: Grãos, Temperos, Bovinos)" value={nova} onChange={(e) => setNova(e.target.value)} />
+        <input aria-label="Nome da nova categoria" placeholder={comida ? 'Nome da nova categoria (ex.: Sobremesas)' : 'Nome da nova categoria (ex.: Grãos, Temperos, Bovinos)'} value={nova} onChange={(e) => setNova(e.target.value)} />
         <Button icon="plus" disabled={!nova.trim()} onClick={adicionar}>
           Adicionar
         </Button>

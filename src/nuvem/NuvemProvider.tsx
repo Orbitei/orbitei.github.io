@@ -256,6 +256,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     if (regs.length && svc.current && lojaRef.current?.id === m.loja) await svc.current.registrar(regs).catch(() => undefined);
   }, []);
 
+  const sinal = useRef<Record<string, number>>({});
   /** Envia o que mudou neste aparelho desde a última vez. */
   const enviar = useCallback(() => {
     const s = svc.current;
@@ -289,6 +290,11 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       m.t = window.setTimeout(() => void registrarJa(), 12_000);
     }
     if (regs.length) s.registrar(regs).catch(() => undefined);
+    // uma vez por hora, conta que a loja está em uso: venda não entra no histórico e a loja parecia parada
+    if (!deFora && Date.now() - (sinal.current[lojaDeste] ?? 0) > 3600e3) {
+      sinal.current[lojaDeste] = Date.now();
+      s.sinalDeUso(new Date().toISOString()).catch(() => undefined);
+    }
     const antes = base.current;
     base.current = permitido;
     setPendentes((n) => n + 1);
