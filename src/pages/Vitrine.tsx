@@ -98,7 +98,7 @@ export default function Vitrine() {
   };
   const [tipoNovo, setTipoNovo] = useState<TipoBotao>('maps');
 
-  const { fase, servico } = useNuvem();
+  const { fase, servico, catalogo } = useNuvem();
   const naNuvem = fase === 'conectado';
   // capa do cartão que abre: vai junto com a prévia, sem esperar a publicação
   const nomeCapa = v.cartao?.foto ?? '';
@@ -124,6 +124,7 @@ export default function Vitrine() {
     };
   }, [nomesSoltas, naNuvem, servico]);
   const resultado = useMemo(() => montarCardapio(lista, loja, loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante }), [lista, loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante]);
+  const semFoto = resultado.semFoto + catalogo.semFoto;
   const noCatalogo = useMemo(() => new Set(resultado.arquivo.categorias.flatMap((c) => c.itens.map((i) => i.i))), [resultado]);
   // loja sem produtos: a prévia mostra produtos de exemplo (só aqui, nunca no catálogo publicado)
   const semProdutos = lista.produtos.length === 0;
@@ -765,7 +766,7 @@ export default function Vitrine() {
             </label>}
             {resultado.arquivo.mixes?.length ? <p className="muted small">Mixes agora: {resultado.arquivo.mixes.map((m) => m.n).join(', ')}.</p> : null}
             <p className="muted small">Fotos e promoções se colocam em cada produto (Produtos → editar → Catálogo e promoção).</p>
-            {resultado.semFoto > 0 && <Notice tone="warn">{resultado.semFoto} {plural(resultado.semFoto, 'foto ficou', 'fotos ficaram')} de fora do catálogo para ele continuar leve. Tire fotos de produtos que vendem menos.</Notice>}
+            {semFoto > 0 && <Notice tone="warn">{semFoto} {plural(semFoto, 'foto ficou', 'fotos ficaram')} de fora do catálogo para ele continuar leve. Tire fotos de produtos que vendem menos.</Notice>}
             <div className="row-gap wrap">
               <Button icon="download" onClick={baixarLista} disabled={resultado.total === 0 || gerandoLista}>
                 {gerandoLista ? 'Gerando…' : 'Lista de preços em imagem'}

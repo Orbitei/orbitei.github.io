@@ -8,6 +8,7 @@ import { vitrineDe } from '../core/vitrine';
 import { useNuvem, useQuem } from './NuvemProvider';
 import { enviarEvento, eventoPedido, quer } from '../core/eventos';
 import { LOJA_ID } from '../core/lojaAtual';
+import { pode } from '../core/permissoes';
 
 interface Ctx {
   pedidos: Pedido[];
@@ -55,7 +56,7 @@ const desde = () => {
 };
 
 export function PedidosProvider({ children }: { children: ReactNode }) {
-  const { fase, servico } = useNuvem();
+  const { fase, servico, papel } = useNuvem();
   const { state, act } = useApp();
   const quem = useQuem();
   // automação: aviso para o webhook da loja (só quem está com o painel aberto manda; o id evita repetidos)
@@ -101,14 +102,18 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     );
   }, [ativo, servico]);
 
-  // cupom de panfleto vale uma vez: o que apareceu num pedido sai do catálogo
+  // cupom de panfleto vale uma vez: o que apareceu num pedido sai do catálogo.
+  // Só quem pode mexer na loja marca: no caixa a mudança seria desfeita e o aviso voltaria sem parar.
+  // Enquanto o dono ou o gerente não abre o painel, o pedido com cupom repetido já mostra o alerta.
+  const marca = pode(papel, 'loja');
   useEffect(() => {
+    if (!marca) return;
     const usados = pedidos.filter((p) => p.cupom && p.situacao !== 'cancelado').map((p) => p.cupom!);
     if (!usados.length) return;
     const v = vitrineDe(state.loja);
     const n = marcarUsados(cuponsDe(v.cupons), usados);
     if (n) act.loja({ vitrine: { ...v, cupons: n } });
-  }, [pedidos, state.loja, act]);
+  }, [pedidos, state.loja, act, marca]);
 
   const novos = pedidos.filter((p) => p.situacao === 'novo').length;
   useEffect(() => {

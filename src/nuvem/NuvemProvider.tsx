@@ -9,6 +9,8 @@ import { compactar } from '../core/compactar';
 import { Button, Modal } from '../ui/ui';
 import { defaultSettings, defaultStore } from '../core/defaults';
 import { lojaEmBranco } from '../core/lojaVazia';
+import { caberNaNuvem } from '../core/tamanhoCatalogo';
+import { logoLeve } from '../ui/logoLeve';
 import { ehOminis, linkDe, papelDe, problemaNoLink, sugestoes, suporteLigado, type Acesso } from '../core/lojas';
 import { pode, type Acao } from '../core/permissoes';
 import type { Papel } from '../core/lojas';
@@ -71,6 +73,8 @@ interface NuvemCtx {
   saindo: boolean;
   /** papel de quem está usando na loja aberta (fora da nuvem: dono) */
   papel: Papel;
+  /** situação do catálogo público (não interfere nas vendas) */
+  catalogo: { parado: boolean; semFoto: number };
 }
 
 const Ctx = createContext<NuvemCtx | null>(null);
@@ -155,6 +159,12 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const pararLogin = useRef<(() => void) | null>(null);
   const ultimoCardapio = useRef('');
   const ultimaMarca = useRef('');
+  /** o catálogo público: parado = a nuvem não aceitou a última versão; semFoto = fotos tiradas para caber */
+  const [catalogo, setCatalogo] = useState({ parado: false, semFoto: 0 });
+  const [tentarCatalogo, setTentarCatalogo] = useState(0);
+  const falhasCatalogo = useRef(0);
+  /** já contou ao painel de erros que este catálogo passou do tamanho (uma vez basta) */
+  const avisouTamanho = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
   const faseRef = useRef(fase);
@@ -400,6 +410,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         }
       }
       lojaRef.current = a;
+      falhasCatalogo.current = 0;
+      setCatalogo({ parado: false, semFoto: 0 });
       setLoja(a);
       ouvir();
     },
@@ -562,8 +574,13 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   // o catálogo do cliente se atualiza sozinho (só nome, categoria e preço)
   useEffect(() => {
     if (fase !== 'conectado' || linkAntigo || lojaEmBranco(state.loja) || !podePublicar(lojaRef.current, emailRef.current)) return;
-    const t = setTimeout(() => {
-      const { arquivo } = montarCardapio(state.lista, state.loja, state.loja.logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante });
+    let vivo = true;
+    const t = setTimeout(async () => {
+      // preparar a logo leva um instante: se a loja aberta mudou nesse meio tempo, nada é publicado
+      const aberta = lojaRef.current?.id;
+      const logo = await logoLeve(state.loja.logo);
+      if (!vivo || faseRef.current !== 'conectado' || lojaRef.current?.id !== aberta) return;
+      const { arquivo } = montarCardapio(state.lista, state.loja, logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: state.config.fidelidade, restaurante: state.config.restaurante });
       const chave = JSON.stringify({ ...arquivo, gerado: '' });
       if (chave === ultimoCardapio.current) return;
       ultimoCardapio.current = chave;
@@ -573,17 +590,33 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         ultimaMarca.current = marca;
         svc.current?.publicarMarca(marca).catch(() => { ultimaMarca.current = ''; });
       }
-      svc.current?.publicarCardapio(JSON.stringify(arquivo)).catch((e) => {
+      // o documento da nuvem tem limite: mede antes e, se passar, tira as fotos mais pesadas
+      const { json, bytes, tiradas } = caberNaNuvem(arquivo);
+      if (tiradas && !avisouTamanho.current) reportar(new Error('Catálogo grande demais: fotos ficaram de fora'), { onde: 'catalogo', tamanho: String(bytes), fotos: String(tiradas) });
+      avisouTamanho.current = tiradas > 0;
+      const daLoja = lojaRef.current?.id;
+      svc.current?.publicarCardapio(json).then(() => {
+        if (lojaRef.current?.id !== daLoja) return;
+        falhasCatalogo.current = 0;
+        setCatalogo({ parado: false, semFoto: tiradas });
+      }).catch((e) => {
+        if (lojaRef.current?.id !== daLoja) return;
         // papel sem permissão de publicar: não trava nada (vendas seguem); só não publica
         if (ehRecusa(e)) return;
         // este aparelho está com versão velha e outro já publicou com a nova: atualiza em vez de apagar o novo
         if ((e as Error)?.message === 'versao-velha') return void location.reload();
+        // erro só do catálogo: avisa e tenta de novo, sem parar o resto (vendas e cadastros continuam subindo)
         ultimoCardapio.current = '';
-        falhar(e);
+        if ((e as { code?: string })?.code !== 'unavailable') reportar(e, { onde: 'catalogo', tamanho: String(bytes) });
+        setCatalogo((c) => ({ ...c, parado: true }));
+        if (falhasCatalogo.current++ < 5) setTimeout(() => setTentarCatalogo((n) => n + 1), 60_000);
       });
     }, 2500);
-    return () => clearTimeout(t);
-  }, [state.lista, state.loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante, fase, falhar, linkAntigo]);
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
+  }, [state.lista, state.loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante, fase, linkAntigo, tentarCatalogo]);
 
   const entrar = useCallback(() => {
     setErro('');
@@ -827,8 +860,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<NuvemCtx>(
-    () => ({ fase, email, nome, online, enviando: pendentes > 0, erro, servico, loja, lojas, trocarLoja, abrirLoja, mudarLink, entrar, sair: () => void sair(), tentarDeNovo, recarregarLojas, saindo, papel: (loja ? papelDe(loja, email) : 'dono') || 'caixa' }),
-    [fase, email, nome, online, pendentes, erro, servico, loja, lojas, trocarLoja, abrirLoja, mudarLink, entrar, sair, tentarDeNovo, recarregarLojas, saindo],
+    () => ({ fase, email, nome, online, enviando: pendentes > 0, erro, servico, loja, lojas, trocarLoja, abrirLoja, mudarLink, entrar, sair: () => void sair(), tentarDeNovo, recarregarLojas, saindo, papel: (loja ? papelDe(loja, email) : 'dono') || 'caixa', catalogo }),
+    [fase, email, nome, online, pendentes, erro, servico, loja, lojas, trocarLoja, abrirLoja, mudarLink, entrar, sair, tentarDeNovo, recarregarLojas, saindo, catalogo],
   );
 
   // abrindo uma loja que ainda não é a da tela: cobre o sistema até ela chegar

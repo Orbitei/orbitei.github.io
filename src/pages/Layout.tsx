@@ -280,6 +280,11 @@ export default function Layout() {
       <main className="main" id="conteudo">
         <AvisoGeralBar />
         <VersaoNova />
+        {nuvem.catalogo.parado && (
+          <p className="aviso-suporte" role="status">
+            <strong>O catálogo do cliente não foi atualizado.</strong> Suas vendas e cadastros continuam sendo salvos. O sistema tenta de novo sozinho; se este aviso continuar, fale com o suporte.
+          </p>
+        )}
         {nuvem.loja && ehOminis(nuvem.email) && !nuvem.loja.equipe.includes(nuvem.email.toLowerCase()) && (
           <p className="aviso-suporte" role="status">
             Você está em <strong>{nuvem.loja.nome}</strong> como suporte do Orbitei. Tudo o que mudar aqui aparece nas Alterações da loja como “suporte Orbitei”.

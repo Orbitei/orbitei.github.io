@@ -59,6 +59,28 @@ interface Rascunho {
   /** venda já lançada que está sendo corrigida (ao finalizar, ela é trocada no lugar) */
   editando?: Venda;
 }
+/** Desconto em %: guarda o texto enquanto a pessoa digita, senão a vírgula some e "7,5" vira 75. */
+function CampoPct({ valor, onChange }: { valor: number | null; onChange: (v: number | null) => void }) {
+  const [texto, setTexto] = useState(valor == null ? '' : String(valor).replace('.', ','));
+  // o valor mudou por fora (venda fechada ou retomada): o campo acompanha
+  useEffect(() => {
+    setTexto((t) => (parseNumberBR(t) === valor ? t : valor == null && t ? '' : valor == null ? t : String(valor).replace('.', ',')));
+  }, [valor]);
+  return (
+    <input
+      aria-label="Desconto na venda"
+      inputMode="decimal"
+      placeholder="0"
+      value={texto}
+      onChange={(e) => {
+        const t = e.target.value.replace(/[^\d.,]/g, '');
+        setTexto(t);
+        onChange(parseNumberBR(t));
+      }}
+    />
+  );
+}
+
 const vazio = (): Rascunho => ({ linhas: [], desconto: { tipo: 'valor', valor: null }, pagos: [], cliente: '' });
 // a venda aberta sobrevive a trocar de tela e a recarregar a página (nesta aba), sempre só na loja dela
 const rascunho = criarRascunho<Rascunho>('orbitei-pdv-rascunho', (v) => !!v && Array.isArray((v as Rascunho).linhas) && Array.isArray((v as Rascunho).pagos));
@@ -949,16 +971,7 @@ export default function Pdv() {
               {r.desconto.tipo === 'valor' ? (
                 <MoneyInput ariaLabel="Desconto na venda" value={r.desconto.valor} onChange={(v) => atualizar((x) => ({ ...x, desconto: { tipo: 'valor', valor: v } }))} />
               ) : (
-                <input
-                  aria-label="Desconto na venda"
-                  inputMode="decimal"
-                  placeholder="0"
-                  value={r.desconto.valor ?? ''}
-                  onChange={(e) => {
-                    const v = parseNumberBR(e.target.value);
-                    atualizar((x) => ({ ...x, desconto: { tipo: 'pct', valor: v != null && v >= 0 ? v : null } }));
-                  }}
-                />
+                <CampoPct valor={r.desconto.valor} onChange={(v) => atualizar((x) => ({ ...x, desconto: { tipo: 'pct', valor: v } }))} />
               )}
             </div>
           </details>

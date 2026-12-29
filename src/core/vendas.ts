@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import type { PagamentoVenda, Product, Settings, Venda, VendaItem } from '../types';
-import { roundCents } from './money';
+import { parseNumberBR, roundCents } from './money';
 import { contentOf, convertQty } from './units';
 import { norm } from './normalize';
 import { paymentById, paymentOptions } from './pricing';
@@ -59,8 +59,9 @@ export function descontoDoTexto(texto: string | undefined, totalItem: number): n
   const t = String(texto ?? '').trim().replace(/^-/, '');
   if (!t) return 0;
   const pct = t.endsWith('%');
-  const n = Number(t.replace('%', '').replace(/R\$\s*/i, '').replace(/\./g, '').replace(',', '.').trim());
-  if (!Number.isFinite(n) || n <= 0) return 0;
+  // aceita ponto e vírgula: "2.50" e "2,50" são o mesmo desconto; "1.234,50" continua mil duzentos e trinta e quatro
+  const n = parseNumberBR(t.replace('%', ''));
+  if (n == null || n <= 0) return 0;
   const d = pct ? roundCents(D(totalItem).times(Math.min(n, 100)).div(100)) : Math.round(n * 100);
   return Math.min(d, totalItem);
 }

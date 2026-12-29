@@ -49,6 +49,12 @@ export async function paletteFromImage(src: string): Promise<string[]> {
   return quantizePalette(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
 }
 
+function temTransparencia(ctx: CanvasRenderingContext2D, w: number, h: number): boolean {
+  const d = ctx.getImageData(0, 0, w, h).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
+  return false;
+}
+
 /** Reduz a logo enviada (máx. 700 px) para o arquivo Excel não ficar pesado. */
 export async function shrinkImage(file: File, maxSide = 700): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -65,14 +71,21 @@ export async function shrinkImage(file: File, maxSide = 700): Promise<string> {
   });
   const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
   if (scale === 1 && dataUrl.length < 400_000) return dataUrl;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(img.width * scale);
-  canvas.height = Math.round(img.height * scale);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return dataUrl;
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const keepsAlpha = file.type === 'image/png' || file.type === 'image/svg+xml' || file.type === 'image/webp';
-  return canvas.toDataURL(keepsAlpha ? 'image/png' : 'image/jpeg', 0.9);
+  const podeTerFundo = file.type === 'image/png' || file.type === 'image/svg+xml' || file.type === 'image/webp';
+  let saida = dataUrl;
+  // a logo mora junto com os dados da loja na nuvem: diminui até ficar leve
+  for (const k of [1, 0.75, 0.55, 0.4]) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale * k));
+    canvas.height = Math.max(1, Math.round(img.height * scale * k));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return dataUrl;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    // só guarda PNG quem tem parte transparente; foto em PNG vira JPEG, bem mais leve
+    saida = canvas.toDataURL(podeTerFundo && temTransparencia(ctx, canvas.width, canvas.height) ? 'image/png' : 'image/jpeg', 0.9);
+    if (saida.length < 400_000) break;
+  }
+  return saida;
 }
 
 export async function urlToDataUrl(url: string): Promise<string> {
