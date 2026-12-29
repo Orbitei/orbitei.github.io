@@ -1,0 +1,8 @@
+.nav-busca { border: 1px solid color-mix(in srgb, var(--on-dark) 28%, transparent); background: none; font: inherit; font-weight: 500; text-align: left; cursor: pointer; width: 100%; margin-bottom: 8px; }
+.bs { display: grid; gap: 10px; }
+.bs input { width: 100%; min-height: 48px; font-size: 1rem; }
+.bs ul { list-style: none; margin: 0; padding: 0; max-height: min(52vh, 460px); overflow-y: auto; }
+.bs li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
+.bs li[aria-selected='true'] { background: var(--primary-soft); }
+.bs li strong { font-weight: 600; }
+.bs li small { flex: none; color: var(--muted); }

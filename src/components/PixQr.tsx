@@ -32,7 +32,7 @@ export function PixBalcao({ orcamentoCfg, valor, txid }: { orcamentoCfg: unknown
       <div className="pix-falta">
         <p>{temChave ? 'O QR não saiu: confira a chave, o nome e a cidade do Pix.' : 'Para o QR aparecer aqui, cadastre a chave Pix da loja (uma vez só).'}</p>
         {podeConfigurar ? (
-          <Link className="btn btn-secondary btn-sm" to="/orcamento?cfg=pix">
+          <Link className="btn btn-secondary btn-sm" to="/loja?ir=pix">
             {temChave ? 'Conferir o Pix' : 'Cadastrar chave Pix'}
           </Link>
         ) : (

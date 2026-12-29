@@ -8,12 +8,13 @@ import { Button, Field, Notice, PageHeader } from '../ui/ui';
 import { logoSrc } from '../ui/logo';
 import { paletteFromImage, shrinkImage } from '../export/palette';
 import { coresDaLogo, fundoSuave } from '../core/coresLogo';
+import { PixDaLoja } from '../components/PixDaLoja';
 import { TemasPainel } from '../components/TemasPainel';
 import { LOGO_COLORS } from '../core/defaults';
 import { isHex } from '../ui/theme';
 import type { Colors } from '../types';
 import { useNuvem, usePode } from '../nuvem/NuvemProvider';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ehOminis } from '../core/lojas';
 import { pode } from '../core/permissoes';
 
@@ -57,6 +58,11 @@ export default function Loja() {
     }
   }
 
+  // veio da busca ou de um aviso: já rola até a parte certa
+  const ir = useSearchParams()[0].get('ir');
+  useEffect(() => {
+    if (ir === 'pix' || ir === 'cores') document.getElementById(ir)?.scrollIntoView({ block: 'start' });
+  }, [ir]);
   const podeVisual = usePode('visual');
   const podeContato = usePode('pixContato');
   // o fundo fica sempre claro: a cor escolhida vira um tom leve dela (nada forte no sistema)
@@ -114,7 +120,9 @@ export default function Loja() {
         </section>
       </div>
 
-      <section className="card">
+      <PixDaLoja />
+
+      <section className="card" id="cores">
         <Trava livre={podeVisual} oQue="as cores">
         <div className="card-head">
           <h2>Cores</h2>

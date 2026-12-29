@@ -1,5 +1,5 @@
 import { VersaoNova } from '../ui/VersaoNova';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Suspense, useEffect, useState } from 'react';
 import { useApp } from '../state/store';
 import { custosDasFichas, FICHAS_VAZIAS } from '../core/ficha';
@@ -21,6 +21,7 @@ import { saldo } from '../core/contas';
 import { ehOminis } from '../core/lojas';
 import { diaLocal } from '../core/vendas';
 import { MarcaDaLoja, nomeDaLoja } from '../components/MarcaDaLoja';
+import { BuscaSistema } from '../components/BuscaSistema';
 import { TrocarLojaMenu } from '../components/TrocarLojaMenu';
 
 /** Barra de baixo no celular: o essencial a um toque. */
@@ -36,6 +37,7 @@ export default function Layout() {
   const save = useSaveExcel();
   const backup = useSaveBackup();
   const { pathname } = useLocation();
+  const nav = useNavigate();
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -151,7 +153,11 @@ export default function Layout() {
     const abre = aberta === f.id;
     return (
       <div key={f.id} className={`nav-fam ${abre ? 'aberta' : ''}`}>
-        <button type="button" className={`nav-item ${!abre && daTela === f.id ? 'active' : ''}`} aria-expanded={abre} onClick={(e) => abrirFamilia(abre ? '' : f.id, e.currentTarget.parentElement)}>
+        <button type="button" className={`nav-item ${!abre && daTela === f.id ? 'active' : ''}`} aria-expanded={abre} onClick={(e) => {
+          // Vendas: no computador o toque já abre o PDV; no celular o PDV está na barra de baixo
+          if (f.principal && !menu && pathname !== f.principal) nav(f.principal);
+          else abrirFamilia(abre ? '' : f.id, e.currentTarget.parentElement);
+        }}>
           <Icon name={f.icon} />
           <span>{f.titulo}</span>
           {!abre && vencidas > 0 && f.itens.some((n) => n.to === '/contas') && selo('/contas')}
@@ -187,6 +193,7 @@ export default function Layout() {
           </div>
         )}
         <nav className={`nav ${menu ? 'aberto' : ''}`} aria-label="Principal" id="menu-principal">
+          <BuscaSistema menu={itensMenu} papel={papel} aoAbrir={() => setMenu(false)} />
           <div className="nav-grupo">
             {itensMenu.map((x) => (ehFamilia(x) ? familia(x) : tela(x)))}
           </div>

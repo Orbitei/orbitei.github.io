@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FUNCOES, ajustesDe, funcoesLigadas, segmentoDe, type FuncaoId } from '../core/segmentos';
+import { ondeFica } from '../core/acharTela';
+import { menuDa } from '../core/menu';
 import { emUso } from '../core/pecas';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useApp } from '../state/store';
@@ -23,6 +25,9 @@ export default function Funcoes() {
   const ligadas = funcoesLigadas(c.segmento, ajustes, !!c.mostrarTudo, c.pecas);
   const usos = emUso(state.lista.produtos, c, state.loja);
   const nomeKits = segmentoDe(c.segmento)?.kits;
+  const comida = segmentoDe(c.segmento)?.grupo === 'Comida' || (!c.segmento && !!c.restaurante);
+  const todas = menuDa('dono', new Set(FUNCOES.map((f) => f.id)), c.segmento, comida);
+  const lugar = (rota: string) => ondeFica(todas, rota) ?? '';
 
   async function trocar(id: FuncaoId, nome: string, ligar: boolean) {
     const uso = usos[id];
@@ -39,7 +44,7 @@ export default function Funcoes() {
       if (!ok) return;
     }
     act.config((x) => ({ ...x, pecas: { ...x.pecas, [id]: ligar } }));
-    toast(ligar ? `${nome} apareceu no menu.` : `${nome} saiu do menu. Nada foi apagado.`);
+    toast(ligar ? `${nome} apareceu no menu, em ${lugar(FUNCOES.find((f) => f.id === id)!.rota)}.` : `${nome} saiu do menu. Nada foi apagado.`);
   }
   return (
     <div className="page">
@@ -59,7 +64,7 @@ export default function Funcoes() {
                   <label>
                     <span>
                       <strong>{f.nome}</strong>
-                      <small className="muted">{f.texto}</small>
+                      <small className="muted">{f.texto}. Fica em {lugar(f.rota)}.</small>
                       {usos[id] && <small className="pecas-uso">Em uso: {usos[id]}</small>}
                       {presa && <small className="muted">Definido pela equipe Orbitei. Fale com o suporte para mudar.</small>}
                     </span>

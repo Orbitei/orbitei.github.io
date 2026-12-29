@@ -15,13 +15,13 @@ export const FUNCOES: { id: FuncaoId; nome: string; rota: string; texto: string 
   { id: 'ficha', nome: 'Ficha técnica', rota: '/ficha', texto: 'Ingredientes e custo de cada item' },
   { id: 'adicionais', nome: 'Adicionais', rota: '/adicionais', texto: 'Bacon, cheddar e outros extras do lanche' },
   { id: 'kits', nome: 'Kits e ofertas', rota: '/kits', texto: 'Combos, kits, cupons e ofertas' },
-  { id: 'orcamento', nome: 'Orçamento', rota: '/orcamento', texto: 'Orçamentos e encomendas' },
+  { id: 'orcamento', nome: 'Orçamentos', rota: '/orcamento', texto: 'Orçamentos e encomendas' },
   { id: 'precificacao', nome: 'Precificação', rota: '/precificacao', texto: 'Custos, taxas e margem' },
   { id: 'compras', nome: 'Lista de compras', rota: '/compras', texto: 'O que comprar para repor' },
   { id: 'automacao', nome: 'Automação', rota: '/automacao', texto: 'Avisos para outros sistemas' },
   { id: 'contas', nome: 'Contas e fiado', rota: '/contas', texto: 'O que pagar, o que receber e o fiado' },
   { id: 'campanhas', nome: 'Campanhas', rota: '/campanhas', texto: 'Mensagens para trazer o cliente de volta' },
-  { id: 'plataformas', nome: 'Outras plataformas', rota: '/plataformas', texto: 'iFood e outras: taxas e preço certo' },
+  { id: 'plataformas', nome: 'iFood e outros apps', rota: '/plataformas', texto: 'Lançar as vendas de lá, com a comissão e o preço certo' },
   { id: 'posta', nome: 'Posta Aí', rota: '/posta-ai', texto: 'Ideias e artes para o Instagram' },
 ];
 

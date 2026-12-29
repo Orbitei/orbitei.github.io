@@ -841,7 +841,7 @@ export default function PostaAi() {
                         </Field>
                       )}
                       <p className="muted small">
-                        {sel.qr === 'pix' ? (dados.pix ? 'Pix sem valor: o cliente digita quanto vai pagar.' : 'Cadastre a chave Pix em Orçamento → Pix para o QR aparecer.') : sel.qr === 'catalogo' ? `Abre ${dados.catalogoTexto}` : (sel.qr ?? 'cartao') === 'cartao' ? `Abre ${dados.cartaoTexto}: o cartão de visitas, com catálogo, Instagram e WhatsApp.` : ''}
+                        {sel.qr === 'pix' ? (dados.pix ? 'Pix sem valor: o cliente digita quanto vai pagar.' : 'Cadastre a chave Pix em Ajustes → Minha loja para o QR aparecer.') : sel.qr === 'catalogo' ? `Abre ${dados.catalogoTexto}` : (sel.qr ?? 'cartao') === 'cartao' ? `Abre ${dados.cartaoTexto}: o cartão de visitas, com catálogo, Instagram e WhatsApp.` : ''}
                       </p>
                     </>
                   )}

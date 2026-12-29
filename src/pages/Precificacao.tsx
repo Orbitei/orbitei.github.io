@@ -24,7 +24,10 @@ const COLORS: Record<string, string> = { custo: 'var(--primary-dark)', perda: '#
 
 export default function Precificacao() {
   useDocumentTitle('Precificação');
-  const [aba, setAba] = useState<Aba>('produto');
+  const [aba, setAba] = useState<Aba>(() => {
+    const a = new URLSearchParams(window.location.hash.split('?')[1]).get('aba');
+    return a === 'custos' || a === 'cartao' || a === 'margem' ? a : 'produto';
+  });
   return (
     <div className="page">
       <PageHeader titulo="Precificação" subtitulo="Veja de onde vem cada centavo do preço. Esta área é interna: custos, margens e taxas nunca vão para o PDF." />

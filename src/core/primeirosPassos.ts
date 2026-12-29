@@ -27,7 +27,7 @@ export function primeirosPassos(loja: StoreInfo, produtos: Product[], config: Se
     { id: 'fotos', titulo: 'Coloque foto em 3 produtos', texto: 'Produto com foto vende mais.', to: '/produtos', feito: comFoto.length >= 3 },
     { id: 'whatsapp', titulo: 'Informe o WhatsApp dos pedidos', texto: 'É para onde o pedido vai.', to: '/pagina?aba=contato', feito: !!whatsLoja(loja) },
     { id: 'horarios', titulo: 'Diga os horários', texto: 'O catálogo avisa quando está fechado.', to: '/pagina?aba=pedido', feito: !!v.horarios?.length },
-    { id: 'pix', titulo: 'Cadastre a chave Pix', texto: 'Para a placa do caixa e o orçamento.', to: '/orcamento', feito: !!pix },
+    { id: 'pix', titulo: 'Cadastre a chave Pix', texto: 'Para receber no PDV e no cardápio.', to: '/loja?ir=pix', feito: !!pix },
     { id: 'compartilhar', titulo: 'Compartilhe o link da loja', texto: 'Na bio do Instagram e no WhatsApp.', to: '', feito: compartilhou },
   ];
 }

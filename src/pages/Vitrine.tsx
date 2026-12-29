@@ -686,7 +686,7 @@ export default function Vitrine() {
               ))}
               {pagamentos.pix && (
                 <p className="muted small">
-                  {temPix ? 'O cliente recebe o Pix copia e cola com o valor do pedido. ' : 'Para o cliente receber o Pix copia e cola, preencha a chave Pix em Orçamentos → Pix. '}
+                  {temPix ? 'O cliente recebe o Pix copia e cola com o valor do pedido. ' : 'Para o cliente receber o Pix copia e cola, preencha a chave Pix em Ajustes → Minha loja. '}
                   Sem chave, o pedido avisa que vocês mandam a chave pelo WhatsApp.
                 </p>
               )}

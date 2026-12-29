@@ -1,8 +1,6 @@
-import { Trava } from '../ui/Trava';
-import { usePode } from '../nuvem/NuvemProvider';
 import { linkZapTexto } from '../core/zapLink';
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { criarRascunho } from '../state/rascunhos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -15,8 +13,6 @@ import { installments, lineTotal, orcamentoTotais, type Desconto, type Orcamento
 import {
   SITUACOES,
   cfgOrcamento,
-  chavePix,
-  lerPixBanco,
   dataBR,
   hojeIso,
   linkConfirmar,
@@ -93,7 +89,7 @@ export default function Orcamento() {
   const nav = useNavigate();
   const { loja, config } = state;
   const cfg = cfgOrcamento(config.orcamentoCfg);
-  const podePix = usePode('pixContato');
+  const navPix = useNavigate();
   const salvos = config.orcamentos ?? [];
   const [r, setR] = useState<Rascunho>(() => rascunho.ler() ?? vazio(cfg));
   const [busca, setBusca] = useState('');
@@ -341,13 +337,11 @@ export default function Orcamento() {
   const mudarItem = (key: string, patch: Partial<OrcamentoItem>) => atualizar((o) => ({ ...o, itens: o.itens.map((i) => (i.key === key ? { ...i, ...patch } : i)) }));
   const setCli = (k: keyof Rascunho['cliente'], v: string) => atualizar((o) => ({ ...o, cliente: { ...o.cliente, [k]: v } }));
   const sugerirParcelar = cfg.parcelarAcima > 0 && tot.total >= cfg.parcelarAcima && r.parcelas <= 1;
-  const pixInvalido = cfg.pixChave.trim() && !chavePix(cfg.pixTipo, cfg.pixChave);
-  // vindo do PDV ("Cadastrar chave Pix"): abre a configuração já no Pix
-  const abrirPix = new URLSearchParams(useLocation().search).get('cfg') === 'pix';
+  // endereço antigo da configuração do Pix (favoritos e avisos velhos)
+  const velhoPix = new URLSearchParams(useLocation().search).get('cfg') === 'pix';
   useEffect(() => {
-    if (abrirPix) setTimeout(() => document.getElementById('orc-pix')?.scrollIntoView({ block: 'start' }), 50);
-  }, [abrirPix]);
-  const pixIncompleto = cfg.pixChave.trim() && !pixInvalido && (!cfg.pixNome.trim() || !cfg.pixCidade.trim());
+    if (velhoPix) navPix('/loja?ir=pix', { replace: true });
+  }, [velhoPix, navPix]);
 
   return (
     <div className="page">
@@ -670,10 +664,10 @@ export default function Orcamento() {
       </section>
 
       <section className="card">
-        <details className="orc-cfg" open={abrirPix || undefined}>
+        <details className="orc-cfg">
           <summary>
             <h2>Configurar orçamento</h2>
-            <span className="muted small">Validade, formas de pagamento, Pix e cupom</span>
+            <span className="muted small">Validade, formas de pagamento e cupom</span>
           </summary>
           <div className="form-grid">
             <Field label="Validade padrão">{(id) => <NumberInput id={id} value={cfg.validadeDias} min={0} max={365} integer suffix="dias" onChange={(v) => setCfg({ validadeDias: v })} />}</Field>
@@ -691,87 +685,14 @@ export default function Orcamento() {
               )}
             </Field>
           </div>
-          <h3 className="orc-sub" id="orc-pix">Pix copia e cola</h3>
-          <p className="muted small">Com a chave preenchida, o orçamento leva o QR code e o código do Pix já com o valor. O cliente paga sem pedir a chave.</p>
-          <Trava livre={podePix} oQue="a chave Pix">
-          <PixDoBanco cfg={cfg} setCfg={setCfg} />
-          <div className="form-grid">
-            <Field label="Tipo de chave">
-              {(id) => (
-                <select id={id} value={cfg.pixTipo} onChange={(e) => setCfg({ pixTipo: e.target.value as ConfigOrcamento['pixTipo'] })}>
-                  <option value="celular">Celular</option>
-                  <option value="cnpj">CNPJ</option>
-                  <option value="cpf">CPF</option>
-                  <option value="email">E-mail</option>
-                  <option value="aleatoria">Chave aleatória</option>
-                </select>
-              )}
-            </Field>
-            <Field
-              label="Chave Pix"
-              erro={pixInvalido ? 'Esta chave não confere com o tipo escolhido.' : null}
-              hint={cfg.pixTipo === 'cnpj' || cfg.pixTipo === 'cpf' ? 'Só funciona se este número estiver cadastrado como chave no app do banco. Na dúvida, cole o Pix copia e cola do banco acima.' : undefined}
-            >
-              {(id) => <input id={id} autoComplete="off" value={cfg.pixChave} onChange={(e) => setCfg({ pixChave: e.target.value })} />}
-            </Field>
-            <Field label="Nome de quem recebe" hint="Como aparece no banco (até 25 letras).">
-              {(id) => <input id={id} autoComplete="off" value={cfg.pixNome} onChange={(e) => setCfg({ pixNome: e.target.value })} />}
-            </Field>
-            <Field label="Cidade">{(id) => <input id={id} autoComplete="off" value={cfg.pixCidade} onChange={(e) => setCfg({ pixCidade: e.target.value })} />}</Field>
-          </div>
-          </Trava>
-          {pixIncompleto && <Notice tone="warn">Falta o nome ou a cidade: sem eles o banco não aceita o código.</Notice>}
-          {pix && <Notice tone="ok">Pix pronto. Faça um teste: pague um orçamento de R$ 1,00 para a própria loja antes de mandar para clientes.</Notice>}
+          <h3 className="orc-sub">Pix</h3>
+          <p className="small">
+            {cfg.pixChave.trim() ? <>Os orçamentos levam o QR code com o valor, na chave <strong>{cfg.pixChave}</strong>. </> : 'Com a chave Pix da loja, o orçamento leva o QR code já com o valor. '}
+            <Link to="/loja?ir=pix">{cfg.pixChave.trim() ? 'Mudar em Minha loja' : 'Cadastrar em Minha loja'}</Link>
+          </p>
         </details>
       </section>
     </div>
   );
 }
 
-/** Cola o "Pix copia e cola" do banco (ou lê o QR de uma foto) e preenche chave, nome e cidade sem erro de digitação. */
-function PixDoBanco({ cfg, setCfg }: { cfg: ConfigOrcamento; setCfg: (p: Partial<ConfigOrcamento>) => void }) {
-  const [texto, setTexto] = useState('');
-  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  const temLeitor = typeof window !== 'undefined' && 'BarcodeDetector' in window;
-  function aplicar(codigo: string) {
-    const l = lerPixBanco(codigo);
-    if (!l.ok) return setMsg({ ok: false, t: l.erro });
-    setCfg({ pixTipo: l.tipo, pixChave: l.chave, pixNome: l.nome || cfg.pixNome, pixCidade: l.cidade || cfg.pixCidade, ...(l.temValor ? { pixOriginal: undefined } : { pixOriginal: l.codigo }) });
-    setTexto('');
-    const tipo = { aleatoria: 'chave aleatória', cnpj: 'CNPJ', cpf: 'CPF', celular: 'celular', email: 'e-mail' }[l.tipo];
-    setMsg({ ok: true, t: `Pronto: ${tipo} ${l.chave}, em nome de ${l.nome}.${l.temValor ? ' Esse código tinha valor fixo: para a placa, gere no banco um QR sem valor.' : ' As placas e artes usam o código do banco tal e qual.'}` });
-  }
-  async function lerFoto(f: File) {
-    try {
-      const bmp = await createImageBitmap(f);
-      const Det = (window as unknown as { BarcodeDetector: new (o: { formats: string[] }) => { detect: (i: ImageBitmap) => Promise<{ rawValue: string }[]> } }).BarcodeDetector;
-      const r = await new Det({ formats: ['qr_code'] }).detect(bmp);
-      if (r[0]?.rawValue) aplicar(r[0].rawValue);
-      else setMsg({ ok: false, t: 'Não achei um QR code na imagem. Tente um print mais de perto.' });
-    } catch {
-      setMsg({ ok: false, t: 'Não deu para ler a imagem. Cole o código copia e cola.' });
-    }
-  }
-  return (
-    <div className="pix-banco">
-      <Field label="Colar o Pix copia e cola do banco (recomendado)" hint="No app do banco: Pix → Receber (sem valor) → Copiar código. O sistema preenche tudo abaixo.">
-        {(id) => (
-          <div className="row-gap pix-banco-linha">
-            <input id={id} autoComplete="off" value={texto} placeholder="00020126…" onChange={(e) => setTexto(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text'); if (t.trim().startsWith('000201')) { e.preventDefault(); aplicar(t); } }} />
-            <Button variant="secondary" onClick={() => aplicar(texto)} disabled={!texto.trim()}>
-              Ler código
-            </Button>
-            {temLeitor && (
-              <label className="btn btn-ghost pix-banco-foto">
-                Ler QR de uma foto
-                <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void lerFoto(f); }} />
-              </label>
-            )}
-          </div>
-        )}
-      </Field>
-      {msg && <Notice tone={msg.ok ? 'ok' : 'warn'}>{msg.t}</Notice>}
-      {cfg.pixOriginal && !msg && <p className="muted small">Usando o código do banco nas placas e artes.</p>}
-    </div>
-  );
-}

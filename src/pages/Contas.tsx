@@ -39,7 +39,7 @@ export default function Contas() {
   const contas = state.config.contas ?? [];
   const clientes = state.config.clientes ?? [];
   const hoje = diaLocal(new Date());
-  const [aba, setAba] = useState<Aba>('receber');
+  const [aba, setAba] = useState<Aba>(() => (window.location.hash.includes('aba=pagar') ? 'pagar' : 'receber'));
   const [verPagas, setVerPagas] = useState(false);
   const [j, setJ] = useState<Janela | null>(null);
   const [valor, setValor] = useState<number | null>(null);

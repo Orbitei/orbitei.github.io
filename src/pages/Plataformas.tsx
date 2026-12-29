@@ -40,7 +40,7 @@ const nomeDe = (p: Plataforma) => p.nome || 'Sem nome';
  * com o nome da plataforma e a comissão já descontada; cada produto pode ter um preço em cada uma.
  */
 export default function Plataformas() {
-  useDocumentTitle('Outras plataformas');
+  useDocumentTitle('iFood e outros apps');
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const papel = usePapel();
@@ -67,7 +67,7 @@ export default function Plataformas() {
 
   return (
     <div className="page plataformas">
-      <PageHeader titulo="Outras plataformas" subtitulo="Vendeu pelo iFood, 99Food ou outro app? Lance aqui: a venda entra no caixa e nos relatórios com o nome da plataforma e a comissão já descontada, e você vê se o preço de lá está bom." />
+      <PageHeader titulo="iFood e outros apps" subtitulo="Vendeu pelo iFood, 99Food ou outro app? Lance aqui: a venda entra no caixa e nos relatórios com o nome da plataforma e a comissão já descontada, e você vê se o preço de lá está bom." />
 
       {plats.length > 0 && (
         <div className="plat-resumo" role="group" aria-label="Plataformas neste mês">

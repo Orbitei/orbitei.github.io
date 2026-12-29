@@ -55,7 +55,7 @@ function cellText(v: unknown): string {
 }
 
 export default function Importar() {
-  useDocumentTitle('Importar arquivo');
+  useDocumentTitle('Importar produtos');
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const nav = useNavigate();
