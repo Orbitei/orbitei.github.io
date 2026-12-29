@@ -5,7 +5,11 @@ import { plural } from '../core/plural';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acharCliente, novoCliente } from '../core/clientes';
 import { contaFiado } from '../core/contas';
-import { CaixaBarra, CaixasAnteriores } from '../components/CaixaBarra';
+import './pdv.css';
+import { CaixaBarra, CaixaDetalhe, CaixasAnteriores } from '../components/CaixaBarra';
+import { PdvDia } from '../components/PdvDia';
+import { PdvProdutos } from '../components/PdvProdutos';
+import { acertarPagos, categoriasPdv, notasProvaveis } from '../core/pdvTela';
 import { LeitorCamera } from '../components/LeitorCamera';
 import { PixBalcao } from '../components/PixQr';
 import VendaOutroDia, { conferir } from '../components/VendaOutroDia';
@@ -16,7 +20,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { criarRascunho } from '../state/rascunhos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { Button, Empty, Indicadores, MoneyInput, Notice, PageHeader } from '../ui/ui';
+import { Button, Empty, Modal, MoneyInput, Notice } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { comDesconto, descontoDoTexto, diaLocal, fecharPdv, formasPdv, itemVenda, lerPedidoWhatsapp, moverEstoque, qtdNoProduto, qtdPorValor, resumoVendas, unidadeDeVenda } from '../core/vendas';
 import { bolinhas, cartaoDe, fidelidadeDaLoja, linhaCartao } from '../core/fidelidade';
@@ -43,6 +47,8 @@ interface Linha {
   adCusto?: number;
   /** desconto do item como digitado: "10%" ou "2,50" */
   desconto?: string;
+  /** adicionais escolhidos aqui (id → quantidade), para poder mudar depois */
+  ads?: Record<string, number>;
 }
 interface Pago {
   key: string;
@@ -61,6 +67,8 @@ interface Rascunho {
   editando?: Venda;
   /** pedido do catálogo que está sendo mudado aqui */
   pedido?: string;
+  /** pagando em mais de uma forma: cada valor é de quem digitou */
+  dividir?: boolean;
 }
 /** Desconto em %: guarda o texto enquanto a pessoa digita, senão a vírgula some e "7,5" vira 75. */
 function CampoPct({ valor, onChange }: { valor: number | null; onChange: (v: number | null) => void }) {
@@ -134,6 +142,21 @@ export default function Pdv() {
       guardarRascunho(n);
       return n;
     });
+  const [param, setParam] = useSearchParams();
+  const abaUrl = param.get('aba');
+  const aba: 'vender' | 'dia' | 'caixa' = abaUrl === 'dia' || abaUrl === 'caixa' ? abaUrl : 'vender';
+  /** celular: primeiro escolhe no cardápio, depois confere e recebe */
+  const [passo, setPasso] = useState<'cardapio' | 'venda'>('cardapio');
+  function irPara(a: 'vender' | 'dia' | 'caixa', p?: 'cardapio' | 'venda') {
+    setParam(a === 'vender' ? {} : { aba: a }, { replace: true });
+    if (p) setPasso(p);
+    window.scrollTo({ top: 0 });
+  }
+  const [cat, setCat] = useState('');
+  const [maisOpcoes, setMaisOpcoes] = useState(false);
+  const [abreE, setAbreE] = useState(false);
+  const [abreD, setAbreD] = useState(false);
+  const [descDe, setDescDe] = useState('');
   const [busca, setBusca] = useState('');
   const [sel, setSel] = useState<Product | null>(null);
   const [qtdTxt, setQtdTxt] = useState('');
@@ -157,7 +180,7 @@ export default function Pdv() {
   const achados = useMemo(() => {
     const q = norm(busca);
     if (!q || pareceEtiqueta(busca)) return [];
-    return vendaveis.filter((p) => norm(p.nome).includes(q) || norm(p.categoria).includes(q) || String(p.plu ?? '') === busca.trim() || (!!p.ean && p.ean === busca.trim())).slice(0, 8);
+    return vendaveis.filter((p) => norm(p.nome).includes(q) || norm(p.categoria).includes(q) || String(p.plu ?? '') === busca.trim() || (!!p.ean && p.ean === busca.trim())).slice(0, 24);
   }, [busca, vendaveis]);
 
   // itens da venda com preço, desconto do item e estoque
@@ -179,12 +202,15 @@ export default function Pdv() {
   const formas = formasPdv(config);
   const pausadas = config.vendasPausadas ?? [];
 
-  // corrigindo uma venda paga numa forma só (que não seja dinheiro): o valor recebido acompanha o novo total
-  const unicoPago = r.editando && r.pagos.length === 1 && r.pagos[0].forma !== 'dinheiro' ? r.pagos[0] : null;
+  // uma forma só: o valor recebido acompanha o total (no dinheiro, o que foi digitado fica)
+  const dividindo = !!r.dividir || r.pagos.length > 1;
+  const totalAntes = useRef(fech.total);
   useEffect(() => {
-    if (unicoPago && unicoPago.valor !== fech.total) atualizar((x) => ({ ...x, pagos: x.pagos.map((pg) => (pg.key === unicoPago.key ? { ...pg, valor: fech.total } : pg)) }));
+    const antes = totalAntes.current;
+    totalAntes.current = fech.total;
+    if (acertarPagos(r.pagos, antes, fech.total, dividindo) !== r.pagos) atualizar((x) => ({ ...x, pagos: acertarPagos(x.pagos, antes, fech.total, !!x.dividir || x.pagos.length > 1) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unicoPago?.key, unicoPago?.valor, fech.total]);
+  }, [fech.total, r.pagos, dividindo]);
 
   const mudarLinha = (key: string, patch: Partial<Linha>) =>
     atualizar((x) => ({
@@ -241,7 +267,7 @@ export default function Pdv() {
     // por unidade começa em 1 (o mais comum); por peso, a pessoa digita
     setQtdTxt(unidadeDeVenda(p) === 'un' ? '1' : '');
     setPorValor(false);
-    setTimeout(() => { qtdRef.current?.focus(); qtdRef.current?.select(); }, 0);
+    setTimeout(() => { qtdRef.current?.focus(); qtdRef.current?.select(); }, 60);
   }
   const [adSel, setAdSel] = useState<Record<string, number>>({});
   const adsSel = sel && unidadeDeVenda(sel) === 'un' ? adicionaisDoProduto(config, sel.id) : [];
@@ -258,7 +284,7 @@ export default function Pdv() {
     if (escolhaAd.texto && !pv && qtdSel) {
       // lanche com adicionais: linha própria, com o preço por unidade já somado
       const un = Math.round(previaSel.total / qtdSel) + escolhaAd.preco;
-      atualizar((x) => ({ ...x, linhas: [...x.linhas, { key: newId(), produtoId: sel.id, qtd: qtdSel, unidade: unidadeDeVenda(sel), total: un * qtdSel, precoOrig: un, extra: escolhaAd.texto, ...(escolhaAd.custo ? { adCusto: escolhaAd.custo } : {}) }] }));
+      atualizar((x) => ({ ...x, linhas: [...x.linhas, { key: newId(), produtoId: sel.id, qtd: qtdSel, unidade: unidadeDeVenda(sel), total: un * qtdSel, precoOrig: un, extra: escolhaAd.texto, ads: adSel, ...(escolhaAd.custo ? { adCusto: escolhaAd.custo } : {}) }] }));
     } else if (pv && numSel) adicionar(sel, pv.qtd, pv.unidade, Math.round(numSel * 100));
     else adicionar(sel, qtdSel!);
     setAdSel({});
@@ -266,6 +292,37 @@ export default function Pdv() {
     setBusca('');
     setQtdTxt('');
     setTimeout(() => buscaRef.current?.focus(), 0);
+  }
+
+  // ---------- adicionais de um item que já está na venda ----------
+  const [adDe, setAdDe] = useState<{ key: string; sel: Record<string, number>; q: number } | null>(null);
+  const adLinha = adDe ? r.linhas.find((l) => l.key === adDe.key) : undefined;
+  const adProduto = adLinha ? porId.get(adLinha.produtoId) : undefined;
+  const adOpcoes = adProduto ? adicionaisDoProduto(config, adProduto.id) : [];
+  const adEscolha = escolhaAdicionais(adDe?.sel ?? {}, adOpcoes, config.fichas);
+  function guardarAdicionais() {
+    if (!adDe || !adLinha || !adProduto) return;
+    const base = itemVenda(adProduto, 1)?.total ?? 0;
+    const q = Math.min(adDe.q, adLinha.qtd);
+    const un = base + adEscolha.preco;
+    const nova: Linha = {
+      key: newId(),
+      produtoId: adProduto.id,
+      qtd: q,
+      unidade: adLinha.unidade,
+      ...(adLinha.desconto ? { desconto: adLinha.desconto } : {}),
+      ...(adEscolha.texto ? { total: un * q, precoOrig: un, extra: adEscolha.texto, ads: adDe.sel, ...(adEscolha.custo ? { adCusto: adEscolha.custo } : {}) } : {}),
+    };
+    atualizar((x) => ({
+      ...x,
+      linhas: x.linhas.flatMap((l) => {
+        if (l.key !== adDe.key) return [l];
+        const resto = l.qtd - q;
+        // "3 lanches, 1 com bacon": o que não muda continua na linha dele
+        return resto > 0 ? [{ ...l, qtd: resto, ...(l.precoOrig != null ? { total: Math.round(l.precoOrig * resto) } : {}) }, nova] : [nova];
+      }),
+    }));
+    setAdDe(null);
   }
 
   function lerColado() {
@@ -294,6 +351,12 @@ export default function Pdv() {
     });
   }
 
+  /** Uma forma por vez: tocar em outra troca. Para usar duas, "Dividir". */
+  function escolherForma(forma: string) {
+    if (dividindo) return addPagamento(forma);
+    atualizar((x) => (x.pagos[0]?.forma === forma ? x : { ...x, pagos: [{ key: newId(), forma, valor: fech.total }] }));
+  }
+
   // ---------- pausar, retomar, cancelar ----------
   function pausar() {
     if (!r.linhas.length) return;
@@ -301,7 +364,7 @@ export default function Pdv() {
     if (r.pedido) ligarVenda(r.pedido, p.id);
     act.config((s) => ({ ...s, vendasPausadas: [...(s.vendasPausadas ?? []), p] }));
     setR(vazio());
-    toast('Venda pausada. Ela fica guardada aqui embaixo para você retomar.');
+    toast('Venda pausada. Ela fica guardada em Vender, para você retomar.');
   }
   async function retomar(p: VendaPausada) {
     if (r.linhas.length && !(await confirm({ titulo: 'Trocar a venda atual?', mensagem: 'A venda que está aberta agora será pausada para você retomar depois.', confirmar: 'Pausar e retomar a outra' }))) return;
@@ -319,6 +382,7 @@ export default function Pdv() {
       ...(p.forma ? { pagos: [{ key: newId(), forma: p.forma, valor: p.linhas.reduce((a, l) => a + (l.total ?? 0), 0) - (p.desconto ?? 0) + (p.entrega ?? 0) }] } : {}),
     };
     setR(n);
+    irPara('vender', 'venda');
   }
   async function cancelarAtual() {
     if (!r.linhas.length && !r.pagos.length) return;
@@ -330,7 +394,7 @@ export default function Pdv() {
   async function finalizar() {
     if (itens.length === 0) return toast('Adicione ao menos um produto.', 'erro');
     if (sumidos.length) return toast('Há item que não está mais na lista de produtos. Tire o item da venda antes de finalizar.', 'erro');
-    if (retro && !r.pagos.length) return toast('Escolha em “Receber em” como essa venda foi paga.', 'erro');
+    if (retro && !r.pagos.length) return toast('Escolha a forma de pagamento desta venda.', 'erro');
     if (fech.total <= 0 && !(await confirm({ titulo: 'Fechar a venda por R$ 0,00?', mensagem: 'O desconto cobriu tudo: a venda entra sem valor, mas o estoque sai. Confira se o desconto está certo.', confirmar: 'Fechar mesmo assim' }))) return;
     // sem pagamento lançado: assume que veio tudo na primeira forma escolhida (Pix)
     const pagamentos = r.pagos.length ? fech : fecharPdv(itens.map((x) => x.it), r.desconto, [{ forma: 'pix', valor: fech.total }], config, r.entrega ?? 0);
@@ -395,12 +459,14 @@ export default function Pdv() {
       act.editarVenda(venda);
       setR(vazio());
       setRetro('');
+      irPara('vender', 'cardapio');
       return toast(`Venda corrigida: ${formatBRL(venda.total)}. O estoque foi acertado.`);
     }
     act.registrarVenda(venda);
     if (r.pedido) ligarVenda(r.pedido, venda.id);
     setFeita({ venda, baixos: estoqueBaixo(moverEstoque(lista.produtos, venda.itens, -1), venda.itens.map((i) => i.produtoId)) });
     setR(vazio());
+    irPara('vender', 'cardapio');
     if (!manterData) setRetro('');
     setEsperado(null);
     setDia(diaLocal(quando));
@@ -442,12 +508,11 @@ export default function Pdv() {
     setR(n);
     setRetro('');
     setFeita(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    irPara('vender', 'venda');
     if (faltam.length) toast(`${faltam.map((i) => i.nome).join(', ')} não ${faltam.length === 1 ? 'existe' : 'existem'} mais na lista e ${faltam.length === 1 ? 'ficou' : 'ficaram'} de fora.`, 'erro');
   }
 
   // veio de Pedidos → "Editar venda": abre a venda já em correção
-  const [param, setParam] = useSearchParams();
   const pedirEdicao = param.get('editar');
   useEffect(() => {
     if (!pedirEdicao) return;
@@ -472,7 +537,30 @@ export default function Pdv() {
   const res = resumoVendas(doDia);
   const comp = semanaPassada(config.vendas ?? [], dia);
   const pctSemana = variacao(res.total, comp.total);
-  const topo = useMemo(() => maisVendidos(config.vendas ?? [], lista.produtos), [config.vendas, lista.produtos]);
+  const topo = useMemo(() => maisVendidos(config.vendas ?? [], lista.produtos, 12), [config.vendas, lista.produtos]);
+  const cats = useMemo(() => categoriasPdv(lista.categorias, vendaveis), [lista.categorias, vendaveis]);
+  const catAtual = cat || (topo.length >= 3 ? '*top' : '*');
+  const mostrados = busca.trim() ? achados : catAtual === '*top' ? topo : catAtual === '*' ? vendaveis : vendaveis.filter((p) => p.categoria.trim() === catAtual);
+  const naVenda = new Map<string, string>();
+  for (const id of new Set(r.linhas.map((l) => l.produtoId))) {
+    const ls = r.linhas.filter((l) => l.produtoId === id);
+    naVenda.set(id, qtdTexto(ls.reduce((a, l) => a + l.qtd, 0), ls[0].unidade).replace(/ un$/, ''));
+  }
+  /** Por unidade: um toque, um na venda. Por peso (ou valor): pergunta quanto. */
+  function tocarProduto(p: Product) {
+    setFeita(null);
+    if (unidadeDeVenda(p) !== 'un') return escolher(p);
+    adicionar(p, 1);
+    if (busca) setBusca('');
+  }
+  const cx = caixaAberto(config.caixas ?? []);
+  const totalHoje = useMemo(() => resumoVendas((config.vendas ?? []).filter((v) => diaLocal(v.quando) === diaLocal(new Date()))).total, [config.vendas]);
+  const cxDia = cx && diaLocal(cx.abertoEm) !== diaLocal(new Date()) ? new Date(cx.abertoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+  const ABAS = [
+    { id: 'vender' as const, icon: 'cart', nome: 'Vender', info: pausadas.length ? `${pausadas.length} ${plural(pausadas.length, 'pausada', 'pausadas')}` : r.linhas.length ? formatBRL(fech.total) : 'Nova venda' },
+    { id: 'dia' as const, icon: 'chart', nome: 'Vendas do dia', info: formatBRL(totalHoje) },
+    { id: 'caixa' as const, icon: 'calc', nome: 'Caixa', info: cx ? `Aberto ${cxDia ? `de ${cxDia}` : new Date(cx.abertoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Fechado', alerta: !!cxDia },
+  ];
   const ultima = r.cliente.trim() ? ultimaCompra(config.vendas ?? [], { id: r.clienteId, nome: r.cliente }) : null;
   const fid = fidelidadeDaLoja(config);
   const cliAtual = r.clienteId ? (config.clientes ?? []).find((c) => c.id === r.clienteId) : r.cliente.trim().length >= 3 ? (acharCliente(config.clientes ?? [], { nome: r.cliente }) ?? novoCliente({ nome: r.cliente })) : null;
@@ -526,21 +614,18 @@ export default function Pdv() {
     setFeita((f) => (f ? { ...f, baixos: [] } : f));
     toast(`${ps.length} ${plural(ps.length, 'produto', 'produtos')} na lista de compras.`);
   }
-  function tocarRapido(p: Product) {
-    setBusca(p.nome);
-    escolher(p);
-  }
-
   // atalhos de teclado (computador do balcão)
   const atalhoRef = useRef<(e: KeyboardEvent) => void>(() => {});
   atalhoRef.current = (e: KeyboardEvent) => {
+    if (aba !== 'vender' && e.key !== 'F2') return;
     if (e.key === 'F2') {
       e.preventDefault();
+      if (aba !== 'vender') { irPara('vender'); setTimeout(() => buscaRef.current?.focus(), 50); return; }
       buscaRef.current?.focus();
       buscaRef.current?.select();
     } else if (e.key === 'F4') {
       e.preventDefault();
-      if (itens.length) addPagamento('pix');
+      if (itens.length) escolherForma('pix');
     } else if (e.key === 'F8') {
       e.preventDefault();
       finalizar();
@@ -556,12 +641,120 @@ export default function Pdv() {
     return () => window.removeEventListener('keydown', h);
   }, []);
 
+  /** Uma linha da venda: nome, adicionais, quantidade, desconto e valor. */
+  const linhaVenda = ({ l, p, it, tabela }: (typeof itens)[number]) => {
+    const q = qtdNoProduto(p, l.qtd, l.unidade);
+    const falta = p.estoque != null && q != null && q.toNumber() > p.estoque;
+    const fechado = l.total != null && l.precoOrig == null;
+    const un = unidadeDeVenda(p) === 'un' && !fechado;
+    const temAds = un && adicionaisDoProduto(config, p.id).length > 0 && (!!l.ads || (!l.extra && l.total == null));
+    const mostraDesc = descDe === l.key || !!l.desconto;
+    return (
+      <li key={l.key}>
+        <div className="pv-nome">
+          <strong>{p.nome}</strong>
+          {l.extra && <small className="pdv-extra">+ {l.extra}</small>}
+          {falta && <small className="pv-falta">Estoque: só {n3(Math.max(0, p.estoque ?? 0))} {p.unidade}</small>}
+          <span className="pv-links">
+            {temAds && (
+              <button type="button" className="link-btn" onClick={() => setAdDe({ key: l.key, sel: l.ads ?? {}, q: l.qtd })}>
+                Adicionais
+              </button>
+            )}
+            {!mostraDesc && (
+              <button type="button" className="link-btn" aria-label={`Dar desconto em ${p.nome}`} onClick={() => setDescDe(l.key)}>
+                Desconto
+              </button>
+            )}
+            {mostraDesc && (
+              <input className={`pdv2-desc ${it.desconto ? 'on' : ''}`} aria-label={`Desconto de ${p.nome} (ex.: 10% ou 2,50)`} placeholder="10% ou 2,50" autoFocus={descDe === l.key} value={l.desconto ?? ''} onChange={(e) => mudarLinha(l.key, { desconto: e.target.value })} />
+            )}
+          </span>
+        </div>
+        <div className="pv-valor">
+          {it.desconto ? <s className="muted">{formatBRL(tabela)}</s> : null}
+          <strong>{formatBRL(it.total)}</strong>
+        </div>
+        <div className="pv-qtd">
+          {un && l.qtd > 1 ? (
+            <button type="button" className="icon-btn" aria-label={`Menos um ${p.nome}`} onClick={() => mudarLinha(l.key, { qtd: Math.max(1, l.qtd - 1) })}>
+              <Icon name="minus" />
+            </button>
+          ) : (
+            <button type="button" className="icon-btn danger" aria-label={`Tirar ${p.nome} da venda`} onClick={() => tirarLinha(l.key)}>
+              <Icon name="trash" />
+            </button>
+          )}
+          {fechado ? (
+            <span className="muted nowrap" title="Valor fechado (etiqueta da balança ou venda pelo valor)">
+              {qtdTexto(l.qtd, l.unidade)}
+            </span>
+          ) : (
+            <QtdLinha valor={l.qtd} unidade={un ? '' : l.unidade} rotulo={`Quantidade de ${p.nome}`} onChange={(n) => mudarLinha(l.key, { qtd: n })} />
+          )}
+          {un && (
+            <button type="button" className="icon-btn" aria-label={`Mais um ${p.nome}`} onClick={() => mudarLinha(l.key, { qtd: l.qtd + 1 })}>
+              <Icon name="plus" />
+            </button>
+          )}
+        </div>
+      </li>
+    );
+  };
+  const soDinheiro = !dividindo && r.pagos[0]?.forma === 'dinheiro' ? r.pagos[0] : null;
+  const notas = soDinheiro ? notasProvaveis(fech.total) : [];
+  const recebeu = (valor: number | null) => atualizar((x) => ({ ...x, pagos: x.pagos.map((y) => (y.key === soDinheiro?.key ? { ...y, valor } : y)) }));
+
   return (
     <div className="page">
-      <PageHeader titulo="Vendas (PDV)" subtitulo="Busque o produto e receba. O estoque baixa sozinho. O PDV é para o seu controle: não emite nota fiscal (NFC-e)." />
+      <h1 className="pv-titulo">Vendas (PDV)</h1>
+      <div className="pv-abas" role="tablist" aria-label="Partes do PDV">
+        {ABAS.map((a) => (
+          <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} className={a.alerta ? 'alerta' : ''} onClick={() => irPara(a.id)}>
+            <Icon name={a.icon} size={22} />
+            <span>
+              {a.nome}
+              <b>{a.info}</b>
+            </span>
+          </button>
+        ))}
+      </div>
 
-      <CaixaBarra />
+      {aba === 'dia' && <PdvDia dia={dia} setDia={setDia} vendas={doDia} res={res} pctSemana={pctSemana} verCusto={verCusto} qtdTexto={qtdTexto} mandar={mandarResumo} recibo={abrirRecibo} editar={(v) => void editar(v)} cancelar={(v) => void cancelar(v)} />}
 
+      {aba === 'caixa' && (
+        <div className="pv-caixa">
+          <CaixaBarra />
+          <CaixaDetalhe />
+          <CaixasAnteriores />
+        </div>
+      )}
+
+      {aba === 'vender' && (
+        <div className={`pv passo-${passo}`}>
+          {feita && (
+            <div className="pdv-feita" role="status">
+              <div className="row-gap pdv-feita-topo">
+                <strong>Venda registrada · {formatBRL(feita.venda.total)}</strong>
+                <button type="button" className="icon-btn" aria-label="Fechar aviso da venda" onClick={() => setFeita(null)}>
+                  <Icon name="x" />
+                </button>
+              </div>
+              <Button variant="secondary" icon="send" onClick={() => abrirRecibo(feita.venda)}>
+                Mandar recibo no WhatsApp
+              </Button>
+              {feita.baixos.length > 0 && (
+                <div className="pdv-baixo">
+                  <p className="small">
+                    <strong>Estoque baixo:</strong> {feita.baixos.map((p) => `${p.nome} (${String(p.estoque).replace('.', ',')} ${p.unidade})`).join(', ')}
+                  </p>
+                  <Button variant="ghost" icon="plus" onClick={() => porNaLista(feita.baixos)}>
+                    Pôr na lista de compras
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
       {r.editando && (
         <Notice tone="info">
           <div className="pdv-editando">
@@ -574,144 +767,46 @@ export default function Pdv() {
           </div>
         </Notice>
       )}
-
-      <VendaOutroDia retro={retro} setRetro={setRetro} esperado={esperado} setEsperado={setEsperado} manter={manterData} setManter={setManterData} total={fech.total} itens={itens.length} />
-
-      {vendaveis.length === 0 && (
-        <Notice tone="info">
-          Nenhum produto com preço de venda ainda. Defina os preços em <Link to="/produtos">Produtos</Link> ou <Link to="/precificacao">Precificação</Link>.
-        </Notice>
-      )}
-
-      <div className="pdv2">
-        <div className="pdv2-esq">
-          <section className="card pdv2-barra">
-            <div className="pdv2-busca">
-              <Icon name="search" />
-              <input
-                ref={buscaRef}
-                type="search"
-                aria-label="Buscar produto ou passar o código de barras"
-                placeholder="Buscar produto ou passar o código de barras da balança"
-                value={busca}
-                autoComplete="off"
-                onChange={(e) => {
-                  setBusca(e.target.value);
-                  setSel(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter') return;
-                  if (pareceEtiqueta(busca)) lerEtiqueta(busca);
-                  else if (/^\d{8,14}$/.test(busca.trim()) && vendaveis.some((x) => x.ean === busca.trim())) lerCodigo(busca.trim());
-                  else if (achados.length === 1) escolher(achados[0]);
-                }}
-              />
-              <button type="button" className="icon-btn" aria-label="Ler código de barras com a câmera" title="Ler com a câmera" onClick={() => setCamera(true)}>
-                <Icon name="barcode" />
-              </button>
-            </div>
-            <LeitorCamera open={camera} onClose={() => setCamera(false)} onLer={lerCodigo} />
-            {!busca.trim() && colar == null && topo.length > 0 && (
-              <div className="pdv-rapidos" aria-label="Mais vendidos">
-                {topo.map((p) => (
-                  <button key={p.id} type="button" className="pdv-rapido" onClick={() => tocarRapido(p)}>
-                    <strong>{p.nome}</strong>
-                    <small>
-                      {formatBRL(p.venda)}/{p.unidade}
-                    </small>
+          {retro && <VendaOutroDia retro={retro} setRetro={setRetro} esperado={esperado} setEsperado={setEsperado} manter={manterData} setManter={setManterData} total={fech.total} itens={itens.length} />}
+          <div className="pv-duas">
+            <div className="pv-cardapio">
+              <div className="pv-busca">
+                <div className="pdv2-busca">
+                  <Icon name="search" />
+                  <input
+                    ref={buscaRef}
+                    type="search"
+                    aria-label="Buscar produto ou passar o código de barras"
+                    placeholder="Buscar ou passar o código"
+                    value={busca}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      setBusca(e.target.value);
+                      setSel(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return;
+                      e.preventDefault();
+                      if (pareceEtiqueta(busca)) lerEtiqueta(busca);
+                      else if (/^\d{8,14}$/.test(busca.trim()) && vendaveis.some((x) => x.ean === busca.trim())) lerCodigo(busca.trim());
+                      else if (achados.length === 1) escolher(achados[0]);
+                    }}
+                  />
+                  <button type="button" className="icon-btn" aria-label="Ler código de barras com a câmera" title="Ler com a câmera" onClick={() => setCamera(true)}>
+                    <Icon name="barcode" />
                   </button>
-                ))}
+                </div>
+                <Button variant="secondary" icon="file" className="pv-colar" aria-label="Colar pedido do WhatsApp" aria-expanded={colar != null} onClick={() => setColar((c) => (c == null ? '' : null))}>
+                  <span>Colar pedido</span>
+                </Button>
+                <button type="button" className="icon-btn pv-mais" aria-label="Mais opções" aria-expanded={maisOpcoes} onClick={() => setMaisOpcoes(!maisOpcoes)}>
+                  <Icon name="pontos" />
+                </button>
               </div>
-            )}
-            <div className="pdv2-acoes">
-              <Button variant="ghost" icon="file" onClick={() => setColar((c) => (c == null ? '' : null))} aria-expanded={colar != null}>
-                Pedido do WhatsApp
-              </Button>
-              <Button variant="secondary" onClick={pausar} disabled={!r.linhas.length || !!r.editando} title={r.editando ? 'Uma correção não pode ser pausada: salve ou cancele a correção' : undefined}>
-                Pausar venda
-              </Button>
-              <Button variant="ghost" className="pdv-cancelar" onClick={cancelarAtual} disabled={!r.linhas.length && !r.pagos.length}>
-                Cancelar venda
-              </Button>
-            </div>
-            {achados.length > 0 && (
-              <ul className="pdv-lista pdv2-achados">
-                {achados.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" className={`pdv-prod ${sel?.id === p.id ? 'on' : ''}`} onClick={() => escolher(p)}>
-                      <span>
-                        <strong>{p.nome}</strong>
-                        <small>{p.estoque != null ? `Estoque: ${n3(p.estoque)} ${p.unidade}` : p.categoria || 'Sem categoria'}</small>
-                      </span>
-                      <span className="pdv-preco">
-                        {formatBRL(p.venda)} / {p.unidade}
-                      </span>
-                    </button>
-                    {sel?.id === p.id && (
-                      <div className="pdv-qtd">
-                        <div className="pdv-modo" role="radiogroup" aria-label="Vender por">
-                          <button type="button" role="radio" aria-checked={!porValor} className={!porValor ? 'on' : ''} onClick={() => { setPorValor(false); setQtdTxt(''); qtdRef.current?.focus(); }}>
-                            {unidadeDeVenda(p) === 'g' ? 'Por peso' : 'Por quantidade'}
-                          </button>
-                          {unidadeDeVenda(p) !== 'un' && (
-                            <button type="button" role="radio" aria-checked={porValor} className={porValor ? 'on' : ''} onClick={() => { setPorValor(true); setQtdTxt(''); qtdRef.current?.focus(); }}>
-                              Por valor (R$)
-                            </button>
-                          )}
-                        </div>
-                        <div className="row-gap">
-                          <label htmlFor="pdv-q">{porValor ? 'Valor (R$)' : `Quantidade (${unidadeDeVenda(p)})`}</label>
-                          <input id="pdv-q" ref={qtdRef} inputMode="decimal" value={qtdTxt} onChange={(e) => setQtdTxt(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && confirmarSel()} autoComplete="off" placeholder={porValor ? '4,00' : ''} />
-                        </div>
-                        <div className="chips-add">
-                          {porValor
-                            ? [2, 5, 10, 20].map((a) => (
-                                <button key={a} type="button" className="mini" onClick={() => setQtdTxt(String(a))}>
-                                  {formatBRL(a * 100)}
-                                </button>
-                              ))
-                            : atalhos(unidadeDeVenda(p)).map((a) => (
-                                <button key={a} type="button" className="mini" onClick={() => setQtdTxt(String(a))}>
-                                  {qtdTexto(a, unidadeDeVenda(p))}
-                                </button>
-                              ))}
-                        </div>
-                        {adsSel.length > 0 && !porValor && (
-                          <div className="pdv-ads" role="group" aria-label={`Adicionais do ${p.nome}`}>
-                            {adsSel.map((a) => {
-                              const q = adSel[a.id] ?? 0;
-                              return (
-                                <span key={a.id} className={`pdv-ad${q ? ' on' : ''}`}>
-                                  <button type="button" onClick={() => setAdSel((s) => ({ ...s, [a.id]: Math.min(a.max || 1, q + 1) }))} aria-label={`Pôr ${a.nome}`}>
-                                    + {a.nome} <small>{formatBRL(a.preco)}</small>
-                                    {q > 0 && <b>{q}</b>}
-                                  </button>
-                                  {q > 0 && (
-                                    <button type="button" className="pdv-ad-menos" aria-label={`Tirar ${a.nome}`} onClick={() => setAdSel((s) => ({ ...s, [a.id]: q - 1 }))}>
-                                      <Icon name="minus" size={14} />
-                                    </button>
-                                  )}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
-                        <div className="row-gap pdv-qtd-fim">
-                          <strong>
-                            {previaSel ? formatBRL(previaSel.total + (qtdSel && !pv ? escolhaAd.preco * qtdSel : 0)) : '—'}
-                            {pv && <small className="muted"> = {qtdTexto(pv.qtd, pv.unidade)}</small>}
-                          </strong>
-                          <Button icon="plus" onClick={confirmarSel} disabled={!previaSel}>
-                            Adicionar
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {busca.trim() && !pareceEtiqueta(busca) && achados.length === 0 && <p className="muted small">Nenhum produto com esse nome.</p>}
+              <LeitorCamera open={camera} onClose={() => setCamera(false)} onLer={lerCodigo} />
+              {maisOpcoes && !retro && (
+                <VendaOutroDia retro={retro} setRetro={(x) => { setRetro(x); setMaisOpcoes(false); }} esperado={esperado} setEsperado={setEsperado} manter={manterData} setManter={setManterData} total={fech.total} itens={itens.length} />
+              )}
             {colar != null && (
               <div className="lote-colar">
                 <label htmlFor="pdv-colar">Mensagem do pedido (do catálogo)</label>
@@ -723,88 +818,71 @@ export default function Pdv() {
                 </div>
               </div>
             )}
-          </section>
-
-          {sumidos.length > 0 && (
-            <Notice tone="warn">
-              {sumidos.length === 1 ? 'Um item desta venda' : `${sumidos.length} itens desta venda`} não {sumidos.length === 1 ? 'está mais' : 'estão mais'} na lista de produtos (ou {sumidos.length === 1 ? 'ficou' : 'ficaram'} sem preço) e não {sumidos.length === 1 ? 'entra' : 'entram'} no total. Tire {sumidos.length === 1 ? 'o item' : 'os itens'} ou cadastre de novo antes de finalizar.{' '}
-              <button type="button" className="mini" onClick={() => atualizar((x) => ({ ...x, linhas: x.linhas.filter((l) => !sumidos.includes(l)) }))}>
-                Tirar da venda
-              </button>
-            </Notice>
+          {pausadas.length > 0 && (
+            <section className="card pv-pausadas">
+              <h2 className="pdv2-h">Vendas pausadas</h2>
+              <ul className="pdv2-pausadas">
+                {pausadas.map((p) => {
+                  const sub = p.linhas.reduce((a, l) => {
+                    const prod = porId.get(l.produtoId);
+                    const it = prod ? itemVenda(prod, l.qtd, l.unidade) : null;
+                    const t = l.total ?? it?.total ?? 0;
+                    return a + t - descontoDoTexto(l.desconto, t);
+                  }, 0);
+                  const total = sub - (p.desconto ?? 0) - (p.descontoPct ? Math.round((sub * p.descontoPct) / 100) : 0) + (p.entrega ?? 0);
+                  return (
+                    <li key={p.id}>
+                      <span>
+                        <strong>{p.cliente || 'Sem nome'}</strong>
+                        <small className="muted">
+                          {' '}
+                          · {p.linhas.length} {plural(p.linhas.length, 'item', 'itens')} · {p.quando ? new Date(p.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}
+                        </small>
+                      </span>
+                      <strong>{formatBRL(total)}</strong>
+                      <Button variant="secondary" onClick={() => retomar(p)}>
+                        Retomar
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
-          <section className="card pdv2-itens">
-            {itens.length === 0 ? (
-              <Empty icon="cart" titulo="Nenhum item na venda">
-                Busque o produto pelo nome ou passe a etiqueta da balança no leitor.
-              </Empty>
-            ) : (
-              <div className="table-scroll">
-                <table className="table pdv2-tabela">
-                  <thead>
-                    <tr>
-                      <th>Item</th>
-                      <th className="num">Qtd.</th>
-                      <th className="num">Desc.</th>
-                      <th className="num">Subtotal</th>
-                      <th className="c-actions">
-                        <span className="sr-only">Ações</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {itens.map(({ l, p, it, tabela }) => {
-                      const q = qtdNoProduto(p, l.qtd, l.unidade);
-                      const falta = p.estoque != null && q != null && q.toNumber() > p.estoque;
-                      return (
-                        <tr key={l.key}>
-                          <td className="strong pdv2-item">
-                            {p.nome}
-                            {l.extra && <small className="pdv-extra"> + {l.extra}</small>}
-                            <small className={`pdv2-estoque ${falta ? 'falta' : ''}`}>
-                              {formatBRL(p.venda)}/{p.unidade} · {p.estoque == null ? 'estoque não controlado' : `estoque ${n3(p.estoque)} ${p.unidade}`}
-                              {falta && (
-                                <span className="pdv2-alerta" role="img" aria-label="Estoque insuficiente" title="Estoque insuficiente">
-                                  !
-                                </span>
-                              )}
-                            </small>
-                          </td>
-                          <td className="num pdv2-c-qtd">
-                            {l.total != null && l.precoOrig == null ? (
-                              <span className="muted nowrap" title="Valor fechado (etiqueta da balança ou venda pelo valor)">
-                                {qtdTexto(l.qtd, l.unidade)}
-                              </span>
-                            ) : (
-                              <QtdLinha valor={l.qtd} unidade={l.unidade} rotulo={`Quantidade de ${p.nome}`} onChange={(n) => mudarLinha(l.key, { qtd: n })} />
-                            )}
-                          </td>
-                          <td className="num pdv2-c-desc">
-                            <input
-                              className={`pdv2-desc ${it.desconto ? 'on' : ''}`}
-                              aria-label={`Desconto de ${p.nome} (ex.: 10% ou 2,50)`}
-                              placeholder="0"
-                              title="Digite 10% ou 2,50"
-                              value={l.desconto ?? ''}
-                              onChange={(e) => mudarLinha(l.key, { desconto: e.target.value })}
-                            />
-                          </td>
-                          <td className="num strong nowrap pdv2-c-sub">
-                            {it.desconto ? <s className="muted pdv2-riscado">{formatBRL(tabela)}</s> : null}
-                            {formatBRL(it.total)}
-                          </td>
-                          <td className="c-actions">
-                            <button type="button" className="icon-btn danger" aria-label={`Tirar ${p.nome} da venda`} onClick={() => tirarLinha(l.key)}>
-                              <Icon name="trash" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+              {vendaveis.length === 0 ? (
+                <Notice tone="info">
+                  Nenhum produto com preço de venda ainda. Defina os preços em <Link to="/produtos">Produtos</Link> ou <Link to="/precificacao">Precificação</Link>.
+                </Notice>
+              ) : (
+                <>
+                  {!busca.trim() && (
+                    <div className="pv-cats" role="group" aria-label="Categorias">
+                      {[...(topo.length >= 3 ? [['*top', 'Mais vendidos']] : []), ...cats.map((c) => [c, c]), ['*', 'Todos']].map(([id, nome]) => (
+                        <button key={id} type="button" aria-pressed={catAtual === id} onClick={(e) => { e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }); setCat(id); }}>
+                          {nome}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <PdvProdutos produtos={mostrados} naVenda={naVenda} tocar={tocarProduto} />
+                  {busca.trim() && !pareceEtiqueta(busca) && achados.length === 0 && <p className="muted">Nenhum produto com esse nome.</p>}
+                </>
+              )}
+            </div>
+
+            <aside className="card pv-venda" id="pdv-pagamento" aria-label="Venda atual">
+              <button type="button" className="link-btn pv-volta" onClick={() => irPara('vender', 'cardapio')}>
+                <Icon name="chevron" size={18} /> Voltar ao cardápio
+              </button>
+              <header>
+                <h2>{r.editando ? 'Corrigindo a venda' : 'Venda atual'}</h2>
+                <button type="button" className="icon-btn" aria-label="Pausar venda" title={r.editando ? 'Uma correção não pode ser pausada: salve ou desista da correção' : 'Pausar venda'} onClick={() => { pausar(); irPara('vender', 'cardapio'); }} disabled={!r.linhas.length || !!r.editando}>
+                  <Icon name="pausa" />
+                </button>
+                <button type="button" className="icon-btn danger" aria-label="Cancelar venda" title="Cancelar venda" onClick={() => void cancelarAtual()} disabled={!r.linhas.length && !r.pagos.length}>
+                  <Icon name="x" />
+                </button>
+              </header>
             <label className="pdv2-cliente">
               <span>Cliente</span>
               <input
@@ -852,64 +930,52 @@ export default function Pdv() {
                 </Button>
               </div>
             )}
-          </section>
-
-          {pausadas.length > 0 && (
-            <section className="card">
-              <h2 className="pdv2-h">Vendas pausadas</h2>
-              <ul className="pdv2-pausadas">
-                {pausadas.map((p) => {
-                  const sub = p.linhas.reduce((a, l) => {
-                    const prod = porId.get(l.produtoId);
-                    const it = prod ? itemVenda(prod, l.qtd, l.unidade) : null;
-                    const t = l.total ?? it?.total ?? 0;
-                    return a + t - descontoDoTexto(l.desconto, t);
-                  }, 0);
-                  const total = sub - (p.desconto ?? 0) - (p.descontoPct ? Math.round((sub * p.descontoPct) / 100) : 0) + (p.entrega ?? 0);
-                  return (
-                    <li key={p.id}>
-                      <span>
-                        <strong>{p.cliente || 'Sem nome'}</strong>
-                        <small className="muted">
-                          {' '}
-                          · {p.linhas.length} {plural(p.linhas.length, 'item', 'itens')} · {p.quando ? new Date(p.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}
-                        </small>
-                      </span>
-                      <strong>{formatBRL(total)}</strong>
-                      <Button variant="secondary" onClick={() => retomar(p)}>
-                        Retomar
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+          {sumidos.length > 0 && (
+            <Notice tone="warn">
+              {sumidos.length === 1 ? 'Um item desta venda' : `${sumidos.length} itens desta venda`} não {sumidos.length === 1 ? 'está mais' : 'estão mais'} na lista de produtos (ou {sumidos.length === 1 ? 'ficou' : 'ficaram'} sem preço) e não {sumidos.length === 1 ? 'entra' : 'entram'} no total. Tire {sumidos.length === 1 ? 'o item' : 'os itens'} ou cadastre de novo antes de finalizar.{' '}
+              <button type="button" className="mini" onClick={() => atualizar((x) => ({ ...x, linhas: x.linhas.filter((l) => !sumidos.includes(l)) }))}>
+                Tirar da venda
+              </button>
+            </Notice>
           )}
-        </div>
+              {itens.length === 0 ? (
+                <Empty icon="cart" titulo="Nenhum item na venda">
+                  Toque num produto do cardápio ou passe a etiqueta no leitor.
+                </Empty>
+              ) : (
+                <ul className="pv-itens">{itens.map(linhaVenda)}</ul>
+              )}
 
-        <aside className="card pdv2-caixa" id="pdv-pagamento" aria-label="Pagamento">
-          <dl className="pdv2-totais">
-            <div>
-              <dt>Subtotal</dt>
-              <dd>{formatBRL(fech.bruto)}</dd>
-            </div>
-            {fech.descontoItens + fech.desconto > 0 && (
-              <div>
-                <dt>Descontos</dt>
-                <dd>− {formatBRL(fech.descontoItens + fech.desconto)}</dd>
+              <div className="pv-extras">
+                <button type="button" aria-expanded={abreE || !!r.entrega} className={r.entrega ? 'on' : ''} onClick={() => setAbreE(!abreE)}>
+                  <Icon name="truck" size={18} /> Entrega
+                </button>
+                <button type="button" aria-expanded={abreD || !!r.desconto.valor} className={r.desconto.valor ? 'on' : ''} onClick={() => setAbreD(!abreD)}>
+                  <Icon name="tag" size={18} /> Desconto
+                </button>
               </div>
-            )}
-            {!!r.entrega && (
-              <div>
-                <dt>Entrega</dt>
-                <dd>{formatBRL(r.entrega)}</dd>
-              </div>
-            )}
-            <div className="pdv2-total">
-              <dt>Total</dt>
-              <dd>{formatBRL(fech.total)}</dd>
+              {(abreE || !!r.entrega) && (
+                <div className="pv-campo">
+                  <span aria-hidden="true">Taxa de entrega</span>
+                  <MoneyInput ariaLabel="Taxa de entrega" value={r.entrega ?? null} onChange={(v) => atualizar((x) => ({ ...x, entrega: v }))} />
+                </div>
+              )}
+              {(abreD || !!r.desconto.valor) && (
+                <div className="pv-campo">
+                  <span aria-hidden="true">Desconto na venda</span>
+            <div className="row-gap">
+              <select aria-label="Tipo de desconto" value={r.desconto.tipo} onChange={(e) => atualizar((x) => ({ ...x, desconto: { tipo: e.target.value as 'valor' | 'pct', valor: null } }))} style={{ maxWidth: 80 }}>
+                <option value="valor">R$</option>
+                <option value="pct">%</option>
+              </select>
+              {r.desconto.tipo === 'valor' ? (
+                <MoneyInput ariaLabel="Desconto na venda" value={r.desconto.valor} onChange={(v) => atualizar((x) => ({ ...x, desconto: { tipo: 'valor', valor: v } }))} />
+              ) : (
+                <CampoPct valor={r.desconto.valor} onChange={(v) => atualizar((x) => ({ ...x, desconto: { tipo: 'pct', valor: v } }))} />
+              )}
             </div>
-          </dl>
+                </div>
+              )}
           {retro && esperado ? (
             (() => {
               const c = conferir(fech.total, esperado);
@@ -921,26 +987,65 @@ export default function Pdv() {
               );
             })()
           ) : null}
-          <div className="pdv2-pagofalta">
-            <div>
-              <span>Pago</span>
-              <strong>{formatBRL(fech.pago)}</strong>
-            </div>
-            <div className={fech.troco > 0 ? 'troco' : fech.falta > 0 && r.pagos.length ? 'falta' : ''}>
-              <span>{fech.troco > 0 ? 'Troco' : 'Falta'}</span>
-              <strong>{formatBRL(fech.troco > 0 ? fech.troco : r.pagos.length ? fech.falta : fech.total)}</strong>
-            </div>
-          </div>
+              <dl className="pv-total">
+                {fech.total !== fech.bruto && (
+                  <div>
+                    <dt>Subtotal</dt>
+                    <dd>{formatBRL(fech.bruto)}</dd>
+                  </div>
+                )}
+                {fech.descontoItens + fech.desconto > 0 && (
+                  <div>
+                    <dt>Descontos</dt>
+                    <dd>− {formatBRL(fech.descontoItens + fech.desconto)}</dd>
+                  </div>
+                )}
+                {!!r.entrega && (
+                  <div>
+                    <dt>Entrega</dt>
+                    <dd>{formatBRL(r.entrega)}</dd>
+                  </div>
+                )}
+                <div className="grande">
+                  <dt>Total</dt>
+                  <dd>{formatBRL(fech.total)}</dd>
+                </div>
+              </dl>
 
-          <div className="pdv2-formas">
-            <span className="pdv2-rotulo">Receber em</span>
-            <div className="pdv2-botoes-pag">
-              {formas.map((f) => (
-                <button key={f.id} type="button" className="pdv2-forma" onClick={() => addPagamento(f.id)} disabled={!itens.length}>
-                  {f.label}
+              <div className="pv-formas" role="group" aria-label="Forma de pagamento">
+                {formas.map((f) => (
+                  <button key={f.id} type="button" aria-pressed={r.pagos.some((pg) => pg.forma === f.id)} onClick={() => escolherForma(f.id)} disabled={!itens.length}>
+                    {f.label}
+                  </button>
+                ))}
+                <button type="button" aria-pressed={dividindo} disabled={!itens.length} onClick={() => atualizar((x) => (dividindo ? { ...x, dividir: false, pagos: x.pagos.slice(0, 1).map((pg) => ({ ...pg, valor: fech.total })) } : { ...x, dividir: true }))}>
+                  Dividir
                 </button>
-              ))}
-            </div>
+              </div>
+              {dividindo && r.pagos.length === 0 && <p className="muted small">Toque em cada forma e escreva quanto entrou nela.</p>}
+              {soDinheiro && (
+                <div className="pv-troco">
+                  <div>
+                    <span aria-hidden="true">Recebeu</span>
+                    <MoneyInput ariaLabel="Valor recebido em Dinheiro" value={soDinheiro.valor} onChange={recebeu} />
+                  </div>
+                  <div role="status">
+                    <span>{fech.falta > 0 ? 'Falta' : 'Troco'}</span>
+                    <strong className={fech.falta > 0 ? 'falta' : ''}>{formatBRL(fech.falta > 0 ? fech.falta : fech.troco)}</strong>
+                  </div>
+                  {notas.length > 0 && (
+                    <div className="pv-notas" role="group" aria-label="Nota recebida">
+                      {notas.map((n) => (
+                        <button key={n} type="button" aria-pressed={soDinheiro.valor === n} onClick={() => recebeu(n)}>
+                          {formatBRL(n).replace(',00', '')}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {dividindo && (
+                <>
             {r.pagos.length > 0 && (
               <ul className="pdv2-pagos">
                 {r.pagos.map((pg) => {
@@ -957,216 +1062,165 @@ export default function Pdv() {
                 })}
               </ul>
             )}
-            {fech.taxa > 0 && <p className="muted small">Taxa da maquininha: {formatBRL(fech.taxa)} · você recebe {formatBRL(fech.liquido)}</p>}
-            {fech.excesso > 0 && <p className="pdv2-aviso">Passou {formatBRL(fech.excesso)} da conta sem dinheiro para dar troco.</p>}
+          <div className="pdv2-pagofalta">
+            <div>
+              <span>Pago</span>
+              <strong>{formatBRL(fech.pago)}</strong>
+            </div>
+            <div className={fech.troco > 0 ? 'troco' : fech.falta > 0 && r.pagos.length ? 'falta' : ''}>
+              <span>{fech.troco > 0 ? 'Troco' : 'Falta'}</span>
+              <strong>{formatBRL(fech.troco > 0 ? fech.troco : r.pagos.length ? fech.falta : fech.total)}</strong>
+            </div>
+          </div>
+                </>
+              )}
+              {fech.taxa > 0 && <p className="muted small">Taxa da maquininha: {formatBRL(fech.taxa)}. Você recebe {formatBRL(fech.liquido)}.</p>}
+              {fech.excesso > 0 && <p className="pdv2-aviso">Passou {formatBRL(fech.excesso)} da conta sem dinheiro para dar troco.</p>}
+              {itens.length > 0 && valorPix > 0 && !retro && r.pagos.some((pg) => pg.forma === 'pix') && (
+                <section className="pdv2-pix" aria-label={`Pix de ${formatBRL(valorPix)}`}>
+                  <h3>Pix de {formatBRL(valorPix)}</h3>
+                  <PixBalcao orcamentoCfg={config.orcamentoCfg} valor={valorPix} txid="PDV" />
+                </section>
+              )}
+              <Button icon="check" onClick={finalizar} disabled={!itens.length || sumidos.length > 0 || ((!!retro || dividindo) && !r.pagos.length) || (r.pagos.length > 0 && (fech.falta > 0 || fech.excesso > 0))} className="pdv-registrar">
+                {r.editando ? `Salvar correção: ${formatBRL(fech.total)}` : r.pagos.length ? `Receber ${formatBRL(fech.total)}` : retro || dividindo ? 'Escolha como foi pago' : `Receber no Pix: ${formatBRL(fech.total)}`}
+                {retro ? ` (${new Date(retro).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })})` : ''}
+              </Button>
+              {!r.pagos.length && itens.length > 0 && !retro && !dividindo && <p className="muted small">Sem escolher a forma, a venda entra como Pix.</p>}
+              <p className="muted small pdv-atalhos so-teclado">
+                Atalhos: <kbd>F2</kbd> buscar, <kbd>F4</kbd> Pix, <kbd>F8</kbd> receber. O PDV é para o seu controle: não emite nota fiscal (NFC-e).
+              </p>
+            </aside>
           </div>
 
-          {itens.length > 0 && valorPix > 0 && !retro && (
-            <section className="pdv2-pix" aria-label={`Pix de ${formatBRL(valorPix)}`}>
-              <h3>Pix · {formatBRL(valorPix)}</h3>
-              <PixBalcao orcamentoCfg={config.orcamentoCfg} valor={valorPix} txid="PDV" />
-            </section>
+          {/* celular: total e o próximo passo sempre à mão */}
+          {r.linhas.length > 0 && passo === 'cardapio' && (
+            <button type="button" className="pv-fixa" onClick={() => irPara('vender', 'venda')}>
+              <span>
+                <small>
+                  {r.linhas.length} {plural(r.linhas.length, 'item', 'itens')}
+                </small>
+                <strong>{formatBRL(fech.total)}</strong>
+              </span>
+              Ver venda e receber
+            </button>
           )}
-
-          <details className="pdv2-descvenda">
-            <summary>Taxa de entrega</summary>
-            <MoneyInput ariaLabel="Taxa de entrega" value={r.entrega ?? null} onChange={(v) => atualizar((x) => ({ ...x, entrega: v }))} />
-          </details>
-          <details className="pdv2-descvenda">
-            <summary>Desconto na venda inteira</summary>
-            <div className="row-gap">
-              <select aria-label="Tipo de desconto" value={r.desconto.tipo} onChange={(e) => atualizar((x) => ({ ...x, desconto: { tipo: e.target.value as 'valor' | 'pct', valor: null } }))} style={{ maxWidth: 80 }}>
-                <option value="valor">R$</option>
-                <option value="pct">%</option>
-              </select>
-              {r.desconto.tipo === 'valor' ? (
-                <MoneyInput ariaLabel="Desconto na venda" value={r.desconto.valor} onChange={(v) => atualizar((x) => ({ ...x, desconto: { tipo: 'valor', valor: v } }))} />
-              ) : (
-                <CampoPct valor={r.desconto.valor} onChange={(v) => atualizar((x) => ({ ...x, desconto: { tipo: 'pct', valor: v } }))} />
-              )}
-            </div>
-          </details>
-
-          <Button icon="check" onClick={finalizar} disabled={!itens.length || sumidos.length > 0 || (!!retro && !r.pagos.length) || (r.pagos.length > 0 && (fech.falta > 0 || fech.excesso > 0))} className="pdv-registrar">
-            {r.editando ? `Salvar correção · ${formatBRL(fech.total)}` : r.pagos.length ? 'Finalizar venda' : retro ? 'Escolha como foi pago' : `Finalizar no Pix · ${formatBRL(fech.total)}`}
-            {retro ? ` · ${new Date(retro).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : ''}
-          </Button>
-          {!r.pagos.length && itens.length > 0 && !retro && <p className="muted small">Sem forma escolhida, a venda entra como Pix. Para outra forma ou para dividir, toque em “Receber em”.</p>}
-          {feita && (
-            <div className="pdv-feita" role="status">
-              <div className="row-gap pdv-feita-topo">
-                <strong>Venda registrada · {formatBRL(feita.venda.total)}</strong>
-                <button type="button" className="icon-btn" aria-label="Fechar aviso da venda" onClick={() => setFeita(null)}>
-                  <Icon name="x" />
-                </button>
-              </div>
-              <Button variant="secondary" icon="send" onClick={() => abrirRecibo(feita.venda)}>
-                Mandar recibo no WhatsApp
-              </Button>
-              {feita.baixos.length > 0 && (
-                <div className="pdv-baixo">
-                  <p className="small">
-                    <strong>Estoque baixo:</strong> {feita.baixos.map((p) => `${p.nome} (${String(p.estoque).replace('.', ',')} ${p.unidade})`).join(', ')}
-                  </p>
-                  <Button variant="ghost" icon="plus" onClick={() => porNaLista(feita.baixos)}>
-                    Pôr na lista de compras
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-          <p className="muted small pdv-atalhos so-teclado">
-            Atalhos: <kbd>F2</kbd> buscar, <kbd>F4</kbd> Pix, <kbd>F8</kbd> finalizar, <kbd>Esc</kbd> limpar.
-          </p>
-        </aside>
-      </div>
-
-      {/* celular: total e receber sempre à mão, sem rolar a tela toda */}
-      {itens.length > 0 && !sel && (
-        <div className="pdv-fixa">
-          <span>
-            <small>{itens.length} {itens.length === 1 ? 'item' : 'itens'}</small>
-            <strong>{formatBRL(fech.total)}</strong>
-          </span>
-          <Button icon="check" onClick={() => document.getElementById('pdv-pagamento')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-            Receber
-          </Button>
         </div>
       )}
 
-      <section className="card">
-        <div className="card-head">
-          <h2>Vendas do dia</h2>
-          <label className="row-gap">
-            <span className="muted small">Dia</span>
-            <input type="date" value={dia} onChange={(e) => setDia(e.target.value || diaLocal(new Date()))} style={{ maxWidth: 170 }} />
-          </label>
-        </div>
-        <div className="pdv-resumos" role="group" aria-label="Mandar resumo no WhatsApp">
-          <strong>Mandar resumo no WhatsApp:</strong>
-          <Button variant="secondary" icon="send" onClick={() => mandarResumo('dia')} disabled={doDia.length === 0}>
-            Do dia
-          </Button>
-          {/* faturamento de semana e mês é só de quem vê custos */}
-          {verCusto && (
-            <>
-              <Button variant="secondary" icon="send" onClick={() => mandarResumo('semana')}>
-                Da semana
-              </Button>
-              <Button variant="secondary" icon="send" onClick={() => mandarResumo('mes')}>
-                Do mês
-              </Button>
-              <small className="muted">A semana conta de segunda até o dia escolhido acima. O mês, do dia 1 até ele.</small>
-            </>
-          )}
-        </div>
-        {doDia.length === 0 ? (
-          <Empty icon="cart" titulo="Nenhuma venda neste dia">
-            As vendas registradas aparecem aqui, com o fechamento do caixa.
-          </Empty>
-        ) : (
+      <Modal open={!!sel} title={sel?.nome ?? ''} onClose={() => setSel(null)}>
+        {sel && (
+                      <div className="pdv-qtd">
+                        <div className="pdv-modo" role="radiogroup" aria-label="Vender por">
+                          <button type="button" role="radio" aria-checked={!porValor} className={!porValor ? 'on' : ''} onClick={() => { setPorValor(false); setQtdTxt(''); qtdRef.current?.focus(); }}>
+                            {unidadeDeVenda(sel) === 'g' ? 'Por peso' : 'Por quantidade'}
+                          </button>
+                          {unidadeDeVenda(sel) !== 'un' && (
+                            <button type="button" role="radio" aria-checked={porValor} className={porValor ? 'on' : ''} onClick={() => { setPorValor(true); setQtdTxt(''); qtdRef.current?.focus(); }}>
+                              Por valor (R$)
+                            </button>
+                          )}
+                        </div>
+                        <div className="row-gap">
+                          <label htmlFor="pdv-q">{porValor ? 'Valor (R$)' : `Quantidade (${unidadeDeVenda(sel)})`}</label>
+                          <input id="pdv-q" ref={qtdRef} inputMode="decimal" value={qtdTxt} onChange={(e) => setQtdTxt(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && confirmarSel()} autoComplete="off" placeholder={porValor ? '4,00' : ''} />
+                        </div>
+                        <div className="chips-add">
+                          {porValor
+                            ? [2, 5, 10, 20].map((a) => (
+                                <button key={a} type="button" className="mini" onClick={() => setQtdTxt(String(a))}>
+                                  {formatBRL(a * 100)}
+                                </button>
+                              ))
+                            : atalhos(unidadeDeVenda(sel)).map((a) => (
+                                <button key={a} type="button" className="mini" onClick={() => setQtdTxt(String(a))}>
+                                  {qtdTexto(a, unidadeDeVenda(sel))}
+                                </button>
+                              ))}
+                        </div>
+                        {adsSel.length > 0 && !porValor && (
+                          <div className="pdv-ads" role="group" aria-label={`Adicionais do ${sel.nome}`}>
+                            {adsSel.map((a) => {
+                              const q = adSel[a.id] ?? 0;
+                              return (
+                                <span key={a.id} className={`pdv-ad${q ? ' on' : ''}`}>
+                                  <button type="button" onClick={() => setAdSel((s) => ({ ...s, [a.id]: Math.min(a.max || 1, q + 1) }))} aria-label={`Pôr ${a.nome}`}>
+                                    + {a.nome} <small>{formatBRL(a.preco)}</small>
+                                    {q > 0 && <b>{q}</b>}
+                                  </button>
+                                  {q > 0 && (
+                                    <button type="button" className="pdv-ad-menos" aria-label={`Tirar ${a.nome}`} onClick={() => setAdSel((s) => ({ ...s, [a.id]: q - 1 }))}>
+                                      <Icon name="minus" size={14} />
+                                    </button>
+                                  )}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <div className="row-gap pdv-qtd-fim">
+                          <strong>
+                            {previaSel ? formatBRL(previaSel.total + (qtdSel && !pv ? escolhaAd.preco * qtdSel : 0)) : '—'}
+                            {pv && <small className="muted"> = {qtdTexto(pv.qtd, pv.unidade)}</small>}
+                          </strong>
+                          <Button icon="plus" onClick={confirmarSel} disabled={!previaSel}>
+                            Adicionar
+                          </Button>
+                        </div>
+                      </div>
+        )}
+      </Modal>
+      <Modal
+        open={!!adDe && !!adProduto}
+        title={adProduto ? `Adicionais do ${adProduto.nome}` : ''}
+        onClose={() => setAdDe(null)}
+        footer={
           <>
-            <Indicadores
-              itens={[
-                {
-                  rotulo: 'Faturado',
-                  valor: formatBRL(res.total),
-                  nota: `${res.vendas} ${plural(res.vendas, 'venda', 'vendas')}${res.canceladas ? ` · ${res.canceladas} ${plural(res.canceladas, 'cancelada', 'canceladas')}` : ''}${pctSemana != null ? ` · ${pctSemana >= 0 ? '+' : ''}${pctSemana}% vs. semana passada (${formatBRL(comp.total)})` : ''}`,
-                  tom: pctSemana == null ? undefined : pctSemana >= 0 ? 'ok' : 'warn',
-                },
-                { rotulo: 'Ticket médio', valor: formatBRL(res.ticketMedio), nota: 'Total ÷ número de vendas' },
-                { rotulo: 'Descontos dados', valor: formatBRL(res.descontos), nota: `${String(res.descontoPct).replace('.', ',')}% do preço de tabela`, tom: res.descontoPct > 10 ? 'warn' : 'neutro' },
-                // caixa não vê lucro (entrega o custo)
-                ...(verCusto ? [{ rotulo: res.semCusto > 0 ? 'Lucro parcial' : 'Lucro bruto estimado', valor: formatBRL(res.lucroBruto), nota: res.semCusto > 0 ? `Falta o custo de ${formatBRL(res.semCusto)} em vendas: o lucro real é menor` : 'Total − custo dos produtos − taxas (sem despesas fixas)', tom: res.lucroBruto > 0 ? ('ok' as const) : ('warn' as const) }] : []),
-              ]}
-            />
-            <div className="pdv-fecha">
-              <div>
-                <h3>Fechamento por forma de pagamento</h3>
-                <ul className="pdv-pag">
-                  {res.porPagamento.map((p) => (
-                    <li key={p.label}>
-                      <span>
-                        {p.label} <small className="muted">· {p.vendas}</small>
-                      </span>
-                      <strong>{formatBRL(p.total)}</strong>
-                    </li>
-                  ))}
-                  {res.taxas > 0 && (
-                    <li className="muted">
-                      <span>Taxas (maquininhas e apps)</span>
-                      <span>− {formatBRL(res.taxas)}</span>
-                    </li>
-                  )}
-                </ul>
+            <Button variant="ghost" onClick={() => setAdDe(null)}>
+              Voltar
+            </Button>
+            <Button onClick={guardarAdicionais}>{adEscolha.preco > 0 ? `Pôr no lanche: + ${formatBRL(adEscolha.preco * (adDe?.q ?? 1))}` : 'Deixar sem adicionais'}</Button>
+          </>
+        }
+      >
+        {adDe && adLinha && (
+          <>
+            {adLinha.qtd > 1 && (
+              <div className="pv-quantos">
+                <span>Em quantos, dos {n3(adLinha.qtd)}?</span>
+                <button type="button" className="icon-btn" aria-label="Menos um com adicionais" disabled={adDe.q <= 1} onClick={() => setAdDe({ ...adDe, q: adDe.q - 1 })}>
+                  <Icon name="minus" />
+                </button>
+                <b aria-live="polite">{adDe.q}</b>
+                <button type="button" className="icon-btn" aria-label="Mais um com adicionais" disabled={adDe.q >= adLinha.qtd} onClick={() => setAdDe({ ...adDe, q: adDe.q + 1 })}>
+                  <Icon name="plus" />
+                </button>
               </div>
-              <div>
-                <h3>Top 3 do dia</h3>
-                <ol className="pdv-pag">
-                  {res.maisVendidos.slice(0, 3).map((p) => (
-                    <li key={p.nome}>
-                      <span>{p.nome}</span>
-                      <strong>{formatBRL(p.total)}</strong>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-            <div className="table-scroll">
-              <table className="table vendas-dia">
-                <thead>
-                  <tr>
-                    <th>Hora</th>
-                    <th>Itens</th>
-                    <th>Pagamento</th>
-                    <th className="num">Total</th>
-                    <th className="c-actions">
-                      <span className="sr-only">Ações</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {doDia.map((v) => (
-                    <tr key={v.id} className={v.cancelada ? 'pdv-cancelada' : ''}>
-                      <td className="nowrap">
-                        {new Date(v.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                        {v.lancadaEm && <small className="muted" title={`Lançada em ${new Date(v.lancadaEm).toLocaleString('pt-BR')}`}> · lançada depois</small>}
-                        {v.por && <small className="muted"> · {v.por}</small>}
-                        {v.editada && <small className="muted" title={`Corrigida em ${new Date(v.editada).toLocaleString('pt-BR')}`}> · corrigida</small>}
-                      </td>
-                      <td>
-                        {v.cliente && <strong>{v.cliente}: </strong>}
-                        {v.itens.map((i) => `${i.nome} (${qtdTexto(i.qtd, i.unidade)})`).join(', ')}
-                        {v.cancelada && <span className="chip chip-bad lote-chip">cancelada</span>}
-                      </td>
-                      <td className="nowrap">{v.pagamentoLabel}</td>
-                      <td className="num strong">{formatBRL(v.total)}</td>
-                      <td className="c-actions">
-                        {!v.cancelada && (
-                          <button type="button" className="icon-btn" aria-label={`Mandar recibo da venda de ${formatBRL(v.total)} no WhatsApp`} title="Recibo no WhatsApp" onClick={() => abrirRecibo(v)}>
-                            <Icon name="send" />
-                          </button>
-                        )}
-                        {!v.cancelada && verCusto && (
-                          <button type="button" className="icon-btn" aria-label={`Editar venda de ${formatBRL(v.total)}`} title="Editar venda" onClick={() => editar(v)}>
-                            <Icon name="edit" />
-                          </button>
-                        )}
-                        {!v.cancelada && (
-                          <button type="button" className="icon-btn danger" aria-label={`Cancelar venda de ${formatBRL(v.total)}`} title="Cancelar venda" onClick={() => cancelar(v)}>
-                            <Icon name="x" />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            )}
+            <ul className="pv-ads">
+              {adOpcoes.map((a) => {
+                const q = adDe.sel[a.id] ?? 0;
+                const por = (n: number) => setAdDe({ ...adDe, sel: { ...adDe.sel, [a.id]: n } });
+                return (
+                  <li key={a.id}>
+                    <span>
+                      <strong>{a.nome}</strong>
+                      <small className="muted">+ {formatBRL(a.preco)}</small>
+                    </span>
+                    <button type="button" className="icon-btn" aria-label={`Tirar ${a.nome}`} disabled={q <= 0} onClick={() => por(q - 1)}>
+                      <Icon name="minus" />
+                    </button>
+                    <b aria-live="polite">{q}</b>
+                    <button type="button" className="icon-btn" aria-label={`Pôr ${a.nome}`} disabled={q >= (a.max || 1)} onClick={() => por(q + 1)}>
+                      <Icon name="plus" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </>
         )}
-      </section>
-      <CaixasAnteriores />
+      </Modal>
     </div>
   );
 }

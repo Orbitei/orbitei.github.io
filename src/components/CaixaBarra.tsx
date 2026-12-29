@@ -198,6 +198,46 @@ export function CaixaBarra() {
   );
 }
 
+/** Caixa aberto: de onde veio o dinheiro da gaveta e cada retirada ou entrada. */
+export function CaixaDetalhe() {
+  const { state } = useApp();
+  const c = caixaAberto(state.config.caixas ?? []);
+  if (!c) return null;
+  const r = resumoCaixa(c, state.config.vendas ?? [], state.config.contas ?? []);
+  return (
+    <section className="card">
+      <h2>Dinheiro na gaveta</h2>
+      <ul className="pdv-pag">
+        <li>
+          <span>Troco inicial</span>
+          <span>{formatBRL(c.trocoInicial)}</span>
+        </li>
+        <li>
+          <span>Dinheiro das vendas e fiado recebido</span>
+          <span>+ {formatBRL(r.dinheiro)}</span>
+        </li>
+        {c.movimentos.map((m) => (
+          <li key={m.id}>
+            <span>
+              {m.tipo === 'sangria' ? 'Retirada' : 'Entrada'} às {hora(m.quando)}
+              {m.motivo ? `, ${m.motivo}` : ''}
+              {m.por ? <small className="muted"> por {m.por}</small> : null}
+            </span>
+            <span>
+              {m.tipo === 'sangria' ? '−' : '+'} {formatBRL(m.valor)}
+            </span>
+          </li>
+        ))}
+        <li>
+          <strong>Previsto na gaveta</strong>
+          <strong>{formatBRL(r.previsto)}</strong>
+        </li>
+      </ul>
+      <p className="muted small">Pix e cartão não entram na gaveta. Veja o total deles em Vendas do dia.</p>
+    </section>
+  );
+}
+
 /** Lista curta dos caixas anteriores, para conferir diferenças. */
 export function CaixasAnteriores() {
   const { state } = useApp();
