@@ -34,6 +34,11 @@ service cloud.firestore {
       return suporte(loja) || (membro(loja) && acesso(loja).papeis.get(email(), 'caixa') in ['dono', 'gerente']);
     }
 
+    // dono pelo cadastro ou pelo papel (loja cadastrada por outra conta e passada para ele)
+    function titular(loja) {
+      return dono(loja) || (membro(loja) && acesso(loja).papeis.get(email(), 'caixa') == 'dono');
+    }
+
     // ---------- o que só o dono muda: chave Pix, telefone, WhatsApp de vendas e visual ----------
     // o suporte da Ominis pode mudar o visual, nunca o Pix nem o WhatsApp
     function pixIgual() {
@@ -198,8 +203,8 @@ service cloud.firestore {
     match /lojas/{loja} {
       allow read: if membro(loja) || suporte(loja);
       allow create: if gestor(loja);
-      allow delete: if dono(loja) || suporte(loja);
-      allow update: if dono(loja) || (gestor(loja) && pixIgual()) || (membro(loja) && raizDoCaixa());
+      allow delete: if titular(loja) || suporte(loja);
+      allow update: if titular(loja) || (gestor(loja) && pixIgual()) || (membro(loja) && raizDoCaixa());
 
       // cópias (backup completo), custos e margens (privado, custoVendas), compras (lotes), orçamentos e o
       // histórico de alterações: só dono, gerente e a Ominis leem. O caixa vende sem ver custo nem lucro.
@@ -210,8 +215,8 @@ service cloud.firestore {
       // dados e página da loja: Pix, WhatsApp e visual só o dono muda
       match /meta/{doc} {
         allow create: if gestor(loja);
-        allow delete: if dono(loja) || suporte(loja);
-        allow update: if dono(loja) || (gestor(loja) && contatoIgual() && (suporte(loja) || visualIgual()));
+        allow delete: if titular(loja) || suporte(loja);
+        allow update: if titular(loja) || (gestor(loja) && contatoIgual() && (suporte(loja) || visualIgual()));
       }
 
       // caixa: estoque pela venda

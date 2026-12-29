@@ -75,14 +75,14 @@ describe('F8: papéis', () => {
     expect(plano).not.toMatch(/allow (read, )?write: if membro\(loja\)/);
   });
   it('raiz: caixa só muda config.vendasPausadas e config.compras', () => {
-    expect(plano).toContain('allow update: if dono(loja) || (gestor(loja) && pixIgual()) || (membro(loja) && raizDoCaixa());');
+    expect(plano).toContain('allow update: if titular(loja) || (gestor(loja) && pixIgual()) || (membro(loja) && raizDoCaixa());');
     expect(funcao('raizDoCaixa')).toContain("affectedKeys().hasOnly(['config'])");
     expect(funcao('raizDoCaixa')).toContain("config.diff(resource.data.config).affectedKeys().hasOnly(['vendasPausadas', 'compras'])");
   });
   it('Pix e WhatsApp: só o dono; visual: dono e suporte', () => {
     const m = bloco('/meta/{doc}');
-    expect(m).toContain('allow update: if dono(loja) || (gestor(loja) && contatoIgual() && (suporte(loja) || visualIgual()));');
-    expect(m).toContain('allow delete: if dono(loja) || suporte(loja);');
+    expect(m).toContain('allow update: if titular(loja) || (gestor(loja) && contatoIgual() && (suporte(loja) || visualIgual()));');
+    expect(m).toContain('allow delete: if titular(loja) || suporte(loja);');
     expect(funcao('pixIgual')).toContain("d.get('pixChave', '') == a.get('pixChave', '')");
   });
   it('produtos: caixa só o estoque', () => {
