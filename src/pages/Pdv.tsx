@@ -169,7 +169,6 @@ export default function Pdv() {
     window.scrollTo({ top: 0 });
   }
   const [cat, setCat] = useState('');
-  const [maisOpcoes, setMaisOpcoes] = useState(false);
   const [abreE, setAbreE] = useState(false);
   const [abreD, setAbreD] = useState(false);
   const [abreC, setAbreC] = useState(false);
@@ -885,25 +884,14 @@ export default function Pdv() {
                     <Icon name="barcode" />
                   </button>
                 </div>
-                <button type="button" className="icon-btn pv-mais" aria-label="Mais opções" aria-expanded={maisOpcoes} onClick={() => setMaisOpcoes(!maisOpcoes)}>
-                  <Icon name="pontos" />
-                </button>
               </div>
               <LeitorCamera open={camera} onClose={() => setCamera(false)} onLer={lerCodigo} />
-              {maisOpcoes && (
-                <div className="pv-opcoes">
-                  <Button variant="ghost" icon="file" onClick={() => { setColar(''); setMaisOpcoes(false); }}>
-                    Colar pedido do WhatsApp
-                  </Button>
-                  {!retro && <VendaOutroDia retro={retro} setRetro={(x) => { setRetro(x); setMaisOpcoes(false); }} esperado={esperado} setEsperado={setEsperado} manter={manterData} setManter={setManterData} total={fech.total} itens={itens.length} />}
-                  <p className="muted small">
-                    <span className="so-teclado">
-                      Teclado: <kbd>F2</kbd> buscar, <kbd>F4</kbd> Pix, <kbd>F8</kbd> receber.{' '}
-                    </span>
-                    O PDV é para o seu controle: não emite nota fiscal (NFC-e).
-                  </p>
-                </div>
-              )}
+              <div className="pv-opcoes">
+                <Button variant="ghost" icon="copy" aria-expanded={colar != null} onClick={() => setColar(colar == null ? '' : null)}>
+                  Colar pedido do WhatsApp
+                </Button>
+                {!retro && <VendaOutroDia retro={retro} setRetro={setRetro} esperado={esperado} setEsperado={setEsperado} manter={manterData} setManter={setManterData} total={fech.total} itens={itens.length} />}
+              </div>
             {colar != null && (
               <div className="lote-colar">
                 <label htmlFor="pdv-colar">Mensagem do pedido (do catálogo)</label>
@@ -965,6 +953,12 @@ export default function Pdv() {
                   {busca.trim() && !pareceEtiqueta(busca) && achados.length === 0 && <p className="muted">Nenhum produto com esse nome.</p>}
                 </>
               )}
+              <p className="muted small">
+                <span className="so-teclado">
+                  Teclado: <kbd>F2</kbd> buscar, <kbd>F4</kbd> Pix, <kbd>F8</kbd> receber.{' '}
+                </span>
+                O PDV é para o seu controle: não emite nota fiscal (NFC-e).
+              </p>
             </div>
 
             <aside className="card pv-venda" id="pdv-pagamento" aria-label="Venda atual">

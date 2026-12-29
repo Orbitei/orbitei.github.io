@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contaDoDia, investido, lerCupom, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
+import { notaDaLeitura, contaDoDia, investido, lerCupom, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
 import { dividir, juntar } from '../src/nuvem/modelo';
 import { criarBackup, juntarRestaurado, lerBackup } from '../src/core/backup';
 import { defaultSettings, defaultStore } from '../src/core/defaults';
@@ -72,5 +72,23 @@ describe('investimento do dia', () => {
   });
   it('foto que não é cupom não inventa item', () => {
     expect(lerCupom('BOM DIA\nloja aberta\n(86) 99999-0000')).toEqual({ total: null, itens: [] });
+  });
+});
+
+describe('cupom com a foto ruim', () => {
+  it('conserta o valor pela conta quando a soma fecha com o total', () => {
+    const r = lerCupom('463701 OVOS BRANCOS 1UN x 19,90 19,90\n9O958& TOMATE KG 1,420K6 x 6,98 9,91\n858145 QUEIJO CHEDDAR 2UN x 28,50 57,90\n917204 MAIONESE 2UN x 11,98 22,96\nQTDE. TOTAL DE ITENS 4\nVALOR A PAGAR R$ 110,77\nPIX 110,77');
+    expect(r.itens.map((i) => [i.nome, i.valor])).toEqual([['Ovos brancos', 1990], ['Tomate kg', 991], ['Queijo cheddar', 5700], ['Maionese', 2396]]);
+    expect(r.itens.some((i) => i.duvida)).toBe(false);
+    expect(notaDaLeitura(r)).toBeGreaterThan(1000);
+  });
+  it('sem o valor no fim, usa quantidade x preço; total lido errado cede ao pago', () => {
+    const r = lerCupom('001 7899545296415 OVOS BRANCOS C30\n2 UN X 19,90 19,9%\n002 7899263905758 KETCHUP 397G\n2 UN X 13,49 26,98\nVALOR A PAGAR R$ 26,78\nPIX 66,78');
+    expect(r.total).toBe(6678);
+    expect(r.itens.map((i) => i.valor)).toEqual([3980, 2698]);
+  });
+  it('não fechou: marca a linha em dúvida em vez de adivinhar', () => {
+    const r = lerCupom('CARNE MOIDA 2,000 KG X 32,90 95,80\nPAO BRIOCHE 6 UN X 7,49 44,94\nTOTAL R$ 999,00');
+    expect(r.itens.map((i) => !!i.duvida)).toEqual([true, false]);
   });
 });
