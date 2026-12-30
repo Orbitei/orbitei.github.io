@@ -127,6 +127,7 @@ img { display: block; }
 .seg button.on { background: var(--ink); color: var(--f); }
 .campo { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 0.875rem; }
 .campo small { font-weight: 400; color: var(--muted); }
+.campo select { font-family: inherit; color: inherit; }
 .campo input, .campo select, .campo textarea { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 1rem; font-weight: 400; }
 .campo textarea { resize: vertical; }
 .campo input::placeholder, .campo textarea::placeholder { color: #a99a8e; }
