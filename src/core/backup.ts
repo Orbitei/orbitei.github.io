@@ -277,6 +277,7 @@ function lerConfig(raw: unknown): Settings {
   if (fid) cfg.fidelidade = fid;
   if (ehRegime(raw.regime)) cfg.regime = raw.regime;
   if (/^\d{4}-\d{2}$/.test(str(raw.meiAbertura))) cfg.meiAbertura = str(raw.meiAbertura);
+  if (Array.isArray(raw.meiOutras)) cfg.meiOutras = raw.meiOutras.filter((x): x is string => typeof x === 'string' && /^[a-z0-9-]{1,60}$/.test(x)).slice(0, 20);
   const plats = plataformasDe(raw.plataformas);
   if (plats) cfg.plataformas = plats;
   else if (isObj(raw.ifood)) cfg.ifood = raw.ifood;

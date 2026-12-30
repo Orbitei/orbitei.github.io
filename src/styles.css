@@ -1694,6 +1694,12 @@ button.nav-item { width: 100%; border: 0; background: none; font: inherit; font-
   .pdv-fixa strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
   .pdv-fixa .btn { min-width: 140px; }
 }
+.mei-lojas { list-style: none; margin: 8px 0 0; padding: 0; font-size: 0.875rem; max-width: 420px; }
+.mei-lojas li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); }
+.mei-cnpj { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; font-size: 0.875rem; }
+.mei-cnpj legend { padding: 0; margin-bottom: 4px; }
+.mei-cnpj label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+.mei-cnpj input { width: 20px; height: 20px; flex: none; }
 .mei-abertura { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 0.875rem; }
 .mei-abertura input { max-width: 190px; }
 /* abas numa linha só no celular (desliza para o lado) e tabelas da precificação sem empurrar a tela */

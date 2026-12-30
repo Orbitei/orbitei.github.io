@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CONFIG_PRIVADA } from '../src/nuvem/modelo';
 import { aplicarRegime, impostoAtual, limiteMei, tetoMei } from '../src/core/regime';
 import { defaultSettings } from '../src/core/defaults';
 import type { Venda } from '../src/types';
@@ -35,5 +36,8 @@ describe('regime de imposto', () => {
     expect(limiteMei([v('2026-08-01T10:00:00', 4_140_000)], new Date(2026, 9, 1), '2026-07')).toMatchObject({ limite: 4_050_000, estado: 'passou' });
     // 31/12 às 22h30 ainda é deste ano, no relógio da loja
     expect(limiteMei([v(new Date(2026, 11, 31, 22, 30).toISOString(), 1000)], new Date(2026, 11, 31, 23)).total).toBe(1000);
+  });
+  it('a escolha das lojas do mesmo CNPJ fica na parte privada', () => {
+    expect(CONFIG_PRIVADA).toContain('meiOutras');
   });
 });

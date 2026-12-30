@@ -61,7 +61,7 @@ const ORDEM: Record<Colecao, (a: any, b: any) => number> = {
 const colecoesVazias = () => Object.fromEntries(COLECOES.map((c) => [c, new Map()])) as Record<Colecao, Map<string, ItemColecao>>;
 
 /** Partes da configuração que são de custo e margem: ficam em privado/config. */
-export const CONFIG_PRIVADA = ['custosFixos', 'custosVariaveis', 'margem', 'rateio', 'perdaPct', 'proLabore', 'fichas', 'regime', 'meiAbertura'] as const;
+export const CONFIG_PRIVADA = ['custosFixos', 'custosVariaveis', 'margem', 'rateio', 'perdaPct', 'proLabore', 'fichas', 'regime', 'meiAbertura', 'meiOutras'] as const;
 /** Custo de um produto: c = custo, a = custos adicionais. */
 export interface CustoProduto {
   c: number | null;

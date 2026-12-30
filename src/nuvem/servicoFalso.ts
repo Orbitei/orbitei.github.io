@@ -428,7 +428,8 @@ const suporteDe = (loja: string) => {
   if (acessoDe(ler(), loja)?.suporte === false) throw negado();
 };
 export async function vendasDesde(loja: string, dia: string): Promise<Record<string, Record<string, Venda>>> {
-  suporteDe(loja);
+  // como nas regras: a equipe da própria loja lê as vendas dela; a Ominis, só com o suporte ligado
+  if (!((acessoDe(ler(), loja)?.equipe as string[] | undefined) ?? []).includes(localStorage.getItem('falso.usuario') ?? '')) suporteDe(loja);
   const extra = JSON.parse(localStorage.getItem(`falso.vendas.${loja}`) ?? '{}') as Record<string, Record<string, Venda>>;
   return { ...Object.fromEntries(colDe(loja, 'vendasDia').filter(([id]) => id >= dia).map(([id, v]) => [id, (v.v ?? {}) as Record<string, Venda>])), ...Object.fromEntries(Object.entries(extra).filter(([d]) => d >= dia)) };
 }

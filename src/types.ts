@@ -873,6 +873,8 @@ export interface Settings {
   regime?: import('./core/regime').RegimeLoja;
   /** MEI: mês em que abriu (AAAA-MM), para o limite proporcional do primeiro ano */
   meiAbertura?: string;
+  /** MEI: outras lojas do mesmo dono que usam o mesmo CNPJ (o limite soma todas) */
+  meiOutras?: string[];
   /** tipo de negócio (src/core/segmentos.ts): arruma o menu e as palavras */
   segmento?: string;
   /** mostrar no menu todas as funções, mesmo as que o segmento esconde */
