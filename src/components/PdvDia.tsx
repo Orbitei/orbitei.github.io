@@ -102,6 +102,12 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, verLucro
               <strong>{formatBRL(conta.taxas)}</strong>
             </div>
           )}
+          {conta.entregas > 0 && (
+            <div>
+              <span>Entregador</span>
+              <strong>{formatBRL(conta.entregas)}</strong>
+            </div>
+          )}
           {conta.fiado > 0 && (
             <div>
               <span>Fiado a receber</span>
@@ -142,7 +148,7 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, verLucro
                 </li>
                 {/* caixa não vê lucro (entrega o custo) */}
                 {verLucro && (
-                  <li title="Total menos o custo dos produtos e as taxas (sem despesas fixas)">
+                  <li title="Total menos o custo dos produtos, as taxas e o entregador (sem despesas fixas)">
                     <b>{formatBRL(res.lucroBruto)}</b> {res.semCusto > 0 ? 'de lucro parcial' : 'de lucro estimado'}
                   </li>
                 )}
@@ -188,6 +194,7 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, verLucro
                   </li>
                 ))}
               </ul>
+              {res.entregas > 0 && <p className="muted small">Entregador (taxas de entrega): − {formatBRL(res.entregas)}</p>}
               {res.taxas > 0 && <p className="muted small">Taxas de maquininhas e apps: − {formatBRL(res.taxas)}</p>}
             </section>
             <section className="card">

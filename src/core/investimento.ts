@@ -100,6 +100,8 @@ export interface ContaDoDia {
   faturou: number;
   /** maquininhas e apps */
   taxas: number;
+  /** taxas de entrega: vão para o entregador */
+  entregas: number;
   /** vendido no fiado: ainda não entrou */
   fiado: number;
   investiu: number;
@@ -111,7 +113,8 @@ export function contaDoDia(vendas: Venda[], investiu: number): ContaDoDia {
   const faturou = ok.reduce((a, v) => a + v.total, 0);
   const taxas = ok.reduce((a, v) => a + v.taxa, 0);
   const fiado = ok.reduce((a, v) => a + (v.pagamentos?.length ? v.pagamentos.filter((p) => p.forma === 'fiado').reduce((b, p) => b + p.valor, 0) : v.pagamento === 'fiado' ? v.total : 0), 0);
-  return { faturou, taxas, fiado, investiu, ficou: faturou - taxas - fiado - investiu };
+  const entregas = ok.reduce((a, v) => a + (v.entrega ?? 0), 0);
+  return { faturou, taxas, entregas, fiado, investiu, ficou: faturou - taxas - entregas - fiado - investiu };
 }
 
 /** A compra paga com o dinheiro do caixa vira uma retirada no caixa aberto. Caixa já fechado não muda. */

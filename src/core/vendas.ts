@@ -235,7 +235,9 @@ export interface ResumoVendas {
   semCusto: number;
   /** quanto foi vendido em apps sem informar o que eles ficaram: se > 0, o lucro também é parcial */
   semTaxa: number;
-  /** total − custo − taxas (sem custos fixos) */
+  /** taxas de entrega cobradas: são o pagamento do entregador, não lucro da loja */
+  entregas: number;
+  /** total − entregas − custo − taxas (sem custos fixos) */
   lucroBruto: number;
   ticketMedio: number;
   porPagamento: { label: string; vendas: number; total: number }[];
@@ -251,6 +253,7 @@ export function resumoVendas(vendas: Venda[]): ResumoVendas {
   const descontos = soma((v) => v.desconto + v.itens.reduce((a, i) => a + (i.desconto ?? 0), 0));
   const total = soma((v) => v.total);
   const taxas = soma((v) => v.taxa);
+  const entregas = soma((v) => v.entrega ?? 0);
   const custo = soma((v) => v.itens.reduce((a, i) => a + (i.custo ?? 0), 0));
   const pag = new Map<string, { label: string; vendas: number; total: number }>();
   const prod = new Map<string, { nome: string; total: number }>();
@@ -281,7 +284,8 @@ export function resumoVendas(vendas: Venda[]): ResumoVendas {
     custo,
     semCusto: soma((v) => v.itens.reduce((a, i) => a + (i.custo == null ? i.total : 0), 0)),
     semTaxa: soma((v) => (v.taxaAInformar ? v.total : 0)),
-    lucroBruto: total - custo - taxas,
+    entregas,
+    lucroBruto: total - entregas - custo - taxas,
     ticketMedio: ok.length ? Math.round(total / ok.length) : 0,
     porPagamento: [...pag.values()].sort((a, b) => b.total - a.total),
     maisVendidos: [...prod.values()].sort((a, b) => b.total - a.total).slice(0, 5),

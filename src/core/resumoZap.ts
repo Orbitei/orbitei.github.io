@@ -33,6 +33,7 @@ export function periodosDoResumo(tipo: TipoResumo, dia: string): { atual: Period
 }
 
 const quanto = (l: LinhaRanking) => (l.unidade === 'kg' ? `${String(Number(l.qtd.toFixed(2))).replace('.', ',')} kg de ` : `${String(Number(l.qtd.toFixed(2))).replace('.', ',')}x `);
+const juntar = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : l[0] ?? '');
 const linhaProduto = (l: LinhaRanking, i: number) => `${i + 1}. ${quanto(l)}${l.nome}: *${formatBRL(l.total)}*`;
 
 export function resumoZapTexto(tipo: TipoResumo, dia: string, vendas: Venda[], produtos: Product[], loja: Pick<StoreInfo, 'nomeFantasia'>, verLucro: boolean, hoje = diaLocal(new Date()), linhaCardapio = '', investiu = 0): string {
@@ -49,7 +50,7 @@ export function resumoZapTexto(tipo: TipoResumo, dia: string, vendas: Venda[], p
   if (verLucro) linhas.push(r.semCusto > 0 ? `- Lucro parcial: *${formatBRL(r.lucroBruto)}* _(falta o custo de ${formatBRL(r.semCusto)} em vendas)_` : `- Lucro bruto estimado: *${formatBRL(r.lucroBruto)}*`);
   if (verLucro && investiu > 0) {
     const c = contaDoDia(noPeriodo(vendas, atual), investiu);
-    linhas.push(`- Investido em compras: *${formatBRL(investiu)}*`, `- Ficou ${tipo === 'dia' ? 'do dia' : tipo === 'semana' ? 'da semana' : 'do mês'}: *${formatBRL(c.ficou)}*${c.fiado || c.taxas ? ` _(já sem ${[c.taxas && 'as taxas', c.fiado && 'o fiado'].filter(Boolean).join(' e ')})_` : ''}`);
+    linhas.push(`- Investido em compras: *${formatBRL(investiu)}*`, `- Ficou ${tipo === 'dia' ? 'do dia' : tipo === 'semana' ? 'da semana' : 'do mês'}: *${formatBRL(c.ficou)}*${c.fiado || c.taxas || c.entregas ? ` _(já sem ${juntar([c.taxas && 'as taxas', c.entregas && 'o entregador', c.fiado && 'o fiado'].filter(Boolean) as string[])})_` : ''}`);
   }
   if (tipo !== 'dia') {
     const melhor = [...porDia].sort((a, b) => b.total - a.total)[0];
@@ -64,6 +65,7 @@ export function resumoZapTexto(tipo: TipoResumo, dia: string, vendas: Venda[], p
 
   linhas.push('', '*Por forma de pagamento*');
   for (const p of r.porPagamento) linhas.push(`- ${p.label}: *${formatBRL(p.total)}* (${p.vendas})`);
+  if (r.entregas > 0) linhas.push(`- Entregador (taxas de entrega): -${formatBRL(r.entregas)}`);
   if (verLucro && r.taxas > 0) linhas.push(`- Taxas (maquininhas e apps): -${formatBRL(r.taxas)}`);
 
   const rk = ranking(noPeriodo(vendas, atual), produtos).produtos;

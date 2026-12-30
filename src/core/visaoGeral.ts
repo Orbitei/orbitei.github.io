@@ -78,7 +78,7 @@ export function indicadores(vendas: Venda[], produtos: Product[], j: Janela, ago
     vendas: r.vendas,
     ticket: r.ticketMedio,
     lucro: r.lucroBruto,
-    margem: r.total > 0 ? Math.round((r.lucroBruto / r.total) * 100) : null,
+    margem: r.total > r.entregas ? Math.round((r.lucroBruto / (r.total - r.entregas)) * 100) : null,
     semCusto: r.semCusto,
     semTaxa: r.semTaxa,
     variacao: comecou && comecou <= antes.de && vendidoAntes > 0 ? Math.round(variacao(r.total, vendidoAntes)!) : null,

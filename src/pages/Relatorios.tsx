@@ -222,7 +222,7 @@ export default function Relatorios() {
               { rotulo: 'Faturado', valor: formatBRL(r.total), nota: <><Variacao agora={r.total} antes={pn.anterior.total} /> {comparacao}</> },
               { rotulo: 'Vendas', valor: r.vendas, nota: <><Variacao agora={r.vendas} antes={pn.anterior.vendas} /> {comparacao}</> },
               { rotulo: 'Ticket médio', valor: formatBRL(r.ticketMedio), nota: <><Variacao agora={r.ticketMedio} antes={pn.anterior.ticketMedio} /> {comparacao}</> },
-              { rotulo: r.semCusto > 0 || r.semTaxa > 0 ? 'Lucro parcial' : 'Lucro bruto', valor: formatBRL(r.lucroBruto), nota: r.semCusto > 0 ? `Falta o custo de ${formatBRL(r.semCusto)} em vendas: o lucro real é menor` : r.semTaxa > 0 ? 'Falta informar a comissão dos apps' : 'Vendas − custo dos produtos − taxas', tom: r.lucroBruto > 0 ? 'ok' : r.vendas ? 'warn' : 'neutro' },
+              { rotulo: r.semCusto > 0 || r.semTaxa > 0 ? 'Lucro parcial' : 'Lucro bruto', valor: formatBRL(r.lucroBruto), nota: r.semCusto > 0 ? `Falta o custo de ${formatBRL(r.semCusto)} em vendas: o lucro real é menor` : r.semTaxa > 0 ? 'Falta informar a comissão dos apps' : r.entregas > 0 ? `Já sem ${formatBRL(r.entregas)} do entregador` : 'Vendas − custo dos produtos − taxas', tom: r.lucroBruto > 0 ? 'ok' : r.vendas ? 'warn' : 'neutro' },
             ]}
           />
           <AvisoCusto estimados={comp.estimados} semCusto={comp.semCusto} semTaxa={r.semTaxa} />
@@ -297,6 +297,12 @@ export default function Relatorios() {
                     <span>Taxas (maquininhas e apps)</span>
                     <span>− {formatBRL(r.taxas)}</span>
                   </li>
+                  {r.entregas > 0 && (
+                    <li className="muted">
+                      <span>Entregador (taxas de entrega)</span>
+                      <span>− {formatBRL(r.entregas)}</span>
+                    </li>
+                  )}
                 </ul>
               </div>
               {porVendedor.length > 1 || (porVendedor[0] && porVendedor[0].nome !== 'Sem nome') ? (
@@ -362,6 +368,12 @@ export default function Relatorios() {
                 <dt>Taxas (maquininhas e apps)</dt>
                 <dd>− {formatBRL(res.taxas)}</dd>
               </div>
+              {res.entregas > 0 && (
+                <div className="menos">
+                  <dt>Entregador (taxas de entrega)</dt>
+                  <dd>− {formatBRL(res.entregas)}</dd>
+                </div>
+              )}
               <div className="menos">
                 <dt>Impostos, embalagens e outros variáveis</dt>
                 <dd>− {formatBRL(res.variaveis)}</dd>

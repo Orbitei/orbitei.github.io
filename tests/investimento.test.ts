@@ -25,7 +25,7 @@ describe('investimento do dia', () => {
   });
   it('ficou do dia tira taxas, fiado e compras; cancelada não conta', () => {
     const fiado = v({ id: 'f', total: 2000, pagamentos: [{ forma: 'fiado', label: 'Fiado', valor: 1500, taxa: 0 }, { forma: 'pix', label: 'Pix', valor: 500, taxa: 0 }] });
-    expect(contaDoDia([v({ taxa: 1000 }), fiado, v({ id: 'c', cancelada: 'x' })], 38280)).toEqual({ faturou: 102000, taxas: 1000, fiado: 1500, investiu: 38280, ficou: 61220 });
+    expect(contaDoDia([v({ taxa: 1000 }), fiado, v({ id: 'c', cancelada: 'x' })], 38280)).toEqual({ faturou: 102000, taxas: 1000, entregas: 0, fiado: 1500, investiu: 38280, ficou: 61220 });
   });
   it('paga com o caixa vira retirada; corrigir troca o valor; apagar tira; caixa fechado não muda', () => {
     const p = noCaixa([caixa()], 'i1', c({ pago: 'caixa' }), 'Ana');

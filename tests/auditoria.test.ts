@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { conferirPedido } from '../src/core/conferePedido';
 import { pedidoDe } from '../src/core/clientes';
+import { resumoDoAno } from '../src/core/declaracao';
+import { contaDoDia } from '../src/core/investimento';
 import { defaultSettings } from '../src/core/defaults';
 import { vendaDoPedido } from '../src/core/pedidoVenda';
 import { lerVenda } from '../src/core/backup';
@@ -23,6 +25,12 @@ describe('auditoria do caminho do dinheiro', () => {
     // 2 lanches a 8,00 + 4 porções de 30 g de bacon a 40,00/kg
     expect(resumoVendas([v]).custo).toBe(1600 + 4 * 120);
     expect(resumoVendas([v]).lucroBruto).toBe(5600 - 2080);
+  });
+  it('a taxa de entrega é do entregador: fica fora do lucro, mas dentro da receita', () => {
+    const v = vendaDoPedido(ped([{ i: 'x', n: 'X-Tudo', g: 1, t: 2000, u: 'un' }]), prods, s, { id: 'v', forma: 'pix', entrega: 500, clienteId: null, por: '' });
+    expect(resumoVendas([v])).toMatchObject({ total: 2500, entregas: 500, custo: 800, lucroBruto: 1200 });
+    expect(contaDoDia([v], 300)).toMatchObject({ faturou: 2500, entregas: 500, ficou: 1700 });
+    expect(resumoDoAno([{ vendas: [v] }], new Date(v.quando).getFullYear()).total).toBe(2500);
   });
   it('vender o combo tira do estoque o que vem dentro', () => {
     const no = dentroDosCombos(s.fichas, prods);

@@ -57,6 +57,7 @@ export default function DeclaracaoAnual() {
             )}
           </Field>
         </header>
+        <p>Use estes valores como apoio na hora de preencher no site do governo. O Orbitei só soma as vendas lançadas aqui, então confira antes de enviar.</p>
         {cnpj.lendo && <Notice tone="info">Buscando as vendas de {ano}… Espere terminar para copiar os valores.</Notice>}
         {cnpj.falhou && <Notice tone="warn">Não consegui buscar todas as vendas de {ano}. Os valores estão incompletos: confira a internet e abra de novo.</Notice>}
         {aberto && !incompleto && <Notice tone="info">{ano} ainda não acabou: este é o valor até hoje.</Notice>}
@@ -112,13 +113,20 @@ export default function DeclaracaoAnual() {
                   <th scope="row">{nomeMes(m.mes)}</th>
                   {m.porLoja.map((v, i) => <td key={i} data-r={nomes.length > 1 ? nomes[i] : 'No sistema'}>{formatBRL(v)}</td>)}
                   <td data-r="Fora do sistema"><MoneyInput ariaLabel={`Vendas fora do sistema em ${nomeMes(m.mes)}`} value={d.fora?.[m.mes] ?? null} onChange={(v) => valor('fora', m.mes, v)} /></td>
-                  <td data-r="Total"><strong>{formatBRL(m.total)}</strong></td>
+                  <td data-r="Total">
+                    <strong>{formatBRL(m.total)}</strong>
+                    {m.total > 0 && (
+                      <button type="button" className="link-btn" disabled={incompleto} aria-label={`Copiar total de ${nomeMes(m.mes)}`} onClick={() => void copiar(numero(m.total), nomeMes(m.mes))}>
+                        Copiar
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="muted small">O Orbitei só soma o que está lançado. Quem envia a declaração é você ou o contador, no site do governo.</p>
+        <p className="muted small">Quem envia a declaração é você ou o contador, no site do governo.</p>
       </section>
     </>
   );

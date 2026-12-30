@@ -264,6 +264,8 @@ export interface Resultado {
   faturamento: number;
   custoMercadoria: number;
   taxas: number;
+  /** repassado ao entregador (taxas de entrega cobradas) */
+  entregas: number;
   /** mensalidades das plataformas (iFood…) nos meses do período */
   mensalidades: number;
   /** itens vendidos sem custo cadastrado (valor vendido): o lucro é parcial */
@@ -329,7 +331,7 @@ export function resultado(vendas: Venda[], s: Settings, p: Periodo): Resultado {
   const mensalidades = (plataformasDe(s.plataformas) ?? []).reduce((a, plat) => a + partes.reduce((b, m) => b + Math.round(mesDaPlataforma(vendas, plat, m.mes).mensalidade * m.parte), 0), 0);
   const despesasFixas = Math.round(s.custosFixos.reduce((a, c) => a + c.valor, 0) * fracao);
   const proLabore = Math.round((s.proLabore ?? 0) * fracao);
-  const contribuicao = r.total - r.custo - r.taxas - variaveis;
+  const contribuicao = r.total - r.entregas - r.custo - r.taxas - variaveis;
   const lucro = contribuicao - despesasFixas - mensalidades;
   const pct = r.total > 0 ? contribuicao / r.total : null;
   const pe = pct && pct > 0 ? Math.round((despesasFixas + mensalidades + proLabore) / pct) : null;
@@ -337,6 +339,7 @@ export function resultado(vendas: Venda[], s: Settings, p: Periodo): Resultado {
     faturamento: r.total,
     custoMercadoria: r.custo,
     taxas: r.taxas,
+    entregas: r.entregas,
     mensalidades,
     semCusto: r.semCusto,
     semTaxa: r.semTaxa,
