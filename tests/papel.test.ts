@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cantosDoPapel, endireitar, tirarSombra, type Cinza } from '../src/core/papel';
+import { cantosDoPapel, endireitar, separarLinhas, tirarSombra, type Cinza } from '../src/core/papel';
 
 /** Mesa escura com um papel claro (cantos dados) e sombra crescendo para a direita. */
 const foto = (dentro: (x: number, y: number) => boolean, w = 120, h = 160): Cinza => ({ w, h, d: Uint8Array.from({ length: w * h }, (_, i) => (dentro(i % w, Math.floor(i / w)) ? 220 : 90) - Math.round(((i % w) / w) * 40)) });
@@ -27,5 +27,16 @@ describe('foto do cupom', () => {
     expect(o.d[10 * w + 12]).toBeGreaterThan(200);
     expect(o.d[10 * w + 188]).toBeGreaterThan(200);
     expect(o.d[29 * w + 183]).toBeLessThan(90);
+  });
+  it('afasta as linhas que a impressora grudou', () => {
+    // 12 linhas de 22 px, com letras de 20 px: quase encostadas
+    const [w, h] = [400, 12 * 22 + 20];
+    const d = Uint8Array.from({ length: w * h }, (_, i) => { const y = Math.floor(i / w) - 10; const x = i % w; return y >= 0 && y < 12 * 22 && y % 22 < 20 && x % 14 < 8 && x > 20 && x < 380 ? 0 : 255; });
+    const o = separarLinhas({ w, h, d })!;
+    const vazias = Array.from({ length: o.h }, (_, y) => o.d.subarray(y * w, y * w + w).every((v) => v > 200));
+    const blocos = vazias.map((v) => (v ? ' ' : 'x')).join('').split(/ +/).filter((b) => b.length > 12);
+    expect(blocos.length).toBeGreaterThanOrEqual(11); // a linha da borda pode encostar no corte
+    expect(Math.max(...blocos.map((b) => b.length))).toBeLessThan(26);
+    expect(o.h).toBeGreaterThan(h * 1.6);
   });
 });

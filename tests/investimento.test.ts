@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notaDaLeitura, contaDoDia, investido, lerCupom, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
+import { juntarLeituras, notaDaLeitura, contaDoDia, investido, lerCupom, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
 import { dividir, juntar } from '../src/nuvem/modelo';
 import { criarBackup, juntarRestaurado, lerBackup } from '../src/core/backup';
 import { defaultSettings, defaultStore } from '../src/core/defaults';
@@ -71,7 +71,7 @@ describe('investimento do dia', () => {
     expect(r.itens.map((i) => [i.nome, i.valor, i.destino])).toEqual([['Alface crespa', 897, 'vender'], ['Tomate kg', 1110, 'vender'], ['Bacon fatiado', 3780, 'vender'], ['Sacola plastica', 1450, 'loja'], ['Maionese 3kg', 3290, 'vender']]);
   });
   it('foto que não é cupom não inventa item', () => {
-    expect(lerCupom('BOM DIA\nloja aberta\n(86) 99999-0000')).toEqual({ total: null, itens: [] });
+    expect(lerCupom('BOM DIA\nloja aberta\n(86) 99999-0000')).toMatchObject({ total: null, itens: [] });
   });
 });
 
@@ -90,5 +90,15 @@ describe('cupom com a foto ruim', () => {
   it('não fechou: marca a linha em dúvida em vez de adivinhar', () => {
     const r = lerCupom('CARNE MOIDA 2,000 KG X 32,90 95,80\nPAO BRIOCHE 6 UN X 7,49 44,94\nTOTAL R$ 999,00');
     expect(r.itens.map((i) => !!i.duvida)).toEqual([true, false]);
+  });
+  it('colunas sem o "x", com desconto dentro da lista', () => {
+    const r = lerCupom('RUA TESTE 3685 LOJA 16\nCODIGO DESCRICAO QTDE UN VL UNIT VL TOTAL\n7890000000000 REFRI LATA UNDS\n1UN 9.59 9.59\n2019 CARNE MOIDA KG 2.110KG 30.90 65.20\n7890000015838 OLEO SOJA 900ML PET 1UN 8.69 8.69\nDESCONTO 8.06% R$ -0O.70 7.99\n1098 QUEIJO KG 0.444KG 56.90 25.20\nQtde. Total de Itens 4\nPojor a Pagsr R$ 108,04\nCartao Debito 108,04\nDesconto por incentivo no item 0,70\nREDE\nCOMPROV: 345 VALOR: 108,04');
+    expect(r.total).toBe(10804);
+    expect(r.itens.map((i) => [i.nome, i.valor])).toEqual([['Refri lata', 959], ['Carne moida kg', 6520], ['Oleo soja 900ml pet', 799], ['Queijo kg', 2526]]);
+  });
+  it('duas leituras com erros em lugares diferentes se completam', () => {
+    const um = lerCupom('ARROZ 5KG 1UN 20.00 28.00\nFEIJAO 1KG 2UN 8.00 16.00\nCARTAO DEBITO 36,00');
+    const dois = lerCupom('ARROZ 5KG 1UN 20.00 20.00\nFEIJAO 1KG 2UN 8.00 18.00\nCARTAO DEBITO 36,00');
+    expect(juntarLeituras([um, dois])!.itens.map((i) => i.valor)).toEqual([2000, 1600]);
   });
 });

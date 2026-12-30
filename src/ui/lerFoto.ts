@@ -1,6 +1,6 @@
 import type { Worker } from 'tesseract.js';
-import { cantosDoPapel, endireitar, tirarSombra, type Cinza } from '../core/papel';
-import { lerCupom, notaDaLeitura, type CupomLido } from '../core/investimento';
+import { ateAltura, cantosDoPapel, endireitar, separarLinhas, tirarSombra, type Cinza } from '../core/papel';
+import { juntarLeituras, lerCupom, notaDaLeitura, type CupomLido } from '../core/investimento';
 
 type Progresso = (p: number) => void;
 let avisar: Progresso = () => undefined;
@@ -57,7 +57,7 @@ function paraTela({ w, h, d }: Cinza): HTMLCanvasElement {
 }
 
 /** A foto do cupom pronta para ler: só o papel, reto e sem sombra. */
-export async function limparNota(file: File): Promise<HTMLCanvasElement> {
+export async function limparNota(file: File): Promise<Cinza> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -80,28 +80,49 @@ export async function limparNota(file: File): Promise<HTMLCanvasElement> {
     // cupom comprido: menos largura, para a leitura não pesar
     const L = Math.round(Math.min(1300, Math.max(900, Math.sqrt((6e6 * larg) / alt))));
     const A = Math.min(9000, Math.max(300, Math.round((alt / larg) * L)));
-    return paraTela(tirarSombra(endireitar(grande, q, L, A)));
+    return tirarSombra(endireitar(grande, q, L, A));
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
-/** Lê o cupom: uma vez com a foto limpa e, se a soma não bater com o total, mais uma de outro jeito. Fica com a melhor. */
+/** Depois disto só vem pagamento, propaganda e QR Code: não precisa ler de novo. */
+const FIM_DOS_ITENS = /DE \W?ITE[NM]S|A PAGA|INCENTIVO|TROCO|APROVADA|EMISSOR|CHAVE DE|CONSULTE|\bPIX\b|DEBITO|CREDITO/;
+
+/** Lê o cupom de mais de um jeito, até a soma dos itens bater com o total. Fica com a melhor leitura. */
 export async function lerNota(file: File, progresso: Progresso): Promise<CupomLido> {
   const w = await prepararLeitor();
-  const limpa = await limparNota(file);
-  let melhor: CupomLido = { total: null, itens: [] };
-  const jeitos: [string, HTMLCanvasElement | File][] = [
-    ['6', limpa],
-    ['4', limpa],
-    ['3', file],
+  let papel = await limparNota(file);
+  const separada = (coladas?: number, solto?: boolean) => () => {
+    const x = separarLinhas(papel, coladas, solto);
+    return x && paraTela(x);
+  };
+  // impressora boa: a primeira basta. As outras afastam as linhas que saíram grudadas no papel.
+  const jeitos: [string, () => HTMLCanvasElement | File | null][] = [
+    ['6', () => paraTela(papel)],
+    ['6', separada(0.9, true)],
+    ['6', separada(0.9)],
+    ['6', separada()],
+    ['3', () => file],
   ];
+  let melhor: CupomLido = { total: null, itens: [] };
+  const lidas: CupomLido[] = [];
   for (const [k, [modo, foto]] of jeitos.entries()) {
+    const f = foto();
+    if (!f) continue;
     avisar = (p) => progresso((k + p) / jeitos.length);
     await w.setParameters({ tessedit_pageseg_mode: modo as never });
-    const lido = lerCupom((await w.recognize(foto)).data.text);
-    if (notaDaLeitura(lido) > notaDaLeitura(melhor)) melhor = lido;
+    const { data } = await w.recognize(f);
+    const lido = lerCupom(data.text);
+    lidas.push(lido);
+    for (const x of [lido, juntarLeituras(lidas)]) if (x && notaDaLeitura(x) > notaDaLeitura(melhor)) melhor = x;
     if (notaDaLeitura(melhor) >= 1000) break;
+    if (!k) {
+      const fim = data.lines.find((l) => FIM_DOS_ITENS.test(l.text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()));
+      if (fim) papel = ateAltura(papel, fim.bbox.y1 + 320);
+    }
   }
-  return melhor;
+  // não fechou: ao menos o total, se duas leituras viram o mesmo
+  const vistos = lidas.flatMap((l) => [...new Set(l.totais ?? [])]);
+  return melhor.total ? melhor : { ...melhor, total: vistos.find((t, i) => vistos.indexOf(t) !== i) ?? null };
 }
