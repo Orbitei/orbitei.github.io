@@ -7,7 +7,7 @@ import { useNuvem } from '../nuvem/NuvemProvider';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Empty, Field, Notice, PageHeader } from '../ui/ui';
 import { convidar, MAX_EQUIPE, membros, NOME_PAPEL, normalizarEmail, PAPEIS_CONVITE, podeGerir, problemaNoEmail, remover, trocarPapel, type Equipe as DadosEquipe, type Resultado } from '../core/equipe';
-import type { Acesso, Papel } from '../core/lojas';
+import { suporteLigado, type Acesso, type Papel } from '../core/lojas';
 
 const PLANO: Record<Acesso['plano'], { texto: string; tom: 'ok' | 'marca' | 'warn' | 'bad' }> = {
   teste: { texto: 'Em teste', tom: 'marca' },
@@ -237,15 +237,15 @@ export default function Equipe() {
       <section className="card" aria-labelledby="eq-suporte">
         <h2 id="eq-suporte">Suporte do Orbitei</h2>
         <p className="muted">
-          A equipe do Orbitei consegue entrar na sua loja para ajudar quando você pede e vê os números somados de vendas e uso. Ela não aparece na sua equipe.
+          Precisa de ajuda? Ligue para a equipe do Orbitei entrar na sua loja e ver o que está acontecendo, inclusive pedidos e clientes. Depois é só desligar.
         </p>
         {acesso.dono === email ? (
           <label className="check eq-suporte">
-            <input type="checkbox" checked={acesso.suporte !== false} disabled={salvando} onChange={(e) => void mudarSuporte(e.target.checked)} />
-            <span>{acesso.suporte !== false ? 'Ligado: a equipe Orbitei pode entrar para ajudar' : 'Desligado: a equipe Orbitei não entra na loja nem vê os números'}</span>
+            <input type="checkbox" checked={suporteLigado(acesso)} disabled={salvando} onChange={(e) => void mudarSuporte(e.target.checked)} />
+            <span>{suporteLigado(acesso) ? 'Ligado: a equipe Orbitei pode entrar para ajudar' : 'Desligado: a equipe Orbitei não entra na loja nem vê os números'}</span>
           </label>
         ) : (
-          <p>{acesso.suporte !== false ? 'Ligado.' : 'Desligado pelo dono da loja.'} Só o dono muda isto.</p>
+          <p>{suporteLigado(acesso) ? 'Ligado.' : 'Desligado pelo dono da loja.'} Só o dono muda isto.</p>
         )}
       </section>
 

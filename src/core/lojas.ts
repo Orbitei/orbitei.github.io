@@ -22,14 +22,18 @@ export interface Acesso {
   /** quando o dono aceitou os Termos de uso e a Política de privacidade, e qual versão */
   termos?: string;
   termosVersao?: string;
-  /** o dono pode desligar o acesso do suporte da Ominis (false = desligado; vazio = ligado) */
+  /** acesso do suporte da Ominis: o dono liga e desliga em Equipe. Vazio = desligado nas lojas novas, ligado nas antigas */
   suporte?: boolean;
   /** funções que a equipe Orbitei ligou ou desligou nesta loja (por cima do segmento) */
   funcoes?: Partial<Record<import('./segmentos').FuncaoId, boolean>>;
 }
 
-/** A Ominis entra nesta loja? (o dono pode desligar o suporte em Equipe) */
-export const suporteLigado = (a: Pick<Acesso, 'suporte'> | null | undefined) => a?.suporte !== false;
+/** Quem aceitou os Termos desta versão em diante começa com o suporte desligado (item 7). */
+const SUPORTE_DESLIGADO_DESDE = '2026-12-30';
+/** A Ominis entra nesta loja? (o dono liga e desliga o suporte em Equipe) */
+export const suporteLigado = (a: Pick<Acesso, 'suporte' | 'termosVersao'> | null | undefined) => a?.suporte ?? !((a?.termosVersao ?? '') >= SUPORTE_DESLIGADO_DESDE);
+/** Loja nova que ainda não gravou a escolha: as regras do banco entendem vazio como ligado, então o painel do dono grava "desligado". */
+export const faltaDesligarSuporte = (a: Acesso, email: string) => a.suporte === undefined && !suporteLigado(a) && a.dono === email.toLowerCase() && !ehOminis(email);
 
 /** Equipe da Ominis: vê e entra em todas as lojas. A mesma lista está nas regras do Firestore. */
 export const OMINIS = ['j.victor.baros.live@gmail.com'];
@@ -76,7 +80,7 @@ export function sugestoes(link: string, extra = ''): string[] {
 }
 
 /** Versão dos Termos de uso e da Política de privacidade (public/termos e public/privacidade). Mudou o texto, mude a data. */
-export const TERMOS_VERSAO = '2026-12-15';
+export const TERMOS_VERSAO = '2026-12-30';
 
 /** Acesso de uma loja nova: quem cadastra vira o dono, em teste, e fica registrado que aceitou os termos (versão e quando). */
 export function novoAcesso(_link: string, nome: string, email: string, agora = new Date()): Omit<Acesso, 'id'> {
@@ -86,7 +90,7 @@ export function novoAcesso(_link: string, nome: string, email: string, agora = n
 }
 
 /** Papel de alguém numa loja ('' se não tem acesso). A Ominis entra como gerente nas lojas dos clientes. */
-export function papelDe(a: Pick<Acesso, 'equipe' | 'papeis' | 'suporte'>, email: string): Papel | '' {
+export function papelDe(a: Pick<Acesso, 'equipe' | 'papeis' | 'suporte' | 'termosVersao'>, email: string): Papel | '' {
   const e = email.toLowerCase();
   if (a.equipe.includes(e)) return a.papeis[e] ?? 'caixa';
   return ehOminis(e) && suporteLigado(a) ? 'gerente' : '';

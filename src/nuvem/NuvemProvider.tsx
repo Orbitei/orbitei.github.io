@@ -14,7 +14,7 @@ import { lojaEmBranco } from '../core/lojaVazia';
 import { copiasParaApagar, MAX_COPIA, PEDACO } from '../core/copias';
 import { caberNaNuvem } from '../core/tamanhoCatalogo';
 import { logoLeve } from '../ui/logoLeve';
-import { ehOminis, linkDe, papelDe, problemaNoLink, sugestoes, suporteLigado, type Acesso } from '../core/lojas';
+import { ehOminis, faltaDesligarSuporte, linkDe, papelDe, problemaNoLink, sugestoes, suporteLigado, type Acesso } from '../core/lojas';
 import { pode, type Acao } from '../core/permissoes';
 import type { Papel } from '../core/lojas';
 import { desfazerOps, ehRecusa, enviarSeparando, filtrarPorPapel, oQueE } from './papelNuvem';
@@ -424,6 +424,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
         setErro(`${a.nome} desligou o acesso do suporte do Orbitei. Peça ao dono para ligar em Equipe.`);
         return;
       }
+      if (faltaDesligarSuporte(a, emailRef.current)) void svc.current?.mudarSuporte(a.id, false).catch(() => undefined);
       const aqui = lerLojaAqui();
       // aparelho que já tinha outra loja: não mistura. Aparelho novo com lista feita antes de entrar: aproveita.
       trocou.current = aqui ? aqui !== a.id : stateRef.current.intacto;

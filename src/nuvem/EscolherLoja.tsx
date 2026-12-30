@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Acesso } from '../core/lojas';
+import { suporteLigado, type Acesso } from '../core/lojas';
 import { Button, Field, Modal } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { siteDoOrbitei, useLogosLojas } from './logosLojas';
@@ -188,7 +188,7 @@ export function EscolherLoja(p: {
           const logo = atual ? p.logoAberta : logos.get(l.id);
           return (
             <li key={l.id}>
-              <button ref={i === 0 ? primeira : undefined} type="button" className={`loja-cartao ${atual ? 'atual' : ''}`} onClick={() => (p.ominis && l.suporte === false && !l.equipe.includes(p.email) ? setAvisoSup(`${l.nome} desligou o acesso do suporte do Orbitei. Peça ao dono para ligar em Equipe.`) : p.abrir(l))} aria-current={atual ? 'true' : undefined}>
+              <button ref={i === 0 ? primeira : undefined} type="button" className={`loja-cartao ${atual ? 'atual' : ''}`} onClick={() => (p.ominis && !suporteLigado(l) && !l.equipe.includes(p.email) ? setAvisoSup(`${l.nome} desligou o acesso do suporte do Orbitei. Peça ao dono para ligar em Equipe.`) : p.abrir(l))} aria-current={atual ? 'true' : undefined}>
                 {logo ? (
                   <img className="loja-cartao-logo" src={logo} alt="" />
                 ) : (

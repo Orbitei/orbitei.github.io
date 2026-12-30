@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { podeGravar, pode } from '../src/core/permissoes';
-import { papelDe } from '../src/core/lojas';
+import { faltaDesligarSuporte, novoAcesso, papelDe, suporteLigado } from '../src/core/lojas';
 import { avisoAtivo, avisoDe } from '../src/core/avisoGeral';
 import { CATALOGO_PADRAO as C, crescimento, csvLojas, fichaDe, mensagemCobranca, type FichaCliente } from '../src/core/comercial';
 
@@ -17,6 +17,16 @@ describe('painel Ominis: extras', () => {
     const a = { equipe: ['d@x.com'], papeis: { 'd@x.com': 'dono' as const } };
     expect(papelDe(a, 'j.victor.baros.live@gmail.com')).toBe('gerente');
     expect(papelDe({ ...a, suporte: false }, 'j.victor.baros.live@gmail.com')).toBe('');
+  });
+  it('loja nova começa com o suporte desligado; a antiga fica como estava', () => {
+    const nova = { id: 'x', ...novoAcesso('x', 'X', 'D@x.com') };
+    expect(suporteLigado(nova)).toBe(false);
+    expect(faltaDesligarSuporte(nova, 'd@x.com')).toBe(true);
+    expect(faltaDesligarSuporte({ ...nova, suporte: true }, 'd@x.com')).toBe(false);
+    expect(suporteLigado({ ...nova, suporte: true })).toBe(true);
+    const antiga = { ...nova, termosVersao: '2026-12-15' };
+    expect(suporteLigado(antiga)).toBe(true);
+    expect(faltaDesligarSuporte(antiga, 'd@x.com')).toBe(false);
   });
   it('aviso: valida, some depois da data e quando a pessoa fecha', () => {
     expect(avisoDe({ texto: '  ' })).toBeNull();
