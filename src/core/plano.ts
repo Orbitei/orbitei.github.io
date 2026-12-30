@@ -1,14 +1,16 @@
 /**
- * Plano de cada loja: 14 dias com tudo, depois Entrada, Plus ou Completo.
+ * Plano de cada loja: 14 dias com tudo, depois Entrada, Plus ou Completo. Quem não escolhe segue no Grátis.
  * O que é de um plano maior fica guardado: nada é apagado, e volta inteiro.
  * Quem escolhe é o dono; quem registra é a equipe Orbitei (acessos/{loja}.pacote).
  */
 import type { Acesso } from './lojas';
-import type { ConfigFidelidade, StoreInfo } from '../types';
+import type { ConfigFidelidade, ExtrasRestaurante, StoreInfo } from '../types';
+import type { CardapioArquivo } from './vitrine';
 
-export type Pacote = 'entrada' | 'plus' | 'completo';
-const NIVEL: Record<Pacote, number> = { entrada: 0, plus: 1, completo: 2 };
-export const NOME_PACOTE: Record<Pacote, string> = { entrada: 'Entrada', plus: 'Plus', completo: 'Completo' };
+export type PacotePago = 'entrada' | 'plus' | 'completo';
+export type Pacote = 'gratis' | PacotePago;
+const NIVEL: Record<Pacote, number> = { gratis: 0, entrada: 1, plus: 2, completo: 3 };
+export const NOME_PACOTE: Record<Pacote, string> = { gratis: 'Grátis', entrada: 'Entrada', plus: 'Plus', completo: 'Completo' };
 export const ehPacote = (v: unknown): v is Pacote => typeof v === 'string' && v in NIVEL;
 /** O plano `tem` alcança o que é de `desde`? */
 export const alcanca = (tem: Pacote, desde: Pacote) => NIVEL[tem] >= NIVEL[desde];
@@ -16,29 +18,44 @@ export const alcanca = (tem: Pacote, desde: Pacote) => NIVEL[tem] >= NIVEL[desde
 /** Loja criada antes disto entrou sem prazo de teste: continua com tudo, sem aviso nem bloqueio. */
 export const INICIO_PLANOS = '2026-12-31';
 export const DIAS_TESTE = 14;
-/** depois do teste, dias de aviso antes de a equipe Orbitei pausar o cardápio */
+/** depois do teste, dias de aviso antes de a loja passar para o Grátis */
 export const DIAS_AVISO = 5;
-export const PESSOAS: Record<Pacote, number> = { entrada: 2, plus: 4, completo: 30 };
+export const PESSOAS: Record<Pacote, number> = { gratis: 1, entrada: 2, plus: 4, completo: 30 };
+export const ITENS_GRATIS = 15;
+/** lojas no Grátis ao mesmo tempo (a Administração mostra quantas já são) */
+export const VAGAS_GRATIS = 20;
 
 export type SituacaoPlano =
   /** sem prazo nem bloqueio (lojas de antes dos planos, ou fora da nuvem) */
   | { fase: 'livre'; pacote: 'completo' }
   | { fase: 'teste'; pacote: 'completo'; faltam: number }
-  /** o teste acabou e ninguém escolheu: continua com tudo, com aviso; `resta` = dias até poder pausar */
+  /** o teste acabou e ninguém escolheu: continua com tudo, com aviso; `resta` = dias até passar para o Grátis */
   | { fase: 'escolher'; pacote: 'completo'; resta: number }
-  | { fase: 'assinante'; pacote: Pacote };
+  | { fase: 'gratis'; pacote: 'gratis' }
+  | { fase: 'assinante'; pacote: PacotePago };
 
 export function situacaoDoPlano(a: Pick<Acesso, 'plano' | 'criado' | 'pacote'> | null | undefined, agora = Date.now(), diasTeste = DIAS_TESTE): SituacaoPlano {
   if (!a) return { fase: 'livre', pacote: 'completo' };
-  if (a.plano !== 'teste') return ehPacote(a.pacote) ? { fase: 'assinante', pacote: a.pacote } : { fase: 'livre', pacote: 'completo' };
+  if (a.plano !== 'teste') return a.pacote === 'gratis' ? { fase: 'gratis', pacote: 'gratis' } : ehPacote(a.pacote) ? { fase: 'assinante', pacote: a.pacote } : { fase: 'livre', pacote: 'completo' };
   const criado = Date.parse(a.criado ?? '');
   if (Number.isNaN(criado) || a.criado < INICIO_PLANOS) return { fase: 'livre', pacote: 'completo' };
   const faltam = Math.ceil((criado + diasTeste * 864e5 - agora) / 864e5);
-  return faltam > 0 ? { fase: 'teste', pacote: 'completo', faltam } : { fase: 'escolher', pacote: 'completo', resta: Math.max(0, DIAS_AVISO + faltam) };
+  if (faltam > 0) return { fase: 'teste', pacote: 'completo', faltam };
+  const resta = DIAS_AVISO + faltam;
+  return resta > 0 ? { fase: 'escolher', pacote: 'completo', resta } : { fase: 'gratis', pacote: 'gratis' };
 }
 
 /** Telas que não são de todo plano, com o que cada uma faz (aparece quando um plano menor abre a tela). */
 export const TELAS_PLANO: { rota: string; nome: string; texto: string; desde: Pacote }[] = [
+  { rota: '/pedidos', nome: 'Pedidos no painel', texto: 'Junta os pedidos do cardápio em uma lista, com aviso sonoro. No Grátis eles chegam só no seu WhatsApp.', desde: 'entrada' },
+  { rota: '/cozinha', nome: 'Tela da cozinha', texto: 'Mostra o que preparar, na ordem em que os pedidos chegaram.', desde: 'entrada' },
+  { rota: '/vendas', nome: 'PDV e caixa', texto: 'Registra as vendas, recebe no Pix e fecha o caixa do dia.', desde: 'entrada' },
+  { rota: '/clientes', nome: 'Clientes', texto: 'Guarda quem comprou e quanto cada um já gastou.', desde: 'entrada' },
+  { rota: '/contas', nome: 'Contas e fiado', texto: 'Avisa o que pagar e quem está devendo.', desde: 'entrada' },
+  { rota: '/adicionais', nome: 'Adicionais', texto: 'Deixa o cliente pôr bacon, queijo e outros extras no pedido.', desde: 'entrada' },
+  { rota: '/kits', nome: 'Combos e ofertas', texto: 'Monta combos com preço próprio no cardápio.', desde: 'entrada' },
+  { rota: '/balanca', nome: 'Balança', texto: 'Venda por peso e códigos da balança.', desde: 'entrada' },
+  { rota: '/etiquetas', nome: 'Etiquetas', texto: 'Etiquetas de preço, peso e código de barras.', desde: 'entrada' },
   { rota: '/ficha', nome: 'Ficha técnica', texto: 'Mostra o custo de cada item e avisa quando o preço está baixo.', desde: 'completo' },
   { rota: '/precificacao', nome: 'Precificação', texto: 'Sugere o preço certo, com custos, taxas e imposto já na conta.', desde: 'completo' },
   { rota: '/lotes', nome: 'Compras e notas', texto: 'Junta o que a loja comprou e mostra quanto sobrou no dia.', desde: 'completo' },
@@ -58,8 +75,23 @@ export function telaTrancada(caminho: string, pacote: Pacote) {
 /** Fora do Completo o cardápio sai sem o que é do Completo: cupons, destaques da casa e fidelidade. */
 export function lojaNoPlano(loja: StoreInfo, pacote: Pacote): StoreInfo {
   if (pacote === 'completo' || !loja.vitrine) return loja;
-  const { cupons: _c, casa: _d, ...resto } = loja.vitrine;
+  const { cupons: _c, casa: _d, ...v } = loja.vitrine;
+  const { grupos: _g, kits: _k, ...semCombos } = v;
+  const resto = pacote === 'gratis' ? semCombos : v;
   return { ...loja, vitrine: resto as StoreInfo['vitrine'] };
+}
+/** No Grátis: sem adicionais, combos nem cartão de visita, até 15 itens, e com o link do Orbitei no rodapé. */
+export const restauranteNoPlano = (r: ExtrasRestaurante | undefined, pacote: Pacote): ExtrasRestaurante | undefined => (pacote === 'gratis' && r ? { ...r, adicionais: [], opcoes: [], combos: [], monteSeu: [] } : r);
+export function cardapioNoPlano(a: CardapioArquivo, pacote: Pacote): CardapioArquivo {
+  if (pacote !== 'gratis') return a;
+  let resta = ITENS_GRATIS;
+  const categorias = a.categorias.flatMap((c) => {
+    const itens = c.itens.slice(0, resta);
+    resta -= itens.length;
+    return itens.length ? [{ ...c, itens }] : [];
+  });
+  const { cv: _cartao, wb: _abertura, ...loja } = a.loja;
+  return { v: a.v, gerado: a.gerado, loja: { ...loja, gt: 1 }, categorias };
 }
 export const fidelidadeNoPlano = (f: ConfigFidelidade | undefined, pacote: Pacote) => (pacote === 'completo' ? f : undefined);
 
@@ -89,7 +121,7 @@ export function planosNaTela(raw: unknown): PlanosNaTela {
 }
 
 /** O que vem em cada plano: cada um soma com o anterior. */
-export const PLANOS: { id: Pacote; frase: string; soma: string; itens: string[] }[] = [
+export const PLANOS: { id: PacotePago; frase: string; soma: string; itens: string[] }[] = [
   {
     id: 'entrada',
     frase: 'Para vender pelo link e organizar os pedidos.',
@@ -126,7 +158,13 @@ export const CONVITES: Convite[] = [
 ];
 
 /** Um convite por dia: no mesmo dia aparece sempre o mesmo, e quem tocou em "Agora não" só vê outro no dia seguinte. */
-export function conviteDoDia(dia: string, fechadoEm: string | null): Convite | null {
+/** No Grátis os convites falam do que falta para receber e organizar pedidos. */
+export const CONVITES_GRATIS: Convite[] = [
+  { id: 'g-pedidos', texto: 'No Entrada os pedidos ficam em uma lista, com aviso sonoro e tela da cozinha.' },
+  { id: 'g-adicionais', texto: 'No Entrada o cliente põe adicionais e monta combos no pedido.' },
+  { id: 'g-itens', texto: `No Entrada o cardápio não tem limite de ${ITENS_GRATIS} itens.` },
+];
+export function conviteDoDia(dia: string, fechadoEm: string | null, lista: Convite[] = CONVITES): Convite | null {
   if (fechadoEm === dia) return null;
-  return CONVITES[Math.floor(Date.parse(`${dia}T12:00:00Z`) / 864e5) % CONVITES.length];
+  return lista[Math.floor(Date.parse(`${dia}T12:00:00Z`) / 864e5) % lista.length];
 }

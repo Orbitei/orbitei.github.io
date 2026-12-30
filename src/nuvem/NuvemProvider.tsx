@@ -1,4 +1,4 @@
-import { fidelidadeNoPlano, lojaNoPlano, situacaoDoPlano } from '../core/plano';
+import { cardapioNoPlano, fidelidadeNoPlano, lojaNoPlano, restauranteNoPlano, situacaoDoPlano } from '../core/plano';
 import { reportar } from '../monitor/erros';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp, type AppState } from '../state/store';
@@ -617,7 +617,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       const logo = await logoLeve(state.loja.logo);
       if (!vivo || faseRef.current !== 'conectado' || lojaRef.current?.id !== aberta) return;
       const { pacote } = situacaoDoPlano(lojaRef.current);
-      const { arquivo } = montarCardapio(state.lista, lojaNoPlano(state.loja, pacote), logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: fidelidadeNoPlano(state.config.fidelidade, pacote), restaurante: state.config.restaurante });
+      const arquivo = cardapioNoPlano(montarCardapio(state.lista, lojaNoPlano(state.loja, pacote), logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: fidelidadeNoPlano(state.config.fidelidade, pacote), restaurante: restauranteNoPlano(state.config.restaurante, pacote) }).arquivo, pacote);
       const chave = JSON.stringify({ ...arquivo, gerado: '' });
       if (chave === ultimoCardapio.current) return;
       ultimoCardapio.current = chave;

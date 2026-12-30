@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LOJA_ID } from '../core/lojaAtual';
-import { conviteDoDia, NOME_PACOTE, type Pacote } from '../core/plano';
+import { conviteDoDia, CONVITES, CONVITES_GRATIS, ITENS_GRATIS, NOME_PACOTE, type Pacote } from '../core/plano';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useHoje } from '../ui/hoje';
 import { usePlano } from '../ui/plano';
@@ -26,16 +26,16 @@ export function Convite() {
   if (s.fase === 'escolher' || (s.fase === 'teste' && s.faltam <= 5))
     return (
       <p className="convite" role="status">
-        <span>{s.fase === 'teste' ? (s.faltam === 1 ? 'Hoje é o último dia do seu teste.' : `Faltam ${s.faltam} dias do seu teste.`) : s.resta > 0 ? `Seu teste acabou. Escolha um plano em até ${s.resta} ${s.resta === 1 ? 'dia' : 'dias'} para o cardápio continuar recebendo pedidos.` : 'Seu teste acabou. Escolha um plano para o cardápio não parar de receber pedidos.'}</span>
+        <span>{s.fase === 'teste' ? (s.faltam === 1 ? 'Hoje é o último dia do seu teste.' : `Faltam ${s.faltam} dias do seu teste.`) : `Seu teste acabou. Você tem ${s.resta} ${s.resta === 1 ? 'dia' : 'dias'} para escolher um plano. Depois a loja segue no Grátis, com até ${ITENS_GRATIS} itens.`}</span>
         <Link to="/planos">Ver planos</Link>
       </p>
     );
-  const c = tem('completo') ? null : conviteDoDia(hoje, fechou);
+  const c = tem('completo') ? null : conviteDoDia(hoje, fechou, tem('entrada') ? CONVITES : CONVITES_GRATIS);
   if (!c) return null;
   return (
     <p className="convite">
       <span>{c.texto}</span>
-      <Link to="/planos">Ver no Completo</Link>
+      <Link to="/planos">{tem('entrada') ? 'Ver no Completo' : 'Ver planos'}</Link>
       <button
         type="button"
         onClick={() => {

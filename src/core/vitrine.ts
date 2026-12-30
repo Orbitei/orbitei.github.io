@@ -376,6 +376,8 @@ export interface CardapioArquivo {
     /** desenho do topo (sem isto: raios); tpf = foto sem fundo do topo "lanche" */
     tp?: 'rabiscos' | 'papel' | 'lanche';
     tpf?: string;
+    /** 1 = plano Grátis: o rodapé leva para o site do Orbitei */
+    gt?: 1;
     /** abertura grande no computador: i = lanche, m = setinhas [ingrediente, x%, y%] */
     wb?: { i?: string; m?: [string, number, number][] };
     /** cartão de visitas que abre: f = foto (nome na nuvem), r = altura ÷ largura; b = cor do fundo; i = 1: logos das redes em preto; d = a própria foto (só na prévia do sistema) */

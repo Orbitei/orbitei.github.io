@@ -464,7 +464,7 @@ export async function salvarPlanosNaTela(p: object): Promise<void> {
   soOminis();
   localStorage.setItem('falso.planos', JSON.stringify(p));
 }
-export async function mudarPacote(loja: string, pacote: 'entrada' | 'plus' | 'completo'): Promise<void> {
+export async function mudarPacote(loja: string, pacote: 'gratis' | 'entrada' | 'plus' | 'completo'): Promise<void> {
   soOminis();
   const d = ler();
   d[`acessos/${loja}`] = { ...d[`acessos/${loja}`], pacote };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOGO_PADRAO as C, comPlanosNovos, mensalidade, planosParaLojas, type FichaCliente } from '../src/core/comercial';
-import { conviteDoDia, lojaNoPlano, PLANOS, planosNaTela, PLANOS_NA_TELA, situacaoDoPlano, telaTrancada } from '../src/core/plano';
+import { cardapioNoPlano, conviteDoDia, lojaNoPlano, PLANOS, planosNaTela, PLANOS_NA_TELA, situacaoDoPlano, telaTrancada } from '../src/core/plano';
 import { TELAS } from '../src/core/menu';
 import { defaultStore } from '../src/core/defaults';
 const T = Date.parse('2027-03-01T12:00:00Z');
@@ -14,11 +14,13 @@ describe('plano da loja', () => {
     expect(situacaoDoPlano(null)).toEqual({ fase: 'livre', pacote: 'completo' });
     expect(situacaoDoPlano({ plano: 'teste', criado: '' }, T).fase).toBe('livre');
   });
-  it('14 dias com tudo, depois 5 de aviso, sempre sem bloquear', () => {
+  it('14 dias com tudo, depois 5 de aviso, e só então o Grátis', () => {
     expect(situacaoDoPlano(a({}), T)).toEqual({ fase: 'teste', pacote: 'completo', faltam: 14 });
     expect(situacaoDoPlano(a({ criado: dias(13.5) }), T)).toEqual({ fase: 'teste', pacote: 'completo', faltam: 1 });
     expect(situacaoDoPlano(a({ criado: dias(14) }), T)).toEqual({ fase: 'escolher', pacote: 'completo', resta: 5 });
-    expect(situacaoDoPlano(a({ criado: dias(40) }), T)).toEqual({ fase: 'escolher', pacote: 'completo', resta: 0 });
+    expect(situacaoDoPlano(a({ criado: dias(40) }), T)).toEqual({ fase: 'gratis', pacote: 'gratis' });
+    expect(situacaoDoPlano(a({ criado: dias(18.9) }), T)).toEqual({ fase: 'escolher', pacote: 'completo', resta: 1 });
+    expect(situacaoDoPlano(a({ plano: 'ativo', pacote: 'gratis' }), T).fase).toBe('gratis');
     expect(situacaoDoPlano(a({ pacote: 'entrada' }), T).pacote).toBe('completo');
     expect(situacaoDoPlano(a({ plano: 'ativo', pacote: 'plus' }), T)).toEqual({ fase: 'assinante', pacote: 'plus' });
   });
@@ -29,6 +31,18 @@ describe('plano da loja', () => {
     expect(abre('plus').filter((r) => !abre('entrada').includes(r)).sort()).toEqual(['/compras', '/orcamento', '/pdf']);
     expect(telaTrancada('/relatorios?aba=declaracao', 'plus')?.desde).toBe('completo');
     expect(telaTrancada('/pdf', 'entrada')?.desde).toBe('plus');
+  });
+  it('Grátis: só o cardápio, 15 itens, sem adicional, com o link no rodapé', () => {
+    const abre = TELAS.map((t) => t.to).filter((r) => !telaTrancada(r, 'gratis'));
+    for (const r of ['/', '/produtos', '/categorias', '/pagina', '/loja', '/planos', '/importar']) expect(abre).toContain(r);
+    for (const r of ['/pedidos', '/vendas', '/adicionais', '/kits', '/clientes', '/contas', '/pdf', '/relatorios']) expect(abre).not.toContain(r);
+    const cat = (n: number) => ({ nome: 'c', itens: Array.from({ length: n }, (_, i) => ({ i: String(i), n: 'x' })) });
+    const arq = { v: 1, gerado: '', loja: { nome: 'L', cv: {}, whatsapp: '9' }, categorias: [cat(10), cat(10), cat(3)], ad: [], gr: [], dc: [] } as never;
+    const g = cardapioNoPlano(arq, 'gratis');
+    expect(g.categorias.map((c) => c.itens.length)).toEqual([10, 5]);
+    expect(Object.keys(g).sort()).toEqual(['categorias', 'gerado', 'loja', 'v']);
+    expect(g.loja).toEqual({ nome: 'L', whatsapp: '9', gt: 1 });
+    expect(cardapioNoPlano(arq, 'entrada')).toBe(arq);
   });
   it('fora do Completo o cardápio sai sem cupom e destaque, e nada é apagado da loja', () => {
     const l = { ...defaultStore(), vitrine: { slogan: 's', cupons: [{}], casa: [{}] } } as never as ReturnType<typeof defaultStore>;

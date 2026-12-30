@@ -633,7 +633,7 @@ export function salvarPlanosNaTela(p: object): Promise<void> {
   return setDoc(doc(db, 'avisos', 'planos'), limpo(p));
 }
 /** Ominis: registra o plano que o dono escolheu. */
-export async function mudarPacote(loja: string, pacote: 'entrada' | 'plus' | 'completo'): Promise<void> {
+export async function mudarPacote(loja: string, pacote: 'gratis' | 'entrada' | 'plus' | 'completo'): Promise<void> {
   await updateDoc(doc(db, 'acessos', loja), { pacote });
 }
 

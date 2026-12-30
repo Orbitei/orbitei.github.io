@@ -855,7 +855,7 @@
     return h('div', { class: 'wrap' }, topoLoja,
       h('div', { class: 'busca-caixa' }, icone('busca', 18), h('label', { class: 'sr', for: 'busca', text: 'Buscar produto' }), busca),
       h('main', { id: 'conteudo' }),
-      h('footer', { class: 'rodape' }, h('strong', { text: lj.nome }), lj.endereco ? h('span', { text: lj.endereco }) : null, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' })));
+      h('footer', { class: 'rodape' }, h('strong', { text: lj.nome }), lj.endereco ? h('span', { text: lj.endereco }) : null, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' }), feitoCom()));
   }
 
   function horariosTexto() {
@@ -2355,7 +2355,7 @@
       ui.ab ? telaAbertura(ui.ab) : null,
       h('main', { id: 'conteudo', class: 'r-in' }),
       ui.ab ? fimW() : null,
-      h('footer', { class: 'r-rodape' }, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' }), h('span', { text: 'Feito com Orbitei' })));
+      h('footer', { class: 'r-rodape' }, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' }), feitoCom() || h('span', { text: 'Feito com Orbitei' })));
   }
 
   /** Seções do cardápio na ordem publicada; "Mais vendidos" vira "Mais pedidos". */
@@ -3532,6 +3532,10 @@
     app.appendChild(h('div', { class: 'wrap' }, h('p', { class: 'vazio', text: msg })));
   }
 
+  /** Plano Grátis: o rodapé leva para o site do Orbitei. */
+  function feitoCom() {
+    return dados.loja.gt ? h('a', { class: 'feito-com', href: '../inicio/', target: '_blank', rel: 'noopener', text: 'Feito com Orbitei. Crie o cardápio da sua loja' }) : null;
+  }
   /** Tela de aviso do site (loja não encontrada, sem conexão, sem produtos), nas cores do Orbitei. */
   function aviso(titulo, texto, acao) {
     document.documentElement.classList.remove('rest');
