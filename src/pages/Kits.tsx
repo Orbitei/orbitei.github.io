@@ -1,3 +1,5 @@
+import { DePlanoMaior } from '../components/Convite';
+import { usePlano } from '../ui/plano';
 import { linkZapTexto } from '../core/zapLink';
 import { Link } from 'react-router-dom';
 import { unidadeDeVenda } from '../core/vendas';
@@ -23,6 +25,7 @@ const hoje = () => {
 /** Aba para montar kits, combos e ofertas do carrossel do catálogo. */
 export default function Kits() {
   useDocumentTitle('Kits e ofertas');
+  const { tem } = usePlano();
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const { loja, lista } = state;
@@ -369,7 +372,7 @@ export default function Kits() {
         </div>
       )}
       <MixesCatalogo />
-      <CuponsCardapio />
+      {tem('completo') ? <CuponsCardapio /> : <DePlanoMaior parte nome="Cupons" texto="Crie um código de desconto que já funciona no cardápio e no PDV." />}
     </div>
   );
 }

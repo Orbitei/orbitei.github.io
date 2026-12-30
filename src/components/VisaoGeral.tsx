@@ -1,3 +1,4 @@
+import { usePlano } from '../ui/plano';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
@@ -60,7 +61,9 @@ export function VisaoGeral() {
 
   const vendas = useMemo(() => completarCustos(config.vendas ?? [], lista.produtos, (t) => custoDoTexto(t, config)).vendas, [config, lista.produtos]);
   const x = useMemo(() => indicadores(vendas, lista.produtos, janela), [vendas, lista.produtos, janela, hoje]); // eslint-disable-line react-hooks/exhaustive-deps
-  const podeCusto = usePode('custos');
+  const { tem, trancada } = usePlano();
+  const completo = tem('completo');
+  const podeCusto = usePode('custos') && completo;
   const inv = investido(config.investimentos, config.lotes, x.periodo.de, x.periodo.ate);
   const doPeriodo = noPeriodo(vendas, x.periodo);
   const mov = useMemo(() => movimento(visitas ?? {}, pedidos, periodoDe(janela)), [visitas, pedidos, janela, hoje]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,7 +74,7 @@ export function VisaoGeral() {
     return recomendacoes({ vendas, produtos: lista.produtos, clientes: config.clientes ?? [], horarios: v.horarios, visitas30: visitas ? mes.visitas : null, pedidos30: mes.pedidos, emCombo });
   }, [vendas, lista.produtos, config.clientes, config.restaurante, loja, visitas, pedidos]);
   const agora = Date.now();
-  const mostrar = dicas.filter((r) => !(adiadas[r.id] && agora - adiadas[r.id] < ESPERA)).slice(0, 3);
+  const mostrar = dicas.filter((r) => !trancada(r.to) && !(adiadas[r.id] && agora - adiadas[r.id] < ESPERA)).slice(0, 3);
   const falta = faltaHistorico(vendas, hoje);
 
   const cor = useContraste();
@@ -126,8 +129,8 @@ export function VisaoGeral() {
         <dl className="vg-numeros">
           <div>
             <dt>Lucro estimado</dt>
-            <dd>{x.vendas ? formatBRL(x.lucro) : '–'}</dd>
-            <small>{!x.vendas ? 'sem vendas' : x.semCusto > 0 ? `falta o custo de ${formatBRL(x.semCusto)} em vendas` : x.semTaxa > 0 ? `falta informar a comissão de ${formatBRL(x.semTaxa)} nos apps` : `${x.margem}% do vendido, antes das despesas fixas`}</small>
+            <dd>{!completo ? <Link to="/planos">Ver no Completo</Link> : x.vendas ? formatBRL(x.lucro) : '–'}</dd>
+            <small>{!completo ? 'quanto sobra do que você vendeu' : !x.vendas ? 'sem vendas' : x.semCusto > 0 ? `falta o custo de ${formatBRL(x.semCusto)} em vendas` : x.semTaxa > 0 ? `falta informar a comissão de ${formatBRL(x.semTaxa)} nos apps` : `${x.margem}% do vendido, antes das despesas fixas`}</small>
           </div>
           <div>
             <dt>Valor por venda</dt>
@@ -216,9 +219,11 @@ export function VisaoGeral() {
           )}
         </div>
       )}
-      <Link to="/relatorios" className="vg-mais">
-        Ver relatórios completos
-      </Link>
+      {completo && (
+        <Link to="/relatorios" className="vg-mais">
+          Ver relatórios completos
+        </Link>
+      )}
     </div>
   );
 }

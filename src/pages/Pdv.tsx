@@ -1,3 +1,4 @@
+import { usePlano } from '../ui/plano';
 import { idDaVenda, vendasDeOutroDia } from '../core/pedidoVenda';
 import { investido } from '../core/investimento';
 import { faturouNoDia } from '../core/plataformas';
@@ -141,7 +142,9 @@ type AbaPdv = 'vender' | 'apps' | 'dia' | 'caixa';
 const paraCampo = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 export default function Pdv() {
   useDocumentTitle('Vendas (PDV)');
+  const { tem } = usePlano();
   const verCusto = usePode('custos');
+  const verLucro = verCusto && tem('completo');
   const { state, act } = useApp();
   const quem = useQuem();
   const { pedidos: pedidosCat, ligarVenda, mudar: mudarPedido } = usePedidos();
@@ -223,7 +226,7 @@ export default function Pdv() {
   // linha cujo produto foi apagado (ou ficou sem preço) depois de pausar: avisa, nunca some calada
   const sumidos = r.linhas.filter((l) => !itens.some((x) => x.l === l));
   // cupom: refeito a cada mudança nos itens (compra mínima, %); os de panfleto não valem duas vezes
-  const cupons = cuponsDe(vitrineDe(state.loja).cupons);
+  const cupons = tem('completo') ? cuponsDe(vitrineDe(state.loja).cupons) : [];
   const diaCupom = retro ? retro.slice(0, 10) : hojeISO();
   const cuponsProntos = cuponsDoPdv(cupons, diaCupom);
   const temPanfleto = cupons.some((c) => c.lote && cupomValendo(c, diaCupom) && livresDoLote(c).length > 0);
@@ -640,7 +643,7 @@ export default function Pdv() {
   const totalHoje = useMemo(() => resumoVendas((config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)).total, [config.vendas, hoje]);
   const appsHoje = useMemo(() => faturouNoDia(config.vendas ?? [], hoje).apps.reduce((a, x) => a + x.total, 0), [config.vendas, hoje]);
   const cxDia = cx && diaLocal(cx.abertoEm) !== diaLocal(new Date()) ? new Date(cx.abertoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
-  const temApps = aba === 'apps' || funcoesLigadas(config.segmento, ajustesDe(nuvemPdv.loja?.funcoes), !!config.mostrarTudo, config.pecas).has('plataformas');
+  const temApps = tem('plus') && (aba === 'apps' || funcoesLigadas(config.segmento, ajustesDe(nuvemPdv.loja?.funcoes), !!config.mostrarTudo, config.pecas).has('plataformas'));
   const ABAS = [
     { id: 'vender' as const, icon: 'cart', nome: 'Vender', info: pausadas.length ? `${pausadas.length} ${plural(pausadas.length, 'pausada', 'pausadas')}` : r.linhas.length ? formatBRL(fech.total) : '' },
     ...(temApps ? [{ id: 'apps' as const, icon: 'truck', nome: 'iFood e outros', info: appsHoje ? formatBRL(appsHoje) : '' }] : []),
@@ -691,7 +694,7 @@ export default function Pdv() {
     // os pedidos ao vivo cobrem 30 dias: antes disso a linha sai só com as visitas
     const completo = new Date(`${p.de}T00:00:00`).getTime() >= Date.now() - 30 * 864e5;
     const doCardapio = linhaVisitas(somaVisitas(visitasMes, p), completo ? pedidosValidos(pedidosCat, p).length : null);
-    window.open(linkWhatsapp('', resumoZapTexto(tipo, dia, config.vendas ?? [], lista.produtos, state.loja, verCusto, undefined, doCardapio, verCusto ? investido(config.investimentos, config.lotes, p.de, p.ate).total : 0)), '_blank', 'noopener');
+    window.open(linkWhatsapp('', resumoZapTexto(tipo, dia, config.vendas ?? [], lista.produtos, state.loja, verLucro, undefined, doCardapio, verLucro ? investido(config.investimentos, config.lotes, p.de, p.ate).total : 0)), '_blank', 'noopener');
   }
   function porNaLista(ps: Product[]) {
     act.compras(porNaListaCompras(config.compras, ps));
@@ -802,9 +805,9 @@ export default function Pdv() {
         ))}
       </div>
 
-      {aba === 'dia' && <PdvDia dia={dia} setDia={setDia} vendas={doDia} res={res} pctSemana={pctSemana} verCusto={verCusto} qtdTexto={qtdTexto} mandar={mandarResumo} recibo={abrirRecibo} editar={(v) => void editar(v)} cancelar={(v) => void cancelar(v)} deOutroDia={verCusto ? vendasDeOutroDia(doDia, pedidosCat) : []} acertarDia={acertarDia} compras={verCusto ? investido(config.investimentos, config.lotes, dia, dia) : null} abrirCompra={param.get('compra') === 'nova'} aoAbrirCompra={() => setParam({ aba: 'dia' }, { replace: true })} />}
+      {aba === 'dia' && <PdvDia dia={dia} setDia={setDia} vendas={doDia} res={res} pctSemana={pctSemana} verCusto={verCusto} qtdTexto={qtdTexto} mandar={mandarResumo} recibo={abrirRecibo} editar={(v) => void editar(v)} cancelar={(v) => void cancelar(v)} deOutroDia={verCusto ? vendasDeOutroDia(doDia, pedidosCat) : []} acertarDia={acertarDia} verLucro={verLucro} compras={verLucro ? investido(config.investimentos, config.lotes, dia, dia) : null} abrirCompra={param.get('compra') === 'nova'} aoAbrirCompra={() => setParam({ aba: 'dia' }, { replace: true })} />}
 
-      {aba === 'apps' && (
+      {aba === 'apps' && temApps && (
         <Suspense fallback={null}>
           <VendasApps />
         </Suspense>

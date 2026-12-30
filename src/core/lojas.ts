@@ -17,6 +17,8 @@ export interface Acesso {
   papeis: Record<string, Papel>;
   plano: 'teste' | 'ativo' | 'atrasado' | 'pausado';
   criado: string;
+  /** plano escolhido (src/core/plano.ts); vazio = tudo liberado. Só a equipe Orbitei grava */
+  pacote?: 'entrada' | 'plus' | 'completo';
   /** quando o dono aceitou os Termos de uso e a Política de privacidade, e qual versão */
   termos?: string;
   termosVersao?: string;

@@ -624,6 +624,19 @@ export async function contatoDaLoja(loja: string): Promise<string> {
   return s.exists() ? whatsLoja(s.data() as StoreInfo) : '';
 }
 
+/** Preços e contato que a tela Planos mostra (a mesma regra dos avisos: quem entrou lê, só a Ominis grava). */
+export async function lerPlanosNaTela(): Promise<unknown> {
+  const s = await getDoc(doc(db, 'avisos', 'planos'));
+  return s.exists() ? s.data() : null;
+}
+export function salvarPlanosNaTela(p: object): Promise<void> {
+  return setDoc(doc(db, 'avisos', 'planos'), limpo(p));
+}
+/** Ominis: registra o plano que o dono escolheu. */
+export async function mudarPacote(loja: string, pacote: 'entrada' | 'plus' | 'completo'): Promise<void> {
+  await updateDoc(doc(db, 'acessos', loja), { pacote });
+}
+
 /** Aviso da Ominis para todas as lojas (qualquer pessoa que entrou lê; só a Ominis grava). */
 export async function lerAviso(): Promise<unknown> {
   const s = await getDoc(doc(db, 'avisos', 'geral'));

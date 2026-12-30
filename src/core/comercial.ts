@@ -3,6 +3,7 @@
  * Tudo editável pela Ominis. Lógica pura, sem React nem Firebase, para poder testar.
  * Valores em centavos.
  */
+import { NOME_PACOTE, PLANOS, PLANOS_NA_TELA, ehPacote, type PlanosNaTela } from './plano';
 import { newId } from './normalize';
 
 export interface PlanoComercial {
@@ -32,7 +33,9 @@ export interface CatalogoComercial {
   /** dias de teste grátis */
   diasTeste: number;
   /** preço de fundador: desconto (%) para as primeiras lojas, enquanto continuarem assinando */
-  fundador: { desconto: number; vagas: number };
+  fundador: { desconto: number; vagas: number; /** preço fechado no Completo (centavos); com ele, os outros planos não têm desconto */ valor?: number };
+  /** WhatsApp do Orbitei que aparece na tela Planos das lojas */
+  zap?: string;
   /** plano anual: paga este número de meses e leva 12 */
   anualMeses: number;
   /** atraso: lembrete e pausa (dias depois do vencimento), como nos Termos */
@@ -89,9 +92,11 @@ export interface Atendimento {
 
 export const CATALOGO_PADRAO: CatalogoComercial = {
   planos: [
-    { id: 'basico', nome: 'Básico', preco: 4900, descricao: 'Para quem está começando a vender pelo link.', itens: ['Catálogo com link e as cores da loja', 'Pedidos no WhatsApp e no painel', 'Produtos e estoque', '1 pessoa na equipe'], ativo: true },
-    { id: 'medio', nome: 'Médio', preco: 8900, descricao: 'Para quem vende todo dia, no balcão e no link.', itens: ['Tudo do Básico', 'PDV e caixa do dia', 'Posta Aí (artes prontas)', 'Cupons, fidelidade e relatórios', 'Até 3 pessoas na equipe'], ativo: true },
-    { id: 'completo', nome: 'Completo', preco: 14900, descricao: 'A loja inteira no Orbitei.', itens: ['Tudo do Médio', 'Ficha técnica e precificação', 'Lotes, validade e etiquetas', 'Automação (avisos para outros sistemas)', 'Equipe sem limite', 'Suporte prioritário'], ativo: true },
+    // o que vem em cada um: src/core/plano.ts (é o que o sistema libera)
+    ...PLANOS.map((p) => ({ id: p.id as string, nome: NOME_PACOTE[p.id], preco: PLANOS_NA_TELA[p.id], descricao: p.frase, itens: [...(p.soma ? [p.soma] : []), ...p.itens], ativo: true })),
+    // fora de venda: só para fichas antigas não perderem o valor
+    { id: 'basico', nome: 'Básico', preco: 4900, descricao: 'Para quem está começando a vender pelo link.', itens: ['Catálogo com link e as cores da loja', 'Pedidos no WhatsApp e no painel', 'Produtos e estoque', '1 pessoa na equipe'], ativo: false },
+    { id: 'medio', nome: 'Médio', preco: 8900, descricao: 'Para quem vende todo dia, no balcão e no link.', itens: ['Tudo do Básico', 'PDV e caixa do dia', 'Posta Aí (artes prontas)', 'Cupons, fidelidade e relatórios', 'Até 3 pessoas na equipe'], ativo: false },
   ],
   extras: [
     { id: 'loja', nome: 'Mais uma loja', preco: 3900, cobranca: 'mensal', descricao: 'Outra loja na mesma conta.', ativo: true },
@@ -100,14 +105,14 @@ export const CATALOGO_PADRAO: CatalogoComercial = {
     { id: 'dominio', nome: 'Domínio próprio', preco: 0, cobranca: 'mensal', descricao: 'Endereço com o nome da loja (valor a combinar).', ativo: true },
   ],
   diasTeste: 14,
-  fundador: { desconto: 30, vagas: 20 },
+  fundador: { desconto: 30, vagas: 10, valor: 6990 },
   anualMeses: 10,
   lembreteDias: 5,
   pausaDias: 10,
 };
 
 export function fichaNova(loja: string, criado: string, cat: CatalogoComercial): FichaCliente {
-  const plano = cat.planos.find((p) => p.ativo && p.id === 'medio') ?? cat.planos.find((p) => p.ativo) ?? cat.planos[0];
+  const plano = cat.planos.find((p) => p.ativo && p.id === 'completo') ?? cat.planos.find((p) => p.ativo) ?? cat.planos[0];
   const inicio = somaDias((criado || new Date().toISOString()).slice(0, 10), cat.diasTeste);
   return { loja, planoId: plano?.id ?? '', extras: [], vencimento: Math.min(28, Number(inicio.slice(8, 10)) || 10), inicio, pagamentos: [], obs: '' };
 }
@@ -125,8 +130,10 @@ export function mensalidade(f: FichaCliente, cat: CatalogoComercial): number {
   if (f.valorEspecial != null && f.valorEspecial >= 0) return f.valorEspecial;
   const plano = cat.planos.find((p) => p.id === f.planoId)?.preco ?? 0;
   const extras = f.extras.reduce((s, id) => s + (cat.extras.find((e) => e.id === id && e.cobranca === 'mensal')?.preco ?? 0), 0);
-  let v = plano + extras;
-  if (f.fundador) v = Math.round((v * (100 - cat.fundador.desconto)) / 100);
+  // ficha com plano antigo segue no desconto em %
+  const fechado = f.fundador && cat.fundador.valor != null && ehPacote(f.planoId);
+  let v = (fechado && f.planoId === 'completo' ? Math.min(plano, cat.fundador.valor!) : plano) + extras;
+  if (f.fundador && !fechado) v = Math.round((v * (100 - cat.fundador.desconto)) / 100);
   // anual: o valor por mês equivalente (paga anualMeses e leva 12)
   if (f.ciclo === 'anual') v = Math.round((v * cat.anualMeses) / 12);
   return v;
@@ -134,6 +141,22 @@ export function mensalidade(f: FichaCliente, cat: CatalogoComercial): number {
 
 /** Quanto cobrar de uma vez: a mensalidade, ou o ano inteiro no plano anual. */
 export const valorCobranca = (f: FichaCliente, cat: CatalogoComercial) => (f.ciclo === 'anual' ? mensalidade(f, cat) * 12 : mensalidade(f, cat));
+
+/** O que a tela Planos das lojas mostra, tirado dos planos à venda. null = falta algum dos três. */
+export function planosParaLojas(cat: CatalogoComercial, fichas: FichaCliente[]): PlanosNaTela | null {
+  const de = (id: string) => cat.planos.find((p) => p.id === id && p.ativo && p.preco > 0)?.preco;
+  const entrada = de('entrada'), plus = de('plus'), completo = de('completo');
+  if (!entrada || !plus || !completo) return null;
+  const vagas = Math.max(0, cat.fundador.vagas - fundadoresUsados(fichas));
+  const primeiros = cat.fundador.valor;
+  return { entrada, plus, completo, ...(primeiros && primeiros < completo && vagas ? { primeiros, vagas } : {}), ...(cat.zap ? { zap: cat.zap.replace(/\D/g, '') } : {}) };
+}
+/** Os três planos novos num catálogo salvo antes deles; os antigos saem de venda. */
+export const comPlanosNovos = (c: CatalogoComercial): CatalogoComercial => ({
+  ...c,
+  planos: [...CATALOGO_PADRAO.planos.filter((p) => p.ativo), ...c.planos.filter((p) => !ehPacote(p.id)).map((p) => ({ ...p, ativo: false }))],
+  fundador: { ...CATALOGO_PADRAO.fundador },
+});
 
 /** Quantas lojas já usam o preço de fundador. */
 export const fundadoresUsados = (fichas: FichaCliente[]) => fichas.filter((f) => f.fundador).length;
@@ -285,9 +308,9 @@ export function catalogoDe(raw: unknown): CatalogoComercial {
     : CATALOGO_PADRAO.extras;
   const dia = (v: unknown, d: number) => (typeof v === 'number' && v >= 0 && v <= 90 ? Math.round(v) : d);
   const fu = isObj(raw.fundador) ? raw.fundador : {};
-  const fundador = { desconto: typeof fu.desconto === 'number' && fu.desconto >= 0 && fu.desconto <= 90 ? Math.round(fu.desconto) : 30, vagas: typeof fu.vagas === 'number' && fu.vagas >= 0 && fu.vagas <= 1000 ? Math.round(fu.vagas) : 20 };
+  const fundador = { desconto: typeof fu.desconto === 'number' && fu.desconto >= 0 && fu.desconto <= 90 ? Math.round(fu.desconto) : 30, vagas: typeof fu.vagas === 'number' && fu.vagas >= 0 && fu.vagas <= 1000 ? Math.round(fu.vagas) : 20, ...(typeof fu.valor === 'number' && fu.valor > 0 ? { valor: cents(fu.valor) } : {}) };
   const anualMeses = typeof raw.anualMeses === 'number' && raw.anualMeses >= 1 && raw.anualMeses <= 12 ? Math.round(raw.anualMeses) : 10;
-  return { planos, extras, fundador, anualMeses, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
+  return { planos, extras, fundador, anualMeses, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), ...(txt(raw.zap, 20) ? { zap: txt(raw.zap, 20) } : {}), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
 }
 
 export function fichaDe(loja: string, raw: unknown): FichaCliente | null {

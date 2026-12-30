@@ -22,8 +22,8 @@ describe('menu em famílias', () => {
   it('quem não mexeu em nada vê as mesmas funções de antes (hamburgueria, empório e sem ramo)', () => {
     const antigas = { hamburgueria: ['/ficha', '/adicionais', '/lotes', '/kits', '/precificacao', '/compras', '/automacao'], emporio: ['/balanca', '/lotes', '/etiquetas', '/kits', '/orcamento', '/precificacao', '/compras', '/automacao'] };
     const semFuncao = ['/', '/vendas', '/pedidos', '/clientes', '/contas', '/campanhas', '/posta-ai', '/produtos', '/categorias', '/loja', '/equipe', '/pagina', '/relatorios', '/pdf', '/importar', '/excel'];
-    for (const [seg, fs] of Object.entries(antigas)) expect(rotas(menuDa('dono', funcoesLigadas(seg, undefined, false), seg, false)).filter((x) => x !== '/funcoes').sort()).toEqual([...semFuncao, ...fs].sort());
-    expect(rotas(menuDa('dono', funcoesLigadas(undefined, undefined, false), undefined, false)).filter((x) => x !== '/funcoes').sort()).toEqual([...ANTES].sort());
+    for (const [seg, fs] of Object.entries(antigas)) expect(rotas(menuDa('dono', funcoesLigadas(seg, undefined, false), seg, false)).filter((x) => x !== '/funcoes' && x !== '/planos').sort()).toEqual([...semFuncao, ...fs].sort());
+    expect(rotas(menuDa('dono', funcoesLigadas(undefined, undefined, false), undefined, false)).filter((x) => x !== '/funcoes' && x !== '/planos').sort()).toEqual([...ANTES].sort());
   });
   it('a loja desliga e liga; a equipe Orbitei vale por cima', () => {
     const l = funcoesLigadas('hamburgueria', { lotes: true }, true, { contas: false, lotes: false, balanca: true });

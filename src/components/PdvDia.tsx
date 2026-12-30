@@ -20,6 +20,8 @@ interface Props {
   /** variação contra o mesmo dia da semana passada, em % */
   pctSemana: number | null;
   verCusto: boolean;
+  /** lucro e compras do dia (plano Completo) */
+  verLucro: boolean;
   qtdTexto: (q: number, un: string) => string;
   mandar: (t: TipoResumo) => void;
   recibo: (v: Venda) => void;
@@ -35,7 +37,7 @@ interface Props {
 }
 
 /** PDV → Vendas do dia: total, pagamentos, mais vendidos, todas as vendas e o resumo do WhatsApp. */
-export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto, mandar, recibo, editar, cancelar, deOutroDia, acertarDia, compras, abrirCompra, aoAbrirCompra }: Props) {
+export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, verLucro, qtdTexto, mandar, recibo, editar, cancelar, deOutroDia, acertarDia, compras, abrirCompra, aoAbrirCompra }: Props) {
   const hoje = useHoje();
   const datas = [...new Set(deOutroDia.map((x) => new Date(x.criado).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })))];
   const horas = porHora(vendas);
@@ -65,7 +67,7 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto
             Mandar o dia
           </Button>
           {/* faturamento de semana e mês é só de quem vê custos */}
-          {verCusto && (
+          {verLucro && (
             <>
               <Button variant="secondary" onClick={() => mandar('semana')} title="De segunda até o dia escolhido">
                 Semana
@@ -139,7 +141,7 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto
                   <b>{formatBRL(res.ticketMedio)}</b> por venda
                 </li>
                 {/* caixa não vê lucro (entrega o custo) */}
-                {verCusto && (
+                {verLucro && (
                   <li title="Total menos o custo dos produtos e as taxas (sem despesas fixas)">
                     <b>{formatBRL(res.lucroBruto)}</b> {res.semCusto > 0 ? 'de lucro parcial' : 'de lucro estimado'}
                   </li>
@@ -159,7 +161,7 @@ export function PdvDia({ dia, setDia, vendas, res, pctSemana, verCusto, qtdTexto
                   </li>
                 )}
               </ul>
-              {verCusto && res.semCusto > 0 && <p className="pd-nota">Falta o custo de {formatBRL(res.semCusto)} em vendas: o lucro real é menor.</p>}
+              {verLucro && res.semCusto > 0 && <p className="pd-nota">Falta o custo de {formatBRL(res.semCusto)} em vendas: o lucro real é menor.</p>}
               {horas.length > 1 && (
                 <div className="pd-horas" role="img" aria-label={`Vendido por hora: ${horas.map((h) => `${h.hora}h ${formatBRL(h.total)}`).join(', ')}`}>
                   {horas.map((h) => (

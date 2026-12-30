@@ -456,6 +456,20 @@ export async function contatoDaLoja(loja: string): Promise<string> {
   const l = ler()[`lojas/${loja}/meta/loja`] as unknown as StoreInfo | undefined;
   return (l ? whatsLoja(l) : '') || localStorage.getItem(`falso.zap.${loja}`) || '';
 }
+export async function lerPlanosNaTela(): Promise<unknown> {
+  if (!usuario()) throw negado();
+  return JSON.parse(localStorage.getItem('falso.planos') ?? 'null');
+}
+export async function salvarPlanosNaTela(p: object): Promise<void> {
+  soOminis();
+  localStorage.setItem('falso.planos', JSON.stringify(p));
+}
+export async function mudarPacote(loja: string, pacote: 'entrada' | 'plus' | 'completo'): Promise<void> {
+  soOminis();
+  const d = ler();
+  d[`acessos/${loja}`] = { ...d[`acessos/${loja}`], pacote };
+  localStorage.setItem(DB, JSON.stringify(d));
+}
 export async function lerAviso(): Promise<unknown> {
   if (!usuario()) throw negado();
   return JSON.parse(localStorage.getItem('falso.aviso') ?? 'null');

@@ -99,6 +99,7 @@ export const MENU: (ItemNav | Familia)[] = [
     itens: [
       { to: '/loja', label: 'Minha loja', icon: 'store', acao: 'loja' },
       { to: '/equipe', label: 'Equipe', icon: 'user', acao: 'loja' },
+      { to: '/planos', label: 'Planos', icon: 'tag', acao: 'loja' },
       { to: '/funcoes', label: 'Funções da loja', icon: 'columns', acao: 'config' },
       { to: '/automacao', label: 'Automação', icon: 'send', acao: 'config' },
       { to: '/excel', label: 'Excel e cópias', icon: 'sheet', acao: 'custos' },

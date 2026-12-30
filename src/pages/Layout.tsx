@@ -1,3 +1,6 @@
+import { DePlanoMaior } from '../components/Convite';
+import { NOME_PACOTE } from '../core/plano';
+import { usePlano } from '../ui/plano';
 import { VersaoNova } from '../ui/VersaoNova';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Suspense, useEffect, useState } from 'react';
@@ -82,12 +85,16 @@ export default function Layout() {
   const nomeLoja = nomeDaLoja(state.loja, naNuvem ? nuvem.loja?.nome : undefined);
   const ligadas = funcoesLigadas(state.config.segmento, ajustesDe(nuvem.loja?.funcoes), !!state.config.mostrarTudo, state.config.pecas);
   const comida = segmentoDe(state.config.segmento)?.grupo === 'Comida' || (!state.config.segmento && !!state.config.restaurante);
-  const itensMenu = menuDa(papel, ligadas, state.config.segmento, comida);
+  const plano = usePlano();
+  // Planos só aparece para quem tem prazo ou assinatura; loja liberada não precisa ver
+  const semPlanos = plano.situacao.fase === 'livre' && !ominis;
+  const itensMenu = menuDa(papel, ligadas, state.config.segmento, comida).map((x) => (semPlanos && ehFamilia(x) ? { ...x, itens: x.itens.filter((n) => n.to !== '/planos') } : x));
   // uma família aberta por vez; ao mudar de tela, abre a família dela
   const daTela = familiaDe(itensMenu, pathname);
   const [aberta, setAberta] = useState(daTela);
   useEffect(() => setAberta(daTela), [daTela, pathname]);
   const proibida = telaProibida(papel, pathname);
+  const trancada = plano.trancada(pathname);
   // o custo de quem tem receita completa vem da Ficha técnica (Produtos, PDV e relatórios usam o mesmo número)
   const mudaCusto = pode(papel, 'custos') && pode(papel, 'produtos');
   useEffect(() => {
@@ -142,6 +149,7 @@ export default function Layout() {
       <Icon name={n.icon} />
       <span>{n.label}</span>
       {selo(n.to)}
+      {plano.trancada(n.to) && <em className="nav-plus" title={`Do plano ${NOME_PACOTE[plano.trancada(n.to)!.desde]}`}><span className="sr-only">do plano {NOME_PACOTE[plano.trancada(n.to)!.desde]}</span></em>}
     </NavLink>
   );
   /** Abre a família e, se as telas dela ficarem abaixo da borda, rola o menu até elas. */
@@ -260,6 +268,8 @@ export default function Layout() {
                 </p>
               </div>
             </div>
+          ) : trancada ? (
+            <DePlanoMaior nome={trancada.nome} texto={trancada.texto} desde={trancada.desde} />
           ) : (
             <Outlet />
           )}

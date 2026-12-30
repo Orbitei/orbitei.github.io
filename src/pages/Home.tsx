@@ -1,3 +1,5 @@
+import { Convite } from '../components/Convite';
+import { usePlano } from '../ui/plano';
 import { Link, useNavigate } from 'react-router-dom';
 import { useHoje } from '../ui/hoje';
 import { useApp } from '../state/store';
@@ -39,7 +41,8 @@ export default function Home() {
   const hoje = useHoje();
   const r = resumoDoDia(state.config.vendas, state.lista.produtos, novos, hoje);
   // lucro só para quem vê custos (o caixa nunca vê)
-  const lucro = pode(papel, 'custos') && r.vendas ? resumoVendas((state.config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)) : null;
+  const { tem } = usePlano();
+  const lucro = tem('completo') && pode(papel, 'custos') && r.vendas ? resumoVendas((state.config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)) : null;
   // números e dicas: dono e gerente, a partir da primeira venda. O caixa segue vendo só o dia
   const jaVende = (state.config.vendas ?? []).some((v) => !v.cancelada);
   const geral = pode(papel, 'relatorios') && pode(papel, 'custos') && jaVende && total > 0;
@@ -103,6 +106,7 @@ export default function Home() {
         </p>
       )}
 
+      <Convite />
       {pode(papel, 'loja') && !jaVende && <PrimeirosPassos />}
 
       {total === 0 ? (

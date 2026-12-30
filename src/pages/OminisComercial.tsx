@@ -4,6 +4,7 @@ import { formatBRL } from '../core/money';
 import { newId } from '../core/normalize';
 import {
   cobrancasUnicas,
+  comPlanosNovos,
   desfazerPagamento,
   mensalidade,
   mesAPagar,
@@ -83,7 +84,7 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0
             onChange={(e) => setF((x) => { const { fundador: _f, ...r } = x; return e.target.checked ? { ...r, fundador: true } : r; })}
           />
           <span>
-            Preço de fundador ({cat.fundador.desconto}% a menos) <span className="muted small">{fundadores + (f.fundador && !ficha.fundador ? 1 : 0)} de {cat.fundador.vagas} vagas usadas</span>
+            Preço de fundador ({cat.fundador.valor ? `${formatBRL(cat.fundador.valor)} no Completo` : `${cat.fundador.desconto}% a menos`}) <span className="muted small">{fundadores + (f.fundador && !ficha.fundador ? 1 : 0)} de {cat.fundador.vagas} vagas usadas</span>
           </span>
         </label>
         <Field label="Cobrança">
@@ -158,6 +159,12 @@ export function PlanosEditor({ cat, salvar, salvando }: { cat: CatalogoComercial
     <div className="omi-planos">
       <section className="card">
         <h2 className="h3">Planos</h2>
+        {!c.planos.some((p) => p.id === 'plus') && (
+          <p>
+            <Button variant="secondary" onClick={() => setC(comPlanosNovos)}>Usar Entrada, Plus e Completo</Button> <span className="muted small">Tira os planos antigos de venda. As fichas de hoje continuam com o valor delas.</span>
+          </p>
+        )}
+        <p className="muted small">O texto daqui é só seu. O que cada plano libera na loja e a lista da tela Planos ficam no sistema.</p>
         <p className="muted small">Mudar o preço aqui vale para as mensalidades das lojas nesse plano, menos as que têm valor combinado.</p>
         <div className="omi-planos-grade">
           {c.planos.map((p) => (
@@ -213,6 +220,8 @@ export function PlanosEditor({ cat, salvar, salvando }: { cat: CatalogoComercial
         <h2 className="h3">Regras</h2>
         <div className="omi-ficha-grade">
           <Field label="Desconto de fundador (%)" hint="Para as primeiras lojas, enquanto continuarem assinando.">{(id) => <NumberInput id={id} value={c.fundador.desconto} onChange={(v) => setC((x) => ({ ...x, fundador: { ...x.fundador, desconto: Math.min(90, Math.max(0, Math.round(v ?? 0))) } }))} />}</Field>
+          <Field label="Preço dos primeiros no Completo" hint="Com ele, o desconto em % não vale. Vazio = usa o %.">{(id) => <MoneyInput id={id} value={c.fundador.valor ?? null} onChange={(v) => setC((x) => { const { valor: _v, ...r } = x.fundador; return { ...x, fundador: v ? { ...r, valor: v } : r }; })} />}</Field>
+          <Field label="WhatsApp do Orbitei" hint="Para onde vai o pedido de plano das lojas. Vazio = vai para o e-mail do suporte.">{(id) => <input id={id} inputMode="tel" value={c.zap ?? ''} maxLength={20} placeholder="(00) 00000-0000" onChange={(e) => setC((x) => ({ ...x, zap: e.target.value }))} />}</Field>
           <Field label="Vagas de fundador">{(id) => <NumberInput id={id} value={c.fundador.vagas} onChange={(v) => setC((x) => ({ ...x, fundador: { ...x.fundador, vagas: Math.max(0, Math.round(v ?? 0)) } }))} />}</Field>
           <Field label="Plano anual: paga quantos meses" hint="E leva 12. Ex.: 10 = 2 meses grátis.">{(id) => <NumberInput id={id} value={c.anualMeses} onChange={(v) => setC((x) => ({ ...x, anualMeses: Math.min(12, Math.max(1, Math.round(v ?? 12))) }))} />}</Field>
           <Field label="Dias de teste grátis">{(id) => <NumberInput id={id} value={c.diasTeste} onChange={(v) => setC((x) => ({ ...x, diasTeste: Math.max(0, Math.round(v ?? 0)) }))} />}</Field>

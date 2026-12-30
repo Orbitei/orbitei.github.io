@@ -1,3 +1,4 @@
+import { ehPacote } from '../core/plano';
 import LojaPronta from '../components/LojaPronta';
 import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
@@ -17,6 +18,7 @@ import {
   csvLojas,
   mensagemCobranca,
   catalogoDe,
+  planosParaLojas,
   fichaDe,
   fichaNova,
   mensalidade,
@@ -177,13 +179,27 @@ export default function Ominis() {
       </div>
     );
 
+  /** A tela Planos das lojas acompanha os preços e as vagas daqui (só depois de salvos uma vez). */
+  function publicarPlanos(c: CatalogoComercial, f: Record<string, FichaCliente>) {
+    const p = c.atualizado ? planosParaLojas(c, Object.values(f)) : null;
+    if (p) void servico?.salvarPlanosNaTela(p).catch(() => undefined);
+  }
   async function salvarFicha(ficha: FichaCliente, aviso = 'Ficha salva.') {
     if (!servico) return;
     const { emTeste: _t, ...f } = ficha;
     setSalvando(true);
     try {
       await servico.salvarFicha(f.loja, f);
-      setFichas((t) => ({ ...t, [f.loja]: f }));
+      const todas = { ...fichas, [f.loja]: f };
+      setFichas(todas);
+      // o plano da ficha vale no sistema da loja; ficha com plano antigo não muda nada nela
+      const l = lojas?.find((x) => x.id === f.loja);
+      const pacote = f.planoId;
+      if (l && ehPacote(pacote) && l.pacote !== pacote) {
+        await servico.mudarPacote(l.id, pacote);
+        setLojas((t) => t?.map((x) => (x.id === l.id ? { ...x, pacote } : x)) ?? t);
+      }
+      publicarPlanos(cat, todas);
       toast(aviso);
     } catch {
       toast('Não foi possível salvar. Confira a internet e tente de novo.', 'erro');
@@ -203,6 +219,7 @@ export default function Ominis() {
       };
       await servico.salvarCatalogoComercial(limpo);
       setCat(limpo);
+      publicarPlanos(limpo, fichas);
       toast('Planos e pacotes salvos.');
     } catch {
       toast('Não foi possível salvar. Confira a internet e tente de novo.', 'erro');
