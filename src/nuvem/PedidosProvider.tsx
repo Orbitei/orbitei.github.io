@@ -1,3 +1,4 @@
+import { cartaoDe } from '../core/fidelidade';
 import { etapaDa, paraMarcarVisto, type Etapa } from '../core/andamento';
 import { bip } from '../ui/bip';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -112,7 +113,7 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
   const pedidosRef = useRef(pedidos);
   pedidosRef.current = pedidos;
   // o que o cliente acompanha no cardápio: nunca atrapalha a loja (sem internet ou sem permissão, só não aparece lá)
-  const etapa = useCallback((id: string, s: Etapa) => void servico?.marcarAndamento(id, { s, em: new Date().toISOString() }).catch(() => undefined), [servico]);
+  const etapa = useCallback((id: string, s: Etapa, c?: number) => void servico?.marcarAndamento(id, { s, em: new Date().toISOString(), ...(c != null ? { c } : {}) }).catch(() => undefined), [servico]);
   const vistos = useRef(new Set<string>());
   const verPedidos = useCallback(() => {
     if (!servico || document.hidden) return;
@@ -186,15 +187,18 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
       const s = stateRef.current;
       const { id, jaFeita } = idDaVenda(p.id, s.config.vendas ?? []);
       let venda: Venda | null = null;
+      let carimbos: number | undefined;
       if (!jaFeita) {
         const lig = ligarCliente(s.config.clientes ?? [], { nome: p.nome, telefone: p.telefone, endereco: p.endereco === 'Retirada na loja' ? '' : p.endereco });
         venda = vendaDoPedido(p, s.lista.produtos, s.config, { id, forma, entrega, clienteId: lig.id, por: quem, dia });
         act.config((c) => ({ ...c, clientes: lig.lista }));
         act.registrarVenda(venda);
+        const cli = lig.lista.find((c) => c.id === lig.id);
+        if (cli && s.config.fidelidade?.ativo) carimbos = cartaoDe(cli, [venda, ...(s.config.vendas ?? [])], s.config.fidelidade).contadas;
       }
       setPedidos((l) => l.map((x) => (x.id === p.id ? { ...x, situacao: 'entregue', vendaPausada: id } : x)));
       void servico?.mudarPedido(p.id, { situacao: 'entregue', vendaPausada: id });
-      etapa(p.id, 'entregue');
+      etapa(p.id, 'entregue', carimbos);
       avisar('pedido.situacao', { ...p, situacao: 'entregue' });
       return venda;
     },

@@ -7,6 +7,8 @@ export interface Andamento {
   v?: string;
   s?: Etapa;
   em?: string;
+  /** compras que já contam no cartão fidelidade, com esta (a loja conta pelo WhatsApp: ninguém precisa entrar) */
+  c?: number;
 }
 /** Pedido velho não precisa de "a loja viu": o cliente já não está esperando. */
 const VISTO_H = 6;

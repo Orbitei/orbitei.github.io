@@ -61,7 +61,7 @@ describe('firestore.rules: sintaxe básica', () => {
     expect(plano.match(/if true/g)).toHaveLength(3);
     // etapa do pedido: um por vez, pelo id sorteado (get, nunca lista), e só etapa e hora
     expect(bloco('/andamento/{id}')).toContain('allow get: if true;');
-    expect(bloco('/andamento/{id}')).toContain("hasOnly(['v', 's', 'em'])");
+    expect(bloco('/andamento/{id}')).toContain("hasOnly(['v', 's', 'em', 'c'])");
     expect(bloco('/publico/{doc}')).toContain('allow read: if true;');
     expect(bloco('/orbitei/{doc}')).toContain('allow read: if true;');
   });

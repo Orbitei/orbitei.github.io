@@ -1583,7 +1583,7 @@
       h('h2', { text: 'Cartão ' + lj.nome }),
       bolas,
       h('p', { class: 'fid-regra' }, 'A cada ', h('b', { text: f.n + ' compras' }), f.m > 0 ? ' a partir de ' + L.brl(f.m) : '', ', você ganha ', h('b', { text: f.p }), '.'),
-      h('p', { class: 'dica-bloco', text: 'As compras são marcadas pela loja no seu nome. Para saber quantas você já tem, é só perguntar.' }),
+      blocoCarimbos() || h('p', { class: 'dica-bloco', text: 'Não precisa se cadastrar: a loja conta pelo WhatsApp que você escreve no pedido.' }),
       lj.whatsapp ? h('a', { class: 'b', href: L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}! Quantas compras eu já tenho no cartão fidelidade?', lj.nome)), target: '_blank', rel: 'noopener noreferrer' }, icone('whatsapp'), 'Perguntar no WhatsApp') : null)));
     return raiz;
   }
@@ -1843,7 +1843,7 @@
     if (form.enviadoEm) {
       var hr = new Date(form.enviadoEm);
       pg.appendChild(h('section', { class: 'enviado', role: 'status' },
-        h('p', null, h('b', { text: 'Pedido enviado às ' + String(hr.getHours()).padStart(2, '0') + 'h' + String(hr.getMinutes()).padStart(2, '0') + '.' }), ' Se o WhatsApp não abriu, toque em “Enviar pedido” de novo: a loja não recebe repetido.'),
+        h('p', null, h('b', { text: 'Pedido enviado às ' + String(hr.getHours()).padStart(2, '0') + 'h' + String(hr.getMinutes()).padStart(2, '0') + '.' }), lojaViu() ? null : ' Se o WhatsApp não abriu, toque em “Enviar pedido” de novo: a loja não recebe repetido.'),
         blocoAndamento(),
         h('button', { class: 'b sec', type: 'button', onclick: novoPedido }, 'Fazer um pedido novo')));
       var cv = conviteConta(); if (cv) pg.appendChild(cv);
@@ -2878,10 +2878,10 @@
     var n = Math.min(f.n, 12);
     // quem entrou na conta do catálogo vê o próprio progresso (pedidos entregues); os outros veem a regra
     if (contaLigada() && CONTA.user && CONTA.user.verificado && !CONTA.pedidos && !CONTA.carregando) carregarPedidos();
-    var cb = CONTA.pedidos && f.n <= 12 ? L.carimbos(CONTA.pedidos, f) : null;
+    var cb = (f.n <= 12 && meusCarimbos()) || (CONTA.pedidos && f.n <= 12 ? L.carimbos(CONTA.pedidos, f) : null);
     var selos = h('div', { class: 'r-fid-selos', role: cb ? 'img' : null, 'aria-hidden': cb ? null : 'true', 'aria-label': cb ? cb.marcados + ' de ' + cb.n + ' compras no cartão' : null });
     for (var i = 0; i < n; i++) selos.appendChild(i === n - 1 ? h('i', { class: 'premio' + (cb && i < cb.marcados ? ' on' : '') }, icone('check', 14)) : h('i', { class: cb && i < cb.marcados ? 'on' : '' }));
-    var titulo = !cb ? 'Cartão fidelidade' : cb.faltam === 1 ? 'Falta 1 para o seu prêmio' : 'Faltam ' + cb.faltam + ' para o seu prêmio';
+    var titulo = !cb ? 'Cartão fidelidade' : cb.pronto ? 'Você ganhou o seu prêmio' : cb.faltam === 1 ? 'Falta 1 para o seu prêmio' : 'Faltam ' + cb.faltam + ' para o seu prêmio';
     return h('section', { class: 'r-fid', 'aria-label': 'Cartão fidelidade' },
       h('h2', { text: titulo }),
       h('p', null, 'A cada ', h('b', { text: f.n + (f.n === 1 ? ' compra' : ' compras') }), f.m > 0 ? ' a partir de ' + L.brl(f.m) : '', ', você ganha ', h('b', { text: f.p }), '.'),
@@ -3100,6 +3100,9 @@
     try { if (localStorage.getItem(chaveConvite())) return null; } catch (e) { /* sem armazenamento: mostra */ }
     var cv = dados.loja.conv; if (cv === 0) return null;
     var f = dados.loja.fid, temFid = f && f.n > 0 && f.p;
+    // sem conta o cardápio já lembra os dados, mostra as etapas e conta os carimbos pelo WhatsApp:
+    // só convida quando a própria loja escreveu um convite
+    if (!(cv && (cv.t || cv.x))) return null;
     var compras = temFid ? f.n + (f.n === 1 ? ' compra' : ' compras') : '';
     var titulo = (cv && cv.t) || (temFid ? 'Quer juntar carimbos?' : 'Quer pedir mais rápido na próxima?');
     var corpo;
@@ -3258,8 +3261,10 @@
     } else {
       corpo.appendChild(h('p', { class: 'ct-dica', text: m === 'esqueci' ? 'Escreva o e-mail da sua conta. Mandamos um link para você criar uma senha nova.' : 'Com conta, seus dados preenchem o pedido sozinhos e você acompanha seus pedidos. Pedir sem conta continua valendo.' }));
       if (m !== 'esqueci') {
-        corpo.appendChild(h('button', { class: 'ct-google', type: 'button', disabled: folha.enviando, onclick: function () { acaoConta(function (c) { return c.google(); }); } }, logoGoogle(), 'Continuar com o Google'));
-        corpo.appendChild(h('p', { class: 'ct-ou' }, h('span', { text: 'ou com e-mail' })));
+        var noApp = L.dentroDeApp(navigator.userAgent);
+        if (noApp) corpo.appendChild(h('p', { class: 'ct-dica' }, h('b', { text: 'Quer entrar com o Google?' }), ' Toque nos três pontinhos lá em cima e escolha “Abrir no navegador”. Aqui dentro o Google não deixa.'));
+        else corpo.appendChild(h('button', { class: 'ct-google', type: 'button', disabled: folha.enviando, onclick: function () { acaoConta(function (c) { return c.google(); }); } }, logoGoogle(), 'Continuar com o Google'));
+        if (!noApp) corpo.appendChild(h('p', { class: 'ct-ou' }, h('span', { text: 'ou com e-mail' })));
       }
       var ce = folha.tentou ? L.conferirLogin(folha.email, folha.senha, m) : { email: '', senha: '' };
       var form0 = h('form', { class: 'ct-form', novalidate: true });
@@ -3303,7 +3308,7 @@
     });
     document.body.appendChild(fundo);
     document.documentElement.classList.add('ct-sem-rolar');
-    var foco = caixa.querySelector('.invalido') || (m === 'confirmar' ? caixa.querySelector('.b') : caixa.querySelector(m === 'esqueci' ? '#ct-email' : '.ct-google'));
+    var foco = caixa.querySelector('.invalido') || (m === 'confirmar' ? caixa.querySelector('.b') : caixa.querySelector(m === 'esqueci' ? '#ct-email' : '.ct-google') || caixa.querySelector('#ct-email'));
     if (foco) foco.focus();
   }
 
@@ -3366,7 +3371,10 @@
     // pedidos e fidelidade
     if (!CONTA.pedidos && !CONTA.erro) carregarPedidos();
     var f = dados.loja.fid;
-    var cb = CONTA.pedidos ? L.carimbos(CONTA.pedidos, f) : null;
+    // a conta da loja (pelo WhatsApp) vale mais que a dos pedidos desta conta: um número só para o cliente
+    var daLoja = blocoCarimbos();
+    if (daLoja) pg.appendChild(h('section', { class: 'bloco ct-bloco' }, daLoja));
+    var cb = !daLoja && CONTA.pedidos ? L.carimbos(CONTA.pedidos, f) : null;
     if (cb) {
       var selos = h('div', { class: 'ct-selos', role: 'img', 'aria-label': cb.marcados + ' de ' + cb.n + ' carimbos' });
       for (var i = 0; i < Math.min(cb.n, 20); i++) selos.appendChild(h('i', { class: i < cb.marcados ? 'on' : '' }, i < cb.marcados ? icone('check', 14) : null));
@@ -3619,13 +3627,24 @@
 
   // ---------- acompanhar o pedido enviado ----------
   var andamento = null, viuEm = 0;
+  function lojaViu() { return !!(andamento && form.mandado && andamento.id === form.mandado.id && andamento.a && (andamento.a.v || andamento.a.s)); }
   function blocoAndamento() {
     if (!andamento || !form.mandado || andamento.id !== form.mandado.id) return null;
     var e = L.etapasDoPedido(andamento.a, form.mandado.modo === 'retirada');
     var hora = e.em && !isNaN(Date.parse(e.em)) ? ' às ' + horaCurta(Date.parse(e.em)) : '';
     if (e.cancelado) return h('div', { class: 'etapas' }, h('p', null, h('b', { text: e.agora + hora + '.' }), ' Chame a loja no WhatsApp para saber o motivo.'));
-    return h('div', { class: 'etapas' }, h('p', { class: 'etapa-agora' }, h('b', { text: e.agora + (e.agora === 'Enviado' ? '' : hora) }), e.agora === 'Enviado' ? ' A loja ainda não abriu o pedido.' : ''),
-      e.passos.reduce(function (ol, p) { ol.appendChild(h('li', { class: p.ok ? 'ok' : '', 'aria-label': p.t + (p.ok ? ': feito' : ': falta') }, h('span', { text: p.t }))); return ol; }, h('ol', null)));
+    var falta = e.passos.filter(function (p) { return !p.ok; })[0];
+    return h('div', { class: 'etapas' }, h('p', { class: 'etapa-agora' }, h('b', { text: e.agora + (e.agora === 'Enviado' ? '' : hora) }), h('small', { text: e.agora === 'Enviado' ? 'A loja ainda não abriu o pedido.' : falta ? 'Depois: ' + falta.t.toLowerCase() : COMIDA ? 'Bom apetite!' : 'Obrigado!' })),
+      e.passos.reduce(function (ol, p) { ol.appendChild(h('li', { class: p.ok ? 'ok' : '', 'aria-label': p.t + (p.ok ? ': feito' : ': falta') }, h('span', { text: p.t }))); return ol; }, h('ol', null)), blocoCarimbos());
+  }
+  /** Carimbos que a loja contou para este WhatsApp: aparecem sozinhos, sem conta. */
+  function chaveCarimbos() { return 'orbitei-carimbos:' + LOJA; }
+  function meusCarimbos() { try { var x = JSON.parse(localStorage.getItem(chaveCarimbos()) || 'null'); return x ? L.cartaoDaLoja(x.c, dados.loja.fid) : null; } catch (e) { return null; } }
+  function blocoCarimbos() {
+    var c = meusCarimbos(); if (!c) return null;
+    var f = dados.loja.fid, selos = h('div', { class: 'ct-selos', 'aria-hidden': 'true' });
+    for (var i = 0; i < Math.min(c.n, 20); i++) selos.appendChild(h('i', { class: i < c.marcados ? 'on' : '' }, i < c.marcados ? icone('check', 14) : null));
+    return h('div', { class: 'meus-carimbos' }, h('p', null, h('b', { text: 'Cartão fidelidade: ' + c.marcados + ' de ' + c.n }), h('small', { text: c.pronto ? 'Você ganhou ' + f.p + '. Combine com a loja.' : (c.faltam === 1 ? 'Falta 1 compra' : 'Faltam ' + c.faltam + ' compras') + ' para ganhar ' + f.p + '.' })), selos);
   }
   /** Pergunta a etapa enquanto a pessoa está na tela do pedido; para quando entregou, cancelou ou passou de 4 horas. */
   function verAndamento(ja) {
@@ -3639,6 +3658,7 @@
       if (!r.ok) { if (!andamento || andamento.id !== m.id) andamento = null; return; }
       var antes = andamento && andamento.id === m.id ? JSON.stringify(andamento.a) : '-';
       andamento = { id: m.id, a: r.a };
+      if (r.a && r.a.c != null) try { localStorage.setItem(chaveCarimbos(), JSON.stringify({ c: r.a.c })); } catch (e) { /* sem armazenamento: aparece só agora */ }
       if (antes !== JSON.stringify(r.a) && !document.querySelector('dialog[open]')) desenhar(true);
     });
   }

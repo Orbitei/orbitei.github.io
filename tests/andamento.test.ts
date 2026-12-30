@@ -28,19 +28,29 @@ describe('andamento do pedido', () => {
     expect((await L.lerAndamento(cfg, 'l', 'abcdefgh1234')).ok).toBe(false);
     expect((await L.lerAndamento(cfg, 'l', '../x')).ok).toBe(false);
   });
+  it('carimbos pela conta da loja, sem o cliente entrar', () => {
+    const f = { n: 10, p: 'um lanche', m: 0 };
+    expect(L.cartaoDaLoja(4, f)).toEqual({ marcados: 4, n: 10, faltam: 6, pronto: false });
+    expect(L.cartaoDaLoja(12, f)).toEqual({ marcados: 10, n: 10, faltam: 0, pronto: true });
+    expect([L.cartaoDaLoja(undefined, f), L.cartaoDaLoja(3, null)]).toEqual([null, null]);
+  });
+  it('reconhece o navegador de dentro do Instagram', () => {
+    expect(L.dentroDeApp('Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile Safari/537.36 Instagram 350.0')).toBe(true);
+    expect(L.dentroDeApp('Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile Safari/537.36')).toBe(false);
+  });
   it('marca visto só o pedido novo e recente, uma vez', () => {
     const T = Date.now();
     const p = (id: string, h: number, situacao = 'novo') => ({ id, situacao, criado: new Date(T - h * 36e5).toISOString() }) as Pedido;
     expect(paraMarcarVisto([p('a', 1), p('b', 1, 'entregue'), p('c', 9), p('d', 0)], new Set(['d']), T)).toEqual(['a']);
     expect([etapaDa('entregue'), etapaDa('cancelado'), etapaDa('novo')]).toEqual(['entregue', 'cancelado', '']);
   });
-  it('as regras guardam só etapa e hora', () => {
+  it('as regras guardam só etapa, hora e carimbos', () => {
     const r = readFileSync('firestore.rules', 'utf8');
     const b = r.slice(r.indexOf('match /andamento/{id}'), r.indexOf('match /visitas/{dia}'));
     expect(b).toContain('allow get: if true;');
     expect(b).not.toContain('allow read');
     expect(b).not.toContain('allow list');
-    expect(b).toContain("hasOnly(['v', 's', 'em'])");
+    expect(b).toContain("hasOnly(['v', 's', 'em', 'c'])");
     expect(b).toContain('if membro(loja)');
   });
 });

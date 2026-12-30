@@ -255,12 +255,13 @@ service cloud.firestore {
         allow read: if true;
       }
 
-      // andamento do pedido para o cliente: só a etapa e a hora, sem nome, telefone, endereço nem valor.
+      // andamento do pedido para o cliente: só a etapa, a hora e quantos carimbos ele tem, sem nome, telefone, endereço nem valor.
       // Quem fez o pedido lê pelo id dele (sorteado, 20 letras); ninguém de fora lista. A equipe toda grava, caixa também.
       match /andamento/{id} {
         allow get: if true;
         allow create, update: if membro(loja)
-          && request.resource.data.keys().hasOnly(['v', 's', 'em'])
+          && request.resource.data.keys().hasOnly(['v', 's', 'em', 'c'])
+          && request.resource.data.get('c', 0) is int && request.resource.data.get('c', 0) >= 0 && request.resource.data.get('c', 0) <= 1000
           && request.resource.data.get('v', '') is string && request.resource.data.get('v', '').size() <= 40
           && request.resource.data.get('em', '') is string && request.resource.data.get('em', '').size() <= 40
           && request.resource.data.get('s', '') in ['', 'pronto', 'saiu', 'entregue', 'cancelado'];

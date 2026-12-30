@@ -201,6 +201,13 @@
     return { agora: s === 'cancelado' ? 'A loja cancelou este pedido' : feitos[feitos.length - 1][0], em: s ? a.em || '' : (a && a.v) || '',
       fim: n === 4 || s === 'cancelado', cancelado: s === 'cancelado', passos: passos.map(function (p) { return { t: p[0], ok: p[1] <= n }; }) };
   }
+  /** O cartão fidelidade pela conta da loja: { marcados, n, faltam, pronto } (null = a loja não tem cartão ou não contou). */
+  function cartaoDaLoja(c, fid) {
+    if (!(c >= 0) || !fid || !(fid.n > 0) || !fid.p) return null;
+    return { marcados: Math.min(c, fid.n), n: fid.n, faltam: Math.max(0, fid.n - c), pronto: c >= fid.n };
+  }
+  /** Navegador de dentro de outro app (Instagram, Facebook, TikTok…): o Google não deixa entrar por ele. */
+  function dentroDeApp(ua) { return /Instagram|FBAN|FBAV|FB_IAB|musical_ly|BytedanceWebview|TikTok|Snapchat|Line\//i.test(ua || ''); }
   /** Lê a etapa. Resolve { ok, a }: ok falso = não deu para saber (sem internet ou loja sem este recurso). */
   function lerAndamento(cfg, loja, id) {
     var nuvem = nuvemDaLoja(cfg, loja);
@@ -208,7 +215,7 @@
     return fetch(nuvem.doc('andamento/' + id), { cache: 'no-store' }).then(function (r) {
       if (r.status === 404) return { ok: true, a: null };
       if (!r.ok) return { ok: false, a: null };
-      return r.json().then(function (d) { var f = (d && d.fields) || {}, t = function (k) { return f[k] ? f[k].stringValue || '' : ''; }; return { ok: true, a: { v: t('v'), s: t('s'), em: t('em') } }; });
+      return r.json().then(function (d) { var f = (d && d.fields) || {}, t = function (k) { return f[k] ? f[k].stringValue || '' : ''; }; var a = { v: t('v'), s: t('s'), em: t('em') }; if (f.c && f.c.integerValue != null) a.c = Number(f.c.integerValue); return { ok: true, a: a }; });
     }).catch(function () { return { ok: false, a: null }; });
   }
   /** Só a data da última mudança do catálogo (resposta minúscula). '' = não deu para saber. */
@@ -696,6 +703,8 @@
     versaoPublica: versaoPublica,
     etapasDoPedido: etapasDoPedido,
     lerAndamento: lerAndamento,
+    cartaoDaLoja: cartaoDaLoja,
+    dentroDeApp: dentroDeApp,
     mudancasDoPedido: mudancasDoPedido,
     lerFoto: lerFoto,
     urlWhatsapp: urlWhatsapp,
