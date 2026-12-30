@@ -100,7 +100,7 @@ export const PLANOS: { id: Pacote; frase: string; soma: string; itens: string[] 
     id: 'plus',
     frase: 'Para quem vende em mais de um lugar.',
     soma: 'Tudo do Entrada, mais:',
-    itens: ['Vendas do iFood e outros apps somadas', 'Cardápio em PDF', 'Lista de compras', 'Orçamentos e encomendas', `${PESSOAS.plus} pessoas na equipe`],
+    itens: ['Organização de vendas de outras plataformas', 'Cardápio em PDF', 'Lista de compras', 'Orçamentos e encomendas', `${PESSOAS.plus} pessoas na equipe`],
   },
   {
     id: 'completo',
