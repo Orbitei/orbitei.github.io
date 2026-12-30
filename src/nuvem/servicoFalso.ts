@@ -274,6 +274,11 @@ export async function apagarPedidos(ids: string[]) {
   localStorage.setItem(chave('pedidos'), JSON.stringify(t));
   window.dispatchEvent(new StorageEvent('storage', { key: chave('pedidos') }));
 }
+export async function marcarAndamento(id: string, a: object) {
+  const t = JSON.parse(localStorage.getItem(chave('andamento')) ?? '{}');
+  t[id] = { ...t[id], ...a };
+  localStorage.setItem(chave('andamento'), JSON.stringify(t));
+}
 export async function mudarPedido(id: string, patch: Partial<Pedido>) {
   const t = lerPedidos();
   const op = { caminho: ['lojas', LOJA_ID, 'pedidos', id], dados: patch as Record<string, unknown>, campos: Object.keys(patch).map((c) => [c]) };
@@ -357,7 +362,7 @@ export async function mudarPlano(loja: string, plano: Acesso['plano']): Promise<
   localStorage.setItem(DB, JSON.stringify(d));
 }
 
-export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', 'privado', 'custoVendas', 'sinal', ...COLECOES] as const;
+export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'andamento', 'compradores', 'copias', 'privado', 'custoVendas', 'sinal', ...COLECOES] as const;
 export type DocDaLoja = { caminho: string; dados: Record<string, unknown> };
 export async function copiaDaLoja(loja: string): Promise<DocDaLoja[]> {
   if (!ehOminis(usuario()?.email ?? '')) throw negado();

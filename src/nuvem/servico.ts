@@ -54,6 +54,7 @@ import {
   clearIndexedDbPersistence,
 } from 'firebase/firestore';
 import type { Pedido, Product, Registro, StoreInfo, Venda } from '../types';
+import type { Andamento } from '../core/andamento';
 import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { novoAcesso, type Acesso } from '../core/lojas';
@@ -345,7 +346,10 @@ export const apagarNota = async (id: string): Promise<void> => deleteDoc(doc(db,
 /** Apaga pedidos de vez (só dono e gerente; as regras recusam o caixa). */
 export const apagarPedidos = async (ids: string[]): Promise<void> => {
   await Promise.all(ids.map((id) => deleteDoc(doc(db, 'lojas', LOJA_ID, 'pedidos', id))));
+  void Promise.all(ids.map((id) => deleteDoc(doc(db, 'lojas', LOJA_ID, 'andamento', id)))).catch(() => undefined);
 };
+/** O que o cliente vê do pedido dele: v = a loja viu, s = etapa, em = quando. Nada pessoal. */
+export const marcarAndamento = (id: string, a: Andamento): Promise<void> => setDoc(doc(db, 'lojas', LOJA_ID, 'andamento', id), a, { merge: true });
 export const mudarPedido = (id: string, patch: Partial<Pick<Pedido, 'situacao' | 'vendaPausada'>>) => updateDoc(doc(db, 'lojas', LOJA_ID, 'pedidos', id), patch);
 
 /** Grava o histórico de alterações (quem mudou o quê). */
@@ -501,7 +505,7 @@ export async function mudarPlano(loja: string, plano: Acesso['plano']): Promise<
 }
 
 /** Partes de cada loja no banco (para a cópia e para excluir a loja inteira). */
-export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'compradores', 'copias', 'privado', 'custoVendas', 'sinal', ...COLECOES] as const;
+export const PARTES_DA_LOJA = ['meta', 'produtos', 'vendasDia', 'historico', 'publico', 'visitas', 'pedidos', 'andamento', 'compradores', 'copias', 'privado', 'custoVendas', 'sinal', ...COLECOES] as const;
 export type DocDaLoja = { caminho: string; dados: Record<string, unknown> };
 
 /** Lê tudo da loja (Ominis, com o suporte ligado pela loja): vira o arquivo de cópia antes de excluir. */

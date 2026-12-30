@@ -1,3 +1,4 @@
+import { useVerPedidos } from '../ui/verPedidos';
 import { imprimirPedido, pedidoDeTeste } from '../components/TicketPedido';
 import { lerImpressora, primeiraVez, salvarImpressora, type Impressora } from '../ui/impressora';
 import { useEffect, useRef, useState } from 'react';
@@ -23,7 +24,8 @@ const lerRiscos = (): Set<string> => {
 /** Tela cheia para tablet, TV ou celular na cozinha. */
 export default function Cozinha() {
   useDocumentTitle('Cozinha');
-  const { pedidos, ativo, prontoCozinha } = usePedidos();
+  const { pedidos, ativo, prontoCozinha, verPedidos } = usePedidos();
+  useVerPedidos(pedidos, verPedidos);
   const { state } = useApp();
   const [agora, setAgora] = useState(Date.now());
   const [feitos, setFeitos] = useState(lerRiscos);

@@ -1,3 +1,4 @@
+import { etapaDa, paraMarcarVisto, type Etapa } from '../core/andamento';
 import { bip } from '../ui/bip';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../state/store';
@@ -18,6 +19,10 @@ interface Ctx {
   ativo: boolean;
   mudar: (id: string, situacao: SituacaoPedido) => void;
   /** a cozinha terminou (ou voltou atrás): o pedido continua em Novos até ser entregue */
+  /** conta ao cliente em que etapa o pedido está (aparece no cardápio) */
+  etapa: (id: string, s: Etapa) => void;
+  /** a loja está com os pedidos na tela: o cliente vê "a loja viu" */
+  verPedidos: () => void;
   prontoCozinha: (id: string, sim: boolean) => void;
   /** apaga de vez; false = a nuvem não aceitou (nada some da tela) */
   apagar: (ids: string[]) => Promise<boolean>;
@@ -106,9 +111,21 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
 
   const pedidosRef = useRef(pedidos);
   pedidosRef.current = pedidos;
+  // o que o cliente acompanha no cardápio: nunca atrapalha a loja (sem internet ou sem permissão, só não aparece lá)
+  const etapa = useCallback((id: string, s: Etapa) => void servico?.marcarAndamento(id, { s, em: new Date().toISOString() }).catch(() => undefined), [servico]);
+  const vistos = useRef(new Set<string>());
+  const verPedidos = useCallback(() => {
+    if (!servico || document.hidden) return;
+    const ids = paraMarcarVisto(pedidosRef.current, vistos.current, Date.now());
+    ids.forEach((id) => {
+      vistos.current.add(id);
+      void servico.marcarAndamento(id, { v: new Date().toISOString() }).catch(() => undefined);
+    });
+  }, [servico]);
   const mudar = useCallback((id: string, situacao: SituacaoPedido) => {
     setPedidos((l) => l.map((p) => (p.id === id ? { ...p, situacao, pronto: undefined } : p)));
     void servico?.mudarPedido(id, { situacao });
+    etapa(id, etapaDa(situacao));
     const p = pedidosRef.current.find((x) => x.id === id);
     if (p) avisar('pedido.situacao', { ...p, situacao });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,6 +137,7 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     if (!p || p.situacao !== 'novo') return;
     setPedidos((l) => l.map((x) => (x.id === id ? { ...x, pronto: sim || undefined } : x)));
     void servico?.mudarPedido(id, { situacao: sim ? 'pronto' : 'novo' });
+    etapa(id, sim ? 'pronto' : '');
     if (sim) avisar('pedido.situacao', { ...p, situacao: 'pronto' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [servico]);
@@ -148,6 +166,7 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
       act.config((c) => ({ ...c, clientes: lig.lista, vendasPausadas: [...(c.vendasPausadas ?? []), venda] }));
       setPedidos((l) => l.map((x) => (x.id === p.id ? { ...x, situacao: 'entregue', vendaPausada: venda.id } : x)));
       void servico?.mudarPedido(p.id, { situacao: 'entregue', vendaPausada: venda.id });
+      etapa(p.id, 'entregue');
       return faltando;
     },
     [act, servico],
@@ -175,6 +194,7 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
       }
       setPedidos((l) => l.map((x) => (x.id === p.id ? { ...x, situacao: 'entregue', vendaPausada: id } : x)));
       void servico?.mudarPedido(p.id, { situacao: 'entregue', vendaPausada: id });
+      etapa(p.id, 'entregue');
       avisar('pedido.situacao', { ...p, situacao: 'entregue' });
       return venda;
     },
@@ -186,11 +206,12 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
       act.cancelarVenda(venda.id);
       setPedidos((l) => l.map((x) => (x.id === p.id ? { ...x, situacao: 'novo' } : x)));
       void servico?.mudarPedido(p.id, { situacao: 'novo' });
+      etapa(p.id, '');
     },
     [act, servico],
   );
 
-  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, prontoCozinha, apagar, entregar, desfazer, paraPdv, ligarVenda }), [pedidos, novos, ativo, mudar, prontoCozinha, apagar, entregar, desfazer, paraPdv, ligarVenda]);
+  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, prontoCozinha, apagar, entregar, desfazer, paraPdv, ligarVenda, etapa, verPedidos }), [etapa, verPedidos, pedidos, novos, ativo, mudar, prontoCozinha, apagar, entregar, desfazer, paraPdv, ligarVenda]);
   return <PedCtx.Provider value={value}>{children}</PedCtx.Provider>;
 }
 

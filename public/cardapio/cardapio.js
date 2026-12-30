@@ -1844,6 +1844,7 @@
       var hr = new Date(form.enviadoEm);
       pg.appendChild(h('section', { class: 'enviado', role: 'status' },
         h('p', null, h('b', { text: 'Pedido enviado às ' + String(hr.getHours()).padStart(2, '0') + 'h' + String(hr.getMinutes()).padStart(2, '0') + '.' }), ' Se o WhatsApp não abriu, toque em “Enviar pedido” de novo: a loja não recebe repetido.'),
+        blocoAndamento(),
         h('button', { class: 'b sec', type: 'button', onclick: novoPedido }, 'Fazer um pedido novo')));
       var cv = conviteConta(); if (cv) pg.appendChild(cv);
     }
@@ -2022,7 +2023,12 @@
     if (!PREVIEW && NUVEM_LOJA && !repetido) try {
       var envio = form.mandado = { m: marca, em: Date.now(), n: base.obs.indexOf(NO_LUGAR) === 0 ? base.obs.split('\n')[0] : '' };
       // só conta como recebido se a nuvem respondeu que sim: sem internet, tocar de novo manda outra vez
-      enviarPedido(Object.assign({}, base, { itens: itensParaLoja(comBrindes(its)) })).then(function (r) { envio.ok = r && r.ok ? 1 : 0; if (form.mandado === envio) guardar(); });
+      enviarPedido(Object.assign({}, base, { itens: itensParaLoja(comBrindes(its)) })).then(function (r) {
+        envio.ok = r && r.ok ? 1 : 0; envio.modo = base.modo;
+        if (form.mandado === envio) guardar();
+        // o número do pedido vem na resposta: com ele o cliente acompanha as etapas
+        if (envio.ok) return r.json().then(function (d) { envio.id = String((d && d.name) || '').split('/').pop(); if (form.mandado === envio) { guardar(); verAndamento(true); } });
+      }).catch(function () { /* sem resposta: o pedido segue pelo WhatsApp */ });
     } catch (e) { /* navegador antigo: segue só pelo WhatsApp */ }
     guardarNoPerfil();
     guardarUltimo(its);
@@ -3611,6 +3617,35 @@
     } catch (e) { /* nunca atrapalha o catálogo */ }
   }
 
+  // ---------- acompanhar o pedido enviado ----------
+  var andamento = null, viuEm = 0;
+  function blocoAndamento() {
+    if (!andamento || !form.mandado || andamento.id !== form.mandado.id) return null;
+    var e = L.etapasDoPedido(andamento.a, form.mandado.modo === 'retirada');
+    var hora = e.em && !isNaN(Date.parse(e.em)) ? ' às ' + horaCurta(Date.parse(e.em)) : '';
+    if (e.cancelado) return h('div', { class: 'etapas' }, h('p', null, h('b', { text: e.agora + hora + '.' }), ' Chame a loja no WhatsApp para saber o motivo.'));
+    return h('div', { class: 'etapas' }, h('p', { class: 'etapa-agora' }, h('b', { text: e.agora + (e.agora === 'Enviado' ? '' : hora) }), e.agora === 'Enviado' ? ' A loja ainda não abriu o pedido.' : ''),
+      e.passos.reduce(function (ol, p) { ol.appendChild(h('li', { class: p.ok ? 'ok' : '', 'aria-label': p.t + (p.ok ? ': feito' : ': falta') }, h('span', { text: p.t }))); return ol; }, h('ol', null)));
+  }
+  /** Pergunta a etapa enquanto a pessoa está na tela do pedido; para quando entregou, cancelou ou passou de 4 horas. */
+  function verAndamento(ja) {
+    var m = form.mandado;
+    if (PREVIEW || DEMO || !dados || !form.enviadoEm || !m || !m.id || document.hidden || rota().tela !== 'pedido' || Date.now() - m.em > 4 * 36e5) return;
+    if (andamento && andamento.id === m.id && (L.etapasDoPedido(andamento.a, false).fim)) return;
+    if (!ja && Date.now() - viuEm < 25000) return;
+    viuEm = Date.now();
+    L.lerAndamento(window.ORBITEI, LOJA, m.id).then(function (r) {
+      if (form.mandado !== m) return;
+      if (!r.ok) { if (!andamento || andamento.id !== m.id) andamento = null; return; }
+      var antes = andamento && andamento.id === m.id ? JSON.stringify(andamento.a) : '-';
+      andamento = { id: m.id, a: r.a };
+      if (antes !== JSON.stringify(r.a) && !document.querySelector('dialog[open]')) desenhar(true);
+    });
+  }
+  document.addEventListener('visibilitychange', function () { verAndamento(true); });
+  window.addEventListener('hashchange', function () { verAndamento(true); });
+  setInterval(function () { verAndamento(false); }, 30000);
+
   // ---------- catálogo sempre atual: a página pode ficar horas aberta no celular ----------
   /** Os preços e o cupom que a pessoa está vendo no pedido. */
   function retratoDoPedido() {
@@ -3681,6 +3716,7 @@
     if (CUPOM_URL && form.cupom !== CUPOM_URL) { form.cupom = CUPOM_URL; ui.cupomTxt = ''; guardar(); }
     dadosEstruturados();
     desenhar();
+    verAndamento(true);
     contarVisita();
     // quem já entrou neste aparelho: carrega o login depois que o catálogo apareceu (quem nunca entrou não baixa nada)
     if (contaLigada() && lembraConta()) setTimeout(function () { carregarConta().catch(function () {}); }, 300);

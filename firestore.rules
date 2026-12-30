@@ -255,6 +255,17 @@ service cloud.firestore {
         allow read: if true;
       }
 
+      // andamento do pedido para o cliente: só a etapa e a hora, sem nome, telefone, endereço nem valor.
+      // Quem fez o pedido lê pelo id dele (sorteado, 20 letras); ninguém de fora lista. A equipe toda grava, caixa também.
+      match /andamento/{id} {
+        allow get: if true;
+        allow create, update: if membro(loja)
+          && request.resource.data.keys().hasOnly(['v', 's', 'em'])
+          && request.resource.data.get('v', '') is string && request.resource.data.get('v', '').size() <= 40
+          && request.resource.data.get('em', '') is string && request.resource.data.get('em', '').size() <= 40
+          && request.resource.data.get('s', '') in ['', 'pronto', 'saiu', 'entregue', 'cancelado'];
+      }
+
       // visitas do catálogo: qualquer pessoa soma 1 por vez no dia (v = total, mais 1 na origem). Só números, ninguém identificado.
       // Lê quem é da loja e a Ominis (regra de tudo da loja acima).
       match /visitas/{dia} {

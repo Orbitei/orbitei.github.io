@@ -1624,3 +1624,9 @@ html.arte-story .dc .dc-foto.quadro > * { width: 232px; height: 232px; }
 .mudou li { margin: 4px 0; }
 .mudou strong { font-size: 1rem; }
 .rest .mudou { color: var(--r-texto); border: 1px solid var(--r-dest); }
+.etapas { align-self: stretch; }
+.etapa-agora { font-size: 1.125rem; }
+.etapas ol { list-style: none; margin: 14px 0 4px; padding: 0; display: flex; }
+.etapas li { flex: 1; min-width: 0; padding-top: 12px; border-top: 4px solid color-mix(in srgb, currentColor 22%, transparent); font-size: 0.8125rem; line-height: 1.25; opacity: .75; }
+.etapas li + li { margin-left: 5px; }
+.etapas li.ok { border-top-color: var(--ok); font-weight: 600; opacity: 1; }

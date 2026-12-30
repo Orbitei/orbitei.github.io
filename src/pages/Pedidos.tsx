@@ -1,3 +1,4 @@
+import { useVerPedidos } from '../ui/verPedidos';
 import { linkZapTexto } from '../core/zapLink';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -18,7 +19,8 @@ import type { Pedido, SituacaoPedido, Venda } from '../types';
 
 export default function Pedidos() {
   useDocumentTitle('Pedidos');
-  const { pedidos, ativo, mudar, apagar, entregar, desfazer, paraPdv } = usePedidos();
+  const { pedidos, ativo, mudar, apagar, entregar, desfazer, paraPdv, etapa, verPedidos } = usePedidos();
+  useVerPedidos(pedidos, verPedidos);
   const { fase, entrar, papel } = useNuvem();
   const [apagando, setApagando] = useState(false);
   const { state } = useApp();
@@ -72,6 +74,7 @@ export default function Pedidos() {
     if (await confirm({ titulo: 'Desfazer esta entrega?', mensagem: <p>A venda de {formatBRL(v.total)} é cancelada, os produtos voltam para o estoque e o pedido volta para “Novos”.</p>, confirmar: 'Desfazer entrega', perigo: true })) desfazer(p, v);
   }
   const avisar = (p: Pedido, retirada: boolean) => {
+    etapa(p.id, retirada ? 'pronto' : 'saiu');
     const w = normalizarWhatsapp(p.telefone);
     const primeiro = p.nome.trim().split(/\s+/)[0];
     window.open(linkZapTexto(w, `Oi${primeiro ? `, ${primeiro}` : ''}! Aqui é da ${state.loja.nomeFantasia}. Seu pedido ${retirada ? 'está pronto, pode vir buscar!' : 'está saindo para entrega!'}`), '_blank', 'noopener');

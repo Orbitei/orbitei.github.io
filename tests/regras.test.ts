@@ -53,12 +53,15 @@ describe('firestore.rules: sintaxe básica', () => {
     const allows = plano.match(/allow [^;]+;/g) ?? [];
     expect(allows.length).toBeGreaterThan(12);
     for (const a of allows) {
-      expect(a, a).toMatch(/^allow (read|write|create|update|delete)(, (read|write|create|update|delete))*: if /);
+      expect(a, a).toMatch(/^allow (read|get|write|create|update|delete)(, (read|write|create|update|delete))*: if /);
       expect(a.replace(/[=!<>]=/g, ''), a).not.toMatch(/[^=!<>]=[^=]/);
     }
   });
   it('nada aberto para todos além de ler o público (catálogo e cores do Orbitei)', () => {
-    expect(plano.match(/if true/g)).toHaveLength(2);
+    expect(plano.match(/if true/g)).toHaveLength(3);
+    // etapa do pedido: um por vez, pelo id sorteado (get, nunca lista), e só etapa e hora
+    expect(bloco('/andamento/{id}')).toContain('allow get: if true;');
+    expect(bloco('/andamento/{id}')).toContain("hasOnly(['v', 's', 'em'])");
     expect(bloco('/publico/{doc}')).toContain('allow read: if true;');
     expect(bloco('/orbitei/{doc}')).toContain('allow read: if true;');
   });

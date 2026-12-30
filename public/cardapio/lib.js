@@ -187,6 +187,30 @@
       })
       .catch(function () { return daCopia() || { status: 0, dados: null }; });
   }
+  /**
+   * As etapas do pedido para o cliente. a = {v, s, em} que a loja gravou (null = ela ainda não abriu o pedido).
+   * Devolve { agora, em, fim, cancelado, passos: [{ t, ok }] }.
+   */
+  function etapasDoPedido(a, retirada) {
+    var s = (a && a.s) || '';
+    var passos = retirada
+      ? [['Enviado', 0], ['A loja viu', 1], ['Pronto para retirar', 2], ['Retirado', 4]]
+      : [['Enviado', 0], ['A loja viu', 1], ['Pronto', 2], ['Saiu para entrega', 3], ['Entregue', 4]];
+    var n = s === 'entregue' ? 4 : s === 'saiu' ? 3 : s === 'pronto' ? 2 : a && a.v ? 1 : 0;
+    var feitos = passos.filter(function (p) { return p[1] <= n; });
+    return { agora: s === 'cancelado' ? 'A loja cancelou este pedido' : feitos[feitos.length - 1][0], em: s ? a.em || '' : (a && a.v) || '',
+      fim: n === 4 || s === 'cancelado', cancelado: s === 'cancelado', passos: passos.map(function (p) { return { t: p[0], ok: p[1] <= n }; }) };
+  }
+  /** Lê a etapa. Resolve { ok, a }: ok falso = não deu para saber (sem internet ou loja sem este recurso). */
+  function lerAndamento(cfg, loja, id) {
+    var nuvem = nuvemDaLoja(cfg, loja);
+    if (!nuvem || !/^[A-Za-z0-9_-]{8,64}$/.test(id || '')) return Promise.resolve({ ok: false, a: null });
+    return fetch(nuvem.doc('andamento/' + id), { cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) return { ok: true, a: null };
+      if (!r.ok) return { ok: false, a: null };
+      return r.json().then(function (d) { var f = (d && d.fields) || {}, t = function (k) { return f[k] ? f[k].stringValue || '' : ''; }; return { ok: true, a: { v: t('v'), s: t('s'), em: t('em') } }; });
+    }).catch(function () { return { ok: false, a: null }; });
+  }
   /** Só a data da última mudança do catálogo (resposta minúscula). '' = não deu para saber. */
   function versaoPublica(cfg, loja, doc) {
     var nuvem = nuvemDaLoja(cfg, loja);
@@ -670,6 +694,8 @@
     situacaoCatalogo: situacaoCatalogo,
     lerPublico: lerPublico,
     versaoPublica: versaoPublica,
+    etapasDoPedido: etapasDoPedido,
+    lerAndamento: lerAndamento,
     mudancasDoPedido: mudancasDoPedido,
     lerFoto: lerFoto,
     urlWhatsapp: urlWhatsapp,
