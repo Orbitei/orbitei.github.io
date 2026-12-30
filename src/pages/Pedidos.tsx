@@ -79,7 +79,7 @@ export default function Pedidos() {
 
   return (
     <div className="page">
-      <PageHeader titulo="Pedidos" subtitulo="Os pedidos do catálogo chegam aqui na hora, com um bip. Entregou? Toque em “Entregue”: a venda entra sozinha." />
+      <PageHeader titulo="Pedidos" subtitulo="Os pedidos do catálogo chegam aqui na hora, com um bip. Entregou? Toque em “Entregue”: a venda entra sozinha." acoes={ativo ? <Button variant="secondary" icon="list" onClick={() => nav('/cozinha')}>Tela da cozinha</Button> : undefined} />
       {!ativo ? (
         <Empty icon="cloud" titulo="Os pedidos chegam pela nuvem" acoes={fase === 'desligado' || fase === 'negado' ? <Button icon="cloud" onClick={entrar}>Entrar na nuvem</Button> : undefined}>
           {fase === 'sincronizando' || fase === 'carregando' ? 'Conectando…' : 'Entre na nuvem com o e-mail da loja para receber os pedidos do catálogo aqui.'}

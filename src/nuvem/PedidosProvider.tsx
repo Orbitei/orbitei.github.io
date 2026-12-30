@@ -1,3 +1,4 @@
+import { bip } from '../ui/bip';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../state/store';
 import { ligarCliente, pedidoParaPdv } from '../core/clientes';
@@ -16,6 +17,8 @@ interface Ctx {
   novos: number;
   ativo: boolean;
   mudar: (id: string, situacao: SituacaoPedido) => void;
+  /** a cozinha terminou (ou voltou atrás): o pedido continua em Novos até ser entregue */
+  prontoCozinha: (id: string, sim: boolean) => void;
   /** apaga de vez; false = a nuvem não aceitou (nada some da tela) */
   apagar: (ids: string[]) => Promise<boolean>;
   /** entrega o pedido: registra a venda (estoque e caixa) com o pagamento escolhido. null = já estava registrada */
@@ -28,28 +31,6 @@ interface Ctx {
   ligarVenda: (pedido: string, venda: string) => void;
 }
 const PedCtx = createContext<Ctx | null>(null);
-
-/** Um bip curto quando chega pedido (só depois que a pessoa já mexeu na página, regra dos navegadores). */
-function bip() {
-  try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ac = new AC();
-    [0, 0.18].forEach((t) => {
-      const o = ac.createOscillator();
-      const g = ac.createGain();
-      o.frequency.value = 880;
-      g.gain.setValueAtTime(0.0001, ac.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.15);
-      o.connect(g).connect(ac.destination);
-      o.start(ac.currentTime + t);
-      o.stop(ac.currentTime + t + 0.16);
-    });
-    setTimeout(() => ac.close(), 600);
-  } catch {
-    /* sem som: tudo bem */
-  }
-}
 
 const desde = () => {
   const d = new Date();
@@ -126,10 +107,20 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
   const pedidosRef = useRef(pedidos);
   pedidosRef.current = pedidos;
   const mudar = useCallback((id: string, situacao: SituacaoPedido) => {
-    setPedidos((l) => l.map((p) => (p.id === id ? { ...p, situacao } : p)));
+    setPedidos((l) => l.map((p) => (p.id === id ? { ...p, situacao, pronto: undefined } : p)));
     void servico?.mudarPedido(id, { situacao });
     const p = pedidosRef.current.find((x) => x.id === id);
     if (p) avisar('pedido.situacao', { ...p, situacao });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [servico]);
+
+  const prontoCozinha = useCallback((id: string, sim: boolean) => {
+    const p = pedidosRef.current.find((x) => x.id === id);
+    // enquanto a cozinha olhava, a loja pode ter entregado ou cancelado: não volta atrás
+    if (!p || p.situacao !== 'novo') return;
+    setPedidos((l) => l.map((x) => (x.id === id ? { ...x, pronto: sim || undefined } : x)));
+    void servico?.mudarPedido(id, { situacao: sim ? 'pronto' : 'novo' });
+    if (sim) avisar('pedido.situacao', { ...p, situacao: 'pronto' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [servico]);
 
@@ -199,7 +190,7 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
     [act, servico],
   );
 
-  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, apagar, entregar, desfazer, paraPdv, ligarVenda }), [pedidos, novos, ativo, mudar, apagar, entregar, desfazer, paraPdv, ligarVenda]);
+  const value = useMemo(() => ({ pedidos, novos, ativo, mudar, prontoCozinha, apagar, entregar, desfazer, paraPdv, ligarVenda }), [pedidos, novos, ativo, mudar, prontoCozinha, apagar, entregar, desfazer, paraPdv, ligarVenda]);
   return <PedCtx.Provider value={value}>{children}</PedCtx.Provider>;
 }
 

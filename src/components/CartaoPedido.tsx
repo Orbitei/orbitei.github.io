@@ -59,7 +59,7 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
       <header className="ped-topo">
         <div>
           <h2>
-            {p.nome || 'Sem nome'} {p.comConta && <Chip tone="info">Cliente com conta</Chip>}
+            {p.nome || 'Sem nome'} {p.comConta && <Chip tone="info">Cliente com conta</Chip>} {novo && p.pronto && <Chip tone="ok">Pronto na cozinha</Chip>}
           </h2>
           <small className="muted">
             {quandoPedido(p.criado)}

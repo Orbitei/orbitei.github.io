@@ -116,7 +116,7 @@ export function pedidoDe(id: string, raw: unknown): Pedido | null {
     return s(i.n, 120) && n(i.g) > 0 ? [{ ...(s(i.i, 64) ? { i: s(i.i, 64) } : {}), n: s(i.n, 120), g: n(i.g), t: Math.round(n(i.t)), ...(s(i.u, 40) ? { u: s(i.u, 40) } : {}) }] : [];
   });
   if (!itens.length) return null;
-  // "separando" e "pronto" não existem mais no painel: pedido parado neles volta a aparecer em Novos
+  // "pronto" é da cozinha e "separando" não existe mais: os dois aparecem em Novos, até a entrega
   const sit = SITUACOES_PEDIDO.some((x) => x.id === o.situacao) ? (o.situacao as SituacaoPedido) : 'novo';
   const soma = itens.reduce((a, i) => a + i.t, 0);
   const cup = cupomDoTexto(s(o.obs, 500));
@@ -132,6 +132,7 @@ export function pedidoDe(id: string, raw: unknown): Pedido | null {
     total: soma - desconto,
     origem: s(o.origem, 20),
     situacao: sit,
+    ...(o.situacao === 'pronto' ? { pronto: true } : {}),
     ...(cup && desconto ? { cupom: cup.cupom, desconto } : {}),
     ...(s(o.vendaPausada, 64) ? { vendaPausada: s(o.vendaPausada, 64) } : {}),
     ...(s(o.uid, 128) ? { comConta: true } : {}),

@@ -714,6 +714,8 @@ export interface Pedido {
   total: number;
   origem: string;
   situacao: SituacaoPedido;
+  /** a cozinha marcou como pronto (na nuvem é a situação "pronto"; no painel continua em Novos) */
+  pronto?: boolean;
   /** venda pausada criada a partir do pedido */
   vendaPausada?: string;
   /** cupom usado e o desconto em centavos (vêm escritos nas observações do pedido) */
