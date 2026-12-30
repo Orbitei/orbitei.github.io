@@ -110,12 +110,12 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
       )}
       {confere?.itens != null && (
         <Notice tone="warn">
-          Os itens somam <strong>{formatBRL(p.itens.reduce((a, i) => a + i.t, 0))}</strong>, mas pelo cardápio de agora dariam <strong>{formatBRL(confere.itens)}</strong>. Se você não mudou o preço, confira com o cliente.
+          <strong>Valor menor que o do cardápio.</strong> O certo seria {formatBRL(confere.itens)}.
         </Notice>
       )}
       {confere?.cupom && (
         <Notice tone="warn">
-          O cupom <strong>{p.cupom}</strong> não vale para este pedido: ele não está entre os seus cupons ativos ou o desconto veio maior. Confira antes de dar o desconto.
+          <strong>Cupom inválido</strong>
         </Notice>
       )}
       {cupomRepetido && (
