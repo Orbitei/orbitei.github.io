@@ -223,8 +223,8 @@
 .om-restrito-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* raio-x da loja */
-.om-subabas { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
-.om-subabas button { min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+.om-subabas { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.om-subabas button { flex: none; white-space: nowrap; min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
 .om-subabas button.on { color: var(--primary); border-bottom-color: var(--primary); }
 .om-raiox { display: grid; gap: 16px; }
 .om-raiox-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
@@ -372,3 +372,15 @@ input[type=color] { width: 48px; height: 40px; padding: 2px; border-radius: 10px
 .om-excluir-bts { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .om-raiox-kpis .om-mini.destaque small { color: inherit; opacity: .85; }
+.om-pronta { display: grid; gap: 14px; padding-top: 14px; }
+.om-pronta-t { margin: 0; color: var(--muted); }
+.om-pronta-t strong { color: var(--ink); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.om-pronta ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px; }
+.om-pronta li { display: flex; align-items: center; gap: 12px; min-height: 54px; border-top: 1px solid var(--line); }
+.om-pronta li b, .om-pronta li small { display: block; }
+.om-pronta li small { color: var(--muted); font-size: 0.8125rem; }
+.om-pronta-i { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
+.om-pronta li.ok .om-pronta-i { background: var(--primary); border-color: var(--primary); color: #fff; }
+.om-pronta-i svg { width: 15px; height: 15px; }
+.om-pronta-bts { display: flex; flex-wrap: wrap; gap: 10px; }
+.om-ficha-dentro > * { min-width: 0; }

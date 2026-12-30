@@ -875,6 +875,8 @@ export interface Settings {
   meiAbertura?: string;
   /** MEI: outras lojas do mesmo dono que usam o mesmo CNPJ (o limite soma todas) */
   meiOutras?: string[];
+  /** o que a pessoa completou no resumo da declaração anual (src/core/declaracao.ts) */
+  declaracao?: import('./core/declaracao').DeclaracaoCfg;
   /** tipo de negócio (src/core/segmentos.ts): arruma o menu e as palavras */
   segmento?: string;
   /** mostrar no menu todas as funções, mesmo as que o segmento esconde */

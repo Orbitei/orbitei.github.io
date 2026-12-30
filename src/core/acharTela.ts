@@ -21,6 +21,7 @@ export interface Destino {
 export const TAREFAS: Destino[] = [
   { titulo: 'Registrar venda no balcão', to: '/vendas', chaves: 'vender receber caixa pdv dinheiro troco cupom desconto' },
   { titulo: 'Vendas do dia e resumo no WhatsApp', to: '/vendas?aba=dia', chaves: 'fechamento quanto vendi hoje corrigir cancelar venda errada recibo' },
+  { titulo: 'Resumo para a declaração anual do MEI', to: '/relatorios?aba=declaracao', chaves: 'imposto renda dasn simei receita bruta contador faturamento ano', acao: 'relatorios' },
   { titulo: 'Tela da cozinha', to: '/cozinha', chaves: 'preparo preparar pedidos chapa pronto tempo kds tela grande', acao: 'pedidos' },
   { titulo: 'Abrir ou fechar o caixa', to: '/vendas?aba=caixa', chaves: 'sangria reforço troco inicial fechamento' },
   { titulo: 'Lançar venda do iFood, 99Food e outros', to: '/vendas?aba=apps', chaves: 'plataforma aplicativo comissão rappi keeta lançar', funcao: 'plataformas' },

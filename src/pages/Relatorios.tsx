@@ -8,7 +8,7 @@ import type { Registro, Venda } from '../types';
 import { inicioJanela } from '../nuvem/modelo';
 import { diaLocal } from '../core/vendas';
 import { custoDoTexto } from '../core/adicionais';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { investido } from '../core/investimento';
@@ -17,10 +17,11 @@ import { Barras } from '../components/Barras';
 import { formatBRL } from '../core/money';
 import { CENARIO_PADRAO, potencialEstoque, type Cenario } from '../core/potencial';
 import { paymentOptions } from '../core/pricing';
+import DeclaracaoAnual from '../components/DeclaracaoAnual';
 import CodigosBalanca from '../components/CodigosBalanca';
 import { completarCustos, compras, curvaABC, mesInteiro, estoque, noPeriodo, painel, periodoAnterior, periodoDe, ranking, resultado, variacao, type Atalho, type ClasseABC, type LinhaRanking, type Periodo } from '../core/relatorios';
 
-type Aba = 'painel' | 'vendas' | 'resultado' | 'estoque' | 'potencial' | 'compras' | 'alteracoes' | 'codigos';
+type Aba = 'declaracao' | 'painel' | 'vendas' | 'resultado' | 'estoque' | 'potencial' | 'compras' | 'alteracoes' | 'codigos';
 const ATALHOS: { id: Atalho; rotulo: string }[] = [
   { id: 'hoje', rotulo: 'Hoje' },
   { id: '7d', rotulo: '7 dias' },
@@ -86,6 +87,12 @@ export default function Relatorios() {
   // vendas de antes do custo cadastrado entram com o custo de hoje (senão o lucro delas sai 100%)
   const nuvem = useNuvem();
   const [aba, setAba] = useState<Aba>('painel');
+  // a busca do sistema abre direto na declaração, mesmo com os Relatórios já abertos
+  const [params] = useSearchParams();
+  const pedida = params.get('aba');
+  useEffect(() => {
+    if (pedida === 'declaracao') setAba('declaracao');
+  }, [pedida]);
   const [atalho, setAtalho] = useState<Atalho | null>('mes');
   const [periodo, setPeriodo] = useState<Periodo>(() => periodoDe('mes'));
   const ant = periodoAnterior(periodo);
@@ -169,7 +176,7 @@ export default function Relatorios() {
     <div className="page">
       <PageHeader titulo="Relatórios" subtitulo="Como a loja está: vendas, lucro, estoque e compras, no período que você escolher." />
 
-      {aba !== 'codigos' && (
+      {aba !== 'codigos' && aba !== 'declaracao' && (
       <section className="card rel-periodo" aria-label="Período">
         <div className="rel-atalhos">
           {ATALHOS.map((a) => (
@@ -185,7 +192,7 @@ export default function Relatorios() {
       </section>
       )}
 
-      {falta && (
+      {falta && aba !== 'declaracao' && (
         <Notice tone={falhou ? 'warn' : 'info'}>
           {falhou
             ? `Não consegui buscar as vendas de antes de ${brLongo(janela)}. Os números ${periodo.de < janela ? 'deste período' : 'da comparação'} estão incompletos: confira a internet e abra os Relatórios de novo.`
@@ -203,6 +210,7 @@ export default function Relatorios() {
           { id: 'potencial', label: 'Potencial do estoque' },
           { id: 'compras', label: 'Compras' },
           { id: 'alteracoes', label: 'Alterações' },
+          { id: 'declaracao', label: 'Declaração anual' },
           { id: 'codigos', label: 'Códigos da balança' },
         ]}
       />
@@ -431,6 +439,7 @@ export default function Relatorios() {
         </>
       )}
 
+      {aba === 'declaracao' && <DeclaracaoAnual />}
       {aba === 'codigos' && <CodigosBalanca />}
 
       {aba === 'potencial' && (

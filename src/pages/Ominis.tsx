@@ -1,3 +1,4 @@
+import LojaPronta from '../components/LojaPronta';
 import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -723,7 +724,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
   const [busca, setBusca] = useState('');
   const [plano, setPlano] = useState<FiltroPlano>('todos');
   const [aberta, setAberta] = useState('');
-  const [parte, setParte] = useState<'raiox' | 'ficha' | 'seg' | 'atend'>('ficha');
+  const [parte, setParte] = useState<'raiox' | 'ficha' | 'seg' | 'atend' | 'pronta'>('ficha');
   const conta = useMemo(() => contarPlanos(lojas ?? []), [lojas]);
   const visiveis = useMemo(() => filtrarLojas(lojas ?? [], busca, plano), [lojas, busca, plano]);
   function exportar() {
@@ -856,10 +857,13 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                       <button type="button" role="tab" aria-selected={parte === 'atend'} className={parte === 'atend' ? 'on' : ''} onClick={() => setParte('atend')}>
                         Atendimentos{f.atendimentos?.some((a) => !a.feito) ? ` (${f.atendimentos.filter((a) => !a.feito).length})` : ''}
                       </button>
+                      <button type="button" role="tab" aria-selected={parte === 'pronta'} className={parte === 'pronta' ? 'on' : ''} onClick={() => setParte('pronta')}>Loja pronta?</button>
                       <button type="button" role="tab" aria-selected={parte === 'raiox'} className={parte === 'raiox' ? 'on' : ''} onClick={() => setParte('raiox')}>Avaliar uso</button>
                     </div>
                     {parte === 'seg' ? (
                       <SegmentoFuncoes key={l.id} loja={l} segmentoAtual={ctx.segmentos[l.id] ?? ''} servico={ctx.servico} avisar={ctx.avisar} aoMudar={(sg, fn) => ctx.mudouSegmento(l.id, sg, fn)} />
+                    ) : parte === 'pronta' ? (
+                      <LojaPronta key={l.id} loja={l} servico={ctx.servico} ultimo={ctx.uso[l.id]?.ultimo} avisar={ctx.avisar} />
                     ) : parte === 'atend' ? (
                       <Atendimentos ficha={f} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
                     ) : !suporteLigado(l) && parte === 'raiox' ? (

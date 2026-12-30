@@ -1,24 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNuvem } from '../nuvem/NuvemProvider';
+import { useState } from 'react';
+import { useLojasDoCnpj } from '../ui/lojasDoCnpj';
 import { useApp } from '../state/store';
 import type { Venda } from '../types';
 import { useFeedback } from '../ui/feedback';
 import { Button, MoneyInput, NumberInput } from '../ui/ui';
 import { formatBRL } from '../core/money';
 import { REGIMES, aplicarRegime, impostoAtual, limiteMei, regimeInfo, tetoMei, type RegimeLoja } from '../core/regime';
-
-const lidas = new Map<string, Promise<Venda[]>>();
-/** Vendas do ano em outra loja do mesmo CNPJ (lidas uma vez por visita ao sistema). */
-function vendasDoAno(servico: { vendasDesde: (loja: string, dia: string) => Promise<Record<string, Record<string, Venda>>> }, loja: string, ano: number) {
-  const k = `${loja}:${ano}`;
-  let p = lidas.get(k);
-  if (!p) {
-    p = servico.vendasDesde(loja, `${ano}-01-01`).then((d) => Object.values(d).flatMap((x) => Object.values(x)));
-    p.catch(() => lidas.delete(k));
-    lidas.set(k, p);
-  }
-  return p;
-}
 
 /** "Como sua empresa paga imposto?": a escolha põe o imposto certo nos custos (DAS fixo ou % das vendas). */
 export function SuaEmpresa() {
@@ -36,28 +23,9 @@ export function SuaEmpresa() {
     const i = regimeInfo(r);
     if (i?.sugestao) toast(i.sugestao.tipo === 'fixo' ? `DAS de ${formatBRL(i.sugestao.valor)} por mês posto nos custos fixos.` : `Imposto de ${String(i.sugestao.valor).replace('.', ',')}% posto nos custos variáveis. Confira com o contador.`);
   };
-  const { servico, loja, lojas } = useNuvem();
-  // só as lojas do mesmo dono: o suporte enxerga todas, mas CNPJ não se mistura entre clientes
-  const irmas = useMemo(() => (loja ? lojas.filter((l) => l.id !== loja.id && l.dono === loja.dono) : []), [loja, lojas]);
-  const juntas = useMemo(() => irmas.filter((l) => cfg.meiOutras?.includes(l.id)), [irmas, cfg.meiOutras]);
-  const [outras, setOutras] = useState<{ de: string; vendas: Record<string, Venda[]>; falhou?: boolean }>({ de: '', vendas: {} });
-  const querem = regime === 'mei' ? juntas.map((l) => l.id).join(',') : '';
-  useEffect(() => {
-    if (!querem || !servico) return;
-    let vivo = true;
-    const ids = querem.split(',');
-    Promise.all(ids.map((id) => vendasDoAno(servico, id, new Date().getFullYear())))
-      .then((r) => vivo && setOutras({ de: querem, vendas: Object.fromEntries(ids.map((id, i) => [id, r[i]])) }))
-      .catch(() => vivo && setOutras({ de: querem, vendas: {}, falhou: true }));
-    return () => {
-      vivo = false;
-    };
-  }, [querem, servico]);
-  const lendo = !!querem && outras.de !== querem;
-  const semSoma = !!querem && !lendo && !!outras.falhou;
-  const deFora = querem && !lendo && !semSoma ? juntas.map((l) => ({ nome: l.nome, vendas: outras.vendas[l.id] ?? [] })) : [];
+  const cnpj = useLojasDoCnpj(new Date().getFullYear(), regime === 'mei');
   const conta = (v: Venda[]) => limiteMei(v, new Date(), cfg.meiAbertura);
-  const mei = regime === 'mei' ? conta([...(cfg.vendas ?? []), ...deFora.flatMap((x) => x.vendas)]) : null;
+  const mei = regime === 'mei' ? conta(cnpj.lojas.flatMap((x) => x.vendas)) : null;
   const ehFixo = info?.sugestao?.tipo === 'fixo';
   const pedeValor = regime && regime !== 'sem-cnpj' && regime !== 'nao-sei';
 
@@ -107,7 +75,7 @@ export function SuaEmpresa() {
             <span style={{ width: `${Math.min(100, mei.pct)}%` }} />
           </div>
           <p>
-            <strong>{formatBRL(mei.total)}</strong> vendidos este ano pelo sistema{deFora.length > 0 ? `, somando ${deFora.length + 1} lojas` : ''}, {String(mei.pct).replace('.', ',')}% do limite de {formatBRL(mei.limite)}{mei.proporcional ? ' (proporcional aos meses desde a abertura)' : ''}.{' '}
+            <strong>{formatBRL(mei.total)}</strong> vendidos este ano pelo sistema{cnpj.lojas.length > 1 ? `, somando ${cnpj.lojas.length} lojas` : ''}, {String(mei.pct).replace('.', ',')}% do limite de {formatBRL(mei.limite)}{mei.proporcional ? ' (proporcional aos meses desde a abertura)' : ''}.{' '}
             {mei.estado === 'passou'
               ? 'Passou do limite do MEI: fale com o contador agora para mudar de enquadramento.'
               : mei.estado === 'passa'
@@ -117,40 +85,18 @@ export function SuaEmpresa() {
                   : `No ritmo de hoje, o ano fecha em cerca de ${formatBRL(mei.fimAno)}.`}{' '}
             <span className="muted">{tetoMei(mei.ano + 1) > tetoMei(mei.ano) ? `Em ${mei.ano + 1} o limite sobe para ${formatBRL(tetoMei(mei.ano + 1))} por ano. ` : ''}Vendas feitas fora do sistema não entram nesta conta.</span>
           </p>
-          {deFora.length > 0 && (
+          {cnpj.lojas.length > 1 && (
             <ul className="mei-lojas">
-              {[{ nome: loja?.nome ?? 'Esta loja', vendas: cfg.vendas ?? [] }, ...deFora].map((x) => (
+              {cnpj.lojas.map((x) => (
                 <li key={x.nome}>
                   <span>{x.nome}</span> <b>{formatBRL(conta(x.vendas).total)}</b>
                 </li>
               ))}
             </ul>
           )}
-          {lendo && <p role="status">Somando as outras lojas…</p>}
-          {semSoma && <p role="alert">Não deu para somar a outra loja agora. O valor acima é só desta loja: confira a internet e abra de novo.</p>}
-          {irmas.length > 0 && (
-            <fieldset className="mei-cnpj">
-              <legend>Outra loja usa este mesmo CNPJ? O limite vale para a soma.</legend>
-              {irmas.map((l) => (
-                <label key={l.id}>
-                  <input
-                    type="checkbox"
-                    checked={!!cfg.meiOutras?.includes(l.id)}
-                    onChange={(e) => {
-                      const sim = e.target.checked;
-                      act.config((c) => {
-                        const n = (c.meiOutras ?? []).filter((x) => x !== l.id);
-                        if (sim) n.push(l.id);
-                        return { ...c, meiOutras: n.length ? n : undefined };
-                      });
-                    }}
-                  />
-                  {l.nome}
-                </label>
-              ))}
-              {juntas.length > 0 && <p className="muted small">Um CNPJ paga um DAS só. Deixe o valor inteiro em uma loja e zero nas outras, ou divida entre elas.</p>}
-            </fieldset>
-          )}
+          {cnpj.lendo && <p role="status">Somando as outras lojas…</p>}
+          {cnpj.falhou && <p role="alert">Não deu para somar a outra loja agora. O valor acima é só desta loja: confira a internet e abra de novo.</p>}
+          <OutrasDoCnpj cnpj={cnpj} />
           <label className="mei-abertura">
             Abriu o MEI este ano? Diga o mês: no primeiro ano o limite é menor.
             <input type="month" value={cfg.meiAbertura ?? ''} max={`${mei.ano}-12`} onChange={(e) => act.config((c) => ({ ...c, meiAbertura: e.target.value || undefined }))} />
@@ -158,5 +104,22 @@ export function SuaEmpresa() {
         </div>
       )}
     </section>
+  );
+}
+
+/** Marca quais lojas do mesmo dono usam este CNPJ. */
+export function OutrasDoCnpj({ cnpj }: { cnpj: ReturnType<typeof useLojasDoCnpj> }) {
+  if (!cnpj.irmas.length) return null;
+  return (
+    <fieldset className="mei-cnpj">
+      <legend>Outra loja usa este mesmo CNPJ? O limite vale para a soma.</legend>
+      {cnpj.irmas.map((l) => (
+        <label key={l.id}>
+          <input type="checkbox" checked={cnpj.marcada(l.id)} onChange={(e) => cnpj.marcar(l.id, e.target.checked)} />
+          {l.nome}
+        </label>
+      ))}
+      {cnpj.irmas.some((l) => cnpj.marcada(l.id)) && <p className="muted small">Um CNPJ paga um DAS só. Deixe o valor inteiro em uma loja e zero nas outras, ou divida entre elas.</p>}
+    </fieldset>
   );
 }
