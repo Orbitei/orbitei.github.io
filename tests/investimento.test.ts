@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { juntarLeituras, somarLeituras, notaDaLeitura, contaDoDia, investido, lerCupom, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
+import { controle, juntarLeituras, somarLeituras, notaDaLeitura, contaDoDia, investido, lerCupom, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
 import { dividir, juntar } from '../src/nuvem/modelo';
 import { criarBackup, juntarRestaurado, lerBackup } from '../src/core/backup';
 import { defaultSettings, defaultStore } from '../src/core/defaults';
@@ -113,5 +113,18 @@ describe('cupom com a foto ruim', () => {
     const j = somarLeituras([a, b])!;
     expect(j.total).toBe(4354);
     expect(j.itens.map((i) => i.valor)).toEqual([959, 869, 2526]);
+  });
+});
+
+describe('controle das compras', () => {
+  it('soma por coisa e por lugar, sem o pessoal, juntando nome escrito diferente', () => {
+    const k = controle([
+      c({ id: 'a', dia: '2026-12-20', onde: 'Atacadão', total: 10000, loja: 2000, pessoal: 1000, linhas: [{ nome: 'Carne moida', valor: 6000, destino: 'vender' }, { nome: 'Embalagem', valor: 2000, destino: 'loja' }, { nome: 'Chocolate', valor: 1000, destino: 'pessoal' }] }),
+      c({ id: 'b', dia: '2026-12-28', onde: 'atacadao', total: 7000, loja: 0, pessoal: 0, linhas: [{ nome: 'Carne Moída', valor: 7000, destino: 'vender' }] }),
+    ]);
+    expect(k.coisas).toEqual([{ nome: 'Carne Moída', total: 13000, vezes: 2, ultimo: { valor: 7000, dia: '2026-12-28' } }, { nome: 'Embalagem', total: 2000, vezes: 1, ultimo: { valor: 2000, dia: '2026-12-20' } }]);
+    expect(k.lugares).toHaveLength(1);
+    expect(k.lugares[0]).toMatchObject({ total: 16000, vezes: 2 });
+    expect(k.semDetalhe).toBe(1000);
   });
 });

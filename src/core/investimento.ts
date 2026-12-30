@@ -471,3 +471,33 @@ export function lerCupom(texto: string): CupomLido {
   const quantos = Number(resto.map((l) => semAcento(l).toUpperCase().match(/IT[EF][NM]S\W{0,30}(\d{1,3})\s*$/)?.[1]).find(Boolean) ?? 0);
   return { total, itens, opcoes, totais, ...(quantos ? { quantos } : {}) };
 }
+
+export interface LinhaControle {
+  nome: string;
+  total: number;
+  vezes: number;
+  ultimo: { valor: number; dia: string };
+}
+/** O controle do período: quanto foi em cada coisa e em cada lugar. O pessoal fica fora. */
+export function controle(compras: Investimento[]): { coisas: LinhaControle[]; lugares: LinhaControle[]; semDetalhe: number } {
+  const chave = (t: string) => semAcento(t).toLowerCase().replace(/\s+/g, ' ').trim();
+  const grupos = () => new Map<string, LinhaControle>();
+  const [coisas, lugares] = [grupos(), grupos()];
+  const por = (g: Map<string, LinhaControle>, nome: string, valor: number, dia: string) => {
+    const k = chave(nome);
+    const a = g.get(k);
+    if (!a) g.set(k, { nome: nome.trim(), total: valor, vezes: 1, ultimo: { valor, dia } });
+    else Object.assign(a, { total: a.total + valor, vezes: a.vezes + 1 });
+  };
+  let semDetalhe = 0;
+  // da mais nova para a mais velha: o último valor é o da primeira que aparece
+  for (const c of [...compras].sort((a, b) => b.dia.localeCompare(a.dia) || b.lancado.localeCompare(a.lancado))) {
+    const daLoja = c.total - c.pessoal;
+    if (daLoja > 0 && c.onde.trim()) por(lugares, c.onde, daLoja, c.dia);
+    const ls = (c.linhas ?? []).filter((l) => l.destino !== 'pessoal');
+    for (const l of ls) if (l.nome.trim()) por(coisas, l.nome, l.valor, c.dia);
+    semDetalhe += Math.max(0, daLoja - ls.filter((l) => l.nome.trim()).reduce((a, l) => a + l.valor, 0));
+  }
+  const ordem = (g: Map<string, LinhaControle>) => [...g.values()].sort((a, b) => b.total - a.total);
+  return { coisas: ordem(coisas), lugares: ordem(lugares), semDetalhe };
+}

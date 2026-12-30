@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useNuvem, usePapel, useQuem } from '../nuvem/NuvemProvider';
@@ -7,7 +7,7 @@ import { useHoje } from '../ui/hoje';
 import { Button, Field, Modal, MoneyInput } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { caixaAberto } from '../core/caixa';
-import { acerto, DESTINOS, noCaixa, PAGO_COM, paraVender, somaLinhas, type Destino, type Investimento, type LinhaCompra, type LinhaLida, type PagoCom, type ResumoInvestido } from '../core/investimento';
+import { acerto, controle, DESTINOS, noCaixa, PAGO_COM, paraVender, somaLinhas, type Destino, type Investimento, type LinhaCompra, type LinhaLida, type PagoCom, type ResumoInvestido } from '../core/investimento';
 import { formatBRL } from '../core/money';
 import { reconhecer } from '../core/reconhecer';
 import { newId } from '../core/normalize';
@@ -28,13 +28,18 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
   const { servico, fase } = useNuvem();
   const hoje = useHoje();
   const comNuvem = fase === 'conectado' && !!servico;
-  const [porItem, setPorItem] = useState(!!compra?.linhas);
   const [onde, setOnde] = useState(compra?.onde ?? '');
   const [dia, setDia] = useState(compra?.dia ?? diaInicial);
   const [total, setTotal] = useState<number | null>(compra?.total ?? null);
-  const [loja, setLoja] = useState<number | null>(compra?.loja || null);
-  const [pessoal, setPessoal] = useState<number | null>(compra?.pessoal || null);
-  const [linhas, setLinhas] = useState<LinhaTela[]>(() => compra?.linhas?.map((l) => ({ ...l, key: newId() })) ?? [linhaVazia()]);
+  const [linhas, setLinhas] = useState<LinhaTela[]>(() => {
+    if (compra?.linhas?.length) return compra.linhas.map((l) => ({ ...l, key: newId() }));
+    // compra antiga, só com as partes: cada parte vira uma linha
+    const partes = [
+      { nome: 'Para usar na loja', valor: compra?.loja ?? 0, destino: 'loja' as const },
+      { nome: 'Pessoal', valor: compra?.pessoal ?? 0, destino: 'pessoal' as const },
+    ].filter((p) => p.valor);
+    return partes.length ? partes.map((p) => ({ ...p, key: newId() })) : [linhaVazia()];
+  });
   const [foto, setFoto] = useState<string | null>(null);
   const [lendo, setLendo] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -44,24 +49,18 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
   const [lidos, setLidos] = useState<LinhaLida[]>([]);
   /** só a última foto escolhida vale */
   const vez = useRef(0);
-  const [falhou, setFalhou] = useState<File | null>(null);
-  /** total impresso no cupom, para dizer quanto falta enquanto a pessoa corrige */
-  const [doCupom, setDoCupom] = useState(0);
-  const [semTotal, setSemTotal] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+  const [arquivo, setArquivo] = useState<File | null>(null);
   const linhasRef = useRef(linhas);
   linhasRef.current = linhas;
   const usarLidos = (l: LinhaLida[]) => {
     // o que a pessoa já escreveu fica; os lidos entram embaixo
     setLinhas((antes) => [...antes.filter((x) => x.valor || x.nome.trim()), ...l.map((x) => ({ ...x, valor: x.valor || null, key: newId() }))]);
-    setPorItem(true);
     setLidos([]);
   };
   const totalRef = useRef(total);
   totalRef.current = total;
-  const partesRef = useRef(false);
-  partesRef.current = !!(loja || pessoal);
-  // o leitor é pesado: baixa quando a pessoa vai pôr a foto e sai da memória ao fechar
-  const adiantarLeitor = () => void import('../ui/lerFoto').then((m) => m.prepararLeitor()).catch(() => undefined);
+  // o leitor é pesado: sai da memória ao fechar
   useEffect(
     () => () => {
       vez.current = -1;
@@ -77,10 +76,21 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
   const [pago, setPago] = useState<PagoCom>(compra?.pago ?? 'pix');
   const pagoVale = formas.some((f) => f.id === pago) ? pago : 'dinheiro';
 
+  // o que e onde já comprou: sugestões, para o nome sair sempre igual e o controle somar certo
+  const { jaComprou, lugares } = useMemo(() => {
+    const inv = state.config.investimentos ?? [];
+    const j = new Map<string, Destino>();
+    for (const l of inv.flatMap((i) => i.linhas ?? [])) if (l.nome && !j.has(l.nome)) j.set(l.nome, l.destino);
+    for (const x of state.config.fichas?.insumos ?? []) if (!j.has(x.nome)) j.set(x.nome, 'vender');
+    return { jaComprou: j, lugares: [...new Set(inv.map((i) => i.onde).filter(Boolean))] };
+  }, [state.config.investimentos, state.config.fichas]);
   const boas = linhas.filter((l) => l.valor).map((l) => ({ nome: l.nome.trim(), valor: l.valor!, destino: l.destino, ...(l.lido ? { lido: l.lido } : {}) }));
-  const s = porItem ? somaLinhas(boas) : { total: total ?? 0, loja: loja ?? 0, pessoal: pessoal ?? 0 };
+  const somado = somaLinhas(boas);
+  // o total manda; sem total escrito, vale a soma do que foi posto
+  const s = { ...somado, total: total || somado.total };
   const vender = s.total - s.loja - s.pessoal;
-  const certo = porItem && doCupom ? acerto(linhas, doCupom) : null;
+  const passou = somado.total > s.total;
+  const certo = total && boas.length ? acerto(linhas, total) : null;
   const mudar = (key: string, p: Partial<LinhaTela>) => setLinhas((l) => l.map((x) => (x.key === key ? { ...x, ...p, ...('valor' in p ? { duvida: undefined } : {}) } : x)));
 
   async function receberFoto(f: File | undefined) {
@@ -91,14 +101,18 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
     } catch (e) {
       return toast(e instanceof Error ? e.message : 'Não consegui abrir esta foto.', 'erro');
     }
-    void lerItens(f);
+    vez.current++;
+    setArquivo(f);
+    setLidos([]);
+    setFalhou(false);
+    setLendo('');
   }
 
-  /** Lê o cupom aqui no aparelho e já põe os itens na lista. O que não der, a pessoa escreve. */
+  /** Ajuda opcional: lê o cupom aqui no aparelho e põe os itens na lista. */
   async function lerItens(f: File) {
     const eu = ++vez.current;
     setLidos([]);
-    setFalhou(null);
+    setFalhou(false);
     setLendo('Preparando a leitura…');
     let parado: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -118,33 +132,32 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
       if (vez.current !== eu) return;
       // nomes que a loja já usa: produtos, ingredientes e compras passadas
       const itens = reconhecer(crus, state.config.investimentos, [...state.lista.produtos.map((p) => p.nome), ...(state.config.fichas?.insumos ?? []).map((x) => x.nome)]);
-      setDoCupom(v ?? 0);
-      setSemTotal(!v && itens.length > 0);
       if (v && !totalRef.current) setTotal(v);
       const soma = itens.reduce((a, i) => a + i.valor, 0);
-      const bate = !v || Math.abs(soma - v) <= 5;
-      // quem já escreveu os itens ou repartiu o total decide; senão, entram direto
-      const direto = !linhasRef.current.some((l) => l.valor || l.nome.trim()) && !partesRef.current;
+      const alvo = totalRef.current || v || 0;
+      const bate = !alvo || Math.abs(soma - alvo) <= 5;
+      // quem já escreveu os itens decide; senão, entram direto
+      const direto = !linhasRef.current.some((l) => l.valor || l.nome.trim());
       setLendo(
         itens.length
-          ? `${direto ? 'Pus' : 'Li'} ${itens.length} ${plural(itens.length, 'item', 'itens')}, ${formatBRL(soma)}. ${bate ? (v ? 'A soma bate com o total do cupom.' : 'Não achei o total no cupom: diga embaixo quanto deu.') : `O cupom diz ${formatBRL(v!)}: corrija só os valores marcados.`}`
+          ? `${direto ? 'Pus' : 'Li'} ${itens.length} ${plural(itens.length, 'item', 'itens')}, ${formatBRL(soma)}. ${bate ? 'Confira os nomes e os valores.' : 'Corrija os valores marcados.'}`
           : v
             ? `Li o total de ${formatBRL(v)}, mas não os itens. Tente uma foto mais de perto, com o cupom esticado.`
-            : 'Não consegui ler esta foto. Tente mais de perto e com luz, ou escreva abaixo: a foto fica guardada.',
+            : 'Não consegui ler esta foto. Tente mais de perto e com luz, ou escreva os itens: a foto fica guardada.',
       );
       if (itens.length && direto) usarLidos(itens);
       else setLidos(itens);
     } catch {
       if (vez.current !== eu) return;
-      setFalhou(f);
-      setLendo('A leitura não abriu. Confira a internet e tente de novo, ou escreva abaixo: a foto fica guardada.');
+      setFalhou(true);
+      setLendo('A leitura não abriu. Confira a internet e tente de novo, ou escreva os itens: a foto fica guardada.');
     } finally {
       clearTimeout(parado);
     }
   }
 
   async function salvar() {
-    if (!s.total || vender < 0 || salvando) return;
+    if (!s.total || vender < 0 || passou || salvando) return;
     const id = compra?.id ?? newId();
     setSalvando(true);
     let temFoto = !!compra?.foto;
@@ -157,7 +170,7 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
         toast('A compra foi salva, mas a foto não. Tente pôr a foto de novo.', 'erro');
       }
     }
-    const novo: Investimento = { id, dia, lancado: compra?.lancado ?? new Date().toISOString(), ...((compra?.por ?? quem) ? { por: compra?.por ?? quem } : {}), onde: onde.trim(), ...s, ...(porItem ? { linhas: boas } : {}), pago: pagoVale, ...(temFoto ? { foto: true as const } : {}) };
+    const novo: Investimento = { id, dia, lancado: compra?.lancado ?? new Date().toISOString(), ...((compra?.por ?? quem) ? { por: compra?.por ?? quem } : {}), onde: onde.trim(), ...s, ...(boas.length ? { linhas: boas } : {}), pago: pagoVale, ...(temFoto ? { foto: true as const } : {}) };
     act.config((c) => ({ ...c, investimentos: [novo, ...(c.investimentos ?? []).filter((x) => x.id !== id)].sort((a, b) => b.dia.localeCompare(a.dia) || b.lancado.localeCompare(a.lancado)), ...(c.caixas?.length ? { caixas: noCaixa(c.caixas, id, novo, quem) } : {}) }));
     toast(compra ? 'Compra corrigida.' : `${formatBRL(s.total - s.pessoal)} somados ao investimento de ${curta(dia)}.${pagoVale === 'caixa' ? ' A retirada entrou no caixa.' : ''}`);
     fechar();
@@ -165,23 +178,64 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
 
   return (
     <div className="cd-form">
-      <div className="cd-modos" role="radiogroup" aria-label="Como pôr a compra">
-        {[false, true].map((m) => (
-          <button key={String(m)} type="button" role="radio" aria-checked={porItem === m} onClick={() => setPorItem(m)}>
-            {m ? 'Item por item' : 'Só o total'}
-          </button>
-        ))}
+      <div className="cd-valor">
+        <Field label="Quanto gastou?">{(id) => <MoneyInput id={id} value={total} onChange={setTotal} />}</Field>
       </div>
+      <div className="cd-duas">
+        <Field label="Onde comprou">{(id) => <input id={id} value={onde} maxLength={60} list="cd-lugares" placeholder="Ex.: Atacadão" onChange={(e) => setOnde(e.target.value)} />}</Field>
+        <Field label="Dia da compra">{(id) => <input id={id} type="date" value={dia} max={hoje} onChange={(e) => e.target.value && e.target.value <= hoje && setDia(e.target.value)} />}</Field>
+      </div>
+      <datalist id="cd-lugares">{lugares.map((x) => <option key={x} value={x} />)}</datalist>
+      <datalist id="cd-nomes">{[...jaComprou.keys()].map((x) => <option key={x} value={x} />)}</datalist>
+
+      <div className="cd-itens" role="group" aria-label="O que comprou">
+        <p className="cd-rotulo">O que comprou e o valor de cada um</p>
+        {linhas.map((l, i) => (
+          <div key={l.key} className={`cd-item${l.duvida ? ' duvida' : ''}`}>
+            <input aria-label={`Item ${i + 1}`} value={l.nome} maxLength={80} placeholder={i ? 'Outro item' : 'Ex.: Carne moída'} list="cd-nomes" onChange={(e) => mudar(l.key, { nome: e.target.value, ...(jaComprou.has(e.target.value) ? { destino: jaComprou.get(e.target.value)! } : {}) })} />
+            <MoneyInput ariaLabel={`Valor de ${l.nome || `item ${i + 1}`}`} value={l.valor} onChange={(v) => mudar(l.key, { valor: v })} />
+            <select aria-label={`Para que foi ${l.nome || `item ${i + 1}`}`} value={l.destino} onChange={(e) => mudar(l.key, { destino: e.target.value as Destino })}>
+              {DESTINOS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nome}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="icon-btn" aria-label={`Tirar ${l.nome || `item ${i + 1}`}`} disabled={linhas.length === 1} onClick={() => setLinhas((x) => x.filter((y) => y.key !== l.key))}>
+              <Icon name="x" />
+            </button>
+            {l.duvida && certo?.falta !== 0 && (
+              <small className="cd-duvida">
+                Confira este valor no cupom.
+                {certo?.linha === i && (
+                  <button type="button" className="mini" onClick={() => mudar(l.key, { valor: certo.valor })}>
+                    Pôr {formatBRL(certo.valor)}
+                  </button>
+                )}
+              </small>
+            )}
+          </div>
+        ))}
+        <Button variant="ghost" icon="plus" onClick={() => setLinhas((l) => [...l, linhaVazia()])}>
+          Pôr mais um item
+        </Button>
+        {certo && (
+          <p className={`cd-certo${certo.falta < 0 ? ' erro' : certo.falta ? '' : ' ok'}`} role="status">
+            {certo.falta > 0 ? `Faltam ${formatBRL(certo.falta)} para chegar no total. Se não quiser detalhar, pode salvar assim.` : certo.falta < 0 ? `Os itens passam ${formatBRL(-certo.falta)} do total. Corrija um valor ou o total.` : 'Os itens fecham com o total.'}
+          </p>
+        )}
+      </div>
+
       {comNuvem && (
         <div className="cd-foto">
           {foto && <img src={foto} alt="Foto da nota" />}
           <div>
-            <p className="cd-rotulo">Foto do cupom: o sistema lê os itens (opcional){compra?.foto && !foto ? ': já tem foto' : ''}</p>
+            <p className="cd-rotulo">Foto do cupom, para guardar (opcional){compra?.foto && !foto ? ': já tem foto' : ''}</p>
             <div className="cd-botoes">
-              <Button variant="secondary" icon="camera" className="so-toque" onClick={() => { adiantarLeitor(); cameraRef.current?.click(); }}>
+              <Button variant="secondary" icon="camera" className="so-toque" onClick={() => cameraRef.current?.click()}>
                 Tirar foto
               </Button>
-              <Button variant="secondary" icon="upload" onClick={() => { adiantarLeitor(); fotoRef.current?.click(); }}>
+              <Button variant="secondary" icon="upload" onClick={() => fotoRef.current?.click()}>
                 {foto || compra?.foto ? 'Trocar a foto' : 'Enviar foto'}
               </Button>
             </div>
@@ -191,70 +245,15 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
                 {lidos.length === 1 ? 'Pôr na lista o item lido' : `Pôr na lista os ${lidos.length} itens lidos`}
               </Button>
             )}
-            {falhou && (
-              <Button variant="ghost" icon="camera" onClick={() => void lerItens(falhou)}>
-                Ler de novo
+            {arquivo && (falhou || !lendo) && (
+              <Button variant="ghost" icon="list" onClick={() => void lerItens(arquivo)}>
+                {falhou ? 'Ler de novo' : 'Tentar ler os itens da foto'}
               </Button>
             )}
           </div>
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden aria-label="Tirar foto da nota" onChange={(e) => { void receberFoto(e.target.files?.[0]); e.target.value = ''; }} />
           <input ref={fotoRef} type="file" accept="image/*" hidden aria-label="Foto da nota" onChange={(e) => { void receberFoto(e.target.files?.[0]); e.target.value = ''; }} />
         </div>
-      )}
-      <div className="cd-duas">
-        <Field label="Onde comprou (opcional)">{(id) => <input id={id} value={onde} maxLength={60} placeholder="Ex.: Atacadão" onChange={(e) => setOnde(e.target.value)} />}</Field>
-        <Field label="Dia da compra">{(id) => <input id={id} type="date" value={dia} max={hoje} onChange={(e) => e.target.value && e.target.value <= hoje && setDia(e.target.value)} />}</Field>
-      </div>
-
-      {porItem ? (
-        <div className="cd-itens">
-          {linhas.map((l, i) => (
-            <div key={l.key} className={`cd-item${l.duvida ? ' duvida' : ''}`}>
-              <input aria-label={`Item ${i + 1}`} value={l.nome} maxLength={80} placeholder={i ? 'Outro item' : 'Ex.: Carne moída 5 kg'} onChange={(e) => mudar(l.key, { nome: e.target.value })} />
-              <MoneyInput ariaLabel={`Valor de ${l.nome || `item ${i + 1}`}`} value={l.valor} onChange={(v) => mudar(l.key, { valor: v })} />
-              <select aria-label={`Para que foi ${l.nome || `item ${i + 1}`}`} value={l.destino} onChange={(e) => mudar(l.key, { destino: e.target.value as Destino })}>
-                {DESTINOS.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.nome}
-                  </option>
-                ))}
-              </select>
-              <button type="button" className="icon-btn" aria-label={`Tirar ${l.nome || `item ${i + 1}`}`} disabled={linhas.length === 1} onClick={() => setLinhas((x) => x.filter((y) => y.key !== l.key))}>
-                <Icon name="x" />
-              </button>
-              {l.duvida && certo?.falta !== 0 && (
-                <small className="cd-duvida">
-                  Confira este valor no cupom.
-                  {certo?.linha === i && (
-                    <button type="button" className="mini" onClick={() => mudar(l.key, { valor: certo.valor })}>
-                      Pôr {formatBRL(certo.valor)}
-                    </button>
-                  )}
-                </small>
-              )}
-            </div>
-          ))}
-          <Button variant="ghost" icon="plus" onClick={() => setLinhas((l) => [...l, linhaVazia()])}>
-            Pôr mais um item
-          </Button>
-        </div>
-      ) : (
-        <>
-          <Field label="Total da compra">{(id) => <MoneyInput id={id} value={total} onChange={setTotal} />}</Field>
-          <fieldset className="cd-partes">
-            <legend>Desse total, quanto foi para</legend>
-            {DESTINOS.map((d) => (
-              <label key={d.id}>
-                <span>
-                  <b>{d.nome}</b>
-                  <small>{d.dica}</small>
-                </span>
-                {d.id === 'vender' ? <strong>{formatBRL(Math.max(0, vender))}</strong> : <MoneyInput ariaLabel={`Quanto foi para ${d.nome}`} value={d.id === 'loja' ? loja : pessoal} onChange={d.id === 'loja' ? setLoja : setPessoal} />}
-              </label>
-            ))}
-            {vender < 0 && <p className="field-error">As partes passam do total. Confira os valores.</p>}
-          </fieldset>
-        </>
       )}
 
       <div className="cd-pago" role="radiogroup" aria-label="Como pagou">
@@ -265,21 +264,13 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
           </button>
         ))}
       </div>
-      {porItem && semTotal && (
-        <Field label="Quanto deu o cupom? Assim eu digo se falta algo">{(id) => <MoneyInput id={id} value={doCupom || null} onChange={(x) => setDoCupom(x ?? 0)} />}</Field>
-      )}
-      {certo && s.total > 0 && (
-        <p className={`cd-certo${certo.falta ? '' : ' ok'}`} role="status">
-          {certo.falta ? `${certo.falta > 0 ? 'Faltam' : 'Passou'} ${formatBRL(Math.abs(certo.falta))}${certo.falta > 0 ? ' para bater com o cupom' : ' do cupom'}, que diz ${formatBRL(doCupom)}.` : `Bateu com o cupom: ${formatBRL(doCupom)}.`}
-        </p>
-      )}
-      {porItem && s.total > 0 && (
+      {!passou && (s.loja > 0 || s.pessoal > 0) && (
         <p className="cd-soma">
           <strong>{formatBRL(s.total)}</strong> no total: {DESTINOS.map((d) => [d, d.id === 'vender' ? vender : s[d.id]] as const).filter(([, v]) => v > 0).map(([d, v]) => `${formatBRL(v)} para ${d.id === 'pessoal' ? 'uso pessoal' : d.nome.toLowerCase()}`).join(', ')}.
         </p>
       )}
       <div className="cd-fim">
-        <Button icon="check" disabled={!s.total || vender < 0 || salvando} onClick={() => void salvar()}>
+        <Button icon="check" disabled={!s.total || vender < 0 || passou || salvando} onClick={() => void salvar()}>
           {compra ? 'Salvar' : dia === hoje ? 'Somar ao dia' : `Somar ao dia ${curta(dia)}`}
         </Button>
       </div>
@@ -287,8 +278,52 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
   );
 }
 
+/** Quanto foi em cada coisa e em cada lugar. */
+function Controle({ r }: { r: ResumoInvestido }) {
+  const [porLugar, setPorLugar] = useState(false);
+  const [tudo, setTudo] = useState(false);
+  const c = controle(r.compras);
+  const l = porLugar ? c.lugares : c.coisas;
+  return (
+    <div className="cd-controle">
+      <div className="cd-topo">
+        <h4>Para onde foi o dinheiro</h4>
+        <div className="cd-ver" role="radiogroup" aria-label="Ver por">
+          {[false, true].map((m) => (
+            <button key={String(m)} type="button" role="radio" aria-checked={porLugar === m} onClick={() => { setPorLugar(m); setTudo(false); }}>
+              {m ? 'Onde comprou' : 'O que comprou'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {l.length ? (
+        <ol>
+          {(tudo ? l : l.slice(0, 8)).map((x) => (
+            <li key={x.nome}>
+              <span>
+                <b>{x.nome}</b>
+                <small>{x.vezes === 1 ? `1 vez, em ${curta(x.ultimo.dia)}` : `${x.vezes} vezes. A última, ${formatBRL(x.ultimo.valor)} em ${curta(x.ultimo.dia)}`}</small>
+              </span>
+              <strong>{formatBRL(x.total)}</strong>
+              <i style={{ width: `${Math.max(2, (x.total / l[0].total) * 100)}%` }} />
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="muted">{porLugar ? 'Escreva onde comprou para ver aqui.' : 'Escreva o que comprou em cada compra para ver aqui.'}</p>
+      )}
+      {l.length > 8 && (
+        <Button variant="ghost" onClick={() => setTudo(!tudo)}>
+          {tudo ? 'Ver menos' : `Ver os ${l.length}`}
+        </Button>
+      )}
+      {!porLugar && c.semDetalhe > 0 && l.length > 0 && <p className="muted small">{formatBRL(c.semDetalhe)} sem dizer o que foi.</p>}
+    </div>
+  );
+}
+
 /** As compras de um período: pôr, ver a foto, corrigir e apagar. Só para dono e gerente. */
-export function ComprasDoDia({ r, dia, titulo, extra, abrirJa, aoAbrir }: { r: ResumoInvestido; dia: string; titulo: string; extra?: ReactNode; abrirJa?: boolean; aoAbrir?: () => void }) {
+export function ComprasDoDia({ r, dia, titulo, extra, abrirJa, aoAbrir, comControle }: { comControle?: boolean; r: ResumoInvestido; dia: string; titulo: string; extra?: ReactNode; abrirJa?: boolean; aoAbrir?: () => void }) {
   const { act } = useApp();
   const { toast, confirm } = useFeedback();
   const { servico } = useNuvem();
@@ -370,6 +405,7 @@ export function ComprasDoDia({ r, dia, titulo, extra, abrirJa, aoAbrir }: { r: R
           ))}
         </ul>
       )}
+      {comControle && r.compras.length > 0 && <Controle r={r} />}
       <Modal open={!!form} title={form?.compra ? 'Corrigir a compra' : 'O que você comprou?'} onClose={() => setForm(null)}>
         {form && <CompraForm key={form.compra?.id ?? 'nova'} compra={form.compra} dia={dia || diaLocal(new Date())} fechar={() => setForm(null)} />}
       </Modal>

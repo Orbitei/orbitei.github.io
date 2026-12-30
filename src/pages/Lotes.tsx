@@ -237,9 +237,9 @@ export default function Lotes() {
     <div className="page">
       <PageHeader
         titulo="Compras e notas"
-        subtitulo="As compras do dia a dia entram com um valor e, se quiser, a foto da nota. Para atualizar estoque e custo de cada produto, lance a nota item por item."
+        subtitulo="As compras do dia a dia entram com o valor, onde comprou e o que comprou. Para atualizar estoque e custo de cada produto, lance a nota item por item."
       />
-      <ComprasDoDia r={comprasMes} dia="" titulo={`${mesVe === hoje.slice(0, 7) ? 'Compras deste mês' : `Compras de ${mesVe.slice(5)}/${mesVe.slice(0, 4)}`}: ${formatBRL(comprasMes.total)}`} extra={<input type="month" aria-label="Mês das compras" value={mesVe} max={hoje.slice(0, 7)} onChange={(e) => setMes(e.target.value)} />} />
+      <ComprasDoDia comControle r={comprasMes} dia="" titulo={`${mesVe === hoje.slice(0, 7) ? 'Compras deste mês' : `Compras de ${mesVe.slice(5)}/${mesVe.slice(0, 4)}`}: ${formatBRL(comprasMes.total)}`} extra={<input type="month" aria-label="Mês das compras" value={mesVe} max={hoje.slice(0, 7)} onChange={(e) => setMes(e.target.value)} />} />
 
       {vazio && (
         <section className="card lote-entrada">
