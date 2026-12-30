@@ -379,6 +379,8 @@ export interface EntregaCardapio {
   gratisAcima?: number;
   /** pedido mínimo (em produtos) para entrega, em centavos; vazio = sem mínimo */
   minimo?: number;
+  /** bairros com taxa própria, em centavos; 0 = grátis. Os outros seguem a regra geral. */
+  bairros?: { nome: string; taxa: number }[];
 }
 
 export interface HorarioDia {

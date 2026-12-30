@@ -1,3 +1,4 @@
+import BairrosEntrega from '../components/BairrosEntrega';
 import { Trava } from '../ui/Trava';
 import { plural } from '../core/plural';
 import { DestaquesCasa } from '../components/DestaquesCasa';
@@ -618,6 +619,7 @@ export default function Vitrine() {
                   )}
                 </div>
               )}
+              {entrega.ativa && <BairrosEntrega bairros={entrega.bairros ?? []} mudar={(b) => { const { bairros: _, ...resto } = entrega; set({ entrega: b.length ? { ...resto, bairros: b } : resto }); }} />}
               {entrega.ativa && (
                 <Field label="Entrega grátis a partir de (opcional)" hint="Vazio = não tem. O cliente vê quanto falta para ganhar a entrega grátis.">
                   {(id) => (

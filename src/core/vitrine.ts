@@ -43,7 +43,16 @@ function entregaDe(v: unknown): EntregaCardapio | undefined {
   const valor = typeof e.valor === 'number' && Number.isFinite(e.valor) && e.valor > 0 ? Math.min(Math.round(e.valor), 100000) : 0;
   const gratis = typeof e.gratisAcima === 'number' && Number.isFinite(e.gratisAcima) && e.gratisAcima > 0 ? Math.min(Math.round(e.gratisAcima), 10000000) : 0;
   const minimo = typeof e.minimo === 'number' && Number.isFinite(e.minimo) && e.minimo > 0 ? Math.min(Math.round(e.minimo), 10000000) : 0;
-  return { ativa: e.ativa !== false, taxa: e.taxa === 'fixa' ? 'fixa' : 'combinar', valor, retirada: e.retirada !== false, ...(gratis ? { gratisAcima: gratis } : {}), ...(minimo ? { minimo } : {}) };
+  const vistos = new Set<string>();
+  const bairros = (Array.isArray(e.bairros) ? e.bairros : []).slice(0, 60).flatMap((x) => {
+    const b = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+    const nome = typeof b.nome === 'string' ? b.nome.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+    const chave = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (!nome || vistos.has(chave)) return [];
+    vistos.add(chave);
+    return [{ nome, taxa: typeof b.taxa === 'number' && Number.isFinite(b.taxa) && b.taxa > 0 ? Math.min(Math.round(b.taxa), 100000) : 0 }];
+  });
+  return { ativa: e.ativa !== false, taxa: e.taxa === 'fixa' ? 'fixa' : 'combinar', valor, retirada: e.retirada !== false, ...(gratis ? { gratisAcima: gratis } : {}), ...(minimo ? { minimo } : {}), ...(bairros.length ? { bairros } : {}) };
 }
 function horariosDe(v: unknown): HorarioDia[] | undefined {
   if (!Array.isArray(v) || v.length !== 7) return undefined;

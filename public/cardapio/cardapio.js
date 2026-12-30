@@ -14,7 +14,7 @@
 
   var dados = null;
   var carrinho = {}; // chave "i:<id>" -> gramas
-  var form = { nome: '', telefone: '', endereco: '', obs: '', modo: '', pagamento: '', troco: '', cupom: '', enviadoEm: 0 };
+  var form = { nome: '', telefone: '', endereco: '', bairro: '', obs: '', modo: '', pagamento: '', troco: '', cupom: '', enviadoEm: 0 };
   var ui = { abertas: {}, busca: '', peso: {}, erro: '', tentou: false, outro: '', cat: '', cupomTxt: '', cupomErro: '', qtdUn: {} };
 
   // ---------- guarda o pedido neste aparelho por 3 dias (volta igual se o cliente sair e voltar) ----------
@@ -302,8 +302,12 @@
   // pedido mínimo para entrega (em produtos); 0 = sem mínimo
   function minimoEntrega() { var e = entrega(); return e.ativa && e.minimo > 0 ? e.minimo : 0; }
   function faltaMinimo(sub) { var m = minimoEntrega(); return form.modo === 'entrega' && m > 0 && sub < m ? m - sub : 0; }
-  function entregaGratis(sub) { var g = gratisAcima(); return form.modo === 'entrega' && g > 0 && sub >= g; }
-  function taxa(sub) { var e = entrega(); if (sub != null && entregaGratis(sub)) return 0; return form.modo === 'entrega' && e.taxa === 'fixa' && e.valor > 0 ? e.valor : 0; }
+  // bairros com taxa própria (0 = grátis); quem é de outro bairro segue a regra geral
+  function bairros() { var e = entrega(); return e.ativa && Array.isArray(e.bairros) ? e.bairros : []; }
+  function bairroDoPedido() { return form.modo === 'entrega' ? bairros().filter(function (b) { return b.nome === form.bairro; })[0] || null : null; }
+  function bairrosGratis() { var g = bairros().filter(function (b) { return !(b.taxa > 0); }); return !g.length ? '' : g.length === 1 ? 'Grátis no ' + g[0].nome : 'Grátis em ' + g.length + ' bairros'; }
+  function entregaGratis(sub) { var g = gratisAcima(), b = bairroDoPedido(); return form.modo === 'entrega' && ((g > 0 && sub >= g) || (!!b && !(b.taxa > 0))); }
+  function taxa(sub) { var e = entrega(); if (sub != null && entregaGratis(sub)) return 0; var b = bairroDoPedido(); if (b) return b.taxa; return form.modo === 'entrega' && e.taxa === 'fixa' && e.valor > 0 ? e.valor : 0; }
   // limite de produtos diferentes por pedido (a loja recebe até 40 linhas; o kit conta as partes dele)
   function linhasDe(chave) { var kt = chave.indexOf('k:') === 0 ? kitDe(chave) : null; return kt ? kt.partes.length : 1; }
   var MSG_LIMITE = 'Seu pedido já tem ' + L.LIMITE_ITENS + ' produtos diferentes, o máximo por pedido. Aumente a quantidade de um deles ou envie este pedido e faça outro depois.';
@@ -824,7 +828,7 @@
   function linhaEntrega() {
     var e = entrega(); var p = [];
     if (e.retirada) p.push(h('span', null, icone('loja', 16), 'Retirada na loja'));
-    if (e.ativa) p.push(h('span', null, icone('moto', 16), (e.taxa === 'fixa' && e.valor > 0 ? 'Entrega · ' + L.brl(e.valor) : 'Entrega · taxa a combinar') + (e.minimo > 0 ? ' · mínimo ' + L.brl(e.minimo) : '') + (e.gratisAcima > 0 ? ' · grátis acima de ' + L.brl(e.gratisAcima) : '')));
+    if (e.ativa) p.push(h('span', null, icone('moto', 16), (e.taxa === 'fixa' && e.valor > 0 ? 'Entrega · ' + L.brl(e.valor) : 'Entrega · taxa a combinar') + (e.minimo > 0 ? ' · mínimo ' + L.brl(e.minimo) : '') + (bairrosGratis() ? ' · ' + bairrosGratis().replace('G', 'g') : '') + (e.gratisAcima > 0 ? ' · grátis acima de ' + L.brl(e.gratisAcima) : '')));
     return p.length ? h('p', { class: 'entrega-info' }, p[0], p[1] || null) : null;
   }
 
@@ -1899,7 +1903,17 @@
     // 2. como receber
     var receber = h('div', { class: 'bloco-in' });
     if (ms.length > 1) receber.appendChild(seg('Como receber', [{ id: 'retirada', rotulo: 'Retirada na loja', icone: 'loja' }, { id: 'entrega', rotulo: 'Pedido para entrega', icone: 'moto' }], form.modo, function (m) { form.modo = m; guardar(); desenhar(true); }));
-    var dicaReceber = form.modo === 'retirada' ? 'Avisamos pelo WhatsApp quando estiver pronto para retirar.' : gratis ? 'Entrega grátis neste pedido.' : (tx ? 'Taxa de entrega: ' + L.brl(tx) + '.' : 'A taxa de entrega é combinada com a gente pelo WhatsApp.');
+    var dicaReceber = form.modo === 'retirada' ? 'Avisamos pelo WhatsApp quando estiver pronto para retirar.' : gratis ? 'Entrega grátis neste pedido.' : bairros().length && !form.bairro ? 'Escolha o seu bairro para ver a taxa.' : (tx ? 'Taxa de entrega: ' + L.brl(tx) + '.' : 'A taxa de entrega é combinada com a gente pelo WhatsApp.');
+    if (form.modo === 'entrega' && bairros().length) {
+      if (form.bairro && form.bairro !== OUTRO_BAIRRO && !bairroDoPedido()) form.bairro = '';
+      var selB = h('select', { id: 'f-bairro' }, h('option', { value: '', text: 'Escolha o bairro' }));
+      bairros().forEach(function (b) { selB.appendChild(h('option', { value: b.nome, text: b.nome + ' · ' + (b.taxa > 0 ? L.brl(b.taxa) : 'entrega grátis') })); });
+      selB.appendChild(h('option', { value: OUTRO_BAIRRO, text: 'Outro bairro' + (e.taxa === 'fixa' && e.valor > 0 ? ' · ' + L.brl(e.valor) : ' · taxa a combinar') }));
+      selB.value = form.bairro || '';
+      if (ui.tentou && !form.bairro) selB.className = 'invalido';
+      selB.addEventListener('change', function () { form.bairro = selB.value; if (form.bairro) ui.erro = ''; guardar(); desenhar(true); });
+      receber.appendChild(h('label', { class: 'campo', for: 'f-bairro' }, h('span', { text: 'Seu bairro' }), selB));
+    }
     receber.appendChild(h('p', { class: 'dica-bloco', text: dicaReceber }));
     if (faltaMinimo(sub)) receber.appendChild(barraMinimo(sub));
     else if (form.modo === 'entrega' && gratisAcima() && !gratis) receber.appendChild(barraGratis(sub));
@@ -1968,6 +1982,7 @@
   // banco da loja que está no link (null: o pedido segue só pelo WhatsApp)
   var LOJA = L.lojaDoLink(location.search);
   var NUVEM_LOJA = L.nuvemDaLoja(window.ORBITEI, LOJA);
+  var OUTRO_BAIRRO = '*';
   function finalizar() {
     var its = itensDoPedido();
     ui.tentou = true;
@@ -1978,6 +1993,7 @@
     if (!form.nome.trim()) falta.push('seu nome');
     if (!form.telefone.trim()) falta.push('seu WhatsApp');
     else if (form.telefone.replace(/\D/g, '').length < 10) { ui.erro = 'Confira o WhatsApp: escreva com o DDD, ex.: (86) 9 9999-9999.'; ui.tentou = true; ui.telErro = true; desenhar(true); return; }
+    if (form.modo === 'entrega' && bairros().length && !form.bairro) falta.push('o bairro');
     if (form.modo === 'entrega' && !form.endereco.trim()) falta.push('o endereço');
     if (falta.length) { ui.erro = 'Preencha ' + falta.join(', ').replace(/, ([^,]*)$/, ' e $1') + '.'; desenhar(true); return; }
     var fm = faltaMinimo(L.subtotal(its));
@@ -1986,14 +2002,14 @@
     if (!dados.loja.whatsapp) { ui.erro = 'O WhatsApp da loja ainda não foi configurado.'; desenhar(true); return; }
     var sub0 = L.subtotal(its), cup0 = cupomAplicado(sub0);
     var brs = its.map(function (it) { return !it.kit && brindeDe(it.i); }).filter(Boolean);
-    var base = { aviso: brs.length ? regraBrinde(brs[0]) : '', itens: comBrindes(its), nome: form.nome, telefone: form.telefone, endereco: form.endereco, obs: form.obs, origem: ORIGEM, modo: form.modo, taxa: taxa(sub0), gratis: entregaGratis(sub0), pagamento: form.pagamento, troco: form.troco, cupom: cup0 && cup0.ok ? cup0.codigo : '', desconto: cup0 && cup0.ok ? cup0.desconto : 0 };
+    var base = { aviso: brs.length ? regraBrinde(brs[0]) : '', itens: comBrindes(its), nome: form.nome, telefone: form.telefone, endereco: enderecoComBairro(), obs: form.obs, origem: ORIGEM, modo: form.modo, taxa: taxa(sub0), gratis: entregaGratis(sub0), pagamento: form.pagamento, troco: form.troco, cupom: cup0 && cup0.ok ? cup0.codigo : '', desconto: cup0 && cup0.ok ? cup0.desconto : 0 };
     // tocou de novo sem mudar nada: só reabre o WhatsApp (a loja não recebe o pedido duas vezes).
     // Mudou depois de enviar: vai um pedido novo, dizendo que vale este no lugar do outro
     var marca = marcaDoPedido(base), jaFoi = form.enviadoEm && form.mandado ? form.mandado : null;
     var igual = !!jaFoi && jaFoi.m === marca, repetido = igual && (jaFoi.ok === 1 || (jaFoi.ok == null && Date.now() - jaFoi.em < 60000));
     if (jaFoi && !igual && jaFoi.ok !== 0) base.obs = (NO_LUGAR + ' no lugar do que mandei às ' + horaCurta(jaFoi.em) + '.\n' + String(base.obs || '')).trim();
     else if (igual && jaFoi.n) base.obs = (jaFoi.n + '\n' + String(base.obs || '')).trim();
-    var texto = L.montarMensagem(Object.assign({ loja: dados.loja.nome, abertura: dados.loja.abertura, fechamento: dados.loja.fechamento }, base));
+    var texto = L.montarMensagem(Object.assign({ loja: dados.loja.nome, abertura: dados.loja.abertura, fechamento: base.modo === 'entrega' && !base.gratis && !base.taxa ? dados.loja.fechamento : String(dados.loja.fechamento || '').replace(' e do valor da entrega', '') }, base));
     // o pedido também cai na tela "Pedidos" da loja; não segura o WhatsApp se falhar
     if (!PREVIEW && NUVEM_LOJA && !repetido) try {
       var envio = form.mandado = { m: marca, em: Date.now(), n: base.obs.indexOf(NO_LUGAR) === 0 ? base.obs.split('\n')[0] : '' };
@@ -2007,6 +2023,12 @@
     form.enviadoEm = Date.now(); guardar(); desenhar(true);
   }
   var NO_LUGAR = 'Mudei o pedido: vale este'; // o painel procura este texto (src/core/pedidoVenda.ts)
+  /** A loja precisa ver o bairro que deu a taxa: vai junto do endereço, se o cliente não escreveu. */
+  function enderecoComBairro() {
+    var b = bairroDoPedido(), t = String(form.endereco || '').trim();
+    function liso(x) { return x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    return !b || liso(t).indexOf(liso(b.nome)) >= 0 ? t : t.slice(0, 250) + ', ' + b.nome;
+  }
   function horaCurta(ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0'); }
   /** O pedido inteiro num texto só: serve para saber se o cliente mudou algo depois de enviar. */
   function marcaDoPedido(b) {
@@ -2317,6 +2339,7 @@
     if (st) info.push(h('span', { class: 'r-st' + (st.aberto ? ' aberto' : '') }, h('i', { 'aria-hidden': 'true' }), st.texto));
     if (e.ativa) info.push(h('span', { text: e.taxa === 'fixa' && e.valor > 0 ? 'Entrega ' + L.brl(e.valor) : 'Entrega a combinar' }));
     else if (e.retirada) info.push(h('span', { text: 'Só retirada' }));
+    if (e.ativa && bairrosGratis()) info.push(h('span', { text: bairrosGratis() }));
     if (e.ativa && e.minimo > 0) info.push(h('span', { text: 'Pedido mínimo ' + L.brl(e.minimo) }));
     if (e.ativa && e.gratisAcima > 0) info.push(h('span', { text: 'Grátis acima de ' + L.brl(e.gratisAcima) }));
     var tt = topoTexto(), lanche = COMIDA && lj.tp === 'lanche' ? lancheDoTopo(lj.tpf) : '';

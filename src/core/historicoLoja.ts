@@ -103,7 +103,7 @@ function detalhe(m: Mudanca): string {
     }
     case 'Entrega mudou': {
       const t = (x: Vitrine['entrega'] | null) =>
-        !x ? 'padrão' : [x.ativa ? (x.taxa === 'fixa' ? `taxa ${formatBRL(x.valor)}` : 'taxa a combinar') : 'sem entrega', x.minimo ? `mínimo ${formatBRL(x.minimo)}` : '', x.gratisAcima ? `grátis acima de ${formatBRL(x.gratisAcima)}` : '', x.retirada ? 'com retirada' : 'sem retirada'].filter(Boolean).join(', ');
+        !x ? 'padrão' : [x.ativa ? (x.taxa === 'fixa' ? `taxa ${formatBRL(x.valor)}` : 'taxa a combinar') : 'sem entrega', x.minimo ? `mínimo ${formatBRL(x.minimo)}` : '', x.gratisAcima ? `grátis acima de ${formatBRL(x.gratisAcima)}` : '', x.bairros?.length ? `bairros: ${x.bairros.map((b) => `${b.nome} ${b.taxa ? formatBRL(b.taxa) : 'grátis'}`).join(' e ')}` : '', x.retirada ? 'com retirada' : 'sem retirada'].filter(Boolean).join(', ');
       return `${t(m.antes as Vitrine['entrega'])} → ${t(m.agora as Vitrine['entrega'])}`;
     }
     case 'Formas de pagamento mudaram': {

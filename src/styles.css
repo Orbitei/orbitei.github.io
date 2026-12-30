@@ -1955,3 +1955,12 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .trava[disabled] :is(input, select, button, textarea) { opacity: .55; cursor: not-allowed; }
 .ord .ad-ordem { order: -1; }
 .list-card .row-actions .link-btn { margin-right: 10px; }
+
+.be { margin: 6px 0 14px; }
+.be-t { margin: 0; font-weight: 600; }
+.be p.small { margin: 2px 0 8px; }
+.be ul { list-style: none; margin: 0 0 10px; padding: 0; max-width: 560px; }
+.be li { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; gap: 12px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line-2); }
+.be-novo { display: grid; grid-template-columns: minmax(0, 240px) 170px auto; gap: 12px; align-items: end; justify-content: start; }
+.be-novo .field { margin: 0; }
+@media (max-width: 620px) { .be-novo { grid-template-columns: 1fr; justify-content: stretch; } }
