@@ -228,7 +228,8 @@ export function vendaNaPlataforma(linhas: { produto: Product; qtd: number; preco
     itens,
     desconto: 0,
     total,
-    pagamento: noApp > 0 ? `app:${plat.id}` : fora[0].forma,
+    // total ainda em zero (preço por digitar): nenhuma parte paga, vale a própria plataforma
+    pagamento: noApp > 0 || !fora.length ? `app:${plat.id}` : fora[0].forma,
     ...(pagamentos ? { pagamentos } : {}),
     pagamentoLabel: plat.nome || 'Outra plataforma',
     taxa,

@@ -63,6 +63,8 @@ describe('outras plataformas', () => {
     const certo = comQuantoCaiu(v, 6600);
     expect([certo.taxa, certo.taxaAInformar, certo.total]).toEqual([1170, undefined, 7770]);
     expect(resumoVendas([certo])).toMatchObject({ semTaxa: 0, liquido: 6600 });
+    // preço apagado enquanto digita, pago só na entrega: total zero não pode derrubar a tela (Sentry ORBITEI-6)
+    expect(vendaNaPlataforma([{ produto: burger(), qtd: 1, preco: 0 }], ifood, q, undefined, 0, null, [{ forma: 'pix', label: 'Pix', valor: 0, taxaPct: 0 }])!.pagamento).toBe(`app:${ifood.id}`);
     const direto = vendaNaPlataforma([{ produto: burger(), qtd: 1, preco: 2500 }], ifood, q, undefined, 0, 2000)!;
     expect([direto.taxa, direto.taxaAInformar]).toEqual([500, undefined]);
     // pelo contrato não falta nada
