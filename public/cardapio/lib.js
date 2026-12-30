@@ -166,7 +166,7 @@
     try { c = JSON.parse(g.getItem(k) || 'null'); } catch (e) { c = null; }
     var url = nuvem.doc('publico/' + doc);
     function campo(d, n) { return d && d.fields && d.fields[n] ? d.fields[n].stringValue || '' : ''; }
-    function daCopia() { try { return { status: 200, dados: JSON.parse(c.json) }; } catch (e) { return null; } }
+    function daCopia() { try { return { status: 200, dados: JSON.parse(c.json), v: c.v }; } catch (e) { return null; } }
     function cheio() {
       return fetch(url, { cache: 'no-store' })
         .then(function (r) {
@@ -174,7 +174,7 @@
           return r.json().then(function (d) {
             var json = campo(d, 'json'), v = campo(d, 'atualizado');
             try { if (v) g.setItem(k, JSON.stringify({ v: v, json: json })); } catch (e) { try { g.removeItem(k); } catch (e2) { /* sem espaço: tudo bem */ } }
-            return { status: 200, dados: JSON.parse(json) };
+            return { status: 200, dados: JSON.parse(json), v: v };
           });
         })
         .catch(function () { return (c && daCopia()) || { status: 0, dados: null }; });
@@ -186,6 +186,33 @@
         return r.json().then(function (d) { var v = campo(d, 'atualizado'); return v && v === c.v ? daCopia() || cheio() : cheio(); });
       })
       .catch(function () { return daCopia() || { status: 0, dados: null }; });
+  }
+  /** Só a data da última mudança do catálogo (resposta minúscula). '' = não deu para saber. */
+  function versaoPublica(cfg, loja, doc) {
+    var nuvem = nuvemDaLoja(cfg, loja);
+    if (!nuvem) return Promise.resolve('');
+    return fetch(nuvem.doc('publico/' + doc) + '&mask.fieldPaths=atualizado', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return d && d.fields && d.fields.atualizado ? d.fields.atualizado.stringValue || '' : ''; })
+      .catch(function () { return ''; });
+  }
+  /**
+   * O que mudou no pedido aberto. antes/agora: { itens: { chave: { n, p, kg } }, cupom }. `p` = preço de 1 (ou do quilo).
+   * Devolve as frases para o cliente; lista vazia = nada mudou.
+   */
+  function mudancasDoPedido(antes, agora) {
+    var out = [], a = (antes && antes.itens) || {}, b = (agora && agora.itens) || {};
+    Object.keys(a).forEach(function (k) {
+      var x = a[k], y = b[k];
+      if (!x || typeof x.n !== 'string' || !(x.p > 0)) return;
+      // saiu só o adicional: o lanche continua no pedido, com outra chave
+      var base = k.split('|a=')[0];
+      if (!y && base !== k && Object.keys(b).some(function (z) { return z.split('|a=')[0] === base && !a[z]; })) out.push('Um adicional de ' + x.n.split(' + ')[0] + ' não está disponível agora.');
+      else if (!y) out.push(x.n + ' não está mais disponível e saiu do pedido.');
+      else if (y.p !== x.p) out.push(y.n + ' agora custa ' + brl(y.p) + (y.kg ? ' o quilo' : '') + ' (era ' + brl(x.p) + ').');
+    });
+    if (antes && antes.cupom && !(agora && agora.cupom)) out.push('O cupom ' + antes.cupom + ' não vale mais.');
+    return out;
   }
   /** Foto grande de um produto (publico/foto-…): o data URL, ou '' se não existe. Uma leitura por foto. */
   function lerFoto(cfg, loja, nome) {
@@ -642,6 +669,8 @@
     comLoja: comLoja,
     situacaoCatalogo: situacaoCatalogo,
     lerPublico: lerPublico,
+    versaoPublica: versaoPublica,
+    mudancasDoPedido: mudancasDoPedido,
     lerFoto: lerFoto,
     urlWhatsapp: urlWhatsapp,
     pedidoNuvem: pedidoNuvem,

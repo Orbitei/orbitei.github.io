@@ -23,7 +23,7 @@
   function guardar() {
     // pedido esvaziado = começou de novo: a batata e a bebida podem ser sugeridas outra vez (quem recusou duas vezes continua sem)
     if (!Object.keys(carrinho).length && typeof sugeridos === 'object' && sugeridos) for (var sk in sugeridos) delete sugeridos[sk];
-    var s = JSON.stringify({ carrinho: carrinho, form: form, em: Date.now() });
+    var s = JSON.stringify({ carrinho: carrinho, form: form, em: Date.now(), visto: retratoDoPedido() });
     try { localStorage.setItem(CLIENTE, JSON.stringify({ nome: form.nome, telefone: form.telefone, endereco: form.endereco })); } catch (e) { /* sem armazenamento: tudo bem */ }
     try { localStorage.setItem(GUARDA, s); } catch (e) { try { sessionStorage.setItem(GUARDA, s); } catch (e2) { /* sem armazenamento: tudo bem */ } }
   }
@@ -46,7 +46,7 @@
     // pedido já enviado há mais de 2 horas: começa um novo (os dados do cliente continuam)
     var jaFoi = form.enviadoEm && Date.now() - form.enviadoEm > ENVIADO_VALE;
     if (velho || jaFoi) { form.enviadoEm = 0; guardar(); return; }
-    carrinho = s.carrinho;
+    carrinho = s.carrinho; vistoAntes = s.visto || null;
   }
 
   // ---------- utilidades de tela ----------
@@ -356,6 +356,7 @@
   var rolagens = {}, hashAnterior = location.hash;
   window.addEventListener('hashchange', function () {
     ui.erro = ''; ui.outro = '';
+    if (chegou) aplicarChegou(false);
     var t = document.getElementById('aviso'); if (t) t.classList.remove('on');
     var antes = hashAnterior; hashAnterior = location.hash;
     rolagens[antes] = window.scrollY;
@@ -1242,7 +1243,7 @@
     return { chave: nova, faltou: faltou };
   }
   /** Pedido deixado aberto: tira o que saiu do catálogo e conta para a pessoa (nada some calado). */
-  function conferirCarrinho() {
+  function conferirCarrinho(calado) {
     var fora = 0, semAd = 0, novo = {};
     Object.keys(carrinho).forEach(function (k) {
       var r = conferirLinha(k);
@@ -1251,7 +1252,9 @@
       novo[r.chave] = (novo[r.chave] || 0) + carrinho[k];
     });
     if (!fora && !semAd) return;
-    carrinho = novo; guardar();
+    carrinho = novo;
+    if (calado) return; // quem chamou conta item por item
+    guardar();
     var msg = [fora ? (fora === 1 ? '1 item saiu' : fora + ' itens saíram') + ' do cardápio' : '', semAd ? 'um adicional não está disponível hoje' : ''].filter(Boolean).join(' e ');
     setTimeout(function () { avisar('Seu pedido mudou: ' + msg + '. Confira antes de enviar.', 6000); }, 600);
   }
@@ -1962,6 +1965,11 @@
 
     // 5. observações
     pg.appendChild(bloco('Observações', h('div', { class: 'bloco-in' }, campoTexto('f-obs', 'Algum recado? (opcional)', 'obs', { tag: 'textarea', ph: COMIDA ? 'Ex.: sem cebola, carne ao ponto, tocar a campainha' : 'Ex.: moído bem fininho, entregar depois das 17h' }))));
+
+    // o que a loja mudou enquanto o pedido estava aberto: a pessoa lê antes de enviar
+    if (ui.mudou && ui.mudou.length) pg.appendChild(h('section', { class: 'bloco aviso mudou', role: 'alert' }, h('strong', { text: 'O cardápio mudou' }),
+      h('ul', null, ui.mudou.map(function (t) { return h('li', { text: t }); }).reduce(function (f, li) { f.appendChild(li); return f; }, document.createDocumentFragment())),
+      h('button', { class: 'b sec', type: 'button', onclick: function () { ui.mudou = null; desenhar(true); } }, 'Entendi')));
 
     // 6. resumo e enviar
     var st = statusLoja();
@@ -3603,6 +3611,59 @@
     } catch (e) { /* nunca atrapalha o catálogo */ }
   }
 
+  // ---------- catálogo sempre atual: a página pode ficar horas aberta no celular ----------
+  /** Os preços e o cupom que a pessoa está vendo no pedido. */
+  function retratoDoPedido() {
+    if (!dados) return null;
+    var itens = {};
+    Object.keys(carrinho).forEach(function (k) {
+      var x = k.indexOf('k:') === 0 ? kitDe(k) : mapa[k];
+      if (x) itens[k] = k.indexOf('k:') === 0 ? { n: x.n, p: x.p } : porUn(x) ? { n: x.n, p: x.pu } : { n: x.n, p: x.pk, kg: 1 };
+    });
+    var c = form.cupom && temCupom() ? L.avaliarCupom(dados.loja.cup, form.cupom, 1e9, hojeISO()) : null;
+    return { itens: itens, cupom: c && c.ok ? c.codigo : '' };
+  }
+  function contarMudancas(antes) {
+    // pedido já enviado: vale o que foi combinado (o cupom de panfleto, por exemplo, some depois de usado)
+    if (!antes || form.enviadoEm) return;
+    var l = L.mudancasDoPedido(antes, retratoDoPedido());
+    if (!l.length) return;
+    if (antes.cupom && l[l.length - 1].indexOf('O cupom ') === 0) form.cupom = '';
+    ui.mudou = l; guardar();
+    if (rota().tela !== 'pedido' || !Object.keys(carrinho).length) setTimeout(function () { avisar(l.length === 1 ? l[0] : 'O cardápio mudou. Confira seu pedido.', 6000); }, 700);
+  }
+  var versao = '', conferiuEm = 0, conferindo = false, chegou = null, vistoAntes = null;
+  function montarDados(j) {
+    dados = j;
+    if (!Array.isArray(dados.mixes)) dados.mixes = [];
+    indexar(); indexarKits(); indexarCombos();
+    aplicarCores(j.loja.cores); aplicarLetra(j.loja.letra); aplicarRestaurante(j.loja);
+    indexarExtrasR(); indexarMontes();
+  }
+  function aplicarChegou(redesenha) {
+    var j = chegou, antes = retratoDoPedido(); chegou = null;
+    montarDados(j); conferirCarrinho(true); contarMudancas(antes); guardar();
+    if (redesenha) desenhar(true);
+  }
+  /** Pergunta só a data da última mudança; se a loja mexeu, baixa e troca sem perder o pedido nem o que a pessoa digitou. */
+  function conferirAtual() {
+    if (PREVIEW || DEMO || !dados || !versao || conferindo || document.hidden || Date.now() - conferiuEm < 40000) return;
+    conferindo = true; conferiuEm = Date.now();
+    L.versaoPublica(window.ORBITEI, LOJA, 'cardapio').then(function (v) {
+      if (!v || v === versao) return;
+      return L.lerPublico(window.ORBITEI, LOJA, 'cardapio').then(function (r) {
+        if (r.status !== 200 || !r.v || r.v === versao || seguirLinkNovo(r.dados) || !validar(r.dados)) return;
+        versao = r.v; chegou = r.dados;
+        // escolhendo adicionais ou com uma janela aberta: troca quando a pessoa sair dali
+        if (['produto', 'grupo', 'monte'].indexOf(rota().tela) < 0 && !document.querySelector('dialog[open]')) aplicarChegou(true);
+      });
+    }).then(function () { conferindo = false; }, function () { conferindo = false; });
+  }
+  document.addEventListener('visibilitychange', conferirAtual);
+  window.addEventListener('pageshow', conferirAtual);
+  window.addEventListener('hashchange', function () { if (rota().tela === 'pedido') conferirAtual(); });
+  setInterval(function () { if (rota().tela === 'pedido') conferirAtual(); }, 45000);
+
   /** A loja trocou de link: leva o cliente para o endereço novo, na mesma tela. */
   function seguirLinkNovo(j) {
     if (!j || typeof j.mudou !== 'string' || !/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(j.mudou)) return false;
@@ -3611,20 +3672,12 @@
   function iniciar(j) {
     if (seguirLinkNovo(j)) return;
     if (!validar(j)) return indisponivel('O catálogo não está disponível agora. Tente de novo em instantes.');
-    dados = j;
     document.documentElement.classList.remove('site-aviso-pg');
-    if (!Array.isArray(dados.mixes)) dados.mixes = [];
-    indexar();
-    indexarKits();
-    indexarCombos();
+    montarDados(j);
     document.title = 'Catálogo e pedidos · ' + j.loja.nome;
-    aplicarCores(j.loja.cores);
-    aplicarLetra(j.loja.letra);
-    aplicarRestaurante(j.loja);
-    indexarExtrasR();
-    indexarMontes();
     recuperar();
-    conferirCarrinho();
+    conferirCarrinho(!!vistoAntes);
+    contarMudancas(vistoAntes); vistoAntes = null;
     if (CUPOM_URL && form.cupom !== CUPOM_URL) { form.cupom = CUPOM_URL; ui.cupomTxt = ''; guardar(); }
     dadosEstruturados();
     desenhar();
@@ -3657,6 +3710,7 @@
         if (sit === 'sem-loja') return naoAchou();
         if (sit === 'erro') return semConexao(carregar);
         if (sit === 'vazio') return semProdutos(r.dados.loja);
+        versao = r.v || ''; conferiuEm = Date.now();
         iniciar(r.dados);
       });
     };

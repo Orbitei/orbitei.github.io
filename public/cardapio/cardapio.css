@@ -1619,3 +1619,8 @@ html.arte-story .dc .dc-foto.quadro > * { width: 232px; height: 232px; }
 .wf-in div { display: flex; align-items: center; gap: 12px; }
 .wf p { margin: 0; line-height: 1.35; }
 .wf b { display: block; font: 700 1.15rem/1.25 var(--serif); }
+.mudou { margin-top: 14px; padding: 14px 16px; }
+.mudou ul { margin: 6px 0 12px; padding-left: 18px; }
+.mudou li { margin: 4px 0; }
+.mudou strong { font-size: 1rem; }
+.rest .mudou { color: var(--r-texto); border: 1px solid var(--r-dest); }
