@@ -34,6 +34,12 @@
 .cz-mais { display: block; margin-top: 3px; font-size: 1.125rem; }
 .cz-ped li button[aria-pressed='true'] { opacity: 0.42; text-decoration: line-through; }
 .cz .cz-rec { margin: 12px 18px 0; padding: 11px 14px; border-radius: 12px; background: var(--v); color: var(--c); font-size: 1.1875rem; font-weight: 600; line-height: 1.25; white-space: pre-line; overflow-wrap: anywhere; }
+.cz .cz-imp { align-self: start; margin: 8px 18px 0; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.cz-impressora { display: grid; gap: 14px; justify-items: start; color: var(--ink); }
+.cz-impressora > * { margin: 0; }
+.cz-impressora fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
+.cz-impressora legend { padding: 0; font-weight: 600; }
+.cz-impressora label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .cz .cz-ok { margin: 14px 18px 18px; min-height: 66px; border: 0; border-radius: 14px; background: var(--v); color: var(--c); font: 700 1.6875rem/1 var(--font-head); }
 .cz-vazio { grid-column: 1 / -1; text-align: center; padding: 14vh 20px; font-size: 1.25rem; }
 .cz-vazio h3 { font-size: 2.75rem; margin-bottom: 8px; }

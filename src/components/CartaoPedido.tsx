@@ -1,3 +1,4 @@
+import { imprimirPedido } from './TicketPedido';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Pedido, Venda } from '../types';
@@ -66,6 +67,7 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
             {p.origem ? ` · veio do ${ORIGEM[p.origem] ?? p.origem}` : ''}
           </small>
         </div>
+        <button type="button" className="link ped-imprimir" onClick={() => void imprimirPedido(p, state.config, state.loja.nomeFantasia)}>Imprimir</button>
         <strong className="ped-total">{formatBRL(feita ? venda.total : total)}</strong>
       </header>
       {(p.endereco || p.telefone) && (

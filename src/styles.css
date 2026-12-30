@@ -1970,3 +1970,4 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 .be-novo { display: grid; grid-template-columns: minmax(0, 240px) 170px auto; gap: 12px; align-items: end; justify-content: start; }
 .be-novo .field { margin: 0; }
 @media (max-width: 620px) { .be-novo { grid-template-columns: 1fr; justify-content: stretch; } }
+.ped-imprimir { margin-left: auto; min-height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

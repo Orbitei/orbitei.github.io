@@ -1,3 +1,5 @@
+import { imprimirPedido, pedidoDeTeste } from '../components/TicketPedido';
+import { lerImpressora, primeiraVez, salvarImpressora, type Impressora } from '../ui/impressora';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fazerAgora, filaDaCozinha, type PedidoCozinha } from '../core/cozinha';
@@ -28,6 +30,14 @@ export default function Cozinha() {
   const [som, setSom] = useState(somLigado);
   const [ultimo, setUltimo] = useState<PedidoCozinha | null>(null);
   const [verProntos, setVerProntos] = useState(false);
+  const [verImp, setVerImp] = useState(false);
+  const [imp, setImp] = useState(lerImpressora);
+  const impRef = useRef(imp);
+  impRef.current = imp;
+  const mudarImp = (i: Impressora) => {
+    setImp(i);
+    salvarImpressora(i);
+  };
   useEffect(() => {
     const t = setInterval(() => setAgora(Date.now()), 15_000);
     return () => clearInterval(t);
@@ -61,8 +71,17 @@ export default function Cozinha() {
   useEffect(() => {
     if (!ativo || !pedidos.length) return;
     const v = vistos.current;
-    if (v) setChegaram(new Set(pedidos.filter((p) => !v.has(p.id)).map((p) => p.id)));
+    if (v) {
+      const novos = pedidos.filter((p) => !v.has(p.id));
+      setChegaram(new Set(novos.map((p) => p.id)));
+      // um de cada vez: a segunda janela de impressão espera a primeira
+      if (impRef.current.sozinha)
+        void novos
+          .filter((p) => p.situacao === 'novo' && primeiraVez(p.id))
+          .reduce((a, p) => a.then(() => imprimirPedido(p, state.config, state.loja.nomeFantasia)).catch(() => undefined), Promise.resolve());
+    }
     vistos.current = new Set(pedidos.map((p) => p.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedidos, ativo]);
 
   function riscar(k: string) {
@@ -91,6 +110,7 @@ export default function Cozinha() {
         <button type="button" aria-pressed={som} onClick={() => { ligarSom(!som); setSom(!som); if (!som) bip(); }}>
           {som ? 'Som ligado' : 'Som desligado'}
         </button>
+        <button type="button" onClick={() => setVerImp(true)}>{imp.sozinha ? 'Imprime sozinho' : 'Impressora'}</button>
         <button type="button" onClick={() => setVerProntos(true)}>Prontos: {prontos.length}</button>
         <Link to="/pedidos">Sair</Link>
         <span className="cz-hora">{new Date(agora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
@@ -134,6 +154,9 @@ export default function Cozinha() {
               ))}
             </ul>
             {p.recado && <p className="cz-rec">{p.recado}</p>}
+            <button type="button" className="cz-imp" aria-label={`Imprimir pedido de ${p.nome}`} onClick={() => { const x = pedidos.find((q) => q.id === p.id); if (x) void imprimirPedido(x, state.config, state.loja.nomeFantasia); }}>
+              Imprimir
+            </button>
             <button type="button" className="cz-ok" aria-label={`Pronto: pedido de ${p.nome}`} onClick={() => pronto(p)}>
               Pronto
             </button>
@@ -157,6 +180,24 @@ export default function Cozinha() {
           <button type="button" onClick={() => voltar(ultimo)}>Desfazer</button>
         </div>
       )}
+      <Modal open={verImp} title="Impressora" onClose={() => setVerImp(false)}>
+        <div className="cz-impressora">
+          <p>Vale para este aparelho, com a impressora térmica já instalada nele.</p>
+          <fieldset>
+            <legend>Largura do papel</legend>
+            {([80, 58] as const).map((w) => (
+              <label key={w}>
+                <input type="radio" name="cz-papel" checked={imp.papel === w} onChange={() => mudarImp({ ...imp, papel: w })} /> {w} mm
+              </label>
+            ))}
+          </fieldset>
+          <label>
+            <input type="checkbox" checked={imp.sozinha} onChange={(e) => mudarImp({ ...imp, sozinha: e.target.checked })} /> Imprimir cada pedido que chegar com esta tela aberta
+          </label>
+          <p className="muted small">O navegador pede para confirmar cada impressão. No computador, dá para tirar essa confirmação: a Ajuda explica como.</p>
+          <button type="button" className="btn btn-secondary" onClick={() => void imprimirPedido(pedidoDeTeste(), state.config, state.loja.nomeFantasia)}>Imprimir teste</button>
+        </div>
+      </Modal>
       <Modal open={verProntos} title="Prontos, esperando sair" onClose={() => setVerProntos(false)}>
         {prontos.length ? (
           <ul className="cz-prontos">
