@@ -6,6 +6,7 @@
 import type { Caixa, Lote, Venda } from '../types';
 import { calcularLote } from './lote';
 import { newId } from './normalize';
+import { parecido } from './reconhecer';
 
 export type Destino = 'vender' | 'loja' | 'pessoal';
 export type PagoCom = 'pix' | 'cartao' | 'caixa' | 'dinheiro';
@@ -166,13 +167,15 @@ const limparLinha = (t: string) =>
     .trim();
 
 /** `duvida`: a foto falhou nesta linha (quantidade x preço não bate com o valor) e a pessoa precisa conferir. */
-export type LinhaLida = LinhaCompra & { duvida?: true };
+export type LinhaLida = LinhaCompra & { duvida?: true; /** a linha tinha código de produto: é item com certeza */ codigo?: true };
 export interface CupomLido {
   total: number | null;
   itens: LinhaLida[];
   /** os valores possíveis de cada item e os totais vistos no cupom, para comparar uma leitura com a outra */
   opcoes?: number[][];
   totais?: number[];
+  /** "Qtde. total de itens" do cupom */
+  quantos?: number;
 }
 /** Quanto dá para confiar numa leitura: a soma bater com o total vale mais que tudo; depois, chegar perto e ter mais itens. */
 export function notaDaLeitura({ total, itens }: CupomLido): number {
@@ -200,6 +203,12 @@ function semCodigo(l: string): string {
   return l.replace(/^\d{1,3}\s+(?=\S)/, '');
 }
 
+const arrumar = (n: string) => {
+  const t = n.replace(/\s+/g, ' ').replace(/ V?U[NM]I?D?S?\.?$/i, '').replace(/ [a-z]$/i, '').slice(0, 80);
+  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+};
+const destinoDe = (n: string): Destino => (PARA_A_LOJA.test(`${semAcento(n).toUpperCase()} `) ? 'loja' : 'vender');
+
 /** Muda só um algarismo (3,97 por 8,97)? */
 const umAlgarismo = (a: number, b: number) => {
   const [x, y] = [String(a), String(b)];
@@ -212,6 +221,12 @@ const umAlgarismo = (a: number, b: number) => {
  */
 function fechar(opcoes: number[][], alvo: number): { v: number[]; trocado?: number } | null {
   const duvidosos = opcoes.map((o, i) => (o.length > 1 ? i : -1)).filter((i) => i >= 0);
+  // só um item sem valor: é o que falta para o total
+  if (duvidosos.length === 1 && !opcoes[duvidosos[0]].some((x) => x)) {
+    const v = opcoes.map((o) => o[0]);
+    v[duvidosos[0]] = alvo - v.reduce((a, x) => a + x, 0);
+    return v[duvidosos[0]] > 0 ? { v, trocado: duvidosos[0] } : null;
+  }
   const jeitos = duvidosos.reduce((a, i) => a * opcoes[i].length, 1);
   // com muitas dúvidas, alguma combinação fecha por acaso
   if (jeitos > 32) return null;
@@ -251,9 +266,68 @@ export function juntarLeituras(lidas: CupomLido[]): CupomLido | null {
   const vezes = (x: number) => totais.filter((y) => y === x).length;
   for (const t of [...new Set(totais)].sort((a, b) => vezes(b) - vezes(a))) {
     const f = fechar(opcoes, t);
-    if (f) return { total: t, itens: iguais[0].itens.map(({ duvida: _, ...i }, k) => ({ ...i, valor: f.v[k], ...(f.trocado === k ? { duvida: true as const } : {}) })) };
+    if (f) return { total: t, itens: iguais[0].itens.map(({ duvida: _, ...i }, k) => ({ ...i, valor: f.v[k], ...(f.trocado === k ? { duvida: true as const } : {}) })).filter((i) => i.valor) };
   }
   return null;
+}
+
+/** Junta as leituras pelo nome dos itens: o que uma pulou, a outra pode ter visto. Vale o valor mais repetido. */
+export function somarLeituras(lidas: CupomLido[]): CupomLido | null {
+  type Item = { l: LinhaLida; vistos: number; valores: number[] };
+  const boas = lidas.filter((l) => l.itens.length && l.opcoes).sort((a, b) => b.itens.length - a.itens.length);
+  if (boas.length < 2) return null;
+  const novo = (l: LinhaLida, o: number[]): Item => ({ l, vistos: 1, valores: l.duvida ? [...new Set(o)] : [...o, ...o] }); // sem dúvida vale por dois
+  let juntos = boas[0].itens.map((l, i) => novo(l, boas[0].opcoes![i]));
+  for (const outra of boas.slice(1)) {
+    const B = outra.itens;
+    const [n, m] = [juntos.length, B.length];
+    // alinha as duas listas na ordem do cupom
+    const p = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
+    const s = (i: number, j: number) => parecido(juntos[i].l.nome, B[j].nome) - 0.55;
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) p[i][j] = Math.max(p[i + 1][j], p[i][j + 1], p[i + 1][j + 1] + s(i, j));
+    const saida: Item[] = [];
+    let [i, j] = [0, 0];
+    while (i < n || j < m) {
+      if (i < n && j < m && s(i, j) > 0 && p[i][j] === p[i + 1][j + 1] + s(i, j)) {
+        const a = juntos[i++];
+        const b = novo(B[j], outra.opcoes![j++]);
+        saida.push({ l: a.l.codigo || !b.l.codigo ? a.l : b.l, vistos: a.vistos + 1, valores: [...a.valores, ...b.valores] });
+      } else if (i < n && (j >= m || p[i][j] === p[i + 1][j])) saida.push(juntos[i++]);
+      else {
+        saida.push(novo(B[j], outra.opcoes![j]));
+        j++;
+      }
+    }
+    juntos = saida;
+  }
+  // em branco só se mais de uma leitura viu o nome
+  juntos = juntos.filter((x) => x.vistos > 1 || (x.l.codigo && x.valores.some((v) => v)));
+  // passou da quantidade impressa: sai o que menos apareceu
+  const contas = lidas.flatMap((l) => (l.quantos ? [l.quantos] : []));
+  const quantos = contas.find((q, i) => contas.indexOf(q) !== i) ?? 0;
+  while (quantos > 1 && juntos.length > quantos) {
+    const peso = (x: Item) => x.vistos + (x.l.codigo ? 0.5 : 0) + (x.valores.some((v) => v) ? 1 : 0);
+    const fraco = juntos.reduce((a, x) => (peso(x) < peso(a) ? x : a));
+    juntos = juntos.filter((x) => x !== fraco);
+  }
+  if (juntos.length < 2) return null;
+  const opcoes = juntos.map(({ valores }) => {
+    const v = valores.filter((x) => x);
+    if (!v.length) return [0, 0];
+    const vezes = (x: number) => v.filter((y) => y === x).length;
+    const u = [...new Set(v)].sort((a, b) => vezes(b) - vezes(a));
+    // visto pelo menos três vezes a mais que o segundo: está certo
+    return u.length > 1 && vezes(u[0]) >= vezes(u[1]) + 3 ? [u[0]] : u.length === 1 && v.length < 2 ? [u[0], u[0]] : u.slice(0, 3);
+  });
+  const totais = lidas.flatMap((l) => [...new Set(l.totais ?? [])]);
+  const vezes = (x: number) => totais.filter((y) => y === x).length;
+  const ordem = [...new Set(totais)].sort((a, b) => vezes(b) - vezes(a));
+  const itens = (v: number[], duvida: (k: number) => boolean) => juntos.map(({ l: { duvida: _, ...l } }, k) => ({ ...l, valor: v[k], ...(duvida(k) ? { duvida: true as const } : {}) }));
+  for (const t of ordem) {
+    const f = fechar(opcoes, t);
+    if (f) return { total: t, itens: itens(f.v, (k) => k === f.trocado).filter((i) => i.valor) };
+  }
+  return { total: ordem[0] && vezes(ordem[0]) > 1 ? ordem[0] : null, itens: itens(opcoes.map((o) => o[0]), (k) => opcoes[k].length > 1) };
 }
 
 /** Falta ou sobra para bater com o cupom. Se só uma linha está em dúvida, diz quanto ela deve ser. */
@@ -279,14 +353,24 @@ export function lerCupom(texto: string): CupomLido {
   let porItem = false;
   let comecou = false;
   let resto: string[] = [];
+  // nome com código e sem valor legível: entra em branco, para ninguém esquecer dele
+  let pendente = false;
+  const semValor = () => {
+    if (pendente && nome) {
+      itens.push({ nome: arrumar(nome), valor: 0, destino: destinoDe(nome), duvida: true, codigo: true });
+      opcoes.push([0, 0]);
+    }
+    pendente = false;
+  };
   for (const [n0, bruta] of ls.entries()) {
     const l = limparLinha(bruta);
     const L = semAcento(l).toUpperCase();
     if (!L) continue;
     // daqui para baixo é pagamento, tributo e propaganda
-    if (comecou && /^(QTD|QTDE|QUANT)\w*\.? ?(TOTAL|DE ITENS)|DE \W?ITE[NM]S|SUB ?-?TOTAL|VALOR (TOTAL|A PAGAR|PAG)|^TOTAL|FORMA (DE )?PAG|^CARTAO|^TROCO|INCENT|CONTO PO|OMPROV|PROV.{0,16}VALOR|VALOR ?:|\bDEBITO\b|\bVISA\b|\bREDE\b|P\w{2,4}R R\$/.test(L)) {
+    if ((comecou || pendente) && /^(QTD|QTDE|QUANT)\w*\.? ?(TOTAL|DE ITENS)|DE \W?ITE[NM]S|SUB ?-?TOTAL|VALOR (TOTAL|A PAGAR|PAG)|^TOTAL|FORMA (DE )?PAG|^CARTAO|^TROCO|INCENT|CONTO PO|OMPROV|PROV.{0,16}VALOR|VALOR ?:|\bDEBITO\b|\bVISA\b|\bREDE\b|P\w{2,4}R R\$/.test(L)) {
       // se já saiu de cada item, o desconto do rodapé é só o resumo
       if (!porItem) for (const d of ls.map(limparLinha)) if (/^(TOTAL )?DESCONTO/i.test(semAcento(d)) && !desconto) desconto = cents(d.match(new RegExp(`${VALOR}\\D*$`)));
+      semValor();
       resto = ls.slice(n0);
       break;
     }
@@ -295,6 +379,7 @@ export function lerCupom(texto: string): CupomLido {
     if (/DESCRI[CG]|QT?I?DE? UN/.test(L)) {
       itens.length = opcoes.length = 0;
       nome = '';
+      pendente = false;
       continue;
     }
     // desconto dentro da lista: "DESCONTO R$ -0,70 7,99". Sai do item de cima, que passa a valer o último número
@@ -327,24 +412,32 @@ export function lerCupom(texto: string): CupomLido {
     // o valor da linha é o último número; numa linha com conta, só o que vem depois do preço
     const fim = (conta ? sobra : l).match(new RegExp(`(?:^|\\s)(?:R\\$\\s?)?${VALOR}\\d?\\s*[A-Z*]{0,3}\\s*$`)) ?? sobra.match(/(?:^|\s)(\d+)\s?[,.]\s?(\d{2})\d\s*$/);
     const feita = qtd ? Math.round(numero(qtd) * (Number(preco) * 100 + Number(centavos))) : 0;
-    const limpo = semCodigo((conta ? l.slice(0, conta.index) : l).trim())
+    const cheio = (conta ? l.slice(0, conta.index) : l).trim();
+    const comCodigo = /^\W*\w{0,3}\d{4}/.test(cheio) && semCodigo(cheio) !== cheio;
+    const limpo = semCodigo(cheio)
       .replace(/\s+\d+(?:[.,]\d+)?\s?(?:UN|UND|KG|PC|PCT|CX|LT|FD|BD|DZ)\s+\d+[.,]\d{2}.*$/i, '')
       .replace(new RegExp(`\\s+(?:R\\$\\s?)?${VALOR}\\s*[A-Z*]{0,3}\\s*$`), '')
       .trim();
     const temNome = (semAcento(limpo).match(/[A-Za-z]/g) ?? []).length >= 3;
     if (!fim && !(conta && feita)) {
-      if (temNome) nome = limpo;
+      if (temNome) {
+        semValor();
+        nome = limpo;
+        pendente = comCodigo;
+      }
       continue;
     }
     const lido = cents(fim);
     const v = lido || feita;
     const n = temNome ? limpo : nome;
     if (!v || !n) continue;
+    const codigo = temNome ? comCodigo : pendente;
+    if (temNome) semValor();
     comecou = true;
     nome = '';
-    const bonito = n.replace(/\s+/g, ' ').replace(/ V?U[NM]I?D?S?\.?$/i, '').replace(/ [a-z]$/i, '').slice(0, 80);
+    pendente = false;
     const bate = colunas && !lido ? false : !feita || (lido ? Math.abs(lido - feita) <= 1 : !sobra.trim());
-    itens.push({ nome: bonito.charAt(0).toUpperCase() + bonito.slice(1).toLowerCase(), valor: v, destino: PARA_A_LOJA.test(`${semAcento(n).toUpperCase()} `) ? 'loja' : 'vender', ...(bate ? {} : { duvida: true as const }) });
+    itens.push({ nome: arrumar(n), valor: v, destino: destinoDe(n), ...(codigo ? { codigo: true as const } : {}), ...(bate ? {} : { duvida: true as const }) });
     opcoes.push(bate ? [v] : [v, feita || v]);
   }
   // confere a soma com o total e, se o total saiu errado, com os valores do fim do cupom (o que foi pago)
@@ -362,6 +455,7 @@ export function lerCupom(texto: string): CupomLido {
         if (k === f.trocado) i.duvida = true;
       });
       total = t;
+      for (let k = itens.length - 1; k >= 0; k--) if (!itens[k].valor) [itens, opcoes].forEach((x) => x.splice(k, 1));
       break;
     }
   }
@@ -374,5 +468,6 @@ export function lerCupom(texto: string): CupomLido {
       resta -= i.valor;
     });
   }
-  return { total, itens, opcoes, totais };
+  const quantos = Number(resto.map((l) => semAcento(l).toUpperCase().match(/IT[EF][NM]S\W{0,30}(\d{1,3})\s*$/)?.[1]).find(Boolean) ?? 0);
+  return { total, itens, opcoes, totais, ...(quantos ? { quantos } : {}) };
 }

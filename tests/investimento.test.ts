@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { juntarLeituras, notaDaLeitura, contaDoDia, investido, lerCupom, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
+import { juntarLeituras, somarLeituras, notaDaLeitura, contaDoDia, investido, lerCupom, lerInvestimentos, lerTotalNota, noCaixa, paraVender, somaLinhas, type Investimento } from '../src/core/investimento';
 import { dividir, juntar } from '../src/nuvem/modelo';
 import { criarBackup, juntarRestaurado, lerBackup } from '../src/core/backup';
 import { defaultSettings, defaultStore } from '../src/core/defaults';
@@ -100,5 +100,18 @@ describe('cupom com a foto ruim', () => {
     const um = lerCupom('ARROZ 5KG 1UN 20.00 28.00\nFEIJAO 1KG 2UN 8.00 16.00\nCARTAO DEBITO 36,00');
     const dois = lerCupom('ARROZ 5KG 1UN 20.00 20.00\nFEIJAO 1KG 2UN 8.00 18.00\nCARTAO DEBITO 36,00');
     expect(juntarLeituras([um, dois])!.itens.map((i) => i.valor)).toEqual([2000, 1600]);
+  });
+  it('item com código e sem valor legível aparece em branco, ou com o que falta', () => {
+    const t = (fim: string) => lerCupom(`CODIGO DESCRICAO\n7890000000000 REFRI LATA 1UN 9.59 9.59\n1098 QUEIJO MUSSARELA KG S6 9O 2S\nQtde. Total de Itens 2\n${fim}`);
+    expect(t('REDE').itens.map((i) => [i.nome.slice(0, 6), i.valor, !!i.duvida])).toEqual([['Refri ', 959, false], ['Queijo', 0, true]]);
+    expect(t('Valor a Pagar R$ 34,85').itens[1]).toMatchObject({ valor: 2526, duvida: true });
+  });
+  it('o item que uma leitura pulou vem da outra', () => {
+    const c = 'CODIGO DESCRICAO\n';
+    const a = lerCupom(`${c}7890000000000 REFRI LATA 1UN 9.59 9.59\n7890000015838 OLEO SOJA 900ML PET 1UN 8.53 8.53\nCARTAO DEBITO 43,54`);
+    const b = lerCupom(`${c}7890000000000 REFRI LATA 1UN 9.59 9.59\n7890000015838 OLEO SOJA 900ML PET 1UN 8.69 8.69\n1098 QUEIJO MUSSARELA KG 0.444KG 56.90 25.36\nCARTAO DEBITO`);
+    const j = somarLeituras([a, b])!;
+    expect(j.total).toBe(4354);
+    expect(j.itens.map((i) => i.valor)).toEqual([959, 869, 2526]);
   });
 });

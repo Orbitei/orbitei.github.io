@@ -28,7 +28,9 @@ export function distancia(a: string, b: string): number {
   }
   return antes[b.length];
 }
-const parecido = (a: string, b: string) => 1 - distancia(a, b) / Math.max(a.length, b.length, 1);
+const perto = (a: string, b: string) => 1 - distancia(a, b) / Math.max(a.length, b.length, 1);
+/** De 0 a 1, quanto dois nomes lidos se parecem. */
+export const parecido = (a: string, b: string) => perto(casca(a), casca(b));
 
 const PALAVRAS =
   'absorvente acem acucar adesivo agua alcatra alcool alface alho aluminio amaciante ameixa amendoim americana antarctica arroz artesanal atum azeite azeitona bacon bacalhau baguete balde banana barbecue batata bebida beterraba biscoito bisnaga bovina branca branco branco brasa brioche brocolis brahma cafe calabresa caldo camarao canela canudo carne carvao catupiry cebola cebolinha cenoura cereal cerveja cheddar chocolate cheiro coalho coca cola coco coentro cogumelo colorau condensado congelada congelado copo costela couve coxa coxinha creme cristal crespa cupim descartavel desinfetante detergente doce embalagem empanado erva ervilha esponja extrato fanta farinha farofa fatiado fatiada feijao fermento file filme fosforo frango fralda fresco frita fritas fruta fuba gelo gergelim goiabada granulado guarana guardanapo hamburguer heinz hellmanns iogurte italiana italiano jalapeno ketchup kitano lagarto laranja lata legume leite leitinho lenco limao limpeza lingua linguica liquido lixo longa lustra macarrao maca maionese maminha mandioca manga manjericao manteiga maracuja margarina marmita massa melancia melao mexerica milho moida molho morango mortadela mostarda mussarela nata nescau ninho oleo oregano ovos paio palito palmito panceta papel parmesao patinho peito pepino pepsi peixe pernil perdigao picanha picles pimenta pimentao pizza plastico pomarola porco prato presunto queijo quitute rabanete refrigerante refresco repolho requeijao ricota rucula roxa sabao sabonete saco sacola sadia sal salada salame salgadinho salsa salsicha sanitaria sardinha seara sinha skol soja sorvete sprite suco suina tempero toalha tomate torrada trigo triturado uva vinagre verde vassoura vermelha vermelho'.split(' ');
@@ -76,7 +78,7 @@ export function reconhecer(itens: LinhaLida[], compras: Investimento[] | undefin
     for (const l of vistas)
       for (const t of [l.lido, l.nome]) {
         if (!t) continue;
-        const n = parecido(cru, casca(t));
+        const n = perto(cru, casca(t));
         if (n >= 0.78 && (!igual || n > igual.n + 0.001)) igual = { l, n };
       }
     const lido = i.nome;

@@ -52,7 +52,7 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
   linhasRef.current = linhas;
   const usarLidos = (l: LinhaLida[]) => {
     // o que a pessoa já escreveu fica; os lidos entram embaixo
-    setLinhas((antes) => [...antes.filter((x) => x.valor || x.nome.trim()), ...l.map((x) => ({ ...x, key: newId() }))]);
+    setLinhas((antes) => [...antes.filter((x) => x.valor || x.nome.trim()), ...l.map((x) => ({ ...x, valor: x.valor || null, key: newId() }))]);
     setPorItem(true);
     setLidos([]);
   };

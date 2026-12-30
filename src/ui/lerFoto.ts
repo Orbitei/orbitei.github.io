@@ -1,6 +1,6 @@
 import type { Worker } from 'tesseract.js';
 import { ateAltura, cantosDoPapel, endireitar, separarLinhas, tirarSombra, type Cinza } from '../core/papel';
-import { juntarLeituras, lerCupom, notaDaLeitura, type CupomLido } from '../core/investimento';
+import { juntarLeituras, lerCupom, notaDaLeitura, somarLeituras, type CupomLido } from '../core/investimento';
 
 type Progresso = (p: number) => void;
 let avisar: Progresso = () => undefined;
@@ -115,7 +115,7 @@ export async function lerNota(file: File, progresso: Progresso): Promise<CupomLi
     const { data } = await w.recognize(f);
     const lido = lerCupom(data.text);
     lidas.push(lido);
-    for (const x of [lido, juntarLeituras(lidas)]) if (x && notaDaLeitura(x) > notaDaLeitura(melhor)) melhor = x;
+    for (const x of [lido, juntarLeituras(lidas), somarLeituras(lidas)]) if (x && notaDaLeitura(x) > notaDaLeitura(melhor)) melhor = x;
     if (notaDaLeitura(melhor) >= 1000) break;
     if (!k) {
       const fim = data.lines.find((l) => FIM_DOS_ITENS.test(l.text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()));
