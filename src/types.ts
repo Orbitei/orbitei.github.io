@@ -538,6 +538,12 @@ export interface VendaPausada {
   pedido?: string;
 }
 
+export interface BaixaVenda {
+  produtoId: string;
+  qtd: number;
+  unidade: string;
+}
+
 export interface Venda {
   /** cupom usado no PDV (o valor dele está em `desconto`) */
   cupom?: string;
@@ -573,6 +579,8 @@ export interface Venda {
   canal?: string;
   /** venda de app lançada sem dizer quanto ele ficou: o lucro sai incompleto até informar */
   taxaAInformar?: true;
+  /** o que os combos desta venda tiraram do estoque além deles (o cancelamento devolve o mesmo) */
+  baixa?: BaixaVenda[];
   /** taxa de entrega cobrada do cliente, em centavos (já somada no total) */
   entrega?: number;
 }
@@ -889,6 +897,8 @@ export interface Settings {
   restaurante?: ExtrasRestaurante;
   /** ficha técnica: ingredientes, receitas e lucro de cada produto */
   fichas?: import('./core/ficha').FichasTecnicas;
+  /** combo → produtos que vêm dentro e quantos (sai das receitas, sem custo; o caixa lê para baixar o estoque) */
+  noCombo?: Record<string, { id: string; qtd: number }[]>;
   balanca?: ConfigBalanca;
   /** Posta Aí: estilos salvos, ideias já postadas */
   postaAi?: ConfigPostaAi;

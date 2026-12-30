@@ -1,5 +1,6 @@
 /** Pedido entregue → venda registrada, já com o pagamento e a entrega que o cliente escolheu no catálogo. */
 import type { Pedido, Product, Settings, Venda, VendaItem } from '../types';
+import { custoDoTexto, extraDoNome } from './adicionais';
 import { norm } from './normalize';
 import { diaLocal, fecharPdv, formasPdv, itemVenda } from './vendas';
 
@@ -64,7 +65,9 @@ export function vendaDoPedido(p: Pedido, produtos: Product[], s: Settings, o: { 
   const itens: VendaItem[] = p.itens.map((i) => {
     const prod = (i.i && produtos.find((x) => x.id === i.i)) || produtos.find((x) => norm(x.nome) === norm(i.n));
     const unidade = i.u ? prod?.unidade ?? 'un' : 'g';
-    const custo = prod ? itemVenda(prod, i.g, unidade)?.custo ?? null : null;
+    const base = prod ? itemVenda(prod, i.g, unidade)?.custo ?? null : null;
+    // os adicionais também custam: sem eles o lucro do pedido sairia maior que o real
+    const custo = base == null || !prod ? base : Math.round(base + custoDoTexto(extraDoNome(i.n, prod.nome), s) * (i.u ? i.g : 1));
     // produto que saiu da lista entra só com nome e valor: a venda fecha com o total do pedido
     return { produtoId: prod?.id ?? '', nome: i.n, qtd: i.g, unidade, total: i.t, custo };
   });

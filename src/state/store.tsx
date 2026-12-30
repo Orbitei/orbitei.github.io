@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import type { ImportRecord, ListaCompras, ListState, Lote, Product, Settings, StoreInfo, Venda } from '../types';
-import { moverEstoque } from '../core/vendas';
+import { baixaDosCombos, moverEstoque } from '../core/vendas';
 import { defaultSettings, defaultStore } from '../core/defaults';
 import { newId, norm } from '../core/normalize';
 import { undoImport } from '../import/plan';
@@ -88,6 +88,16 @@ function withCategory(cats: string[], name: string): string[] {
   return [...cats, n];
 }
 
+/** Tudo o que a venda tirou da prateleira: os itens dela e o que veio dentro dos combos. */
+const saiu = (v: Venda) => [...v.itens, ...(v.baixa ?? [])];
+/** Guarda na venda o que os combos tiraram: se a receita mudar depois, o cancelamento devolve o que saiu. */
+function comBaixa(v: Venda, s: AppState): Venda {
+  const { baixa: _antes, ...resto } = v;
+  void _antes;
+  const baixa = baixaDosCombos(v.itens, s.lista.produtos, s.config.noCombo);
+  return baixa.length ? { ...resto, baixa } : resto;
+}
+
 export function reducer(s: AppState, a: Action): AppState {
   const touch = (patch: Partial<AppState>): AppState => ({ ...s, ...patch, sujo: true, intacto: false });
   const setLista = (l: Partial<ListState>) => touch({ lista: { ...s.lista, ...l } });
@@ -168,16 +178,18 @@ export function reducer(s: AppState, a: Action): AppState {
         lista: { ...s.lista, produtos: a.produtos, categorias: a.categorias },
         config: { ...s.config, lotes: [a.lote, ...(s.config.lotes ?? [])] },
       });
-    case 'registrarVenda':
+    case 'registrarVenda': {
+      const venda = comBaixa(a.venda, s);
       return touch({
-        lista: { ...s.lista, produtos: moverEstoque(s.lista.produtos, a.venda.itens, -1) },
-        config: { ...s.config, vendas: [a.venda, ...(s.config.vendas ?? [])] },
+        lista: { ...s.lista, produtos: moverEstoque(s.lista.produtos, saiu(venda), -1) },
+        config: { ...s.config, vendas: [venda, ...(s.config.vendas ?? [])] },
       });
+    }
     case 'cancelarVenda': {
       const v = (s.config.vendas ?? []).find((x) => x.id === a.id);
       if (!v || v.cancelada) return s;
       return touch({
-        lista: { ...s.lista, produtos: moverEstoque(s.lista.produtos, v.itens, 1) },
+        lista: { ...s.lista, produtos: moverEstoque(s.lista.produtos, saiu(v), 1) },
         // o fiado gerado por esta venda também deixa de valer
         config: { ...s.config, vendas: (s.config.vendas ?? []).map((x) => (x.id === a.id ? { ...x, cancelada: new Date().toISOString() } : x)), ...(s.config.contas?.some((c) => c.vendaId === a.id && !c.cancelada) ? { contas: s.config.contas.map((c) => (c.vendaId === a.id && !c.cancelada ? { ...c, cancelada: true } : c)) } : {}) },
       });
@@ -186,9 +198,10 @@ export function reducer(s: AppState, a: Action): AppState {
       // venda editada: devolve ao estoque o que tinha, tira o que ficou e troca a venda no lugar (mesmo id)
       const antiga = (s.config.vendas ?? []).find((x) => x.id === a.venda.id);
       if (!antiga || antiga.cancelada) return s;
+      const nova = comBaixa(a.venda, s);
       return touch({
-        lista: { ...s.lista, produtos: moverEstoque(moverEstoque(s.lista.produtos, antiga.itens, 1), a.venda.itens, -1) },
-        config: { ...s.config, vendas: (s.config.vendas ?? []).map((x) => (x.id === a.venda.id ? a.venda : x)) },
+        lista: { ...s.lista, produtos: moverEstoque(moverEstoque(s.lista.produtos, saiu(antiga), 1), saiu(nova), -1) },
+        config: { ...s.config, vendas: (s.config.vendas ?? []).map((x) => (x.id === a.venda.id ? nova : x)) },
       });
     }
     case 'compras':

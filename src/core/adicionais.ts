@@ -158,12 +158,18 @@ export function lucroAdicional(a: AdicionalRestaurante, ft?: FichasTecnicas) {
 }
 
 /** Custo por unidade dos adicionais escritos na venda ("Bacon, 2x Cheddar"). O que não tem custo conta zero. */
-export function custoDoTexto(texto: string, s: Pick<Settings, 'restaurante' | 'fichas'>): number {
+export const custoDoTexto = (texto: string, s: Pick<Settings, 'restaurante' | 'fichas'>): number => somaDoTexto(texto, s, (a) => custoAdicional(a, s.fichas) ?? 0);
+/** Preço por unidade dos adicionais escritos na venda. O que não está na lista conta zero. */
+export const precoDoTexto = (texto: string, s: Pick<Settings, 'restaurante'>): number => somaDoTexto(texto, s, (a) => a.preco);
+/** O que vem depois do nome do produto: "Smash + Bacon, 2x Ovo" → "Bacon, 2x Ovo". */
+export const extraDoNome = (nome: string, produto: string): string => (norm(nome).startsWith(`${norm(produto)} + `) ? nome.slice(nome.indexOf(' + ', Math.max(0, produto.trim().length - 1)) + 3).trim() : '');
+
+function somaDoTexto(texto: string, s: Pick<Settings, 'restaurante'>, valor: (a: AdicionalRestaurante) => number): number {
   const lista = s.restaurante?.adicionais ?? [];
   return texto.split(',').reduce((t, parte) => {
     const m = /^\s*(?:(\d+)\s*x\s+)?(.+?)\s*$/i.exec(parte);
     const a = m && lista.find((x) => norm(x.nome) === norm(m[2]));
-    return a ? t + (custoAdicional(a, s.fichas) ?? 0) * Number(m[1] ?? 1) : t;
+    return a ? t + valor(a) * Number(m[1] ?? 1) : t;
   }, 0);
 }
 

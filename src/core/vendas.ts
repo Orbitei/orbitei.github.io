@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import type { PagamentoVenda, Product, Settings, Venda, VendaItem } from '../types';
+import type { BaixaVenda, PagamentoVenda, Product, Settings, Venda, VendaItem } from '../types';
 import { parseNumberBR, roundCents } from './money';
 import { contentOf, convertQty } from './units';
 import { norm } from './normalize';
@@ -169,8 +169,40 @@ export function fecharVenda(itens: VendaItem[], desconto: { tipo: 'valor' | 'pct
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
+/** O que vem dentro de cada combo, tirado das receitas: sem custo nenhum, porque o caixa também precisa ler. */
+export function dentroDosCombos(ft: Settings['fichas'], produtos: Product[]): NonNullable<Settings['noCombo']> {
+  const existe = new Set(produtos.map((p) => p.id));
+  return Object.fromEntries((ft?.fichas ?? []).flatMap((f) => {
+    const l = f.itens.filter((i) => i.tipo === 'produto' && i.qtd > 0 && existe.has(i.id)).map((i) => ({ id: i.id, qtd: i.qtd }));
+    return l.length && existe.has(f.produtoId) ? [[f.produtoId, l] as const] : [];
+  }).sort((a, b) => a[0].localeCompare(b[0])));
+}
+
+/**
+ * O que a venda de combos tira da prateleira além do próprio combo (o refrigerante do combo).
+ * Só para combo sem estoque próprio e item com estoque controlado; combo dentro de combo desce até 3 níveis.
+ */
+export function baixaDosCombos(itens: Pick<VendaItem, 'produtoId' | 'qtd' | 'unidade'>[], produtos: Product[], noCombo: Settings['noCombo']): BaixaVenda[] {
+  if (!noCombo) return [];
+  const porId = new Map(produtos.map((p) => [p.id, p]));
+  const soma = new Map<string, number>();
+  const abrir = (id: string, q: number, nivel: number) => {
+    if (nivel > 2 || porId.get(id)?.estoque != null) return;
+    for (const i of Object.hasOwn(noCombo, id) ? noCombo[id] : []) {
+      if (porId.get(i.id)?.estoque != null) soma.set(i.id, (soma.get(i.id) ?? 0) + i.qtd * q);
+      else abrir(i.id, i.qtd * q, nivel + 1);
+    }
+  };
+  for (const i of itens) {
+    const p = porId.get(i.produtoId);
+    const q = p && qtdNoProduto(p, i.qtd, i.unidade)?.toNumber();
+    if (p && q) abrir(p.id, q, 0);
+  }
+  return [...soma].map(([produtoId, qtd]) => ({ produtoId, qtd: r3(qtd), unidade: porId.get(produtoId)!.unidade }));
+}
+
 /** Baixa (sinal −1) ou devolve (sinal +1) o estoque. Produto sem estoque controlado (null) não muda. */
-export function moverEstoque(produtos: Product[], itens: VendaItem[], sinal: 1 | -1): Product[] {
+export function moverEstoque(produtos: Product[], itens: Pick<VendaItem, 'produtoId' | 'qtd' | 'unidade'>[], sinal: 1 | -1): Product[] {
   const delta = new Map<string, number>();
   const porId = new Map(produtos.map((p) => [p.id, p]));
   for (const i of itens) {

@@ -23,7 +23,7 @@ import { ehFamilia, familiaDe, menuDa, telaProibida, type Familia, type ItemNav 
 import { usePedidos } from '../nuvem/PedidosProvider';
 import { saldo } from '../core/contas';
 import { ehOminis } from '../core/lojas';
-import { diaLocal } from '../core/vendas';
+import { dentroDosCombos, diaLocal } from '../core/vendas';
 import { MarcaDaLoja, nomeDaLoja } from '../components/MarcaDaLoja';
 import { BuscaSistema } from '../components/BuscaSistema';
 import { TrocarLojaMenu } from '../components/TrocarLojaMenu';
@@ -105,6 +105,11 @@ export default function Layout() {
       const ft = state.config.fichas ?? FICHAS_VAZIAS;
       const comCombos = state.config.restaurante ? montarCombos(ft, state.lista.produtos) : ft;
       if (comCombos !== ft) act.config((c) => ({ ...c, fichas: montarCombos(c.fichas ?? FICHAS_VAZIAS, state.lista.produtos) }));
+      // o caixa não lê as receitas: o que vem no combo fica à parte, sem custo, para a venda dele baixar o estoque
+      const dentro = dentroDosCombos(comCombos, state.lista.produtos);
+      // a nuvem devolve as chaves em outra ordem: compara ordenado, senão gravaria sem parar
+      const igual = (x: object) => JSON.stringify(Object.entries(x).sort((p, q) => (p[0] < q[0] ? -1 : 1)));
+      if (igual(dentro) !== igual(state.config.noCombo ?? {})) act.config((c) => ({ ...c, noCombo: dentro }));
       const mud = custosDasFichas(comCombos, state.lista.produtos);
       if (!mud.length) return;
       const m = new Map(mud.map((x) => [x.id, x.custo]));

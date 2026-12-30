@@ -30,7 +30,7 @@ import { criarRascunho } from '../state/rascunhos';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Modal, MoneyInput, Notice } from '../ui/ui';
 import { Icon } from '../ui/icons';
-import { comDesconto, descontoDoTexto, diaLocal, fecharPdv, formasPdv, itemVenda, lerPedidoWhatsapp, moverEstoque, qtdNoProduto, qtdPorValor, resumoVendas, unidadeDeVenda } from '../core/vendas';
+import { baixaDosCombos, comDesconto, descontoDoTexto, diaLocal, fecharPdv, formasPdv, itemVenda, lerPedidoWhatsapp, moverEstoque, qtdNoProduto, qtdPorValor, resumoVendas, unidadeDeVenda } from '../core/vendas';
 import { bolinhas, cartaoDe, fidelidadeDaLoja, linhaCartao } from '../core/fidelidade';
 import { clienteDaVenda, estoqueBaixo, linkWhatsapp, maisVendidos, porNaListaCompras, reciboTexto, semanaPassada, ultimaCompra, variacao } from '../core/pdvExtras';
 import { cupomNaVenda, cupomValendo, cuponsDe, cuponsDoPdv, descontoCurto, hojeISO, livresDoLote } from '../core/cupons';
@@ -39,7 +39,7 @@ import { balancaDe, lerEtiquetaBalanca } from '../core/balanca';
 import { formatBRL, parseNumberBR } from '../core/money';
 import { norm, newId } from '../core/normalize';
 import { formatCounterQty } from '../core/units';
-import { adicionaisDoProduto, escolhaAdicionais, produtosComFoto } from '../core/adicionais';
+import { adicionaisDoProduto, custoDoTexto, escolhaAdicionais, produtosComFoto } from '../core/adicionais';
 import type { Product, Venda, VendaPausada } from '../types';
 
 interface Linha {
@@ -220,7 +220,9 @@ export default function Pdv() {
     // brinde da promoção: linha própria a R$ 0,00 (a cozinha vê e o estoque baixa)
     const it1 = it0 && l.total === 0 ? { ...it0, nome: `${it0.nome} (grátis)` } : it0 && l.extra ? { ...it0, nome: `${it0.nome} + ${l.extra}`.slice(0, 120) } : it0;
     // adicionais do PDV: o custo deles entra no custo do item (o preço já está no total da linha)
-    const it = it1 && l.adCusto && it1.custo != null ? { ...it1, custo: Math.round(it1.custo + l.adCusto * l.qtd) } : it1;
+    // linha que veio de um pedido traz só o texto dos adicionais: o custo sai dele
+    const adCusto = l.adCusto ?? (l.extra && l.total !== 0 ? custoDoTexto(l.extra, config) : 0);
+    const it = it1 && adCusto && it1.custo != null ? { ...it1, custo: Math.round(it1.custo + adCusto * (['g', 'ml'].includes(l.unidade) ? 1 : l.qtd)) } : it1;
     return p && it && base ? [{ l, p, it, tabela: base.total }] : [];
   });
   // linha cujo produto foi apagado (ou ficou sem preço) depois de pausar: avisa, nunca some calada
@@ -525,7 +527,8 @@ export default function Pdv() {
     }
     act.registrarVenda(venda);
     if (r.pedido) ligarVenda(r.pedido, venda.id);
-    setFeita({ venda, baixos: estoqueBaixo(moverEstoque(lista.produtos, venda.itens, -1), venda.itens.map((i) => i.produtoId)) });
+    const saiu = [...venda.itens, ...baixaDosCombos(venda.itens, lista.produtos, config.noCombo)];
+    setFeita({ venda, baixos: estoqueBaixo(moverEstoque(lista.produtos, saiu, -1), [...new Set(saiu.map((i) => i.produtoId))]) });
     setR(vazio());
     irPara('vender', 'cardapio');
     if (!manterData) setRetro('');

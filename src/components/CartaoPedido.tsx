@@ -6,7 +6,9 @@ import { formatBRL } from '../core/money';
 import { escolhaDoPedido, vendaLigada } from '../core/pedidoVenda';
 import { diaLocal, formasPdv } from '../core/vendas';
 import { useHoje } from '../ui/hoje';
-import { normalizarWhatsapp } from '../core/vitrine';
+import { conferirPedido } from '../core/conferePedido';
+import { cuponsDe } from '../core/cupons';
+import { normalizarWhatsapp, vitrineDe } from '../core/vitrine';
 import { useApp } from '../state/store';
 import { Icon } from '../ui/icons';
 import { Button, Chip, MoneyInput, Notice } from '../ui/ui';
@@ -55,6 +57,8 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
   const venda = p.situacao === 'novo' ? undefined : vendaLigada(p, state.config.vendas ?? []);
   const pausada = !venda && !!p.vendaPausada && (state.config.vendasPausadas ?? []).some((v) => v.id === p.vendaPausada);
   const feita = venda && !venda.cancelada;
+  const vit = vitrineDe(state.loja);
+  const confere = novo ? conferirPedido(p, state.lista.produtos, state.config, cuponsDe(vit.cupons), vit.kits ?? []) : null;
   return (
     <article className={`card ped ${p.situacao}`}>
       <header className="ped-topo">
@@ -102,6 +106,16 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
       {trocado && novo && (
         <Notice tone="warn">
           O cliente mudou de ideia e mandou <strong>outro pedido {quandoPedido(trocado.criado)}</strong>, no lugar deste. Confira e cancele este.
+        </Notice>
+      )}
+      {confere?.itens != null && (
+        <Notice tone="warn">
+          Os itens somam <strong>{formatBRL(p.itens.reduce((a, i) => a + i.t, 0))}</strong>, mas pelo cardápio de agora dariam <strong>{formatBRL(confere.itens)}</strong>. Se você não mudou o preço, confira com o cliente.
+        </Notice>
+      )}
+      {confere?.cupom && (
+        <Notice tone="warn">
+          O cupom <strong>{p.cupom}</strong> não vale para este pedido: ele não está entre os seus cupons ativos ou o desconto veio maior. Confira antes de dar o desconto.
         </Notice>
       )}
       {cupomRepetido && (

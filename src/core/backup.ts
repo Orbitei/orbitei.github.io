@@ -201,6 +201,10 @@ export function lerVenda(raw: unknown): Venda | null {
   if (typeof raw.canal === 'string' && /^[a-z0-9-]{1,40}$/i.test(raw.canal)) v.canal = raw.canal;
   if (v.canal && raw.taxaAInformar === true) v.taxaAInformar = true;
   if (typeof raw.entrega === 'number' && raw.entrega > 0) v.entrega = Math.round(raw.entrega);
+  if (Array.isArray(raw.baixa)) {
+    const l = raw.baixa.slice(0, 100).flatMap((b) => (isObj(b) && str(b.produtoId) && (num(b.qtd) ?? 0) > 0 ? [{ produtoId: str(b.produtoId), qtd: b.qtd as number, unidade: str(b.unidade) || 'un' }] : []));
+    if (l.length) v.baixa = l;
+  }
   return v;
 }
 
@@ -317,6 +321,13 @@ function lerConfig(raw: unknown): Settings {
   if (compras) cfg.compras = compras;
   const fichas = lerFichas(raw.fichas);
   if (fichas && (fichas.insumos.length || fichas.fichas.length)) cfg.fichas = fichas;
+  if (isObj(raw.noCombo)) {
+    const m = Object.entries(raw.noCombo).flatMap(([k, l]) => {
+      const itens = Array.isArray(l) ? l.slice(0, 30).flatMap((i) => (isObj(i) && str(i.id) && (num(i.qtd) ?? 0) > 0 ? [{ id: str(i.id), qtd: i.qtd as number }] : [])) : [];
+      return itens.length ? [[k, itens] as const] : [];
+    });
+    if (m.length) cfg.noCombo = Object.fromEntries(m);
+  }
   // extras de restaurante da importação do JottaV (gravados por este sistema)
   if (isObj(raw.restaurante) && (raw.restaurante.origem === 'jottav' || raw.restaurante.origem === 'orbitei')) cfg.restaurante = raw.restaurante as unknown as Settings['restaurante'];
   // forma de pagamento que não existe mais (ex.: parcela removida) volta para o crédito à vista
