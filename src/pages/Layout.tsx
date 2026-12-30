@@ -10,6 +10,7 @@ import { montarCombos } from '../core/descricaoFicha';
 import { completarCustos } from '../core/relatorios';
 import { custoDoTexto } from '../core/adicionais';
 import { Icon } from '../ui/icons';
+import { Ajudante } from '../components/Ajudante';
 import { AvisoGeralBar } from '../components/AvisoGeralBar';
 import { lojaDoErro } from '../monitor/erros';
 import { ajustesDe, funcoesLigadas, segmentoDe } from '../core/segmentos';
@@ -242,6 +243,7 @@ export default function Layout() {
       </aside>
       <main className="main" id="conteudo">
         <AvisoGeralBar />
+        <Ajudante />
         <VersaoNova />
         {nuvem.catalogo.parado && (
           <p className="aviso-suporte" role="status">

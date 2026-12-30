@@ -35,7 +35,7 @@ export default function Planos() {
     atual === x ? <p className="pl-atual">Seu plano de hoje</p> : papel === 'dono' ? <a className="pl-bt" href={pedir(x)} target="_blank" rel="noopener noreferrer">{texto}</a> : <p className="pl-atual">Só o dono da loja troca o plano</p>;
   return (
     <div className="page">
-      <PageHeader titulo="Planos" subtitulo="Veja o que vem em cada um. No plano mensal você cancela quando quiser, sem multa. Sem taxa por pedido." />
+      <PageHeader titulo="Planos" subtitulo="O preço não sobe quando você vende mais, e não há taxa por pedido. No plano mensal você cancela quando quiser, sem multa." />
       {s.fase === 'livre' && <p className="pl-livre">Sua loja está com tudo liberado.</p>}
       {(s.fase === 'teste' || s.fase === 'escolher') && (
         <section className="pl-teste" aria-label="Seu teste">
