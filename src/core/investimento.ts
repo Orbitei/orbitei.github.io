@@ -24,6 +24,8 @@ export interface LinhaCompra {
   nome: string;
   valor: number;
   destino: Destino;
+  /** como a foto leu no cupom: na próxima compra o sistema reconhece e já põe o nome certo */
+  lido?: string;
 }
 export interface Investimento {
   id: string;
@@ -63,7 +65,7 @@ export function lerInvestimentos(raw: unknown): Investimento[] {
     const loja = Math.min(total, c(o.loja));
     const linhas = (Array.isArray(o.linhas) ? o.linhas : []).flatMap((l) => {
       const q = (l && typeof l === 'object' ? l : {}) as Record<string, unknown>;
-      return c(q.valor) ? [{ nome: s(q.nome, 80), valor: c(q.valor), destino: q.destino === 'loja' || q.destino === 'pessoal' ? q.destino : 'vender' } as LinhaCompra] : [];
+      return c(q.valor) ? [{ nome: s(q.nome, 80), valor: c(q.valor), destino: q.destino === 'loja' || q.destino === 'pessoal' ? q.destino : 'vender', ...(s(q.lido, 80) ? { lido: s(q.lido, 80) } : {}) } as LinhaCompra] : [];
     });
     const i: Investimento = { id: s(o.id, 40) || newId(), dia: s(o.dia, 10), lancado: s(o.lancado, 40), onde: s(o.onde, 60), total, loja, pessoal: Math.min(total - loja, c(o.pessoal)), pago: PAGO_COM.find((p) => p.id === o.pago)?.id ?? 'pix' };
     if (linhas.length) i.linhas = linhas;
@@ -252,6 +254,14 @@ export function juntarLeituras(lidas: CupomLido[]): CupomLido | null {
     if (f) return { total: t, itens: iguais[0].itens.map(({ duvida: _, ...i }, k) => ({ ...i, valor: f.v[k], ...(f.trocado === k ? { duvida: true as const } : {}) })) };
   }
   return null;
+}
+
+/** Falta ou sobra para bater com o cupom. Se só uma linha está em dúvida, diz quanto ela deve ser. */
+export function acerto(linhas: { valor: number | null; duvida?: true }[], total: number): { falta: number; linha: number; valor: number } {
+  const falta = total - linhas.reduce((a, l) => a + (l.valor ?? 0), 0);
+  const d = linhas.flatMap((l, i) => (l.duvida ? [i] : []));
+  const valor = d.length === 1 ? (linhas[d[0]].valor ?? 0) + falta : 0;
+  return { falta, linha: falta && valor > 0 ? d[0] : -1, valor };
 }
 
 /**

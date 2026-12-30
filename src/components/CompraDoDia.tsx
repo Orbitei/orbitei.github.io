@@ -7,8 +7,9 @@ import { useHoje } from '../ui/hoje';
 import { Button, Field, Modal, MoneyInput } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { caixaAberto } from '../core/caixa';
-import { DESTINOS, noCaixa, PAGO_COM, paraVender, somaLinhas, type Destino, type Investimento, type LinhaCompra, type LinhaLida, type PagoCom, type ResumoInvestido } from '../core/investimento';
+import { acerto, DESTINOS, noCaixa, PAGO_COM, paraVender, somaLinhas, type Destino, type Investimento, type LinhaCompra, type LinhaLida, type PagoCom, type ResumoInvestido } from '../core/investimento';
 import { formatBRL } from '../core/money';
+import { reconhecer } from '../core/reconhecer';
 import { newId } from '../core/normalize';
 import { plural } from '../core/plural';
 import { pode } from '../core/permissoes';
@@ -44,6 +45,9 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
   /** só a última foto escolhida vale */
   const vez = useRef(0);
   const [falhou, setFalhou] = useState<File | null>(null);
+  /** total impresso no cupom, para dizer quanto falta enquanto a pessoa corrige */
+  const [doCupom, setDoCupom] = useState(0);
+  const [semTotal, setSemTotal] = useState(false);
   const linhasRef = useRef(linhas);
   linhasRef.current = linhas;
   const usarLidos = (l: LinhaLida[]) => {
@@ -73,9 +77,10 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
   const [pago, setPago] = useState<PagoCom>(compra?.pago ?? 'pix');
   const pagoVale = formas.some((f) => f.id === pago) ? pago : 'dinheiro';
 
-  const boas = linhas.filter((l) => l.valor).map((l) => ({ nome: l.nome.trim(), valor: l.valor!, destino: l.destino }));
+  const boas = linhas.filter((l) => l.valor).map((l) => ({ nome: l.nome.trim(), valor: l.valor!, destino: l.destino, ...(l.lido ? { lido: l.lido } : {}) }));
   const s = porItem ? somaLinhas(boas) : { total: total ?? 0, loja: loja ?? 0, pessoal: pessoal ?? 0 };
   const vender = s.total - s.loja - s.pessoal;
+  const certo = porItem && doCupom ? acerto(linhas, doCupom) : null;
   const mudar = (key: string, p: Partial<LinhaTela>) => setLinhas((l) => l.map((x) => (x.key === key ? { ...x, ...p, ...('valor' in p ? { duvida: undefined } : {}) } : x)));
 
   async function receberFoto(f: File | undefined) {
@@ -98,7 +103,7 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
     let parado: ReturnType<typeof setTimeout> | undefined;
     try {
       const { lerNota } = await import('../ui/lerFoto');
-      const { total: v, itens } = await new Promise<Awaited<ReturnType<typeof lerNota>>>((ok, erro) => {
+      const { total: v, itens: crus } = await new Promise<Awaited<ReturnType<typeof lerNota>>>((ok, erro) => {
         // só desiste se a leitura ficar parada (sem internet na primeira vez, por exemplo)
         const andou = (ms: number) => {
           clearTimeout(parado);
@@ -111,6 +116,10 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
         }).then(ok, erro);
       });
       if (vez.current !== eu) return;
+      // nomes que a loja já usa: produtos, ingredientes e compras passadas
+      const itens = reconhecer(crus, state.config.investimentos, [...state.lista.produtos.map((p) => p.nome), ...(state.config.fichas?.insumos ?? []).map((x) => x.nome)]);
+      setDoCupom(v ?? 0);
+      setSemTotal(!v && itens.length > 0);
       if (v && !totalRef.current) setTotal(v);
       const soma = itens.reduce((a, i) => a + i.valor, 0);
       const bate = !v || Math.abs(soma - v) <= 5;
@@ -118,7 +127,7 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
       const direto = !linhasRef.current.some((l) => l.valor || l.nome.trim()) && !partesRef.current;
       setLendo(
         itens.length
-          ? `${direto ? 'Pus' : 'Li'} ${itens.length} ${plural(itens.length, 'item', 'itens')}, ${formatBRL(soma)}. ${bate ? (v ? 'A soma bate com o total do cupom.' : 'Não achei o total no cupom: confira a soma.') : `O cupom diz ${formatBRL(v!)}: algum item ficou de fora ou saiu errado, confira.`}`
+          ? `${direto ? 'Pus' : 'Li'} ${itens.length} ${plural(itens.length, 'item', 'itens')}, ${formatBRL(soma)}. ${bate ? (v ? 'A soma bate com o total do cupom.' : 'Não achei o total no cupom: diga embaixo quanto deu.') : `O cupom diz ${formatBRL(v!)}: corrija só os valores marcados.`}`
           : v
             ? `Li o total de ${formatBRL(v)}, mas não os itens. Tente uma foto mais de perto, com o cupom esticado.`
             : 'Não consegui ler esta foto. Tente mais de perto e com luz, ou escreva abaixo: a foto fica guardada.',
@@ -213,7 +222,16 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
               <button type="button" className="icon-btn" aria-label={`Tirar ${l.nome || `item ${i + 1}`}`} disabled={linhas.length === 1} onClick={() => setLinhas((x) => x.filter((y) => y.key !== l.key))}>
                 <Icon name="x" />
               </button>
-              {l.duvida && <small className="cd-duvida">A foto falhou aqui: confira o valor.</small>}
+              {l.duvida && certo?.falta !== 0 && (
+                <small className="cd-duvida">
+                  Confira este valor no cupom.
+                  {certo?.linha === i && (
+                    <button type="button" className="mini" onClick={() => mudar(l.key, { valor: certo.valor })}>
+                      Pôr {formatBRL(certo.valor)}
+                    </button>
+                  )}
+                </small>
+              )}
             </div>
           ))}
           <Button variant="ghost" icon="plus" onClick={() => setLinhas((l) => [...l, linhaVazia()])}>
@@ -247,6 +265,14 @@ function CompraForm({ compra, dia: diaInicial, fechar }: { compra: Investimento 
           </button>
         ))}
       </div>
+      {porItem && semTotal && (
+        <Field label="Quanto deu o cupom? Assim eu digo se falta algo">{(id) => <MoneyInput id={id} value={doCupom || null} onChange={(x) => setDoCupom(x ?? 0)} />}</Field>
+      )}
+      {certo && s.total > 0 && (
+        <p className={`cd-certo${certo.falta ? '' : ' ok'}`} role="status">
+          {certo.falta ? `${certo.falta > 0 ? 'Faltam' : 'Passou'} ${formatBRL(Math.abs(certo.falta))}${certo.falta > 0 ? ' para bater com o cupom' : ' do cupom'}, que diz ${formatBRL(doCupom)}.` : `Bateu com o cupom: ${formatBRL(doCupom)}.`}
+        </p>
+      )}
       {porItem && s.total > 0 && (
         <p className="cd-soma">
           <strong>{formatBRL(s.total)}</strong> no total: {DESTINOS.map((d) => [d, d.id === 'vender' ? vender : s[d.id]] as const).filter(([, v]) => v > 0).map(([d, v]) => `${formatBRL(v)} para ${d.id === 'pessoal' ? 'uso pessoal' : d.nome.toLowerCase()}`).join(', ')}.

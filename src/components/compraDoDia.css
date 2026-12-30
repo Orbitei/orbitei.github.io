@@ -60,3 +60,6 @@
 @media (hover: hover) and (pointer: fine) { .cd-botoes .so-toque { display: none; } }
 .cd-duvida { grid-column: 1 / -1; color: var(--warn); font-weight: 600; }
 .cd-item.duvida > input { border-color: var(--warn); }
+.cd-duvida { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cd-certo { margin: 0; font-weight: 600; color: var(--warn); }
+.cd-certo.ok { color: var(--ok); }
