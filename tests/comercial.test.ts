@@ -41,7 +41,7 @@ describe('comercial', () => {
     expect(catalogoDe(null)).toBe(C);
     expect(catalogoDe({ planos: [{ id: 'a', nome: 'A', preco: -5 }], extras: [] }).planos[0].preco).toBe(0);
     expect(fichaDe('x', { vencimento: 40, pagamentos: [{ mes: 'ruim' }] })).toMatchObject({ vencimento: 28, pagamentos: [] });
-    expect(fichaNova('x', '2026-12-01T10:00:00Z', C)).toMatchObject({ planoId: 'completo', inicio: '2026-12-15', vencimento: 15 });
+    expect(fichaNova('x', '2026-12-01T10:00:00Z', C)).toMatchObject({ planoId: 'completo', inicio: '2026-12-31', vencimento: 28 });
   });
 });
 

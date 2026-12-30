@@ -1,4 +1,4 @@
-import { ehPacote, situacaoDoPlano, VAGAS_GRATIS } from '../core/plano';
+import { ehPacote, situacaoDoPlano } from '../core/plano';
 import LojaPronta from '../components/LojaPronta';
 import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
@@ -743,7 +743,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
   const [aberta, setAberta] = useState('');
   const [parte, setParte] = useState<'raiox' | 'ficha' | 'seg' | 'atend' | 'pronta'>('ficha');
   const conta = useMemo(() => contarPlanos(lojas ?? []), [lojas]);
-  const gratis = (lojas ?? []).filter((l) => l.plano !== 'pausado' && situacaoDoPlano(l).fase === 'gratis').length;
+  const paradas = (lojas ?? []).filter((l) => l.plano !== 'pausado' && situacaoDoPlano(l).fase === 'parado').length;
   const visiveis = useMemo(() => filtrarLojas(lojas ?? [], busca, plano), [lojas, busca, plano]);
   function exportar() {
     const linhas = (lojas ?? []).map((l) => {
@@ -769,7 +769,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
   const chips = [['todos', 'Todas', conta.total], ...PLANOS.map((p) => [p.id, p.grupo, conta[p.id]])] as [FiltroPlano, string, number][];
   return (
     <section className="om-pagina">
-      <Topo titulo="Lojas" sub={`Todas as lojas do Orbitei. Abra uma loja para mudar plano e cobrança, ou para avaliar como ela está usando. No Grátis: ${gratis} de ${VAGAS_GRATIS} vagas${gratis > VAGAS_GRATIS ? ', passou do combinado' : ''}.`} />
+      <Topo titulo="Lojas" sub={`Todas as lojas do Orbitei. Abra uma loja para mudar plano e cobrança, ou para avaliar como ela está usando.${paradas ? ` Mês grátis terminado sem escolher plano: ${paradas}.` : ''}`} />
       <div className="om-filtros">
         <label className="om-busca">
           <Icon name="search" />
@@ -825,7 +825,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                       <small>
                         {segmentoDe(ctx.segmentos[l.id])?.nome ?? 'Ramo não escolhido'} · {SITE + l.id}
                         {aqui ? ' · aberta agora' : ''}
-                        {situacaoDoPlano(l).fase === 'gratis' ? ' · no Grátis' : ''}
+                        {situacaoDoPlano(l).fase === 'parado' && l.plano !== 'pausado' ? ' · mês grátis acabou' : ''}
                         {suporteLigado(l) ? '' : ' · suporte desligado pela loja'}
                       </small>
                     </span>

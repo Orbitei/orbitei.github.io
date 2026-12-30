@@ -1,3 +1,5 @@
+import { DePlanoMaior } from '../components/Convite';
+import { usePlano } from '../ui/plano';
 import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -62,7 +64,9 @@ function Cadastro({ abas }: { abas: ReactNode }) {
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [aberto, setAberto] = useState<Cliente | null>(null);
 
-  const fid = fidelidadeDaLoja(state.config);
+  const { tem } = usePlano();
+  const cfgFid = fidelidadeDaLoja(state.config);
+  const fid = tem('completo') ? cfgFid : { ...cfgFid, ativo: false };
   const mudarFid = (patch: Partial<typeof fid>) => act.config((s) => ({ ...s, fidelidade: { ...(s.fidelidade ?? FIDELIDADE_PADRAO), ...patch } }));
   const linhas = useMemo(() => clientes.map((c) => ({ c, h: historico(c, vendas, orcamentos), k: cartaoDe(c, vendas, fid) })), [clientes, vendas, orcamentos, fid]);
   const comPremio = fid.ativo ? linhas.filter((l) => l.k.premioPronto) : [];
@@ -146,6 +150,7 @@ function Cadastro({ abas }: { abas: ReactNode }) {
           <summary className="cli-fid-sum">
             <strong>Cartão fidelidade</strong> <span className="muted small">{fid.ativo ? `ligado: a cada ${fid.compras} compras, ${fid.premio}` : 'desligado'}</span>
           </summary>
+          {!tem('completo') ? <DePlanoMaior parte nome="Cartão fidelidade" texto="O cliente junta compras e ganha um prêmio seu. Conta sozinho pelas vendas do PDV." /> : (
           <div className="form-grid">
             <label className="check span-2">
               <input type="checkbox" checked={fid.ativo} onChange={(e) => mudarFid({ ativo: e.target.checked })} /> Ligar o cartão fidelidade (conta sozinho pelas vendas do PDV de cada cliente)
@@ -154,6 +159,7 @@ function Cadastro({ abas }: { abas: ReactNode }) {
             <Field label="Compra mínima para contar" hint="Deixe em branco para contar qualquer compra.">{(id) => <MoneyInput id={id} value={fid.minimo || null} onChange={(v) => mudarFid({ minimo: v ?? 0 })} />}</Field>
             <Field label="Prêmio" className="span-2">{(id) => <input id={id} value={fid.premio} onChange={(e) => mudarFid({ premio: e.target.value })} placeholder="Ex.: um produto à escolha" />}</Field>
           </div>
+          )}
         </details>
       </section>
 

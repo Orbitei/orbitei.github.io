@@ -228,7 +228,7 @@ export default function Pdv() {
   // linha cujo produto foi apagado (ou ficou sem preço) depois de pausar: avisa, nunca some calada
   const sumidos = r.linhas.filter((l) => !itens.some((x) => x.l === l));
   // cupom: refeito a cada mudança nos itens (compra mínima, %); os de panfleto não valem duas vezes
-  const cupons = tem('completo') ? cuponsDe(vitrineDe(state.loja).cupons) : [];
+  const cupons = tem('plus') ? cuponsDe(vitrineDe(state.loja).cupons) : [];
   const diaCupom = retro ? retro.slice(0, 10) : hojeISO();
   const cuponsProntos = cuponsDoPdv(cupons, diaCupom);
   const temPanfleto = cupons.some((c) => c.lote && cupomValendo(c, diaCupom) && livresDoLote(c).length > 0);

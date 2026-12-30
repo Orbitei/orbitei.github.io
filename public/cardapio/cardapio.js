@@ -856,7 +856,7 @@
     return h('div', { class: 'wrap' }, topoLoja,
       h('div', { class: 'busca-caixa' }, icone('busca', 18), h('label', { class: 'sr', for: 'busca', text: 'Buscar produto' }), busca),
       h('main', { id: 'conteudo' }),
-      h('footer', { class: 'rodape' }, h('strong', { text: lj.nome }), lj.endereco ? h('span', { text: lj.endereco }) : null, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' }), feitoCom()));
+      h('footer', { class: 'rodape' }, h('strong', { text: lj.nome }), lj.endereco ? h('span', { text: lj.endereco }) : null, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' })));
   }
 
   function horariosTexto() {
@@ -2369,7 +2369,7 @@
       ui.ab ? telaAbertura(ui.ab) : null,
       h('main', { id: 'conteudo', class: 'r-in' }),
       ui.ab ? fimW() : null,
-      h('footer', { class: 'r-rodape' }, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' }), feitoCom() || h('span', { text: 'Feito com Orbitei' })));
+      h('footer', { class: 'r-rodape' }, h('a', { href: '#/loja', text: 'Horários, contatos e como chegar' }), h('span', { text: 'Feito com Orbitei' })));
   }
 
   /** Seções do cardápio na ordem publicada; "Mais vendidos" vira "Mais pedidos". */
@@ -3554,9 +3554,10 @@
     app.appendChild(h('div', { class: 'wrap' }, h('p', { class: 'vazio', text: msg })));
   }
 
-  /** Plano Grátis: o rodapé leva para o site do Orbitei. */
-  function feitoCom() {
-    return dados.loja.gt ? h('a', { class: 'feito-com', href: '../inicio/', target: '_blank', rel: 'noopener', text: 'Feito com Orbitei. Crie o cardápio da sua loja' }) : null;
+  function lojaParada(lj) {
+    var nome = String((lj && lj.nome) || 'A loja');
+    document.title = nome + ' · Orbitei';
+    aviso(nome, 'Este cardápio está pausado no momento.', lj.whatsapp ? h('a', { class: 'site-aviso-bt', href: L.urlWhatsapp(lj.whatsapp, L.comLoja('Olá, {loja}!', nome)), target: '_blank', rel: 'noopener noreferrer' }, 'Falar no WhatsApp') : null);
   }
   /** Tela de aviso do site (loja não encontrada, sem conexão, sem produtos), nas cores do Orbitei. */
   function aviso(titulo, texto, acao) {
@@ -3708,6 +3709,7 @@
       if (!v || v === versao) return;
       return L.lerPublico(window.ORBITEI, LOJA, 'cardapio').then(function (r) {
         if (r.status !== 200 || !r.v || r.v === versao || seguirLinkNovo(r.dados) || !validar(r.dados)) return;
+        if (L.situacaoCatalogo(LOJA, 200, r.dados) === 'parada') return lojaParada(r.dados.loja);
         versao = r.v; chegou = r.dados;
         // escolhendo adicionais ou com uma janela aberta: troca quando a pessoa sair dali
         if (['produto', 'grupo', 'monte'].indexOf(rota().tela) < 0 && !document.querySelector('dialog[open]')) aplicarChegou(true);
@@ -3765,6 +3767,7 @@
         var sit = L.situacaoCatalogo(LOJA, r.status, r.dados);
         if (sit === 'sem-loja') return naoAchou();
         if (sit === 'erro') return semConexao(carregar);
+        if (sit === 'parada') return lojaParada(r.dados.loja);
         if (sit === 'vazio') return semProdutos(r.dados.loja);
         versao = r.v || ''; conferiuEm = Date.now();
         iniciar(r.dados);

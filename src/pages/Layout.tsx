@@ -155,7 +155,7 @@ export default function Layout() {
       <Icon name={n.icon} />
       <span>{n.label}</span>
       {selo(n.to)}
-      {plano.trancada(n.to) && <em className="nav-plus" title={`Do plano ${NOME_PACOTE[plano.trancada(n.to)!.desde]}`}><span className="sr-only">do plano {NOME_PACOTE[plano.trancada(n.to)!.desde]}</span></em>}
+      {plano.situacao.fase !== 'parado' && plano.trancada(n.to) && <em className="nav-plus" title={`Do plano ${NOME_PACOTE[plano.trancada(n.to)!.desde]}`}><span className="sr-only">do plano {NOME_PACOTE[plano.trancada(n.to)!.desde]}</span></em>}
     </NavLink>
   );
   /** Abre a família e, se as telas dela ficarem abaixo da borda, rola o menu até elas. */

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Chip, Field, MoneyInput, NumberInput } from '../ui/ui';
 import { formatBRL } from '../core/money';
 import { newId } from '../core/normalize';
-import {
+import { CATALOGO_PADRAO,
   cobrancasUnicas,
   comPlanosNovos,
   desfazerPagamento,
@@ -159,9 +159,9 @@ export function PlanosEditor({ cat, salvar, salvando }: { cat: CatalogoComercial
     <div className="omi-planos">
       <section className="card">
         <h2 className="h3">Planos</h2>
-        {!c.planos.some((p) => p.id === 'plus') && (
+        {CATALOGO_PADRAO.planos.some((n) => n.ativo && c.planos.find((p) => p.id === n.id)?.nome !== n.nome) && (
           <p>
-            <Button variant="secondary" onClick={() => setC(comPlanosNovos)}>Usar Entrada, Plus e Completo</Button> <span className="muted small">Tira os planos antigos de venda. As fichas de hoje continuam com o valor delas.</span>
+            <Button variant="secondary" onClick={() => setC(comPlanosNovos)}>Usar Cardápio, Gestão e Completo</Button> <span className="muted small">Põe os preços novos (39,90, 79,90 e 119,90) e tira os antigos de venda. As fichas de hoje continuam com o valor delas.</span>
           </p>
         )}
         <p className="muted small">O texto daqui é só seu. O que cada plano libera na loja e a lista da tela Planos ficam no sistema.</p>

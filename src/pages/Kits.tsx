@@ -372,7 +372,7 @@ export default function Kits() {
         </div>
       )}
       <MixesCatalogo />
-      {tem('completo') ? <CuponsCardapio /> : <DePlanoMaior parte nome="Cupons" texto="Crie um código de desconto que já funciona no cardápio e no PDV." />}
+      {tem('plus') ? <CuponsCardapio /> : <DePlanoMaior parte desde="plus" nome="Cupons" texto="Crie um código de desconto que já funciona no cardápio e no PDV." />}
     </div>
   );
 }

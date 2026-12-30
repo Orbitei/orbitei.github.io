@@ -81,6 +81,11 @@ describe('páginas públicas: o que mostrar', () => {
     expect(L.situacaoCatalogo('x', 200, cat([]))).toBe('vazio');
     expect(L.situacaoCatalogo('x', 200, cat([{ n: 'a' }]))).toBe('ok');
   });
+  it('mês grátis terminado: o link avisa que está pausado', () => {
+    const c = (ate: number) => ({ ...cat([{ n: 'a' }]), loja: { nome: 'L', ate } });
+    expect(L.situacaoCatalogo('x', 200, c(Date.now() - 1))).toBe('parada');
+    expect(L.situacaoCatalogo('x', 200, c(Date.now() + 60000))).toBe('ok');
+  });
   it('nome da loja com pontuação não dobra o "!"', () => {
     expect(L.comLoja('Olá, {loja}! Quero:', 'Empório Dona Zica!')).toBe('Olá, Empório Dona Zica! Quero:');
     expect(L.comLoja('Olá, {loja}! Quero:', 'JottaV')).toBe('Olá, JottaV! Quero:');

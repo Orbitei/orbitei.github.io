@@ -147,6 +147,8 @@
     if (status === 404 || status === 403 || status === -1) return 'sem-loja';
     if (status !== 200) return 'erro';
     if (!dados || dados.v !== 1 || !dados.loja || typeof dados.loja.nome !== 'string' || !Array.isArray(dados.categorias)) return 'erro';
+    // mês grátis terminado sem plano, ou loja pausada
+    if (dados.loja.ate > 0 && Date.now() >= dados.loja.ate) return 'parada';
     var temItem = dados.categorias.some(function (c) { return c && Array.isArray(c.itens) && c.itens.length; });
     var temKit = Array.isArray(dados.kits) && dados.kits.length;
     return temItem || temKit ? 'ok' : 'vazio';

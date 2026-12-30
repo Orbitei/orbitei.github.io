@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LOJA_ID } from '../core/lojaAtual';
-import { conviteDoDia, CONVITES, CONVITES_GRATIS, ITENS_GRATIS, NOME_PACOTE, type Pacote } from '../core/plano';
+import { conviteDoDia, CONVITES, CONVITES_CARDAPIO, NOME_PACOTE, type Pacote } from '../core/plano';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useHoje } from '../ui/hoje';
 import { usePlano } from '../ui/plano';
@@ -26,16 +26,23 @@ export function Convite() {
   if (s.fase === 'escolher' || (s.fase === 'teste' && s.faltam <= 5))
     return (
       <p className="convite" role="status">
-        <span>{s.fase === 'teste' ? (s.faltam === 1 ? 'Hoje é o último dia do seu teste.' : `Faltam ${s.faltam} dias do seu teste.`) : `Seu teste acabou. Você tem ${s.resta} ${s.resta === 1 ? 'dia' : 'dias'} para escolher um plano. Depois a loja segue no Grátis, com até ${ITENS_GRATIS} itens.`}</span>
+        <span>{s.fase === 'teste' ? (s.faltam === 1 ? 'Hoje é o último dia do seu mês grátis.' : `Faltam ${s.faltam} dias do seu mês grátis.`) : `Seu mês grátis acabou. Você tem ${s.resta} ${s.resta === 1 ? 'dia' : 'dias'} para escolher um plano. Depois a loja pausa, e nada é apagado.`}</span>
         <Link to="/planos">Ver planos</Link>
       </p>
     );
-  const c = tem('completo') ? null : conviteDoDia(hoje, fechou, tem('entrada') ? CONVITES : CONVITES_GRATIS);
+  if (s.fase === 'parado')
+    return (
+      <p className="convite" role="status">
+        <span>Sua loja está pausada e o link não recebe pedidos. Nada foi apagado. Escolha um plano para voltar.</span>
+        <Link to="/planos">Escolher plano</Link>
+      </p>
+    );
+  const c = tem('completo') ? null : conviteDoDia(hoje, fechou, tem('plus') ? CONVITES : CONVITES_CARDAPIO);
   if (!c) return null;
   return (
     <p className="convite">
       <span>{c.texto}</span>
-      <Link to="/planos">{tem('entrada') ? 'Ver no Completo' : 'Ver planos'}</Link>
+      <Link to="/planos">{tem('plus') ? 'Ver no Completo' : 'Ver planos'}</Link>
       <button
         type="button"
         onClick={() => {
@@ -55,12 +62,13 @@ export function Convite() {
 
 /** No lugar de uma tela ou parte que é de um plano maior. */
 export function DePlanoMaior({ nome, texto, parte, desde = 'completo' }: { nome: string; texto: string; parte?: boolean; desde?: Pacote }) {
+  const { situacao } = usePlano();
   const T = parte ? 'h2' : 'h1';
   const corpo = (
     <section className="card do-completo">
       <T>{nome}</T>
       <p>{texto}</p>
-      <p>{desde === 'completo' ? 'Faz parte do plano Completo.' : `Vem a partir do plano ${NOME_PACOTE[desde]}.`} O que você já tinha aqui continua guardado.</p>
+      {situacao.fase !== 'parado' && <p>{desde === 'completo' ? 'Faz parte do plano Completo.' : `Vem a partir do plano ${NOME_PACOTE[desde]}.`} O que você já tinha aqui continua guardado.</p>}
       <Link to="/planos" className="btn btn-primary">Ver planos</Link>
     </section>
   );

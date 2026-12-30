@@ -18,7 +18,7 @@ const PLANO: Record<Acesso['plano'], { texto: string; tom: 'ok' | 'marca' | 'war
 
 export default function Equipe() {
   useDocumentTitle('Equipe');
-  const { pacote } = usePlano();
+  const { pacote, situacao } = usePlano();
   const { fase, email, loja, servico, recarregarLojas } = useNuvem();
   const { confirm } = useFeedback();
   const [acesso, setAcesso] = useState<Acesso | null>(loja);
@@ -252,8 +252,8 @@ export default function Equipe() {
       {gere && (
         <section className="card" aria-labelledby="eq-convite">
           <h2 id="eq-convite">Convidar pessoa</h2>
-          {pacote !== 'completo' && acesso.equipe.length >= PESSOAS[pacote] ? (
-            <Notice tone="info">O plano {NOME_PACOTE[pacote]} tem até {PESSOAS[pacote]} pessoas na equipe. Para convidar mais, <Link to="/planos">veja os planos</Link>. Quem já está na equipe continua.</Notice>
+          {situacao.fase !== 'livre' && acesso.equipe.length >= PESSOAS[pacote] ? (
+            <Notice tone="info">O plano {NOME_PACOTE[pacote]} tem até {PESSOAS[pacote]} {PESSOAS[pacote] === 1 ? 'pessoa' : 'pessoas'} na equipe. Para convidar mais, <Link to="/planos">veja os planos</Link>. Quem já está na equipe continua.</Notice>
           ) : cheia ? (
             <Notice tone="warn">A equipe já tem {MAX_EQUIPE} pessoas, o máximo. Remova alguém para convidar outra pessoa.</Notice>
           ) : (
