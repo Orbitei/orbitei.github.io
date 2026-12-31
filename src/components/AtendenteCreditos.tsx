@@ -5,6 +5,8 @@ import { Button, Chip, Field } from '../ui/ui';
 import { formatBRL } from '../core/money';
 import { ajustarCreditos, creditosNoMes, descontoPct, duracaoDias, economia, MAX_CREDITOS, MIN_CREDITOS, PACOTES_CREDITO, pedidoDeCreditos, porCredito, precoCreditos } from '../core/creditos';
 import { plural } from '../core/plural';
+import { Tiquete } from './Tiquete';
+import '@fontsource-variable/caveat';
 import './atendente.css';
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -75,13 +77,7 @@ export function AtendenteCreditos() {
           <button key={p.qtd} type="button" role="radio" aria-checked={escolha === p.qtd} onClick={() => setEscolha(p.qtd)}>
             <span>{p.qtd} pedidos</span>
             <strong>{reais(p.preco)}</strong>
-            {economia(p.qtd) > 0 && (
-              <span className="at-tiquete">
-                <i>Aproveite</i>
-                <b>{descontoPct(p.qtd)}% <u>OFF</u></b>
-                <span>economize {reais(economia(p.qtd))}</span>
-              </span>
-            )}
+            <Tiquete pct={descontoPct(p.qtd)} texto={`economize ${reais(economia(p.qtd))}`} />
             <small>{reais(porCredito(p.qtd))} cada</small>
           </button>
         ))}

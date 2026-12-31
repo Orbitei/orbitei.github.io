@@ -150,7 +150,7 @@ export function planosParaLojas(cat: CatalogoComercial, fichas: FichaCliente[]):
   if (!entrada || !plus || !completo) return null;
   const vagas = Math.max(0, cat.fundador.vagas - fundadoresUsados(fichas));
   const primeiros = cat.fundador.valor;
-  return { entrada, plus, completo, ...(primeiros && primeiros < completo && vagas ? { primeiros, vagas } : {}), ...(cat.zap ? { zap: cat.zap.replace(/\D/g, '') } : {}) };
+  return { entrada, plus, completo, ...(primeiros && primeiros < completo && vagas ? { primeiros, vagas } : {}), ...(cat.anualMeses < 12 ? { anual: cat.anualMeses } : {}), ...(cat.zap ? { zap: cat.zap.replace(/\D/g, '') } : {}) };
 }
 /** Os três planos novos num catálogo salvo antes deles; os antigos saem de venda. */
 export const comPlanosNovos = (c: CatalogoComercial): CatalogoComercial => ({

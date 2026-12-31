@@ -27,6 +27,9 @@
     return it.g + ' × ' + ud;
   }
 
+  /** Desconto em %, sempre para baixo: 24,7% vira 24. Sem desconto de verdade, 0. */
+  function descontoPct(antes, agora) { return antes > agora && agora > 0 ? Math.floor(((antes - agora) / antes) * 100 + 1e-9) : 0; }
+
   /** Preço de g gramas, em centavos, com meio para cima. pk = centavos por quilo. Só usa números inteiros. */
   function precoItem(g, pk) {
     return Math.floor((g * pk + 500) / 1000);
@@ -719,6 +722,7 @@
     ORIGENS: ORIGENS, origemDaVisita: origemDaVisita, diaBrasilia: diaBrasilia, escritaVisita: escritaVisita,
     resumoEntrega: resumoEntrega,
     avaliarCupom: avaliarCupom,
+    descontoPct: descontoPct,
     limparCodigo: limparCodigo,
     resumoCodigo: resumoCodigo,
     pixCopiaECola: pixCopiaECola,
@@ -727,6 +731,7 @@
     statusRestaurante: statusRestaurante,
     temaRestaurante: temaRestaurante,
     contraste: contraste,
+    textoSobre: textoSobre,
     ajustarContraste: ajustarContraste,
     PAGAMENTOS: PAGAMENTOS,
     ROTULO_ORIGEM: ROTULO_ORIGEM,

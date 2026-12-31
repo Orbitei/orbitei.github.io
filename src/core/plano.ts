@@ -103,10 +103,12 @@ export interface PlanosNaTela {
   /** preço dos primeiros clientes no Completo; vazio = acabaram as vagas */
   primeiros?: number;
   vagas?: number;
+  /** no anual, paga quantos meses e usa 12 (vazio ou 12 = sem desconto) */
+  anual?: number;
   /** WhatsApp do Orbitei (só números) */
   zap?: string;
 }
-export const PLANOS_NA_TELA: PlanosNaTela = { entrada: 4990, plus: 7990, completo: 11990 };
+export const PLANOS_NA_TELA: PlanosNaTela = { entrada: 4990, plus: 7990, completo: 11990, anual: 10 };
 export const EMAIL_ORBITEI = 'suporteorbitei.19@gmail.com';
 
 export function planosNaTela(raw: unknown): PlanosNaTela {
@@ -115,7 +117,7 @@ export function planosNaTela(raw: unknown): PlanosNaTela {
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
   if (!n(r.entrada) || !n(r.plus) || !n(r.completo)) return PLANOS_NA_TELA;
   const zap = typeof r.zap === 'string' ? r.zap.replace(/\D/g, '').slice(0, 15) : '';
-  return { entrada: n(r.entrada), plus: n(r.plus), completo: n(r.completo), ...(n(r.primeiros) && n(r.vagas) ? { primeiros: n(r.primeiros), vagas: n(r.vagas) } : {}), ...(zap.length >= 10 ? { zap } : {}) };
+  return { entrada: n(r.entrada), plus: n(r.plus), completo: n(r.completo), ...(n(r.primeiros) && n(r.vagas) ? { primeiros: n(r.primeiros), vagas: n(r.vagas) } : {}), ...(n(r.anual) && n(r.anual) < 12 ? { anual: n(r.anual) } : {}), ...(zap.length >= 10 ? { zap } : {}) };
 }
 
 /** O que vem em cada plano: cada um soma com o anterior. */
@@ -157,6 +159,9 @@ export const PLANOS: {
 
 /** Linhas de "Comparar tudo": cada recurso e em quais planos ele vem. */
 export const COMPARAR = PLANOS.flatMap((p, k) => p.itens.filter((i) => !/pessoas? na equipe/.test(i)).map((nome) => ({ nome, em: PLANOS.map((_, j) => j >= k) })));
+
+/** Desconto do plano anual em %, arredondado para baixo. */
+export const descontoAnual = (meses?: number) => (meses && meses < 12 ? Math.floor(((12 - meses) / 12) * 100) : 0);
 
 /** Quanto custa a mais por dia que o plano de baixo (mês de 30 dias), em centavos. */
 export const porDia = (preco: number, base = 0) => Math.max(0, Math.round((preco - base) / 30));

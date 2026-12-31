@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { formatBRL } from '../core/money';
-import { COMPARAR, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, type Pacote, type PlanosNaTela } from '../core/plano';
+import { Tiquete } from '../components/Tiquete';
+import { COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, type Pacote, type PlanosNaTela } from '../core/plano';
 import { linkZapTexto } from '../core/zapLink';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useDocumentTitle } from '../ui/feedback';
@@ -79,6 +80,22 @@ export default function Planos() {
             );
           })}
         </div>
+      )}
+      {p && descontoAnual(p.anual) > 0 && (
+        <section className="pl-anual" aria-label="Plano anual">
+          <Tiquete faixa="No anual" pct={descontoAnual(p.anual)} texto={`${12 - p.anual!} meses grátis`} />
+          <div>
+            <h2>Pague {p.anual} meses e use 12</h2>
+            <ul>
+              {PLANOS.map((x) => (
+                <li key={x.id}>
+                  <span>{NOME_PACOTE[x.id]}</span> <b>{reais(p[x.id] * p.anual!)}</b> <small>economize {reais(p[x.id] * (12 - p.anual!))}</small>
+                </li>
+              ))}
+            </ul>
+            <p>Pago de uma vez, no Pix. Se cancelar depois dos 7 dias, o plano vai até o fim do ano pago.</p>
+          </div>
+        </section>
       )}
       {p && (
         <details className="pl-comparar">

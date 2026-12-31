@@ -1459,6 +1459,18 @@ html.arte-story .dc .dc-foto.quadro > * { width: 232px; height: 232px; }
 .det-barra .stp.grande .stp-v { min-width: 26px; }
 .det-barra .b { flex: 1; min-width: 0; margin: 0; min-height: 50px; padding: 0 12px; white-space: nowrap; }
 @media (max-width: 339px) { .det-barra { gap: 8px; padding-inline: 10px; } .det-barra .stp.grande .stp-bt { width: 38px; } .det-barra .b { font-size: .92rem; } }
+/* tíquete de promoção, nas cores da loja */
+.tq { --tf: var(--r-dest, var(--d)); --tt: var(--r-dest-t, var(--on-d)); --furo: radial-gradient(circle 5px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat; position: relative; display: grid; justify-items: center; width: 100%; max-width: 180px; margin: 8px 0; padding: 6px 12px 12px; border-radius: 9px; background: var(--tf); color: var(--tt); font-family: var(--sans); text-align: center; -webkit-mask: var(--furo); mask: var(--furo); }
+.tq::after { content: ''; position: absolute; inset: 15px 8px 5px; border: 1.5px dashed currentColor; border-radius: 6px; pointer-events: none; }
+.tq i { position: relative; z-index: 1; max-width: 100%; padding: 3px 11px; border-radius: 99px; background: var(--tt); color: var(--tf); font-size: .75rem; font-style: normal; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tq b { margin-top: 4px; font: 700 1.5rem/1 var(--serif); white-space: nowrap; }
+.tq u { font-size: .58em; text-decoration: none; }
+.tq > span { margin-top: 3px; font-size: .75rem; font-weight: 600; line-height: 1.25; }
+.tq.mini { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; width: fit-content; max-width: 100%; margin: 4px 0; padding: 5px 13px; }
+.tq.mini::after { inset: 3px 7px; border-width: 1px; }
+.tq.mini i { display: none; }
+.tq.mini b { margin: 0; font-size: 1.0625rem; }
+.tq.mini > span { margin: 0; }
 /* modelo com sabores */
 .sb-preco { margin: 2px 0 8px; font-size: 1.125rem; font-weight: 700; }
 .sb-ops { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }

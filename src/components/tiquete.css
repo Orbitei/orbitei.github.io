@@ -1,0 +1,7 @@
+/* Tíquete de desconto: o mesmo desenho em toda promoção do painel. No cardápio da loja ele usa as cores dela (cardapio.css). */
+.tq { --furo: radial-gradient(circle 5px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat; position: relative; display: grid; justify-items: center; margin: 6px 0 4px; padding: 6px 12px 12px; border-radius: 9px; background: #ffb81c; color: #132a13; text-align: center; -webkit-mask: var(--furo); mask: var(--furo); }
+.tq::after { content: ''; position: absolute; inset: 15px 8px 5px; border: 1.5px dashed #132a13; border-radius: 6px; pointer-events: none; }
+.tq i { position: relative; z-index: 1; padding: 3px 11px; border-radius: 99px; background: #132a13; color: #ffb81c; font-size: .75rem; font-style: normal; font-weight: 700; line-height: 1.2; }
+.tq b { margin-top: 4px; font: 800 clamp(1.25rem, 21cqi, 1.875rem)/1 var(--font-marca); letter-spacing: -.02em; white-space: nowrap; }
+.tq u { text-decoration: none; font-size: .56em; letter-spacing: 0; }
+.tq span { margin-top: 3px; font-size: .75rem; font-weight: 650; line-height: 1.25; }

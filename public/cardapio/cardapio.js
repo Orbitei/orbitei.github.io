@@ -1068,7 +1068,7 @@
     var li = h('li', { class: 'linha' + (g ? ' no-pedido' : '') },
       h('a', { class: 'linha-foto', href: href, tabindex: '-1', 'aria-hidden': 'true' }, bolinha(it)),
       h('a', { class: 'linha-meio', href: href },
-        h('span', { class: 'linha-nome' }, it.n, it.s ? h('em', { class: 'selo', text: it.s }) : null),
+        h('span', { class: 'linha-nome' }, it.n, tiquete(it, true), it.s && !tiquete(it) ? h('em', { class: 'selo', text: it.s }) : null),
         h('span', { class: 'linha-preco' + (it.pa ? ' promo' : '') }, h('b', { text: por100(it.pk) }), it.pa ? h('s', { text: por100(it.pa) }) : null, h('small', { text: ' / 100 g' }))),
       dir);
     return li;
@@ -1089,7 +1089,7 @@
     var li = h('li', { class: 'linha' + (q || totalCom(it.chave) ? ' no-pedido' : '') },
       h('a', { class: 'linha-foto', href: href, tabindex: '-1', 'aria-hidden': 'true' }, bolinha(it)),
       h.apply(null, ['a', { class: 'linha-meio', href: href },
-        h('span', { class: 'linha-nome' }, it.n, it.s ? h('em', { class: 'selo', text: it.s }) : null),
+        h('span', { class: 'linha-nome' }, it.n, tiquete(it, true), it.s && !tiquete(it) ? h('em', { class: 'selo', text: it.s }) : null),
         h.apply(null, ['span', { class: 'linha-preco' + (it.pa ? ' promo' : '') }].concat(precoPartes(it, ' ')))]),
       dir);
     return li;
@@ -1710,7 +1710,7 @@
     if (porUn(it)) return telaProdutoUn(it, chave);
     var escolhido = pesoPadrao(chave);
     var tags = h('div', { class: 'tags' });
-    if (it.s) tags.appendChild(h('span', { class: 'tag p', text: it.s }));
+    if (it.s && !L.descontoPct(it.pa, porUn(it) ? it.pu : it.pk)) tags.appendChild(h('span', { class: 'tag p', text: it.s }));
     if (it.mv) tags.appendChild(h('span', { class: 'tag', text: 'Mais vendido' }));
     if (it.gl === 'n') tags.appendChild(h('span', { class: 'tag', text: 'Sem glúten' }));
     if (it.eg) tags.appendChild(h('span', { class: 'tag repo-tag', text: 'Em reposição' }));
@@ -1780,6 +1780,7 @@
       h('div', { class: 'det' },
         h('h1', { text: it.n }),
         h('p', { class: 'det-preco' + (it.pa ? ' promo' : '') }, h('b', { text: por100(it.pk) }), it.pa ? h('s', { text: por100(it.pa) }) : null, h('small', { text: ' / 100 g · ' + L.brl(it.pk) + ' / kg' })),
+        tiquete(it),
         tags,
         oQueVem,
         info.length ? h('div', { class: 'det-info' }, info[0], info[1]) : null,
@@ -1830,7 +1831,7 @@
     });
     atualizar();
     var tags = h('div', { class: 'tags' });
-    if (it.s) tags.appendChild(h('span', { class: 'tag p', text: it.s }));
+    if (it.s && !L.descontoPct(it.pa, porUn(it) ? it.pu : it.pk)) tags.appendChild(h('span', { class: 'tag p', text: it.s }));
     if (it.mv) tags.appendChild(h('span', { class: 'tag', text: COMIDA ? 'Mais pedido' : 'Mais vendido' }));
     if (it.eg) tags.appendChild(h('span', { class: 'tag repo-tag', text: 'Em reposição' }));
     if (it.gl === 'n') tags.appendChild(h('span', { class: 'tag', text: 'Sem glúten' }));
@@ -1848,6 +1849,7 @@
       h('div', { class: 'det' },
         h('h1', { text: mt ? mt.n : it.n }),
         h.apply(null, ['p', { class: 'det-preco' + (it.pa ? ' promo' : '') }].concat(precoPartes(it, ' '))),
+        mt ? null : tiquete(it),
         mt ? null : selinhoBrinde(it.i), mt ? null : notaBrinde(it.i),
         tags.childNodes.length ? tags : null,
         mt ? h('p', { class: 'det-chamada', text: frasesMonte(mt).replace(/[.!]?$/, '.') + ' A base é ' + it.n.toLowerCase() + '.' }) : it.ch ? h('p', { class: 'det-chamada', text: it.ch }) : null,
@@ -2301,6 +2303,24 @@
     bloco.appendChild(img);
     return bloco;
   }
+  /** Promoção: o tíquete com o selo da loja, a % e quanto se economiza. Fora de promoção, nada. */
+  function corTiquete() {
+    var c = dados.loja.cores || {}, ok = function (x) { return /^#[0-9a-f]{6}$/i.test(x || ''); };
+    var d = ok(c.d) ? c.d : '#FFB81C', cs = getComputedStyle(document.documentElement);
+    var fundo = [cs.getPropertyValue('--r-sup').trim(), cs.getPropertyValue('--r-bg').trim(), cs.getPropertyValue('--card').trim()].filter(ok)[0];
+    // o destaque da loja é quase a cor do cartão: o tíquete inverte para não sumir
+    if (fundo && L.contraste(d, fundo) < 1.35) d = L.textoSobre(fundo, '#FFFFFF', '#141210');
+    return '--tf:' + d + ';--tt:' + L.textoSobre(d, '#FFFFFF', '#141210');
+  }
+  function tiquete(it, mini) {
+    var un = porUn(it), agora = un ? it.pu : it.pk, pct = L.descontoPct(it.pa, agora);
+    if (!pct) return null;
+    var eco = it.pa - agora, txt = un ? L.brl(eco) : por100(eco) + ' em 100 g';
+    return h('span', { class: 'tq' + (mini ? ' mini' : ''), style: corTiquete() },
+      h('i', { text: it.s && it.s !== 'Promoção' ? it.s : 'Aproveite' }),
+      h('b', null, pct + '% ', h('u', { text: 'OFF' })),
+      h('span', { text: 'economize ' + txt.replace('R$ ', 'R$\u00a0') }));
+  }
   function descR(it) { return String(it.ig || it.u || '').trim(); }
   function precoR(it) { return porUn(it) ? L.brl(it.pu) : por100(it.pk) + ' / 100 g'; }
 
@@ -2512,9 +2532,9 @@
       return h('article', { class: 'r-card' + (totalCom(it.chave) ? ' no-pedido' : '') },
         h('a', { class: 'r-card-link', href: href },
           arteR(it, 'r-card-foto') || h('span', { class: 'r-card-foto r-sem-ft', 'aria-hidden': 'true' }),
-          it.s ? h('em', { class: 'r-selo', text: it.s }) : null,
+          it.s && !tiquete(it) ? h('em', { class: 'r-selo', text: it.s }) : null,
           h('strong', { class: 'r-card-nome', text: it.n }),
-          selinhoBrinde(it.i), it.ch ? h('span', { class: 'r-chamada', text: it.ch }) : null,
+          tiquete(it), selinhoBrinde(it.i), it.ch ? h('span', { class: 'r-chamada', text: it.ch }) : null,
           d ? h('span', { class: 'r-card-desc', text: d }) : null,
           d && d.length > 52 ? h('span', { class: 'r-card-mais', text: 'Ver o que vem' }) : null),
         h('div', { class: 'r-card-pe' },
@@ -2529,7 +2549,7 @@
         soTexto ? null : h('a', { class: 'r-linha-foto', href: href, tabindex: '-1', 'aria-hidden': 'true' }, arteR(it) || h('span', { class: 'r-sem-ft' })),
         h('div', { class: 'r-linha-meio' },
           h('a', { class: 'r-card-nome', href: href, text: it.n }),
-          selinhoBrinde(it.i), it.ch ? h('span', { class: 'r-chamada', text: it.ch }) : null,
+          tiquete(it, true), selinhoBrinde(it.i), it.ch ? h('span', { class: 'r-chamada', text: it.ch }) : null,
           d ? h('p', { class: 'r-card-desc', text: d }) : null,
           h('span', { class: 'r-preco' }, it.pa ? h('s', { text: porUn(it) ? L.brl(it.pa) : por100(it.pa) }) : null, precoR(it))),
         botaoR(it, refazer));
@@ -2748,7 +2768,7 @@
   function slideCasaR(c, n, total) {
     var d = c.casa, it = c.it, un = it && porUn(it);
     // a promoção só mostra o "de" e a % quando o preço promocional está ligado no produto
-    var pct = d.t === 'p' && un && it.pa > it.pu ? Math.round((1 - it.pu / it.pa) * 100) : 0;
+    var pct = d.t === 'p' && un && it.pa > it.pu ? L.descontoPct(it.pa, it.pu) : 0;
     // selo escrito pela loja: a última palavra é a grande ("Fritas grátis")
     var sp = typeof d.s === 'string' ? d.s.trim().split(/\s+/).filter(Boolean) : [];
     var selo = sp.length ? [sp.slice(0, -1).join(' '), sp[sp.length - 1]] : d.br ? [d.br.n, 'grátis'] : d.t === 'n' ? ['novo na', 'casa'] : pct ? ['menos', pct + '%'] : null;

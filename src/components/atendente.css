@@ -24,12 +24,6 @@
 .at-pacotes { align-items: stretch; }
 .at-pacotes button { align-content: start; }
 .at-pacotes button { grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
-.at-tiquete { --furo: radial-gradient(circle 5px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat; position: relative; display: grid; justify-items: center; margin: 6px 0 4px; padding: 6px 12px 12px; border-radius: 9px; background: #ffb81c; color: #132a13; text-align: center; -webkit-mask: var(--furo); mask: var(--furo); }
-.at-tiquete::after { content: ''; position: absolute; inset: 15px 8px 5px; border: 1.5px dashed #132a13; border-radius: 6px; pointer-events: none; }
-.at-tiquete i { position: relative; z-index: 1; padding: 3px 11px; border-radius: 99px; background: #132a13; color: #ffb81c; font-size: .75rem; font-style: normal; font-weight: 700; line-height: 1.2; }
-.at-tiquete b { margin-top: 4px; font: 800 clamp(1.25rem, 21cqi, 1.875rem)/1 var(--font-marca); letter-spacing: -.02em; white-space: nowrap; }
-.at-tiquete u { text-decoration: none; font-size: .56em; letter-spacing: 0; }
-.at-tiquete span { margin-top: 3px; font-size: .75rem; font-weight: 650; line-height: 1.25; }
 .at-pacotes button[aria-checked=true] small { color: inherit; }
 .at .at-qtd { max-width: 200px; }
 .at-pedir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -38,13 +32,18 @@
 .at-regua label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .at-regua label b { font-size: 1.25rem; }
 .at-regua input { width: 100%; height: 44px; margin: 0; accent-color: var(--primary); }
-.at-res { padding: 18px 20px; border-radius: 16px; background: #faf4d3; color: #132a13; }
-.at-res strong { display: block; margin: 2px 0 8px; font-size: 1.75rem; line-height: 1.15; }
-.at-res p { margin: 4px 0 0; }
+.at-res { position: relative; margin: 10px 6px 10px 0; padding: 34px 22px 26px; border-radius: 2px 2px 26px 2px; background: linear-gradient(#f7dc6a, #fbe88f 26%, #fdeea4); color: #1d3a8a; font-family: 'Caveat Variable', cursive; transform: rotate(-1.6deg); box-shadow: 0 1px 1px rgb(0 0 0 / .12), 0 14px 18px -10px rgb(60 45 0 / .42); }
+.at-res::before { content: ''; position: absolute; top: -11px; left: 50%; width: 92px; height: 26px; margin-left: -46px; background: rgb(222 214 184 / .78); box-shadow: 0 1px 2px rgb(0 0 0 / .2); transform: rotate(2deg); }
+.at-res::after { content: ''; position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; border-radius: 26px 0 0 0; background: linear-gradient(135deg, #e6c94e, #f5dc7c 55%, #0000 56%); }
+.at-res span { font-size: 1.625rem; line-height: 1.1; }
+.at-res strong { display: inline-block; margin: 2px 0 8px; padding-bottom: 6px; font-size: clamp(2.5rem, 11vw, 3.25rem); font-weight: 700; line-height: .95; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M2 6C40 1 80 9 120 4s58 0 78 1' fill='none' stroke='%23c62828' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") bottom / 100% 9px no-repeat; }
+.at-res > span { display: block; }
+.at-res p { margin: 4px 0 0; font-size: 1.625rem; font-weight: 500; line-height: 1.1; }
+.at-res p b { font-weight: 700; white-space: nowrap; }
 .at-regras summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .at-regras ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 @media (max-width: 900px) { .at-pacotes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .at-sim { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
 @media (max-width: 420px) { .at-pacotes button { padding: 13px 12px; } .at-pacotes strong { font-size: 1.25rem; } .at-dias div { gap: 4px; } .at-dias button { font-size: .8125rem; } }
 @media (prefers-reduced-motion: reduce) { .at-chave i::after { transition: none; } }
 .at-outros { margin: 28px 0 12px; font-size: 1.25rem; }
-@media (max-width: 350px) { .at-pacotes { grid-template-columns: minmax(0, 1fr); } .at-tiquete { width: 160px; } }
+@media (max-width: 350px) { .at-pacotes { grid-template-columns: minmax(0, 1fr); } .at-pacotes .tq { width: 160px; } }
