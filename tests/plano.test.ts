@@ -61,11 +61,11 @@ describe('plano da loja', () => {
   it('preços: 49,90, 79,90 e 119,90 para todos; a oferta de lançamento só existe se abrir vagas', () => {
     expect(PLANOS.map((p) => PLANOS_NA_TELA[p.id])).toEqual([4990, 7990, 11990]);
     expect(['entrada', 'plus', 'completo'].map((p) => mensalidade(f({ planoId: p, fundador: true }), C))).toEqual([4990, 7990, 7990]);
-    expect(planosParaLojas(C, [])).toEqual({ entrada: 4990, plus: 7990, completo: 11990   expect([10, 11, 12, undefined].map(descontoAnual)).toEqual([16, 8, 0, 0]);
-  });
+    expect(planosParaLojas(C, [])).toEqual({ entrada: 4990, plus: 7990, completo: 11990, anual: 10 });
+    expect([10, 11, 12, undefined].map(descontoAnual)).toEqual([16, 8, 0, 0]);
     const O = { ...C, fundador: { ...C.fundador, vagas: 10 } };
-    expect(planosParaLojas(O, [f({ fundador: true })])).toEqual({ entrada: 4990, plus: 7990, completo: 11990, primeiros: 7990, vagas: 9 });
-    expect(planosParaLojas(O, Array.from({ length: 10 }, () => f({ fundador: true })))).toEqual({ entrada: 4990, plus: 7990, completo: 11990 });
+    expect(planosParaLojas(O, [f({ fundador: true })])).toEqual({ entrada: 4990, plus: 7990, completo: 11990, anual: 10, primeiros: 7990, vagas: 9 });
+    expect(planosParaLojas(O, Array.from({ length: 10 }, () => f({ fundador: true })))).toEqual({ entrada: 4990, plus: 7990, completo: 11990, anual: 10 });
   });
   it('catálogo salvo antes: os novos entram e os antigos só saem de venda', () => {
     const n = comPlanosNovos({ ...C, planos: [{ id: 'medio', nome: 'Médio', preco: 8900, descricao: '', itens: [], ativo: true }, { id: 'completo', nome: 'Completo', preco: 14900, descricao: '', itens: [], ativo: true }] });
