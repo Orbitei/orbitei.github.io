@@ -14,6 +14,8 @@
 .pl > * { margin: 0; }
 .pl h3 { color: #ffb81c; font: 700 1.875rem/1 var(--font-marca); }
 .pl h3 small { display: block; color: #faf4d3; font-size: 1.125rem; }
+.pl:not(.meio) { position: relative; padding-left: 40px; }
+.pl:not(.meio)::after { content: ''; position: absolute; left: 16px; top: 24px; bottom: 24px; width: 3px; opacity: .55; background: repeating-linear-gradient(#faf4d3 0 15px, transparent 15px 26px); }
 .pl-ganho { margin-top: 8px; font-weight: 600; }
 .pl .pl-preco { margin: 18px 0 8px; font: 700 clamp(3.5rem, 9.4cqi, 5.25rem)/.8 var(--font-marca); letter-spacing: -.02em; white-space: nowrap; color: #ffb81c; }
 .pl-preco > span { display: inline-flex; align-items: flex-start; }
