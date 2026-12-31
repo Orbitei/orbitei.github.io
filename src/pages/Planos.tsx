@@ -1,16 +1,29 @@
 import { useEffect, useState } from 'react';
 import { formatBRL } from '../core/money';
 import { Tiquete } from '../components/Tiquete';
-import { COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, type Pacote, type PlanosNaTela } from '../core/plano';
+import { COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, RECOMENDADO, type Pacote, type PlanosNaTela } from '../core/plano';
 import { linkZapTexto } from '../core/zapLink';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useDocumentTitle } from '../ui/feedback';
 import { usePlano } from '../ui/plano';
 import { PageHeader } from '../ui/ui';
+import fundo from '../assets/planos-fundo.webp';
 import '../components/planos.css';
 
 // o R$ não se separa do número na quebra de linha
 const reais = (c: number) => formatBRL(c).replace(/ /g, '\u00a0');
+
+/** Preço de cartaz: o número grande, com R$ e centavos pequenos. */
+function Preco({ valor }: { valor: number }) {
+  const [int, cent] = (valor / 100).toFixed(2).split('.');
+  return (
+    <p className="pl-preco">
+      <span className="sr-only">{reais(valor)} por mês</span>
+      <span aria-hidden="true"><small>R$</small>{int}<sup>,{cent}</sup></span>
+      <em aria-hidden="true">por mês</em>
+    </p>
+  );
+}
 
 /** O que vem em cada plano, em qual a loja está, e o pedido de troca (a equipe Orbitei confirma). */
 export default function Planos() {
@@ -52,34 +65,35 @@ export default function Planos() {
         </section>
       )}
       {p && (
-        <div className="pl-tres">
-          {PLANOS.map((x, k) => {
-            // vaga dos primeiros: o preço que a loja paga de verdade é o que aparece grande
-            const vaga = x.id === 'completo' && atual !== 'completo' ? p.primeiros : undefined;
-            const antes = PLANOS[k - 1];
-            const dia = antes ? porDia(vaga ?? p[x.id], p[antes.id]) : porDia(p[x.id]);
-            return (
-              <section key={x.id} className={`pl p${k} ${x.id === 'completo' ? 'co' : ''}`} aria-label={`Plano ${NOME_PACOTE[x.id]}`}>
-                {x.id === 'completo' && <p className="pl-selo">{vaga ? (p.vagas === 1 ? `Última vaga a ${reais(vaga)}` : `${p.vagas} vagas a ${reais(vaga)}`) : 'O mais completo'}</p>}
-                <h2>{NOME_PACOTE[x.id]}</h2>
-                <p className="pl-ganho">{x.ganho}</p>
-                <p className="pl-preco">{reais(vaga ?? p[x.id])} <small>por mês</small></p>
-                <p className="pl-dia">
-                  {!antes ? `Dá ${reais(dia)} por dia.` : dia === 0 ? `O mesmo preço do ${NOME_PACOTE[antes.id]}, com o lucro na tela.` : `Só ${reais(dia)} por dia a mais que o ${NOME_PACOTE[antes.id]}.`}
-                </p>
-                {vaga && <p className="pl-normal">Preço normal: {reais(p.completo)}. Quem entra agora paga {reais(vaga)} enquanto continuar assinando.</p>}
-                {k > 0 && (
-                  <ul className="pl-pilha" aria-label="Já vem junto">
-                    {PLANOS.slice(0, k).map((b) => <li key={b.id}>Tudo do {NOME_PACOTE[b.id]}</li>)}
+        <section className="pl-palco" aria-labelledby="pl-t" style={{ '--foto': `url(${fundo})` } as React.CSSProperties}>
+          <h2 id="pl-t">Escolha até onde <b>a sua loja vai</b></h2>
+          <div className="pl-tres">
+            {PLANOS.map((x, k) => {
+              // vaga dos primeiros: o preço que a loja paga de verdade é o que aparece grande
+              const vaga = x.id === 'completo' && atual !== 'completo' ? p.primeiros : undefined;
+              const antes = PLANOS[k - 1];
+              const dia = antes ? porDia(vaga ?? p[x.id], p[antes.id]) : porDia(p[x.id]);
+              return (
+                <section key={x.id} className={`pl p${k} ${x.id === RECOMENDADO ? 'meio' : ''}`} aria-label={`Plano ${NOME_PACOTE[x.id]}`}>
+                  {x.id === RECOMENDADO && <p className="pl-selo">Recomendado</p>}
+                  <h3><small>Plano</small> {NOME_PACOTE[x.id]}</h3>
+                  <p className="pl-ganho">{x.ganho}</p>
+                  <Preco valor={vaga ?? p[x.id]} />
+                  <p className="pl-dia">
+                    {!antes ? `Dá ${reais(dia)} por dia` : dia === 0 ? `O mesmo preço do ${NOME_PACOTE[antes.id]}` : `Só ${reais(dia)} por dia a mais que o ${NOME_PACOTE[antes.id]}`}
+                  </p>
+                  {vaga && <p className="pl-dia">{p.vagas === 1 ? 'Última vaga' : `${p.vagas} vagas`} com este preço. Normal: {reais(p.completo)}</p>}
+                  <ul className="pl-lista">
+                    {antes && <li className="tudo">Tudo do {NOME_PACOTE[antes.id]}</li>}
+                    {x.destaque.map((i) => <li key={i}>{i}</li>)}
                   </ul>
-                )}
-                {k > 0 && <p className="pl-soma">E mais:</p>}
-                <ul className="pl-lista">{x.destaque.map((i) => <li key={i}>{i}</li>)}</ul>
-                {botao(x.id, `Quero o ${NOME_PACOTE[x.id]}`)}
-              </section>
-            );
-          })}
-        </div>
+                  {botao(x.id, `Quero o ${NOME_PACOTE[x.id]}`)}
+                </section>
+              );
+            })}
+          </div>
+          <p className="pl-frase">Vender bem é bom. <b>Saber quanto sobra é melhor.</b></p>
+        </section>
       )}
       {p && descontoAnual(p.anual) > 0 && (
         <section className="pl-anual" aria-label="Plano anual">

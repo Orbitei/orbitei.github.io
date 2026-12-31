@@ -48,7 +48,7 @@ describe('plano da loja', () => {
     expect(textos[1]).not.toMatch(/sem limite|Painel de pedidos|Cupons/);
   });
   it('cartões: cada plano mostra mais que o anterior, e a comparação traz tudo', () => {
-    expect(PLANOS.map((p) => p.destaque.length)).toEqual([4, 5, 8]);
+    expect(PLANOS.map((p) => p.destaque.length)).toEqual([4, 5, 6]);
     expect(COMPARAR.filter((l) => l.em[0]).length).toBe(PLANOS[0].itens.length - 1);
     expect(COMPARAR.every((l) => l.em[2])).toBe(true);
     expect([porDia(4990), porDia(7990, 4990), porDia(11990, 7990), porDia(7990, 7990)]).toEqual([166, 100, 133, 0]);

@@ -121,6 +121,8 @@ export function planosNaTela(raw: unknown): PlanosNaTela {
 }
 
 /** O que vem em cada plano: cada um soma com o anterior. */
+/** O do meio vai em destaque. É recomendação nossa: não dizer "mais vendido" enquanto não for verdade. */
+export const RECOMENDADO: PacotePago = 'plus';
 export const PLANOS: {
   id: PacotePago;
   /** o resultado, em uma linha */
@@ -152,7 +154,7 @@ export const PLANOS: {
     ganho: 'Saiba quanto sobra',
     frase: 'Para saber o lucro e fazer o cliente voltar.',
     soma: 'Tudo do Gestão, mais:',
-    destaque: ['Lucro de cada item vendido', 'Preço sugerido com todos os custos', 'Compras do dia e quanto sobrou', 'Relatórios e resumo do ano para o MEI', 'Artes prontas para o Instagram', 'Cartão fidelidade', 'Mensagem para o cliente que sumiu', `${PESSOAS.completo} pessoas na equipe`],
+    destaque: ['Lucro e preço certo de cada item', 'Compras do dia e quanto sobrou', 'Relatórios e resumo do MEI', 'Artes prontas para o Instagram', 'Fidelidade e cliente que sumiu', `${PESSOAS.completo} pessoas na equipe`],
     itens: ['Lucro de cada item', 'Preço sugerido com todos os custos', 'Compras do dia e quanto sobrou', 'Relatórios completos', 'Resumo do ano para o MEI', 'Artes prontas para o Instagram', 'Cartão fidelidade', 'Mensagem para o cliente que sumiu', `${PESSOAS.completo} pessoas na equipe`],
   },
 ];
