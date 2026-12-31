@@ -119,26 +119,47 @@ export function planosNaTela(raw: unknown): PlanosNaTela {
 }
 
 /** O que vem em cada plano: cada um soma com o anterior. */
-export const PLANOS: { id: PacotePago; frase: string; soma: string; itens: string[] }[] = [
+export const PLANOS: {
+  id: PacotePago;
+  /** o resultado, em uma linha */
+  ganho: string;
+  frase: string;
+  soma: string;
+  /** o principal, no cartão: a lista cresce de plano em plano; o resto está em "Comparar tudo" */
+  destaque: string[];
+  itens: string[];
+}[] = [
   {
     id: 'entrada',
+    ganho: 'Receba pedidos',
     frase: 'Para vender pelo link e receber os pedidos.',
     soma: '',
+    destaque: ['Cardápio com link, QR e a sua marca', 'Itens sem limite, com adicionais', 'Pedidos no WhatsApp e no painel', `${PESSOAS.entrada} pessoas na equipe`],
     itens: ['Cardápio com link e QR', 'Sua logo e suas cores', 'Itens sem limite', 'Adicionais, combos e sabores', 'Pedidos no WhatsApp e no painel, com som', 'O cliente acompanha o pedido', 'Cupons, promoções e lançamentos', 'Taxa de entrega por bairro', 'Cardápio em PDF', `${PESSOAS.entrada} pessoas na equipe`],
   },
   {
     id: 'plus',
+    ganho: 'Organize a loja inteira',
     frase: 'Para organizar a cozinha, o balcão e o caixa.',
     soma: 'Tudo do Cardápio, mais:',
+    destaque: ['Tela da cozinha, com impressão automática', 'PDV, Pix e caixa do dia', 'Clientes, contas e fiado', 'Lista de compras e orçamentos', `${PESSOAS.plus} pessoas na equipe`],
     itens: ['Tela da cozinha, com impressão automática', 'PDV, Pix e caixa do dia', 'Clientes, contas e fiado', 'Organização de vendas de outras plataformas', 'Lista de compras e orçamentos', 'Balança e etiquetas', `${PESSOAS.plus} pessoas na equipe`],
   },
   {
     id: 'completo',
+    ganho: 'Saiba quanto sobra',
     frase: 'Para saber o lucro e fazer o cliente voltar.',
     soma: 'Tudo do Gestão, mais:',
+    destaque: ['Lucro de cada item vendido', 'Preço sugerido com todos os custos', 'Compras do dia e quanto sobrou', 'Relatórios e resumo do ano para o MEI', 'Artes prontas para o Instagram', 'Cartão fidelidade', 'Mensagem para o cliente que sumiu', `${PESSOAS.completo} pessoas na equipe`],
     itens: ['Lucro de cada item', 'Preço sugerido com todos os custos', 'Compras do dia e quanto sobrou', 'Relatórios completos', 'Resumo do ano para o MEI', 'Artes prontas para o Instagram', 'Cartão fidelidade', 'Mensagem para o cliente que sumiu', `${PESSOAS.completo} pessoas na equipe`],
   },
 ];
+
+/** Linhas de "Comparar tudo": cada recurso e em quais planos ele vem. */
+export const COMPARAR = PLANOS.flatMap((p, k) => p.itens.filter((i) => !/pessoas? na equipe/.test(i)).map((nome) => ({ nome, em: PLANOS.map((_, j) => j >= k) })));
+
+/** Quanto custa a mais por dia que o plano de baixo (mês de 30 dias), em centavos. */
+export const porDia = (preco: number, base = 0) => Math.max(0, Math.round((preco - base) / 30));
 
 export const mensagemEscolha = (loja: string, pacote: Pacote) => `Oi! Quero o plano ${NOME_PACOTE[pacote]} do Orbitei para a loja ${loja}.`;
 

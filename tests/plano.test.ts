@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOGO_PADRAO as C, comPlanosNovos, mensalidade, planosParaLojas, type FichaCliente } from '../src/core/comercial';
-import { cardapioNoPlano, conviteDoDia, diasDeTeste, pausaEm, PESSOAS, PLANOS, planosNaTela, PLANOS_NA_TELA, situacaoDoPlano, telaTrancada } from '../src/core/plano';
+import { cardapioNoPlano, COMPARAR, conviteDoDia, diasDeTeste, pausaEm, PESSOAS, PLANOS, planosNaTela, porDia, PLANOS_NA_TELA, situacaoDoPlano, telaTrancada } from '../src/core/plano';
 import { TELAS } from '../src/core/menu';
 import { TERMOS_VERSAO } from '../src/core/lojas';
 const T = Date.parse('2027-03-01T12:00:00Z');
@@ -46,6 +46,12 @@ describe('plano da loja', () => {
     const textos = PLANOS.map((p) => p.itens.join('|'));
     expect(textos[0]).toMatch(/Itens sem limite.*com som.*Cupons/);
     expect(textos[1]).not.toMatch(/sem limite|Painel de pedidos|Cupons/);
+  });
+  it('cartões: cada plano mostra mais que o anterior, e a comparação traz tudo', () => {
+    expect(PLANOS.map((p) => p.destaque.length)).toEqual([4, 5, 8]);
+    expect(COMPARAR.filter((l) => l.em[0]).length).toBe(PLANOS[0].itens.length - 1);
+    expect(COMPARAR.every((l) => l.em[2])).toBe(true);
+    expect([porDia(4990), porDia(7990, 4990), porDia(11990, 7990), porDia(7990, 7990)]).toEqual([166, 100, 133, 0]);
   });
   it('loja pausada: o link avisa sozinho na hora certa, sem mostrar os itens', () => {
     const arq = { v: 1, gerado: '', loja: { nome: 'L' }, categorias: [{ nome: 'c', itens: [{ i: '1' }] }] } as never;

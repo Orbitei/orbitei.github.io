@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatBRL } from '../core/money';
-import { diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PLANOS, planosNaTela, type Pacote, type PlanosNaTela } from '../core/plano';
+import { COMPARAR, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, type Pacote, type PlanosNaTela } from '../core/plano';
 import { linkZapTexto } from '../core/zapLink';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useDocumentTitle } from '../ui/feedback';
@@ -52,18 +52,60 @@ export default function Planos() {
       )}
       {p && (
         <div className="pl-tres">
-          {PLANOS.map((x) => (
-            <section key={x.id} className={`pl ${x.id === 'completo' ? 'co' : ''}`}>
-              <h2>{NOME_PACOTE[x.id]}</h2>
-              <p className="pl-preco">{reais(p[x.id])} <small>por mês</small></p>
-              {x.id === 'completo' && p.primeiros && atual !== 'completo' && <p className="pl-primeiros">{p.vagas === 1 ? 'Para o próximo cliente' : `Para os próximos ${p.vagas} clientes`}: {reais(p.primeiros)} enquanto continuar assinando.</p>}
-              <p>{x.frase}</p>
-              {x.soma && <p className="pl-soma">{x.soma}</p>}
-              <ul>{x.itens.map((i) => <li key={i}>{i}</li>)}</ul>
-              {botao(x.id, `Quero o plano ${NOME_PACOTE[x.id]}`)}
-            </section>
-          ))}
+          {PLANOS.map((x, k) => {
+            // vaga dos primeiros: o preço que a loja paga de verdade é o que aparece grande
+            const vaga = x.id === 'completo' && atual !== 'completo' ? p.primeiros : undefined;
+            const antes = PLANOS[k - 1];
+            const dia = antes ? porDia(vaga ?? p[x.id], p[antes.id]) : porDia(p[x.id]);
+            return (
+              <section key={x.id} className={`pl p${k} ${x.id === 'completo' ? 'co' : ''}`} aria-label={`Plano ${NOME_PACOTE[x.id]}`}>
+                {x.id === 'completo' && <p className="pl-selo">{vaga ? (p.vagas === 1 ? `Última vaga a ${reais(vaga)}` : `${p.vagas} vagas a ${reais(vaga)}`) : 'O mais completo'}</p>}
+                <h2>{NOME_PACOTE[x.id]}</h2>
+                <p className="pl-ganho">{x.ganho}</p>
+                <p className="pl-preco">{reais(vaga ?? p[x.id])} <small>por mês</small></p>
+                <p className="pl-dia">
+                  {!antes ? `Dá ${reais(dia)} por dia.` : dia === 0 ? `O mesmo preço do ${NOME_PACOTE[antes.id]}, com o lucro na tela.` : `Só ${reais(dia)} por dia a mais que o ${NOME_PACOTE[antes.id]}.`}
+                </p>
+                {vaga && <p className="pl-normal">Preço normal: {reais(p.completo)}. Quem entra agora paga {reais(vaga)} enquanto continuar assinando.</p>}
+                {k > 0 && (
+                  <ul className="pl-pilha" aria-label="Já vem junto">
+                    {PLANOS.slice(0, k).map((b) => <li key={b.id}>Tudo do {NOME_PACOTE[b.id]}</li>)}
+                  </ul>
+                )}
+                {k > 0 && <p className="pl-soma">E mais:</p>}
+                <ul className="pl-lista">{x.destaque.map((i) => <li key={i}>{i}</li>)}</ul>
+                {botao(x.id, `Quero o ${NOME_PACOTE[x.id]}`)}
+              </section>
+            );
+          })}
         </div>
+      )}
+      {p && (
+        <details className="pl-comparar">
+          <summary>Comparar tudo</summary>
+          <div className="pl-tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col"><span className="sr-only">Recurso</span></th>
+                  {PLANOS.map((x) => <th key={x.id} scope="col">{NOME_PACOTE[x.id]}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Pessoas na equipe</th>
+                  {PLANOS.map((x) => <td key={x.id}>{PESSOAS[x.id]}</td>)}
+                </tr>
+                {COMPARAR.map((l) => (
+                  <tr key={l.nome}>
+                    <th scope="row">{l.nome}</th>
+                    {l.em.map((sim, k) => <td key={PLANOS[k].id}>{sim ? <i className="pl-sim" role="img" aria-label="Tem" /> : <span aria-label="Não tem">–</span>}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       )}
       <p className="muted">Subir de plano vale na hora. Descer vale a partir do próximo vencimento. Nada é apagado. O que ficou de fora fica guardado e volta inteiro se você voltar.</p>
     </div>
