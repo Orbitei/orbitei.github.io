@@ -22,7 +22,7 @@ export function cartoesDaCategoria(produtos: Product[], categoria: string, v: Pi
   const cmp = comparador(v.ordem);
   const lista = produtos.filter((p) => p.categoria === categoria && p.venda != null && p.venda > 0 && !fora.has(p.id)).sort(cmp);
   const tem = new Set(lista.map((p) => p.id));
-  const grupos = (v.grupos ?? []).map((g) => ({ g, ids: g.itens.map((i) => i.produtoId).filter((id) => tem.has(id)) })).filter((x) => x.ids.length >= (x.g.sabores ? 1 : 2));
+  const grupos = (v.grupos ?? []).filter((g) => !g.rascunho).map((g) => ({ g, ids: g.itens.map((i) => i.produtoId).filter((id) => tem.has(id)) })).filter((x) => x.ids.length >= (x.g.sabores ? 1 : 2));
   const doGrupo = new Map(grupos.flatMap((x) => x.ids.map((id) => [id, x] as const)));
   // os combos por tamanho saem na ordem em que a loja montou
   const vagas: number[] = [];

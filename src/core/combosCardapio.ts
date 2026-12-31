@@ -24,6 +24,8 @@ export interface GrupoVitrine {
   itens: OpcaoGrupo[];
   /** modelo com sabores (pote de doce, pizza, açaí): foto do modelo, e o cliente põe quantos quiser de cada sabor */
   sabores?: true;
+  /** ainda sendo montado: não vai para o cardápio até a loja pôr no ar */
+  rascunho?: true;
   foto?: string;
   /** a mesma foto, grande, guardada à parte */
   fotoG?: string;
@@ -100,7 +102,7 @@ export function lerGrupos(raw: unknown): GrupoVitrine[] {
     });
     const sab = g.sabores === true;
     if (itens.length < (sab ? 1 : 2)) return [];
-    return [{ id: g.id, nome: g.nome.slice(0, 60), desc: typeof g.desc === 'string' ? g.desc.slice(0, 160) : '', pergunta: typeof g.pergunta === 'string' && g.pergunta.trim() ? g.pergunta.slice(0, 60) : 'Escolha uma opção', ...(typeof g.selo === 'string' && g.selo.trim() ? { selo: g.selo.slice(0, 24) } : {}), itens, ...(sab ? { sabores: true as const } : {}), ...(sab && typeof g.foto === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(g.foto) && g.foto.length < 120_000 ? { foto: g.foto } : {}), ...(sab && typeof g.fotoG === 'string' && /^foto-[a-z0-9]{6,40}$/.test(g.fotoG) ? { fotoG: g.fotoG } : {}) }];
+    return [{ id: g.id, nome: g.nome.slice(0, 60), desc: typeof g.desc === 'string' ? g.desc.slice(0, 160) : '', pergunta: typeof g.pergunta === 'string' && g.pergunta.trim() ? g.pergunta.slice(0, 60) : 'Escolha uma opção', ...(typeof g.selo === 'string' && g.selo.trim() ? { selo: g.selo.slice(0, 24) } : {}), itens, ...(sab ? { sabores: true as const } : {}), ...(sab && g.rascunho === true ? { rascunho: true as const } : {}), ...(sab && typeof g.foto === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(g.foto) && g.foto.length < 120_000 ? { foto: g.foto } : {}), ...(sab && typeof g.fotoG === 'string' && /^foto-[a-z0-9]{6,40}$/.test(g.fotoG) ? { fotoG: g.fotoG } : {}) }];
   });
 }
 

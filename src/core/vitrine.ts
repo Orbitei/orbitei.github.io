@@ -503,6 +503,7 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   // cartões com escolha: só os produtos que estão no catálogo; com menos de 2, o grupo não aparece
   const grPub: GrupoPublicado[] = [];
   for (const g of v.grupos ?? []) {
+    if (g.rascunho) continue;
     const o = g.itens.filter((x) => porId.has(x.produtoId) && !porId.get(x.produtoId)!.gi && (!g.sabores || porId.get(x.produtoId)!.pu)).map((x) => ({ i: x.produtoId, r: (x.rotulo.trim() || porId.get(x.produtoId)!.n).slice(0, 60) }));
     if (o.length < (g.sabores ? 1 : 2)) continue;
     const comFoto = !!g.foto && fotos + g.foto.length <= LIMITE_FOTOS;

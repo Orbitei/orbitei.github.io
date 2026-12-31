@@ -29,7 +29,7 @@ export default function ModelosSabores() {
   const mudar = (id: string, patch: Partial<GrupoVitrine>) => gravar(todos.map((g) => (g.id === id ? { ...g, ...patch } : g)));
 
   async function apagar(g: GrupoVitrine) {
-    const ok = await confirm({ titulo: `Desfazer ${g.nome}?`, mensagem: 'O cartão sai do cardápio. Os sabores continuam em Produtos e passam a aparecer um por um.', confirmar: 'Desfazer' });
+    const ok = await confirm({ titulo: `Desfazer ${g.nome}?`, mensagem: g.rascunho ? 'O modelo é apagado. Os sabores continuam em Produtos, escondidos do cardápio.' : 'O cartão sai do cardápio. Os sabores continuam em Produtos e passam a aparecer um por um.', confirmar: 'Desfazer' });
     if (!ok) return;
     gravar(todos.filter((x) => x.id !== g.id));
     setAberto(null);
@@ -45,7 +45,7 @@ export default function ModelosSabores() {
           </Button>
         )}
       </div>
-      <p className="muted">O cliente vê a foto do modelo, toca e escolhe os sabores. Serve para pote de doce, açaí, pizza, suco e o que mais tiver sabor.</p>
+      <p className="muted">O cliente vê a foto, toca e escolhe os sabores. Serve para milk-shake, pote de doce, açaí e outras combinações. Só aparece no cardápio quando você puser.</p>
       {!novo && !modelos.length && (
         <div>
           <Button icon="plus" onClick={() => setNovo(true)}>
@@ -60,10 +60,11 @@ export default function ModelosSabores() {
           fechar={() => setNovo(false)}
           criar={(g, produtos) => {
             produtos.forEach((p) => act.salvarProduto(p));
-            gravar([...todos, g]);
+            // nasce rascunho: nada aparece para o cliente até a loja pôr no cardápio
+            gravar([...todos, { ...g, rascunho: true }], [...v.ocultos, ...produtos.map((p) => p.id)]);
             setNovo(false);
             setAberto(g.id);
-            toast(`${g.nome} já está no cardápio`);
+            toast(`${g.nome} salvo como rascunho`);
           }}
         />
       )}
@@ -71,7 +72,7 @@ export default function ModelosSabores() {
         <ul className="ms-lista">
           {modelos.map((g) => {
             const itens = g.itens.flatMap((i) => (porId.has(i.produtoId) ? [{ ...i, p: porId.get(i.produtoId)! }] : []));
-            const fora = itens.length > 0 && itens.every((i) => v.ocultos.includes(i.produtoId));
+            const fora = !!g.rascunho;
             const precos = itens.map((i) => i.p.venda ?? 0).filter((n) => n > 0);
             const min = Math.min(...precos);
             const on = aberto === g.id;
@@ -84,7 +85,7 @@ export default function ModelosSabores() {
                     <small className="muted">
                       {itens.length} sabor{itens.length === 1 ? '' : 'es'}
                       {precos.length ? ` · ${Math.max(...precos) > min ? 'a partir de ' : ''}${formatBRL(min)}` : ''}
-                      {fora ? ' · escondido' : ''}
+                      {fora ? ' · Rascunho' : ' · No cardápio'}
                     </small>
                   </span>
                   <span className="ms-abre">{on ? 'Fechar' : 'Editar'}</span>
@@ -100,11 +101,14 @@ export default function ModelosSabores() {
                     salvar={(p) => act.salvarProduto(p)}
                     juntar={(novos, criar) => {
                       if (criar) novos.forEach((p) => act.salvarProduto(p));
-                      mudar(g.id, { itens: [...g.itens, ...novos.map((p) => ({ produtoId: p.id, rotulo: rotulo(p.nome, g.nome) }))] });
+                      const itensNovos = [...g.itens, ...novos.map((p) => ({ produtoId: p.id, rotulo: rotulo(p.nome, g.nome) }))];
+                      // no rascunho, o sabor criado agora fica escondido; o produto que já vendia sozinho continua no ar
+                      gravar(todos.map((x) => (x.id === g.id ? { ...x, itens: itensNovos } : x)), fora && criar ? [...v.ocultos, ...novos.map((p) => p.id)] : v.ocultos);
                     }}
                     esconder={(sim) => {
                       const ids = new Set(g.itens.map((i) => i.produtoId));
-                      gravar(todos, sim ? [...new Set([...v.ocultos, ...ids])] : v.ocultos.filter((id) => !ids.has(id)));
+                      gravar(todos.map((x) => (x.id === g.id ? { ...x, rascunho: sim ? true : undefined } : x)), sim ? [...new Set([...v.ocultos, ...ids])] : v.ocultos.filter((id) => !ids.has(id)));
+                      toast(sim ? `${g.nome} saiu do cardápio` : `${g.nome} está no cardápio`);
                     }}
                     apagar={() => apagar(g)}
                   />
@@ -193,7 +197,7 @@ function NovoModelo({ categorias, nomes, criar, fechar }: { categorias: string[]
       <FotoModelo foto={foto.foto} nome={nome} por={setFoto} />
       <div className="form-grid">
         <Field label="Nome do modelo" erro={tentou ? erros.nome : null}>
-          {(id) => <input id={id} value={nome} maxLength={40} placeholder="Ex.: Pote de doce 200 ml" autoComplete="off" onChange={(e) => setNome(e.target.value)} />}
+          {(id) => <input id={id} value={nome} maxLength={40} placeholder="Ex.: Milk-shake 400 ml" autoComplete="off" onChange={(e) => setNome(e.target.value)} />}
         </Field>
         <Field label="Preço de cada um" erro={tentou ? erros.preco : null} hint="Depois dá para mudar por sabor.">
           {(id) => <MoneyInput id={id} value={preco} onChange={setPreco} />}
@@ -233,7 +237,7 @@ function Editor({ g, itens, fora, soltos, mudar, salvar, juntar, esconder, apaga
     mudar({ nome: n });
   }
   async function tirar(i: { produtoId: string; rotulo: string }) {
-    if (!(await confirm({ titulo: `Tirar ${i.rotulo}?`, mensagem: 'Ele sai deste modelo e continua em Produtos, aparecendo sozinho no cardápio. Se só acabou, marque “Acabou”.', confirmar: 'Tirar' }))) return;
+    if (!(await confirm({ titulo: `Tirar ${i.rotulo}?`, mensagem: fora ? 'Ele sai deste modelo e continua em Produtos.' : 'Ele sai deste modelo e continua em Produtos, aparecendo sozinho no cardápio. Se só acabou, marque “Acabou”.', confirmar: 'Tirar' }))) return;
     mudar({ itens: g.itens.filter((x) => x.produtoId !== i.produtoId) });
   }
   return (
@@ -241,7 +245,7 @@ function Editor({ g, itens, fora, soltos, mudar, salvar, juntar, esconder, apaga
       <FotoModelo foto={g.foto} nome={g.nome} por={(f) => mudar(f)} />
       <div className="form-grid">
         <Field label="Nome do modelo">{(id) => <input id={id} value={nome} maxLength={40} onChange={(e) => setNome(e.target.value)} onBlur={() => { if (!nome.trim()) setNome(g.nome); else if (nome.trim() !== g.nome) renomear(nome.trim()); }} />}</Field>
-        <Field label="Selo" hint="Opcional. Ex.: Novidade">{(id) => <input id={id} value={g.selo ?? ''} maxLength={24} onChange={(e) => mudar({ selo: e.target.value || undefined })} />}</Field>
+        <Field label="Selo" hint="Opcional. Ex.: Lançamento">{(id) => <input id={id} value={g.selo ?? ''} maxLength={24} onChange={(e) => mudar({ selo: e.target.value || undefined })} />}</Field>
         <Field label="Descrição" className="span-2" hint="Opcional. Ex.: tamanho, camadas, o que vem.">{(id) => <input id={id} value={g.desc} maxLength={160} onChange={(e) => mudar({ desc: e.target.value })} />}</Field>
       </div>
       <h3>Sabores</h3>
@@ -294,9 +298,7 @@ function Editor({ g, itens, fora, soltos, mudar, salvar, juntar, esconder, apaga
         </div>
       )}
       <div className="row-gap wrap ms-pe">
-        <label className="check">
-          <input type="checkbox" checked={!fora} onChange={(e) => esconder(!e.target.checked)} /> Aparece no cardápio
-        </label>
+        {fora ? <Button onClick={() => esconder(false)}>Pôr no cardápio</Button> : <Button variant="secondary" onClick={() => esconder(true)}>Tirar do cardápio</Button>}
         <Button variant="ghost" onClick={apagar}>Desfazer modelo</Button>
       </div>
     </div>

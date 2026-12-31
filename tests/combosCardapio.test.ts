@@ -56,6 +56,17 @@ describe('modelo com sabores', () => {
     expect(um.gr?.[0].o).toHaveLength(1);
     expect(cartoesDaCategoria(prods, 'Doces', vitrineDe(loja([g])))).toHaveLength(1);
   });
+  it('rascunho não vai para o cardápio', () => {
+    const r = { ...g, rascunho: true as const };
+    expect(lerGrupos([r])[0].rascunho).toBe(true);
+    const a = montarCardapio(lista, loja([r], prods.map((x) => x.id)), null).arquivo as unknown as { gr?: unknown[]; categorias: unknown[] };
+    expect(a.gr).toBeUndefined();
+    expect(a.categorias).toHaveLength(0);
+    // produto que já vendia sozinho segue no ar enquanto o modelo é montado
+    const b = montarCardapio(lista, loja([r], prods.slice(1).map((x) => x.id)), null).arquivo as unknown as { gr?: unknown[]; categorias: { itens: { gi?: string }[] }[] };
+    expect(b.categorias[0].itens).toHaveLength(1);
+    expect(b.categorias[0].itens[0].gi).toBeUndefined();
+  });
   it('foto que não é imagem não passa', () => {
     expect(lerGrupos([{ ...g, foto: 'javascript:1', fotoG: '../x' }])[0]).not.toHaveProperty('foto');
     expect(lerGrupos([{ ...g, foto: 'javascript:1', fotoG: '../x' }])[0]).not.toHaveProperty('fotoG');
