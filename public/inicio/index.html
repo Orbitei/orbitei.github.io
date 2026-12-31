@@ -1,317 +1,497 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<title>Orbitei: cardápio, pedidos e lucro do seu delivery</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Orbitei · Sua loja em órbita</title>
-<meta name="description" content="Cardápio ou catálogo, pedido no WhatsApp, Pix, caixa e estoque num lugar só. Com as cores da sua logo e sem taxa por pedido.">
+<meta name="description" content="Cardápio, pedidos, cozinha e caixa do seu delivery num lugar só, com o lucro de cada lanche à vista. O preço não sobe quando você vende mais.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="Orbitei · Sua loja em órbita">
-<meta property="og:description" content="Cardápio ou catálogo, pedido no WhatsApp, Pix, caixa e estoque num lugar só. Sem taxa por pedido.">
+<meta property="og:title" content="Vendeu bem. E sobrou quanto?">
+<meta property="og:description" content="Cardápio, pedidos, cozinha e caixa do seu delivery num lugar só. 15 dias grátis, sem cartão e sem taxa por pedido.">
 <meta property="og:image" content="__SITE__inicio/img/compartilhar.jpg">
 <meta property="og:url" content="__SITE__inicio/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1F3326">
+<meta name="theme-color" content="#0c1c0c">
 <link rel="icon" href="../icones/icone-192.png">
 <style>
-@font-face{font-family:Poppins;src:url(fontes/poppins-300.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:Kanit;src:url(fontes/kanit-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Anton;src:url(fontes/anton.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Poppins;src:url(fontes/poppins-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Poppins;src:url(fontes/poppins-500.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:Poppins;src:url(fontes/poppins-600.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:Poppins;src:url(fontes/poppins-700.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:Kanit;src:url(fontes/kanit-700.woff2) format("woff2");font-weight:700;font-display:swap}
-
-body{margin:0;background:#EFEBE1}
-[hidden]{display:none!important}
-a{color:#1F3326}a:hover{color:#C4601F}
-a:focus-visible,input:focus-visible{outline:3px solid #D2702F;outline-offset:3px}
-.k{font-family:Kanit,sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1}
-.rot{font:600 14px Poppins,sans-serif}
-@media (max-width:1024px){h1.k{font-size:64px!important}.menu{gap:18px!important}}
-@media (max-width:900px){.menu{display:none!important}header>a[href=".."],header>a[href="../"]{margin-left:auto}}
-@media (max-width:640px){.menu{display:none!important}header>a[href=".."],header>a[href="../"]{margin-left:auto}h1.k{font-size:60px!important}h2.k{font-size:40px!important}#tudo>div,#preco>div{padding:32px 24px!important}#abre{padding-bottom:32px!important;gap:24px!important}.planeta{width:100%;max-width:360px;height:auto}}
-.tipo-loja{display:block}
-.confia{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;color:#E7EBE4}
-.confia li::before{content:"✓";color:#E58A4E;font-weight:700;margin-right:6px}
-.passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;counter-reset:p}
-.passos li{counter-increment:p;background:#FFFCF5;border-radius:22px;padding:28px;font-size:16px;line-height:25px;color:#4B5448;display:flex;flex-direction:column;gap:6px}
-.passos li::before{content:counter(p);font:700 22px Kanit,sans-serif;color:#F7F6F2;background:#1F3326;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin-bottom:8px}
-.passos b{font-size:19px;color:#141A16;font-weight:600}
-.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:32px 48px;align-items:center}
-.calc-caixa{background:#FFFCF5;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:12px}
-.calc-real{display:flex;align-items:center;gap:8px;height:56px;border-radius:14px;border:2px solid #E1E4DE;background:#F7F6F2;padding:0 16px;font:600 20px Poppins,sans-serif}
-.calc-real input{border:0;background:none;font:inherit;width:100%;color:#141A16;outline:none}
-.calc-real:focus-within{outline:3px solid #D2702F;outline-offset:3px}
-.calc-planos{display:flex;flex-wrap:wrap;gap:8px}
-.calc-planos button{flex:1 1 150px;min-height:46px;border-radius:999px;border:1.5px solid #1F3326;background:#fff;color:#1F3326;font:600 15px Poppins,sans-serif;cursor:pointer}
-.calc-planos button[aria-checked=true]{background:#1F3326;color:#F7F6F2}
-.calc-planos button:focus-visible{outline:3px solid #D2702F;outline-offset:3px}
-.calc-res{display:flex;flex-direction:column;gap:2px;padding:18px 0 6px;border-top:1px solid #E1E4DE;margin-top:4px}
-.calc-res span{font-size:15px;color:#4B5448}
-.calc-res b{font:700 44px Kanit,sans-serif;color:#B4521A;letter-spacing:-.02em}
-.calc-cta{text-decoration:none;text-align:center;font-weight:600;font-size:16px;padding:16px 24px;border-radius:999px;background:#D2702F;color:#141A16}
-.trilho{scrollbar-width:thin}
-@media (max-width:640px){#veja h2.k{font-size:36px!important}}
+:root{--v:#132A13;--c:#FAF4D3;--m:#FFB81C;--papel:#FFFDF4;--fraco:#4d5c48;--linha:#dcd6b4}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--papel);color:var(--v);font:400 17px/1.6 Poppins,system-ui,sans-serif;color-scheme:light;overflow-x:clip}
+h1,h2,h3{font-family:Kanit,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:clamp(34px,4.4vw,54px)}
+h3{font-size:26px;line-height:1.15}
+p{margin:0}
+img{display:block;max-width:100%;height:auto}
+.w{width:min(1180px,100% - 40px);margin-inline:auto}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border:0;border-radius:14px;background:var(--m);color:var(--v);font:600 17px Poppins,sans-serif;text-decoration:none;cursor:pointer;text-align:center}
+.b.t{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}
+:focus-visible{outline:3px solid var(--m);outline-offset:3px}
+.claro :focus-visible{outline-color:var(--v)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
+<style>.falar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:0 0 30px}.falar a{color:inherit;overflow-wrap:anywhere}.duv h2{margin-bottom:18px}.pl-bt{text-decoration:none}</style>
 </head>
 <body>
-<div style="font-family: Poppins, system-ui, sans-serif; color: #141A16; background: #EFEBE1">
 
-<div style="background: #1F3326; color: #F7F6F2">
-<header style="max-width: 1240px; margin: 0 auto; padding: 22px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
-<img src="img/logo-escuro.svg" alt="Orbitei" style="height: 34px; width: auto">
-<nav class="menu" style="display: flex; flex-wrap: wrap; gap: 26px; font-size: 15px; flex: 1">
-<a href="#veja" style="text-decoration: none; color: #F7F6F2">Veja como fica</a>
-<a href="#modos" style="text-decoration: none; color: #F7F6F2">Para quem é</a>
-<a href="#tudo" style="text-decoration: none; color: #F7F6F2">O que vem junto</a>
-<a href="#comissao" style="text-decoration: none; color: #F7F6F2">Comissão</a>
-<a href="#duvidas" style="text-decoration: none; color: #F7F6F2">Dúvidas</a>
-<a href="../calculadora/" style="text-decoration: none; color: #F7F6F2">Calculadora de preço</a>
-<a href="#preco" hidden style="text-decoration: none; color: #F7F6F2">Preço</a>
-</nav>
-<a href="../" style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 20px; border-radius: 999px; border: 1.5px solid #F7F6F2; color: #F7F6F2">Entrar</a>
-</header>
+<style>
+.topo{background:var(--v);color:var(--c);overflow:clip}
+.topo header{display:flex;align-items:center;gap:30px;padding:22px 0;position:relative;z-index:2}
+.topo header img{height:34px;width:auto;margin-right:auto}
+.topo header a{color:inherit;text-decoration:none;font-weight:500;font-size:16px;min-height:44px;display:inline-flex;align-items:center}
+.topo header a:hover{text-decoration:underline;text-underline-offset:5px}
+.bts{display:flex;flex-wrap:wrap;gap:14px}
+.abre{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,600px);gap:0 24px;align-items:center;margin-top:-64px}
+.abre>div:first-child{padding:96px 0 90px;position:relative;z-index:1}
+h1{font-size:clamp(52px,7vw,94px);line-height:.96}
+.abre .sub{margin:24px 0 32px;font-size:20px;line-height:1.55;max-width:21.5em}
+.abre small{display:block;margin-top:18px;font-size:15px}
+.raio{position:relative;margin:0 0 0 auto;width:560px;max-width:100%;padding-right:46px}
+.raio .img{aspect-ratio:900/1240;display:grid;place-items:center}
+.raio .img img{width:100%;mix-blend-mode:lighten}
+.raio.redondo .img img{width:72%;aspect-ratio:1;object-fit:cover;border-radius:50%;mix-blend-mode:normal;box-shadow:0 0 0 12px #20391f}
+.raio ul{list-style:none;margin:0;padding:0}
+.raio li{position:absolute;display:flex;align-items:center;gap:10px;transform:translateY(-50%);font-size:15px;font-weight:500;white-space:nowrap}
+.raio li b{font:700 21px/1 Kanit,sans-serif;font-variant-numeric:tabular-nums}
+.raio li::before{content:"";width:30px;height:2px;background:var(--m)}
+.raio li.d{left:calc((100% - 46px)*.76)}
+.raio li.e{right:calc(100% - (100% - 46px)*.19);flex-direction:row-reverse}
+.raio.redondo li.d{left:calc((100% - 46px)*.8)}
+.raio.redondo li.e{right:calc(100% - (100% - 46px)*.17)}
+.raio.redondo li:nth-child(3){left:calc((100% - 46px)*.9)}.raio.redondo li:nth-child(3)::before{width:12px}
+.raio figcaption{position:absolute;right:0;bottom:3%;width:168px;font-size:14px;font-weight:500;line-height:1.35}
+.raio figcaption b{display:block;font:700 40px/1 Kanit,sans-serif;color:var(--m);margin-bottom:6px;white-space:nowrap}
+.raio figcaption small{display:block;font-size:13px;margin:4px 0 0}
+.faixa{background:var(--m);color:var(--v);transform:rotate(-1.4deg) scale(1.03);margin-bottom:-26px;position:relative;z-index:3}
+.faixa>div{display:flex;justify-content:center;gap:4px 8px;flex-wrap:wrap;margin:0 auto;padding:12px 4vw}
+.faixa button{min-height:46px;border:0;background:none;color:inherit;font:700 21px/1 Kanit,sans-serif;padding:0 16px 2px;border-radius:12px;cursor:pointer}
+.faixa button[aria-pressed=true]{background:var(--v);color:var(--c)}
+.faixa button:focus-visible{outline-color:var(--v)}
+@media(max-width:1120px){.abre{grid-template-columns:minmax(0,1fr);margin-top:0}.abre>div:first-child{padding:28px 0 0}.topo header a.n{display:none}.raio{margin:0 auto;width:min(520px,100%)}}
+@media(max-width:560px){.b{width:100%}.raio{padding:0;margin:14px auto 0}.raio li{font-size:13px;flex-direction:column!important;align-items:flex-start;gap:1px}.raio li::before{display:none}.raio li b{font-size:18px}.raio li span{white-space:normal;line-height:1.15;max-width:80px}.raio li.d,.raio.redondo li.d,.raio.redondo li:nth-child(3){left:81%}.raio li.e,.raio.redondo li.e{right:81%;align-items:flex-end;text-align:right}.raio.redondo .img{aspect-ratio:1.02}.raio.redondo .img img{width:62%}.raio figcaption{position:static;width:auto;text-align:center;padding:0 0 34px}.raio .img img{margin-bottom:0}.faixa>div{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:10px 20px;scrollbar-width:none}.faixa button{font-size:19px;white-space:nowrap;flex:none;padding:0 13px 2px}}
+</style>
+<div class="topo"><div class="w"><p class="fan" aria-hidden="true">Sobrou</p>
+  <header><img src="img/logo-escuro.svg" alt="Orbitei" width="150" height="34"><a class="n" href="#noite">Como funciona</a><a class="n" href="#serve">Serve para mim?</a><a class="n" href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></header>
+  <div class="abre">
+    <div>
+      <h1>Vendeu bem.<b>E sobrou quanto?</b></h1>
+      <p class="sub">Do hambúrguer ao açaí, o Orbitei soma cada ingrediente, desconta a taxa do app e mostra quanto fica com você.</p>
+      <div class="bts"><a class="b" href="../" data-ev="testar">Testar 15 dias grátis</a><a class="b t" href="#faca">Fazer a minha conta</a></div>
+      <small>Sem cartão. O preço não sobe quando você vende mais.</small>
+    </div>
+    <figure class="raio" id="raio">
+      <div class="img"><img id="rimg" src="img/r-burger.webp" width="900" height="1240" alt="Hambúrguer aberto em camadas"></div>
+      <ul id="rlista"></ul>
+      <figcaption><b id="rtotal"></b>é o que custa, com a embalagem <small>Valores de exemplo</small></figcaption>
+    </figure>
+  </div>
+</div>
+<div class="faixa"><div role="group" aria-label="Escolha uma comida e veja o custo" id="pratos"></div></div></div>
 
-<section id="abre" style="max-width: 1240px; margin: 0 auto; padding: 40px 24px 88px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 40px; align-items: center">
-<div style="display: flex; flex-direction: column; gap: 26px">
-<h1 class="k" style="margin: 0; font-size: 96px">Sua loja em órbita.</h1>
-<p style="margin: 0; font-weight: 400; font-size: 22px; line-height: 32px; max-width: 500px; color: #E7EBE4">Pedido no WhatsApp, Pix, caixa e estoque num lugar só. Com as cores da sua logo e sem taxa por pedido.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 12px">
-<a href="#criar" style="text-decoration: none; font-weight: 600; font-size: 16px; padding: 16px 28px; border-radius: 999px; background: #D2702F; color: #141A16">Criar minha loja</a>
-<a href="#veja" style="text-decoration: none; font-weight: 400; font-size: 16px; padding: 15px 26px; border-radius: 999px; border: 1.5px solid #F7F6F2; color: #F7F6F2">Ver como fica</a>
-</div>
-<ul class="confia" aria-label="Sem pegadinha">
-<li>Sem taxa por pedido</li><li>Teste grátis, sem cartão</li><li>Sem multa para cancelar</li><li>Tudo pelo celular</li>
-</ul>
-</div>
-<div style="display: flex; justify-content: center">
-<svg class="planeta" width="460" height="400" viewBox="0 0 460 400" role="img" aria-label="Um planeta com anel e três lojas em órbita">
-<g transform="rotate(-16 230 200)"><ellipse cx="230" cy="200" rx="215" ry="62" fill="none" stroke="#F7F6F2" stroke-opacity=".25" stroke-width="1.5"/></g>
-<g transform="rotate(-16 230 200)"><path d="M60 200 A170 44 0 0 1 400 200" fill="none" stroke="#D2702F" stroke-width="9" stroke-linecap="round"/></g>
-<circle cx="230" cy="200" r="104" fill="#F7F6F2"/>
-<g transform="rotate(-16 230 200)"><path d="M60 200 A170 44 0 0 0 400 200" fill="none" stroke="#1F3326" stroke-width="24"/><path d="M60 200 A170 44 0 0 0 400 200" fill="none" stroke="#D2702F" stroke-width="9" stroke-linecap="round"/></g>
-<circle cx="52" cy="268" r="20" fill="#C8231C" stroke="#1F3326" stroke-width="5"/>
-<circle cx="420" cy="126" r="16" fill="#4F7A63" stroke="#F7F6F2" stroke-width="4"/>
-<circle cx="372" cy="300" r="12" fill="#E37A8B"/>
-</svg>
-</div>
-</section>
-</div>
+<style>
+.conta{background:var(--c);color:var(--v);padding:28px 28px 46px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),95% 100%,90% calc(100% - 14px),85% 100%,80% calc(100% - 14px),75% 100%,70% calc(100% - 14px),65% 100%,60% calc(100% - 14px),55% 100%,50% calc(100% - 14px),45% 100%,40% calc(100% - 14px),35% 100%,30% calc(100% - 14px),25% 100%,20% calc(100% - 14px),15% 100%,10% calc(100% - 14px),5% 100%,0 calc(100% - 14px))}
+.conta h2{font-size:27px;margin-bottom:14px}
+.conta label{display:grid;grid-template-columns:1fr 138px;align-items:center;gap:12px;font-weight:500;font-size:16px;line-height:1.3;padding:6px 0}
+.campo{display:flex;align-items:center;gap:6px;height:48px;padding:0 12px;background:var(--papel);border:1px solid #bdb98f;border-radius:10px}
+.campo:focus-within{outline:3px solid var(--v);outline-offset:1px}
+.campo input{border:0;background:none;width:100%;font:600 18px Poppins,sans-serif;color:inherit;text-align:right;outline:0}
+.conta fieldset{border:0;margin:10px 0 14px;padding:0}
+.conta legend{padding:0 0 6px;font-weight:500;font-size:16px}
+.onde{display:grid;gap:6px}
+.onde button{display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center;padding:0 14px;border:1px solid #bdb98f;border-radius:10px;background:none;color:inherit;font:500 15.5px Poppins,sans-serif;cursor:pointer;text-align:left}
+.onde button[aria-checked=true]{background:var(--v);border-color:var(--v);color:var(--c)}
+.li{display:flex;justify-content:space-between;gap:14px;padding:5px 0;font-size:16px}
+.li b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sobra{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:2px dashed var(--v);margin-top:10px;padding-top:12px;font-weight:600}
+.sobra output{font:700 50px/1 Kanit,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.conta .obs{font-size:14px;line-height:1.45;color:var(--fraco);margin-top:8px}
+.faca{background:var(--c);padding:120px 0 96px}
+.faca .w{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,430px);align-items:center}
+.faca .foto{position:relative;margin-right:-70px}
+.faca .foto img{width:100%;aspect-ratio:1/.98;object-fit:cover;object-position:62% 50%;border-radius:28px}
+.faca .foto h2{position:absolute;left:0;bottom:0;background:var(--c);padding:22px 34px 0 0;border-radius:0 28px 0 0;max-width:9.5em}
+.faca .conta{background:var(--papel);z-index:1;filter:none}
+.faca .conta .campo{background:#fff}
+@media(max-width:940px){.faca{padding:90px 0 60px}.faca .w{grid-template-columns:minmax(0,1fr)}.faca .foto{margin:0}.faca .foto h2{font-size:32px;padding:16px 20px 12px 0}.faca .conta{max-width:none;margin-top:14px}}
+@media(max-width:480px){.conta{padding:24px 20px 42px}.conta label{grid-template-columns:1fr 124px}.sobra output{font-size:38px}}
+</style>
+<section class="faca claro" id="faca"><div class="w">
+  <div class="foto"><p class="fan" aria-hidden="true">Conta</p><img src="img/c-laptop.webp" width="900" height="644" alt="Dona de lanchonete de avental, olhando as contas no notebook"><h2>Faça a conta<br><b>com um prato&nbsp;seu</b></h2></div>
+  <form class="conta claro" id="conta" aria-label="Quanto sobra em um prato">
+      
+      <label for="preco">Preço do prato<span class="campo">R$ <input id="preco" inputmode="decimal" value="29,90" autocomplete="off"></span></label>
+      <label for="custo">Ingredientes e embalagem<span class="campo">R$ <input id="custo" inputmode="decimal" value="13,50" autocomplete="off"></span></label>
+      <fieldset><legend>Vendeu por onde?</legend>
+        <div class="onde" role="radiogroup" aria-label="Por onde vendeu">
+          <button type="button" role="radio" aria-checked="false" data-p="0"><span>Meu link ou balcão</span><span>0%</span></button>
+          <button type="button" role="radio" aria-checked="true" data-p="15.2"><span>App, e eu entrego</span><span>15,2%</span></button>
+          <button type="button" role="radio" aria-checked="false" data-p="26.2"><span>App, e ele entrega</span><span>26,2%</span></button>
+        </div>
+      </fieldset>
+      <div class="li"><span>Fica com o app</span><b id="app"></b></div>
+      <div class="sobra"><span>Sobra para você</span><output id="sobra" for="preco custo"></output></div>
+      <p class="obs" id="mes"></p>
+      <p class="obs">Antes de aluguel, salário, imposto e taxa do cartão. As taxas são as públicas dos planos mais conhecidos em 2026, com o pagamento pelo app. Confira as do seu contrato.</p>
+    </form>
+</div></section>
 
-<section id="lojas" style="max-width: 1240px; margin: 0 auto; padding: 72px 24px 0">
-<h2 class="k" style="margin: 0 0 18px; font-size: 32px">Já estão em órbita</h2>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px">
-<a href="../jottav-burguer" style="text-decoration: none; color: #141A16; background: #FFFCF5; border-radius: 22px; padding: 22px; display: flex; align-items: center; gap: 16px">
-<span class="k" aria-hidden="true" style="width: 64px; height: 64px; border-radius: 50%; background: #C8231C; color: #FFF8EC; display: grid; place-items: center; font-size: 30px; flex: none">J</span>
-<span style="flex: 1; min-width: 0"><span class="k" style="display: block; font-size: 24px">JottaV Burguer</span><span style="font-size: 14px; color: #4B5448">Hamburgueria · ver o cardápio</span></span>
-<span aria-hidden="true" style="display: flex"><span style="width: 18px; height: 18px; border-radius: 50%; background: #C8231C"></span><span style="width: 18px; height: 18px; border-radius: 50%; background: #F3B229; margin-left: -6px"></span></span>
-</a>
-<a href="../temperei" style="text-decoration: none; color: #141A16; background: #FFFCF5; border-radius: 22px; padding: 22px; display: flex; align-items: center; gap: 16px">
-<span class="k" aria-hidden="true" style="width: 64px; height: 64px; border-radius: 50%; background: #4F7A63; color: #FFF8EC; display: grid; place-items: center; font-size: 30px; flex: none">T</span>
-<span style="flex: 1; min-width: 0"><span class="k" style="display: block; font-size: 24px">Temperei</span><span style="font-size: 14px; color: #4B5448">Empório de temperos · ver o catálogo</span></span>
-<span aria-hidden="true" style="display: flex"><span style="width: 18px; height: 18px; border-radius: 50%; background: #4F7A63"></span><span style="width: 18px; height: 18px; border-radius: 50%; background: #B5793A; margin-left: -6px"></span></span>
-</a>
-<a href="#criar" style="text-decoration: none; color: #141A16; border: 2px dashed #B9B3A3; border-radius: 22px; padding: 22px; display: flex; align-items: center; gap: 16px">
-<span class="k" aria-hidden="true" style="width: 64px; height: 64px; border-radius: 50%; border: 2px solid #1F3326; box-sizing: border-box; display: grid; place-items: center; font-size: 30px; flex: none">+</span>
-<span style="flex: 1"><span class="k" style="display: block; font-size: 24px">Sua loja</span><span style="font-size: 14px; color: #4B5448">Com o seu nome e as suas cores</span></span>
-</a>
-</div>
-</section>
-
-<section id="veja" style="max-width: 1240px; margin: 0 auto; padding: 72px 24px 0">
-<h2 class="k" style="margin: 12px 0 10px; font-size: 56px; max-width: 820px">O que o seu cliente vê</h2>
-<p style="margin: 0 0 28px; font-size: 17px; line-height: 26px; color: #4B5448; max-width: 680px">Lojas de exemplo. A sua fica com o seu nome, a sua logo e as suas cores.</p>
-<div class="trilho" style="display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px 18px"><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/c1-inicio.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #141A16; background: #141A16; display: block">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Catálogo com a sua cara</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Logo, cores e fotos da loja. O cliente pede e o pedido chega no WhatsApp.</span></figcaption>
-</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/c5-combo.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #141A16; background: #141A16; display: block">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Combos com escolha</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Um cartão por tamanho e o cliente escolhe o lanche dentro.</span></figcaption>
-</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/c3-adicionais.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #141A16; background: #141A16; display: block">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Turbine o lanche</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Adicionais com + e −: o preço soma na hora.</span></figcaption>
-</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/c4-sugestao.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #141A16; background: #141A16; display: block">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Sugestão que aumenta o pedido</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Pôs um lanche? “Que tal uma batata?”. Sem empurrar.</span></figcaption>
-</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/c6-cartao.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #141A16; background: #141A16; display: block">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Cartão para a bio</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Um link só para o Instagram: catálogo, WhatsApp e como chegar.</span></figcaption>
-</figure><figure style="margin: 0; flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/e1-inicio.webp" alt="" loading="lazy" width="540" height="1169" style="width: 236px; height: auto; border-radius: 30px; border: 6px solid #141A16; background: #141A16; display: block">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Empório e granel</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Venda por peso, preço por 100 g e mais vendidos.</span></figcaption>
-</figure></div>
-<h2 class="k" style="margin: 56px 0 10px; font-size: 56px">O que você usa por dentro</h2>
-<p style="margin: 0 0 28px; font-size: 17px; line-height: 26px; color: #4B5448; max-width: 680px">Do pedido ao caixa, com o estoque e o lucro em dia. No computador ou no celular.</p>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 32px 28px"><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/p1-inicio.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #E1E4DE; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Seu dia num olhar</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Vendas de hoje, lucro estimado, pedidos novos e estoque baixo.</span></figcaption>
-</figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/p2-pedidos.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #E1E4DE; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Pedidos chegando</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Com bip. Separe, avise o cliente e leve para o caixa.</span></figcaption>
-</figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/p3-pdv.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #E1E4DE; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Caixa (PDV)</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Venda no balcão em segundos, com Pix, cartão, dinheiro ou fiado.</span></figcaption>
-</figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/p4-ficha.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #E1E4DE; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Ficha técnica e lucro</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Ingredientes com o preço pago e quanto sobra em cada venda.</span></figcaption>
-</figure><figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
-<img src="img/veja/p5-relatorios.webp" alt="" loading="lazy" width="1280" height="800" style="width: 100%; height: auto; border-radius: 18px; border: 1px solid #E1E4DE; display: block; box-shadow: 0 12px 34px rgba(23,35,26,.10)">
-<figcaption><b style="display: block; font-weight: 600; font-size: 16px">Relatórios</b><span style="font-size: 14px; line-height: 21px; color: #4B5448">Faturamento, ticket médio, lucro e o que mais vende.</span></figcaption>
-</figure></div>
-<div style="margin-top: 40px; background: #FFFCF5; border-radius: 22px; padding: 24px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px">
-<p style="margin: 0; flex: 1 1 360px; font-size: 16px; line-height: 25px; color: #4B5448"><b style="color: #141A16">Não sabe quanto cobrar?</b> Use a calculadora de preço grátis e baixe a planilha de custos, sem cadastro.</p>
-<a href="../calculadora/" style="text-decoration: none; font-weight: 600; font-size: 16px; padding: 14px 24px; border-radius: 999px; border: 1.5px solid #1F3326; color: #1F3326">Abrir a calculadora</a>
-</div>
-</section>
-
-<section id="modos" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
-<h2 class="k" style="margin: 0 0 28px; font-size: 56px; max-width: 760px">Um sistema, três jeitos de vender</h2>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px">
-<div style="background: #FFFCF5; border-radius: 22px; padding: 30px; display: flex; flex-direction: column; gap: 10px">
-<span class="rot" style="color: #8A4A17">Comida</span>
-<h3 class="k" style="margin: 0; font-size: 32px">Restaurante</h3>
-<p style="margin: 0; font-size: 16px; line-height: 25px; color: #4B5448">Hamburgueria, pizzaria, açaí, espetaria, marmita. Adicionais, combos, pizza de até 4 sabores e taxa por bairro.</p>
-<a href="../cardapio/?demo=restaurante" target="_blank" rel="noopener" style="margin-top: 6px; align-self: flex-start; text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 18px; border-radius: 999px; border: 1.5px solid #1F3326; color: #1F3326">Ver um cardápio de exemplo</a>
-</div>
-<div style="background: #FFFCF5; border-radius: 22px; padding: 30px; display: flex; flex-direction: column; gap: 10px">
-<span class="rot" style="color: #8A4A17">Moda</span>
-<h3 class="k" style="margin: 0; font-size: 32px">Loja</h3>
-<p style="margin: 0; font-size: 16px; line-height: 25px; color: #4B5448">Roupas, calçados, bolsas e acessórios. Tamanho e cor de cada peça, código de barras e etiqueta.</p>
-</div>
-<div style="background: #FFFCF5; border-radius: 22px; padding: 30px; display: flex; flex-direction: column; gap: 10px">
-<span class="rot" style="color: #8A4A17">Granel</span>
-<h3 class="k" style="margin: 0; font-size: 32px">Empório</h3>
-<p style="margin: 0; font-size: 16px; line-height: 25px; color: #4B5448">Produtos naturais, temperos e granel. Venda por peso na balança, lotes, validade e etiquetas.</p>
-<a href="../cardapio/?demo=emporio" target="_blank" rel="noopener" style="margin-top: 6px; align-self: flex-start; text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 18px; border-radius: 999px; border: 1.5px solid #1F3326; color: #1F3326">Ver um empório de exemplo</a>
-</div>
-</div>
-</section>
-
-<section id="passos" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
-<h2 class="k" style="margin: 0 0 12px; font-size: 56px; max-width: 820px">Do zero ao primeiro pedido</h2>
-<p style="margin: 0 0 28px; font-size: 19px; line-height: 29px; color: #4B5448; max-width: 680px">Sem reunião e sem digitar o cardápio de novo. Você mesmo faz, no celular.</p>
-<ol class="passos">
-<li><b>Envie a logo</b>O sistema e o catálogo ganham as cores dela na hora.</li>
-<li><b>Traga o cardápio que você já tem</b>Foto do cardápio impresso, PDF ou texto. A gente separa nome, preço e categoria; você só confere.</li>
-<li><b>Compartilhe o link</b>Na bio do Instagram, no Status e no QR do balcão. Os pedidos chegam no seu WhatsApp.</li>
+<section class="trio"><div class="w"><p class="fan" aria-hidden="true">Margem</p>
+  <div class="cab"><h2>O que mais vende<br><b>pode deixar menos</b></h2><p>O Orbitei põe custo, preço e comissão lado a lado. Quando sobra pouco, ele avisa e diz quanto cobrar no app.</p></div>
+  <div class="itens">
+    <article><img loading="lazy" src="img/r-acai.webp" width="550" height="556" alt="Tigela de açaí com frutas"><h3>Açaí 500 ml</h3><b class="fica">R$ 11,72</b><p>sobra de R$&nbsp;24,90, com custo de R$&nbsp;9,40</p><p class="dica">Está bom. Pode divulgar.</p></article>
+    <article class="avisa"><img loading="lazy" src="img/r-prato.webp" width="680" height="489" alt="Prato executivo com bife, arroz, ovo e legumes"><h3>Prato executivo</h3><b class="fica">R$ 3,82</b><p>sobra de R$&nbsp;24,90, com custo de R$&nbsp;17,30</p><p class="dica">Sobra pouco. Cobre R$ 31,90 no app.</p></article>
+    <article><img loading="lazy" src="img/r-dog.webp" width="620" height="564" alt="Hot dog com alface, tomate e molhos"><h3>Hot dog especial</h3><b class="fica">R$ 9,23</b><p>sobra de R$&nbsp;18,90, com custo de R$&nbsp;6,80</p><p class="dica">Está bom. É para vender mais.</p></article>
+  </div>
+  <p class="ex">Valores de exemplo, com comissão de 15,2% e meta de sobrar 30%.</p>
+</div></section>
+<section class="gal claro"><div class="w">
+  <h2 class="oc">Para quem vende comida, do açaí ao prato feito</h2>
+  <p class="cardapio"><span>Açaí <img loading="lazy" src="img/r-acai.webp" alt=""></span> <span>macarronada <img loading="lazy" src="img/r-massa.webp" alt=""></span> <span>hot dog <img loading="lazy" src="img/r-dog.webp" alt=""></span> <span>marmita <img loading="lazy" src="img/r-marmita.webp" alt=""></span> <span>milkshake <img loading="lazy" src="img/r-shake.webp" alt=""></span> <span>prato feito <img loading="lazy" src="img/r-prato.webp" alt=""></span></p>
+  <p>O sistema é o mesmo. O que muda é o seu cardápio.</p>
+</div></section>
+<section class="noite" id="noite"><div class="w"><h2>Uma noite<br><b>com o Orbitei</b></h2><ol>
+<li class="cz es"><p class="fan" aria-hidden="true">19h12</p><img class="ft" loading="lazy" src="img/f-mao.webp" alt="Mãos segurando o celular com um cardápio aberto"><div class="tx"><h3>O cliente pede<br><b>pelo seu link</b></h3><p>Chega com um bip, já com endereço e pagamento.</p></div><span class="nu">19h12</span></li>
+<li class="cz cl"><p class="fan" aria-hidden="true">19h14</p><img class="ft" loading="lazy" src="img/f-queijo.webp" alt="Mão colocando queijo na carne, na chapa"><div class="tx"><h3>A cozinha vê<br><b>o que preparar</b></h3><p>Tocou em Pronto, o cliente acompanha pelo celular dele.</p></div><span class="nu">19h14</span></li>
+<li class="cz es"><p class="fan" aria-hidden="true">20h40</p><img class="ft" loading="lazy" src="img/f-monta.webp" alt="Mãos com luvas montando um hambúrguer"><div class="tx"><h3>O balcão vende<br><b>em poucos toques</b></h3><p>Pix, cartão, dinheiro ou fiado, com cupom se quiser.</p></div><span class="nu">20h40</span></li>
+<li class="cz cl sp"><p class="fan" aria-hidden="true">23h05</p><img class="fg moto" loading="lazy" src="img/c-moto.webp" width="900" height="820" alt="Entregador de moto com a mochila térmica"><div class="tx"><h3>As outras plataformas<br><b>entram na conta</b></h3><p>Você lança uma vez por noite, e a comissão já sai descontada.</p></div><span class="nu">23h05</span></li>
+<li class="cz es sp"><p class="fan" aria-hidden="true">23h20</p><img class="fg homem" loading="lazy" src="img/c-homem.webp" width="680" height="914" alt="Dono de loja sorrindo com um tablet na mão"><div class="tx"><h3>Você fecha sabendo<br><b>quanto ficou</b></h3><p>O resumo sai pronto para mandar no WhatsApp.</p></div><span class="nu">23h20</span></li>
+<li class="cz mg"><p class="fan" aria-hidden="true">15 dias</p><div class="tx"><h3>15 dias<br><b>com tudo liberado</b></h3><p>Sem cartão. Traga o cardápio que você já tem e teste na sua loja.</p><a class="b" href="../" data-ev="testar">Quero testar</a></div></li>
 </ol>
-</section>
+<div class="telas"><figure><img class="tl " loading="lazy" src="img/balcao.webp" width="1200" height="816" alt="Tela de venda com os lanches em fotos e a venda atual"><figcaption>Balcão</figcaption></figure><figure><img class="tl " loading="lazy" src="img/cozinha.webp" width="1200" height="441" alt="Tela da cozinha com três pedidos e o tempo de cada um"><figcaption>Cozinha</figcaption></figure><figure><img class="tl " loading="lazy" src="img/fecha.webp" width="1200" height="662" alt="Resumo do dia: faturou, taxas, entregador, investiu e ficou"><figcaption>Fechou a noite</figcaption></figure></div>
+<p class="ex">Telas do sistema com uma loja e valores de exemplo. Pedidos, cozinha, caixa e outras plataformas, no Gestão; compras e lucro, no Completo.</p></div></section><section class="card claro"><div class="w"><p class="fan" aria-hidden="true">Seu</p>
+  <div class="fotos"><img loading="lazy" src="img/cardapio2.webp" width="560" height="1212" alt="Cardápio de exemplo no celular, com fotos e preços"></div>
+  <div><h2>Um cardápio seu<br><b>sem comissão<wbr> por&nbsp;pedido</b></h2>
+    <ul><li>Com a sua logo, as suas fotos e um tema de cores à sua escolha</li><li>Combos, adicionais e “monte sua batata”</li><li>Novidade, promoção e cupom no topo quando você quiser</li><li>Um link para a bio, o Status e o QR do balcão</li></ul>
+    <a class="b" href="../cardapio/?demo=restaurante" target="_blank" rel="noopener" data-ev="ver_cardapio">Abrir o cardápio de exemplo</a></div>
+</div></section><style>
+.serve{padding:96px 0}
+.serve .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 72px}
+.serve .w>h2{grid-column:1/-1}
+.serve fieldset{border:0;margin:0 0 24px;padding:0}
+.serve legend{font-weight:600;padding:0 0 10px;font-size:18px}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.ops button{min-height:48px;padding:0 18px;border:1px solid #a9ad8f;border-radius:12px;background:none;color:inherit;font:500 16px Poppins,sans-serif;cursor:pointer}
+.ops button[aria-pressed=true]{background:var(--v);border-color:var(--v);color:var(--c)}
+.resp{background:var(--c);border-radius:16px;padding:22px 24px;min-height:128px}
+.resp b{display:block;font:700 24px/1.15 Kanit,sans-serif;margin-bottom:6px}
+.nao h3{margin-bottom:6px}
+.nao ul{list-style:none;margin:18px 0 0;padding:0}
+.nao li{padding:14px 0;border-top:1px solid var(--linha)}
+.nao li:last-child{border-bottom:1px solid var(--linha)}
+.nao li b{display:block;font-weight:600}
+@media(max-width:820px){.serve{padding:64px 0}.serve .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="serve claro" id="serve"><div class="w">
+  <h2>Serve para<br><b>a sua loja?</b></h2>
+  <div>
+    <fieldset><legend>O que você vende?</legend><div class="ops" data-q="ramo"><button type="button" aria-pressed="false" data-v="sim">Lanche e hambúrguer</button><button type="button" aria-pressed="false" data-v="sim">Açaí, marmita, massa</button><button type="button" aria-pressed="false" data-v="nao">Não é comida</button></div></fieldset>
+    <fieldset><legend>Por onde vende mais?</legend><div class="ops" data-q="canal"><button type="button" aria-pressed="false" data-v="sim">WhatsApp</button><button type="button" aria-pressed="false" data-v="sim">Balcão</button><button type="button" aria-pressed="false" data-v="sim">Outras plataformas</button><button type="button" aria-pressed="false" data-v="mesa">Mesas com garçom</button></div></fieldset>
+    <fieldset><legend>Precisa de algum destes para começar?</legend><div class="ops" data-q="precisa"><button type="button" aria-pressed="false" data-v="sim">Nenhum</button><button type="button" aria-pressed="false" data-v="nota">Emitir nota fiscal</button><button type="button" aria-pressed="false" data-v="robo">Robô no WhatsApp</button><button type="button" aria-pressed="false" data-v="ifood">Pedido de outra plataforma entrando sozinho</button></div></fieldset>
+    <div class="resp" id="resp" role="status"><b>Responda e eu digo na hora</b>São três toques, sem cadastro.</div>
+  </div>
+  <div class="nao">
+    <h3>O que o Orbitei ainda não faz</h3>
+    <p>Melhor você saber agora do que depois de contratar.</p>
+    <ul>
+      <li><b>Não emite nota fiscal ao consumidor</b>O caixa é para o seu controle. Se precisar de nota, veja com o seu contador.</li>
+      <li><b>Não puxa pedido de outra plataforma</b>Você lança o que vendeu lá, uma vez por dia.</li>
+      <li><b>Não tem robô que responde no WhatsApp</b>O pedido chega pronto; a conversa é com você.</li>
+      <li><b>Não controla mesas e garçons</b>É feito para balcão, retirada e entrega.</li>
+    </ul>
+  </div>
+</div></section>
 
-<section id="comissao" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
-<div class="calc">
-<div style="display: flex; flex-direction: column; gap: 14px">
-<h2 class="k" style="margin: 0; font-size: 48px">Quanto a comissão leva de você?</h2>
-<p style="margin: 0; font-size: 18px; line-height: 28px; color: #4B5448">Nos apps de delivery a comissão sai de cada pedido. Os planos mais conhecidos cobram 12% (você entrega) ou 23% (o app entrega), fora a taxa do pagamento online. No seu canal próprio, o cliente que já é seu pede direto e a comissão fica com você.</p>
-<p style="margin: 0; font-size: 13px; color: #6B7368">Percentuais públicos dos planos de app de delivery. Confira os do seu contrato.</p>
-</div>
-<div class="calc-caixa">
-<label for="vendas" class="rot">Quanto você vende por mês no app</label>
-<div class="calc-real"><span>R$</span><input id="vendas" inputmode="numeric" value="8.000" aria-describedby="calc-res"></div>
-<div class="rot" id="calc-plano-rot">Plano</div>
-<div class="calc-planos" role="radiogroup" aria-labelledby="calc-plano-rot">
-<button type="button" role="radio" aria-checked="true" data-p="12">12% · eu entrego</button>
-<button type="button" role="radio" aria-checked="false" data-p="23">23% · o app entrega</button>
-</div>
-<div id="calc-res" class="calc-res" aria-live="polite"><span>Vai de comissão</span><b id="calc-mes">R$ 960</b><span id="calc-ano">por mês · R$ 11.520 por ano</span></div>
-<a href="#criar" class="calc-cta">Criar meu canal próprio</a>
-</div>
-</div>
-</section>
+<style>
+.planos{background:var(--c);padding:92px 0}
+.planos .w>p{margin-top:14px}
+.planos .bts{margin-top:44px;align-items:center}
+@media(max-width:860px){.planos{padding:64px 0}}
+.gra{padding-top:22px;border-top:1px solid #cfc99f}
+.pl-palco{margin-top:36px}.pl-bt{border:0;font-family:inherit;cursor:pointer;width:100%}
+.pl-palco { position: relative; isolation: isolate; overflow: hidden; padding: 52px 40px 60px; border-radius: 26px; background: linear-gradient(rgb(8 20 8 / .62), rgb(8 20 8 / 0) 24%, rgb(8 20 8 / 0) 78%, rgb(8 20 8 / .8) 92%), url(img/planos-tinta.webp) center / cover, #0c1c0c; color: #faf4d3; container-type: inline-size; }
+.pl-palco > h2 { margin: 0 0 60px; text-align: center; color: inherit; font: 700 clamp(2rem, 6.4cqi, 3.5rem)/1 Kanit,sans-serif;  text-wrap: balance; }
+.pl-palco > h2 b { color: #ffb81c; }
+.pl-tres { display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: 14px; align-items: stretch; }
+.pl { display: flex; flex-direction: column; min-width: 0; padding: 24px 20px 20px; border: 1px solid rgb(250 244 211 / .28); border-radius: 20px; background: rgb(14 32 14 / .74); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: #faf4d3; }
+.pl > * { margin: 0; }
+.pl h3 { color: #ffb81c; font: 700 1.875rem/1 Kanit,sans-serif; }
+.pl h3 small { display: block; color: #faf4d3; font-size: 1.125rem; }
+.pl-ganho { margin-top: 8px; font-weight: 600; }
+.pl .pl-preco { margin: 18px 0 8px; font: 700 clamp(3.5rem, 9.4cqi, 5.25rem)/.8 Kanit,sans-serif; letter-spacing: -.02em; white-space: nowrap; color: #ffb81c; }
+.pl-preco > span { display: inline-flex; align-items: flex-start; }
+.pl-preco small { align-self: flex-end; margin-right: 4px; font-size: .3em; line-height: 1.1; letter-spacing: 0; color: #faf4d3; }
+.pl-preco sup { margin: -.1em 0 0 2px; font-size: .4em; line-height: 1; letter-spacing: 0; vertical-align: baseline; color: #faf4d3; }
+.pl-preco em { display: block; margin-top: 10px; font: 500 1rem/1 Poppins,sans-serif; letter-spacing: 0; color: #faf4d3; }
+.pl-dia { font-size: .9375rem; line-height: 1.35; }
+.pl .pl-lista { flex: 1; margin: 16px 0 20px; padding: 0; list-style: none; }
+.pl li { display: grid; grid-template-columns: 16px 1fr; gap: 9px; padding: 6px 0; line-height: 1.3; }
+.pl li::before { content: ''; width: 14px; height: 14px; margin-top: 3px; background: #ffb81c; clip-path: polygon(14% 48%, 0 62%, 38% 100%, 100% 24%, 86% 10%, 38% 72%); }
+.pl li.tudo { margin-bottom: 6px; padding: 9px 10px; border-radius: 10px; background: rgb(250 244 211 / .14); font-weight: 700; }
+.pl.meio { position: relative; isolation: isolate; margin-block: -20px; padding: 30px 22px 40px; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #132a13; }
+.pl.meio::before { content: ''; position: absolute; inset: -14px -13px -10px; z-index: -1; background: url(img/planos-bloco.webp) 0 0 / 100% 100% no-repeat; opacity: .94; filter: drop-shadow(0 14px 18px rgb(0 0 0 / .5)); }
+.pl-selo { align-self: flex-start; margin: 0 0 18px; padding: 9px 14px 8px; background: #132a13; color: #ffb81c; font: 700 1.1875rem/1 Kanit,sans-serif; transform: rotate(-2deg); }
+.pl.meio h3, .pl.meio h3 small, .pl.meio .pl-preco, .pl.meio .pl-preco :is(small, sup, em) { color: #132a13; }
+.pl.meio li::before { background: #132a13; }
+.pl.meio li.tudo { background: rgb(19 42 19 / .14); }
+.pl-bt { display: grid; place-items: center; min-height: 52px; padding: 0 16px; border-radius: 99px; background: #faf4d3; color: #132a13; font-weight: 700; font-size: 1.0625rem; text-decoration: none; text-align: center; }
+.pl.meio .pl-bt { background: #132a13; color: #ffb81c; }
+.pl-bt:focus-visible { outline-color: #fff; }
+.pl-atual { padding: 14px 10px; border: 2px solid currentColor; border-radius: 99px; text-align: center; font-weight: 700; }
+.pl-frase { margin: 56px 0 0; font: 700 clamp(1.25rem, 3.4cqi, 1.75rem)/1.15 Kanit,sans-serif; text-align: center; text-wrap: balance; }
+.pl-frase b { color: #ffb81c; }
+@container (max-width: 760px) {
+  .pl-palco > .pl-frase { margin: 36px 0 0; }
+  .pl-tres { grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 460px; margin-inline: auto; }
+  .pl.meio { order: -1; margin-block: 0; }
+  .pl .pl-preco { font-size: 4.75rem; }
+}
+@media (max-width: 700px) { .pl-palco { margin-inline: -8px; padding: 32px 14px 36px; background-position: 0 0, 4% 0; } .pl-palco > h2 { margin-bottom: 26px; } }
+@media (prefers-reduced-transparency: reduce) { .pl { background: #132a13; } .pl.meio::before { opacity: 1; } }
+.cmp{margin-top:20px;background:var(--papel);border-radius:20px}.cmp summary{min-height:58px;display:flex;align-items:center;padding:0 24px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.cmp table{width:calc(100% - 48px);margin:0 24px 20px;border-collapse:collapse;table-layout:fixed}.cmp th,.cmp td{padding:11px 4px;border-top:1px solid #cfc99f;text-align:center;font-size:16px;line-height:1.35}.cmp thead th{border-top:0;font-weight:700}.cmp th:first-child{width:43%;text-align:left;font-weight:500;padding-left:0;overflow-wrap:break-word}.cmp i{display:inline-block;width:13px;height:7px;border-left:2.5px solid;border-bottom:2.5px solid;transform:rotate(-45deg) translate(2px,-2px)}.oc{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:860px){.cmp th:first-child{width:37%}.cmp table{width:calc(100% - 28px);margin:0 14px 14px}.cmp th,.cmp td{font-size:14px}.cmp thead th{font-size:clamp(11.5px,3.4vw,14px);padding-inline:0}}
+@media(max-width:360px){.cmp th:first-child{width:34%;font-size:13px}.cmp thead th{font-size:11px}}
+</style>
+<section class="planos claro" id="planos"><div class="w">
+  <h2>O preço não sobe<br><b>quando você vende&nbsp;mais</b></h2>
+  <p>Vendeu 50 ou 500 pedidos, a mensalidade é a mesma. No anual você paga 10 meses e usa 12.</p>
+  <div class="pl-palco"><h2>Escolha até onde <br><b>a sua loja vai</b></h2><div class="pl-tres">
+    <section class="pl" aria-label="Plano Cardápio"><h3><small>Plano</small> Cardápio</h3><p class="pl-ganho">Receba pedidos</p><p class="pl-preco"><span class="oc">R$ 49,90 por mês</span><span aria-hidden="true"><small>R$</small>49<sup>,90</sup></span><em aria-hidden="true">por mês</em></p><p class="pl-dia">Dá R$&nbsp;1,66 por dia</p><ul class="pl-lista"><li>Cardápio com link, QR e a sua marca</li><li>Itens sem limite, com adicionais</li><li>Pedidos no WhatsApp e no painel</li><li>2 pessoas na equipe</li></ul><a class="pl-bt" href="../" data-ev="testar">Testar o Cardápio</a></section>
+    <section class="pl meio" aria-label="Plano Gestão"><p class="pl-selo">Recomendado</p><h3><small>Plano</small> Gestão</h3><p class="pl-ganho">Organize a loja inteira</p><p class="pl-preco"><span class="oc">R$ 79,90 por mês</span><span aria-hidden="true"><small>R$</small>79<sup>,90</sup></span><em aria-hidden="true">por mês</em></p><p class="pl-dia">Só R$&nbsp;1,00 por dia a mais que o Cardápio</p><ul class="pl-lista"><li class="tudo">Tudo do Cardápio</li><li>Tela da cozinha, com impressão automática</li><li>PDV, Pix e caixa do dia</li><li>Clientes, contas e fiado</li><li>Lista de compras e orçamentos</li><li>3 pessoas na equipe</li></ul><a class="pl-bt" href="../" data-ev="testar">Testar o Gestão</a></section>
+    <section class="pl" aria-label="Plano Completo"><h3><small>Plano</small> Completo</h3><p class="pl-ganho">Saiba quanto sobra</p><p class="pl-preco"><span class="oc">R$ 119,90 por mês</span><span aria-hidden="true"><small>R$</small>119<sup>,90</sup></span><em aria-hidden="true">por mês</em></p><p class="pl-dia">Só R$&nbsp;1,33 por dia a mais que o Gestão</p><ul class="pl-lista"><li class="tudo">Tudo do Gestão</li><li>Lucro e preço certo de cada item</li><li>Compras do dia e quanto sobrou</li><li>Relatórios e resumo do MEI</li><li>Artes prontas para o Instagram</li><li>Fidelidade e cliente que sumiu</li><li>10 pessoas na equipe</li></ul><a class="pl-bt" href="../" data-ev="testar">Testar o Completo</a></section>
+  </div><p class="pl-frase">Vender bem é bom. <b>Saber quanto sobra é melhor.</b></p></div>
+  <details class="cmp"><summary>Comparar tudo</summary><table><thead><tr><th scope="col"><span class="oc">Recurso</span></th><th scope="col">Cardápio</th><th scope="col">Gestão</th><th scope="col">Completo</th></tr></thead><tbody><tr><th scope="row">Pessoas na equipe</th><td>2</td><td>3</td><td>10</td></tr><tr><th scope="row">Cardápio com link e QR</th><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Sua logo e suas cores</th><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Itens sem limite</th><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Adicionais, combos e sabores</th><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Pedidos no WhatsApp e no painel, com som</th><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">O cliente acompanha o pedido</th><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Cupons, promoções e lançamentos</th><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Taxa de entrega por bairro</th><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Cardápio em PDF</th><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Tela da cozinha, com impressão automática</th><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">PDV, Pix e caixa do dia</th><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Clientes, contas e fiado</th><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Organização de vendas de outras plataformas</th><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Lista de compras e orçamentos</th><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Balança e etiquetas</th><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Lucro de cada item</th><td><span aria-label="Não tem">–</span></td><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Preço sugerido com todos os custos</th><td><span aria-label="Não tem">–</span></td><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Compras do dia e quanto sobrou</th><td><span aria-label="Não tem">–</span></td><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Relatórios completos</th><td><span aria-label="Não tem">–</span></td><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Resumo do ano para o MEI</th><td><span aria-label="Não tem">–</span></td><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Artes prontas para o Instagram</th><td><span aria-label="Não tem">–</span></td><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Cartão fidelidade</th><td><span aria-label="Não tem">–</span></td><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td></tr><tr><th scope="row">Mensagem para o cliente que sumiu</th><td><span aria-label="Não tem">–</span></td><td><span aria-label="Não tem">–</span></td><td><i role="img" aria-label="Tem"></i></td></tr></tbody></table></details>
+  <div class="bts"><a class="b" href="../" data-ev="testar">Testar 15 dias grátis</a><span>15 dias com tudo liberado, sem cartão. Pagou e não gostou? Devolvemos em até 7 dias.</span></div>
+  <p class="gra"><b>E depois dos 15 dias?</b> Você escolhe um plano e paga no Pix. Não renova sozinho e não tem multa. Se não quiser continuar, a loja pausa e nada é cobrado.</p>
+</div></section>
 
-<section id="tudo" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
-<div style="background: #1F3326; color: #F7F6F2; border-radius: 28px; padding: 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 40px">
-<div style="display: flex; flex-direction: column; gap: 16px">
-<h2 class="k" style="margin: 0; font-size: 56px">Tudo que vem junto</h2>
-<p style="margin: 0; font-weight: 400; font-size: 19px; line-height: 29px; color: #E7EBE4">Feito dentro de lojas de verdade, no balcão e no WhatsApp, antes de virar produto.</p>
-</div>
-<ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 22px 28px; font-size: 15px; line-height: 23px; color: #E7EBE4">
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Cardápio e catálogo</b>Com o link e as cores da sua loja.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Pedido no WhatsApp</b>Chega pronto, com itens, endereço e troco.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Pix com QR</b>O código do seu banco, conferido.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Caixa e PDV</b>Venda no balcão, caixa do dia e curva ABC.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Lucro de verdade</b>Custo e margem de cada produto.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Cupons e fidelidade</b>Cupom de panfleto e "volte e ganhe".</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Artes prontas</b>Posts, placa do Pix e panfleto com QR.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Cartão de visitas</b>Um link para a bio do Instagram.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Ficha técnica</b>Ingredientes, custo e sobra de cada produto.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Combos e adicionais</b>Escolha do lanche, “turbine” e sugestão de batata e bebida.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Pedidos no painel</b>Chegam com bip e viram venda no caixa.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Estoque, lotes e etiquetas</b>Validade, balança e código de barras.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Clientes e fiado</b>Histórico de compras e contas em aberto.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Equipe</b>Dono, gerente e caixa, cada um com o seu acesso.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Campanhas no WhatsApp</b>Mensagem pronta para sumidos, aniversariantes e fiéis, com o nome de cada um.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Pedir de novo</b>O cliente repete o último pedido com um toque.</li>
-<li><b style="display: block; color: #F7F6F2; font-weight: 600"><span style="color: #E58A4E">●</span> Nota de compra</b>Lê o XML ou PDF da nota e atualiza estoque, custo e ingredientes.</li>
-</ul>
-</div>
-</section>
+<style>
+.quem{padding:92px 0}
+.quem .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 72px}
+.quem p{margin-top:18px;max-width:32em}
+.quem ol{margin:22px 0 0;padding:0;list-style:none;counter-reset:n}
+.quem ol li{counter-increment:n;display:grid;grid-template-columns:48px 1fr;gap:4px;padding:14px 0;border-top:1px solid var(--linha)}
+.quem ol li::before{content:counter(n);font:700 30px/1.1 Kanit,sans-serif}
+.duv{padding:0 0 96px}
+.duv h2{margin-bottom:26px}
+.duv details{border-top:1px solid var(--linha)}
+.duv details:last-child{border-bottom:1px solid var(--linha)}
+.duv summary{cursor:pointer;font-weight:600;font-size:18px;padding:18px 40px 18px 0;list-style:none;position:relative}
+.duv summary::-webkit-details-marker{display:none}
+.duv summary::after{content:"+";position:absolute;right:8px;top:9px;font:700 30px Kanit,sans-serif}
+.duv details[open] summary::after{content:"−"}
+.duv details p{padding:0 40px 20px 0;max-width:42em}
+.fim{background:var(--v);color:var(--c);padding:84px 0 40px}
+.fim h2{max-width:15em}
+.fim .bts{margin:30px 0 72px}
+.fim footer{display:flex;flex-wrap:wrap;gap:10px 26px;padding-top:24px;border-top:1px solid #35502f;font-size:15px}
+.fim footer a{color:inherit}
+.fim footer span{margin-right:auto}
+@media(max-width:820px){.quem{padding:64px 0}.quem .w{grid-template-columns:minmax(0,1fr)}.duv{padding-bottom:64px}}
+.fim{position:relative;isolation:isolate;overflow:hidden;background:var(--v)}
+.fim::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#132A13 38%,#132a13cc 58%,#132a1326),url(img/come.webp) 100% 32%/auto 118% no-repeat}
+.fim h2{max-width:10.5em}.fim{padding-top:120px}.fim .bts{margin-bottom:130px}
+@media(max-width:820px){.fim{padding-top:330px}.fim::before{background:linear-gradient(180deg,#132a1300 150px,#132A13 325px),url(img/come.webp) 50% 0/auto 340px no-repeat}.fim .bts{margin-bottom:60px}}
+</style>
+<section class="quem claro"><div class="w">
+  <div><h2>Feito com uma<br><b>hamburgueria de&nbsp;verdade</b></h2><p>O Orbitei é feito no Piauí e já recebe pedidos de uma hamburgueria de Parnaíba. O que aparece no dia a dia dela vira melhoria no sistema.</p><p>Somos pequenos: quem atende você é quem faz o sistema.</p></div>
+  <div><h2 style="font-size:32px">Para começar</h2><ol><li><span>Crie a sua loja com o seu e-mail.</span></li><li><span>Traga o cardápio que você já tem: foto, PDF ou lista.</span></li><li><span>Confira os preços, ponha a sua logo e compartilhe o link.</span></li></ol></div>
+</div></section>
+<section class="duv claro" id="duvidas"><div class="w">
+  <h2>Dúvidas</h2>
+  <p class="falar"><button type="button" class="b" data-orbi>Perguntar agora</button> <span>ou escreva para <a href="mailto:suporteorbitei.19@gmail.com?subject=Venda%3A%20d%C3%BAvida%20sobre%20o%20Orbitei">suporteorbitei.19@gmail.com</a></span></p>
+  <details><summary>Tem comissão ou taxa por pedido?</summary><p>Não. Você paga só a mensalidade. O Pix do cliente cai direto na sua conta.</p></details>
+  <details><summary>Preciso largar os aplicativos de entrega?</summary><p>Não. Eles trazem cliente novo, e o seu link atende quem já conhece você, sem comissão. No Orbitei as vendas dos dois entram na mesma conta.</p></details>
+  <details><summary>Preciso de computador?</summary><p>Não. Funciona no celular, no tablet e no computador, pelo navegador.</p></details>
+  <details><summary>Meu funcionário vê o meu lucro?</summary><p>Não. O caixa vende e recebe pedidos, mas custo e lucro aparecem só para o dono e o gerente.</p></details>
+  <details><summary>E se eu quiser sair?</summary><p>Você sai sem multa e baixa uma cópia dos dados da sua loja antes.</p></details>
+</div></section>
+<section class="fim"><div class="w"><p class="fan" aria-hidden="true">Quanto?</p><img class="lanche" loading="lazy" src="img/r-dog.webp" width="620" height="564" alt="">
+  <h2>Descubra quanto&nbsp;sobra<br><b>no seu mais vendido</b></h2>
+  <div class="bts"><a class="b" href="../" data-ev="testar">Testar 15 dias grátis</a><a class="b t" href="#faca">Fazer a conta</a></div>
+  <footer><span>© 2026 Orbitei, Piauí. Pessoas em fotos ilustrativas.</span><a href="mailto:suporteorbitei.19@gmail.com">suporteorbitei.19@gmail.com</a><a href="../termos/" target="_blank" rel="noopener">Termos de uso</a><a href="../privacidade/" target="_blank" rel="noopener">Privacidade</a></footer>
+</div></section>
 
-<section id="duvidas" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 32px 40px; align-items: start">
-<div style="display: flex; flex-direction: column; gap: 16px">
-<h2 class="k" style="margin: 0; font-size: 56px">Dúvidas comuns</h2>
-<p style="margin: 0; font-weight: 400; font-size: 19px; line-height: 29px; color: #4B5448">O que todo lojista pergunta antes de começar.</p>
-<a id="zap-orbitei" hidden target="_blank" rel="noopener" style="align-self: flex-start; text-decoration: none; font-weight: 600; font-size: 16px; padding: 14px 24px; border-radius: 999px; border: 1.5px solid #1F3326; color: #1F3326">Falar com a gente no WhatsApp</a>
-<a href="mailto:suporteorbitei.19@gmail.com" style="align-self: flex-start; font-size: 16px; color: #1F3326">suporteorbitei.19@gmail.com</a>
-</div>
-<div style="display: flex; flex-direction: column; gap: 10px">
-<details style="background: #FFFCF5; border-radius: 18px; padding: 20px 24px"><summary style="cursor: pointer; font-weight: 600; font-size: 18px; line-height: 26px; list-style-position: outside">Tem taxa por pedido?</summary><p style="margin: 10px 0 0; font-size: 16px; line-height: 25px; color: #4B5448">Não. Você paga só a mensalidade do plano. Os pedidos chegam no seu WhatsApp e no painel, sem comissão.</p></details>
-<details style="background: #FFFCF5; border-radius: 18px; padding: 20px 24px"><summary style="cursor: pointer; font-weight: 600; font-size: 18px; line-height: 26px; list-style-position: outside">Posso testar antes de pagar?</summary><p style="margin: 10px 0 0; font-size: 16px; line-height: 25px; color: #4B5448">Pode. Você cria a loja e usa o período de teste grátis, sem cartão. Só escolhe um plano depois, se gostar.</p></details>
-<details style="background: #FFFCF5; border-radius: 18px; padding: 20px 24px"><summary style="cursor: pointer; font-weight: 600; font-size: 18px; line-height: 26px; list-style-position: outside">Tem fidelidade ou multa para cancelar?</summary><p style="margin: 10px 0 0; font-size: 16px; line-height: 25px; color: #4B5448">Não. Você cancela quando quiser e pode baixar uma cópia completa dos dados da sua loja antes de sair.</p></details>
-<details style="background: #FFFCF5; border-radius: 18px; padding: 20px 24px"><summary style="cursor: pointer; font-weight: 600; font-size: 18px; line-height: 26px; list-style-position: outside">Preciso de computador?</summary><p style="margin: 10px 0 0; font-size: 16px; line-height: 25px; color: #4B5448">Não. Tudo funciona no celular: cadastrar produtos, receber pedidos, vender no balcão e ver o caixa.</p></details>
-<details style="background: #FFFCF5; border-radius: 18px; padding: 20px 24px"><summary style="cursor: pointer; font-weight: 600; font-size: 18px; line-height: 26px; list-style-position: outside">Como meu cliente faz o pedido?</summary><p style="margin: 10px 0 0; font-size: 16px; line-height: 25px; color: #4B5448">Ele abre o link da sua loja (na bio, no QR do balcão ou no WhatsApp), escolhe os produtos e envia. O pedido chega pronto, com itens, endereço e forma de pagamento.</p></details>
-<details style="background: #FFFCF5; border-radius: 18px; padding: 20px 24px"><summary style="cursor: pointer; font-weight: 600; font-size: 18px; line-height: 26px; list-style-position: outside">Meus dados ficam seguros?</summary><p style="margin: 10px 0 0; font-size: 16px; line-height: 25px; color: #4B5448">Os dados da loja são seus. Custo e lucro nunca aparecem no catálogo, cada loja só enxerga a sua parte e seguimos a LGPD.</p></details>
-</div>
-</div>
-</section>
+<style>
+/* estilo cartaz: letra apertada e grande, palavra apagada no fundo, mundo sem cor e comida em cor */
+h1,h2,.cz h3,.trio h3,.fica,.cardapio,.fan{font-family:Anton,Kanit,sans-serif;font-weight:400;letter-spacing:0;text-transform:uppercase}
+h1 b,h2 b,.cz h3 b{display:block;font-weight:400;color:var(--m)}
+h1{font-size:clamp(66px,8.6vw,126px);line-height:1.1}
+h2{font-size:clamp(44px,6vw,86px);line-height:1.12}
+.claro h2 b{display:table;color:var(--v);background:linear-gradient(var(--m),var(--m)) 0 58%/100% 62% no-repeat;padding:0 .14em;margin-left:-.14em}
+.fan{position:absolute;z-index:-1;margin:0;line-height:1;white-space:nowrap;pointer-events:none;user-select:none}
+.topo>.w,.trio .w,.card .w,.fim .w,.faca .foto{position:relative;isolation:isolate}
+.topo{background:#0c1c0c}.topo .fan{font-size:min(35vw,500px);left:-1.5vw;top:104px;color:#142b14}
+.raio.redondo .img img{width:78%;border-radius:0;box-shadow:none;object-fit:contain;filter:drop-shadow(0 26px 30px rgb(0 0 0/.55))}
+.faixa{transform:none;margin:0}.faixa button{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;font-size:22px}
+.faca{padding:0;overflow:clip}.faca .w{align-items:stretch;gap:40px}.faca .foto{margin:0;min-height:720px;display:flex;align-items:flex-end}
+.faca .foto .fan{font-size:min(27vw,350px);left:-2vw;top:44px;color:#ebe3b8}
+.faca .foto img{position:absolute;right:0;bottom:0;width:min(88%,600px);height:auto;aspect-ratio:auto;border-radius:0;object-fit:contain}
+.faca .foto h2{position:relative;left:auto;background:none;border-radius:0;max-width:none;padding:0 0 46px;font-size:clamp(44px,6vw,86px)}
+.faca .conta{align-self:center;margin:70px 0}
+.trio{background:#0c1c0c;color:var(--c);padding:110px 0 80px}.trio .fan{font-size:min(29vw,410px);left:-1.5vw;top:-50px;color:#142b14}
+.trio .cab{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 60px;align-items:end}
+.trio .itens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:150px}
+.trio article{position:relative;padding:150px 24px 26px;background:#1a361a;border-radius:6px}
+.trio article img{position:absolute;left:50%;top:-110px;width:auto;height:250px;transform:translateX(-50%);filter:drop-shadow(0 22px 22px rgb(0 0 0/.5))}
+.trio h3{font-size:30px}.trio .fica{display:block;font-size:72px;line-height:1.15;color:var(--m)}
+.trio article p{line-height:1.4}.trio .dica{margin-top:14px;font-weight:600}
+.trio .avisa{background:var(--m);color:var(--v)}.trio .avisa .fica{color:var(--v)}
+.ex{font-size:14px;margin-top:22px;color:inherit;opacity:.85}
+.gal{background:var(--c);padding:96px 0 90px}
+.cardapio{font-size:clamp(50px,9.2vw,134px);line-height:1.16;margin:0 0 24px}
+.cardapio span{white-space:nowrap}.cardapio img{display:inline-block;height:.86em;width:auto;vertical-align:-.13em;margin:0 .04em}
+.noite{background:#0c1c0c;color:var(--c);padding:100px 0 80px}
+.noite ol{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.cz{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1/1.06;border-radius:6px;display:flex;align-items:flex-end;container-type:inline-size}
+.cz.es{background:#142b14;color:var(--c)}.cz.cl{background:var(--c);color:var(--v)}.cz.mg{background:var(--m);color:var(--v)}
+.cz .fan{left:3cqi;top:2cqi;font-size:41cqi;color:#1d3d1d}.cz.cl .fan{color:#e8dfb2}.cz.mg .fan{color:#f3a800;font-size:35cqi}
+.cz .ft{position:absolute;z-index:-1;left:0;top:0;width:100%;height:82%;object-fit:cover;-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+.cz .fg{position:absolute;z-index:-1;width:auto;height:84%;right:0;top:9%}.cz .moto{height:auto;width:86%;top:10%;right:-2%}
+.cz .tx{position:relative;width:100%;padding:90px 5.5cqi 5cqi}
+.cz.es .tx{background:linear-gradient(transparent,rgb(12 28 12/.88) 46%)}.cz.cl .tx{background:linear-gradient(transparent,rgb(250 244 211/.94) 46%)}
+.cz h3{font-size:12.4cqi;line-height:1.13}.cz.cl h3 b{display:table;color:var(--v);background:linear-gradient(var(--m),var(--m)) 0 58%/100% 64% no-repeat;padding:0 .14em;margin-left:-.14em}
+.cz.mg h3 b{color:var(--v)}.cz.mg h3{font-size:14cqi}
+.cz p:not(.fan){margin-top:10px;font-weight:500;line-height:1.4}
+.cz .nu{position:absolute;right:16px;top:16px;font:600 16px/1 Poppins,sans-serif;background:var(--v);color:var(--c);padding:8px 11px;border-radius:4px}
+.cz .b{margin-top:20px;background:var(--v);color:var(--c)}.cz .b:focus-visible{outline-color:var(--v)}
+.telas{display:grid;grid-template-columns:1.1fr 1.35fr 1.1fr;gap:18px;margin-top:18px;align-items:end}
+.telas figure{margin:0}.telas img{width:100%;height:230px;object-fit:cover;object-position:0 0;border-radius:6px;background:var(--papel)}.telas figcaption{margin-top:10px;font-weight:600}
+.card{background:var(--papel);color:var(--v);padding:0;overflow:clip}.card .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:40px 60px;align-items:center}
+.card .fan{font-size:min(40vw,560px);left:-1vw;top:50px;color:#f3ecc8}
+.card .fotos{padding:90px 0 0;display:grid;place-items:end center;align-self:end}
+.card .fotos img{width:min(330px,82%);border-radius:36px;border:9px solid #0a1a0a;transform:rotate(-6deg) translateY(70px);box-shadow:-14px 10px 0 var(--m)}
+.card h2{font-size:clamp(44px,5.4vw,78px)}.card .w>div:last-child{padding:90px 0}
+.card ul{margin:26px 0 32px;padding:0;list-style:none}.card li{padding:12px 0;border-top:1px solid var(--linha)}.card li:last-child{border-bottom:1px solid var(--linha)}
+.serve{background:var(--papel);border-top:1px solid var(--linha)}
+.planos>.w>h2{font-size:clamp(42px,5.6vw,80px)}.claro .pl-palco h2 b{display:inline;background:none;padding:0;margin:0;color:var(--m)}
+.pl-palco>h2{font:400 clamp(2.4rem,7cqi,4.4rem)/1.12 Anton,sans-serif}
+.pl h3,.pl .pl-preco,.pl-selo,.pl-frase{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase}
+.pl h3{line-height:1.12}.pl .pl-preco{letter-spacing:0;font-size:clamp(4.2rem,11cqi,6.4rem);line-height:.98;margin:12px 0 6px}
+.pl-preco em{text-transform:none;margin-top:8px}.pl-preco sup{margin-top:.12em}.pl-preco small{line-height:1.5}
+.quem h2{font-size:clamp(40px,4.7vw,68px)}.quem h2[style]{font-size:clamp(40px,4.7vw,68px)!important}.quem ol li::before{font-family:Anton,sans-serif;font-weight:400}
+.fim{background:#0c1c0c;padding:130px 0 40px}.fim::before{content:none}.fim .fan{font-size:min(28vw,400px);left:-1vw;top:-60px;color:#142b14}
+.fim h2{max-width:none;font-size:clamp(46px,6.6vw,96px)}.fim .lanche{position:absolute;z-index:-1;right:-2%;top:30px;width:min(40%,470px);height:auto}
+.fim .bts{margin:34px 0 110px}
+@media(max-width:940px){.faca .foto{min-height:0;padding-top:min(100vw,640px)}.faca .foto img{width:min(94%,560px);bottom:auto;top:40px}.faca .foto h2{font-size:clamp(44px,12.6vw,86px);padding:0 0 8px;margin-top:-90px;padding-top:80px;width:100%;background:linear-gradient(transparent,var(--c) 90px)}.faca .conta{margin:0 0 60px}.faca .foto .fan{font-size:42vw;top:20px}
+.card .w{grid-template-columns:minmax(0,1fr);gap:0}.card .w>div:last-child{order:-1;padding:64px 0 0}.card .fotos{padding-top:44px;height:500px;overflow:clip;place-items:start center}.card .fotos img{transform:rotate(-5deg)}.telas{grid-template-columns:minmax(0,1fr)}.telas img{height:auto}}
+@media(max-width:820px){.trio{padding:70px 0 50px}.trio .cab{grid-template-columns:minmax(0,1fr)}.trio .itens{grid-template-columns:minmax(0,1fr);gap:140px;margin-top:140px}.noite{padding:64px 0}.noite ol{grid-template-columns:minmax(0,1fr)}.gal{padding:60px 0}.fim .lanche{position:static;width:min(78%,330px);margin:0 auto 10px}.fim{padding-top:60px}.fim .bts{margin-bottom:56px}}
+@media(max-width:560px){h1{font-size:clamp(58px,19.4vw,84px)}h2,.planos>.w>h2,.fim h2,.card h2,.quem h2,.quem h2[style]{font-size:clamp(35px,11.4vw,52px)!important}.faca .foto h2{font-size:clamp(40px,13vw,58px)!important}.pl-palco>h2{font-size:clamp(34px,10.6vw,46px)!important}.topo .fan{top:70px;font-size:38vw}.cardapio{font-size:14.6vw}.pl .pl-preco{font-size:5.6rem}.raio.redondo .img img{width:62%}.cz .tx{padding-top:70px}.cz{aspect-ratio:1/1.14}}
+/* ajustes */
+.trio,.fim,.planos,.gal{overflow-x:clip}
+.topo{isolation:isolate}.topo>.w{isolation:auto}
+.claro h2 b,.cz.cl h3 b{display:inline;margin:0 0 0 -.1em;padding:0 .1em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:linear-gradient(var(--m),var(--m)) 0 62%/100% 56% no-repeat}
+.claro .pl-palco h2 br{display:none}.pl-palco h2 b,.pl-frase b{font-weight:400}
+.sobra output,.resp b,.nao h3,.raio figcaption b{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase}.sobra output{font-size:56px}.raio figcaption b{font-size:46px;line-height:1.1}
+.nao h3{font-size:30px}.resp b{font-size:26px;line-height:1.25}
+.cz{aspect-ratio:1/1.1}.cz h3{font-size:10.4cqi}.cz.mg h3{font-size:13cqi}
+.cz .ft{height:80%}.cz .ft[src*=monta]{height:78%;object-position:82% 100%}
+.cz .moto{width:80%;top:5%;right:0}.cz .homem{height:80%;top:6%}
+.cz .tx{padding-top:60px}.cz.cl .tx{background:linear-gradient(transparent,rgb(250 244 211/.96) 42%)}
+.faca .foto img{bottom:138px;width:min(84%,560px)}
+.fim .lanche{top:-70px;right:0;width:min(33%,390px)}
+@media(max-width:940px){.faca .foto img{bottom:auto;width:min(94%,560px)}}
+@media(max-width:820px){.fim .lanche{width:min(74%,320px)}}
+@media(max-width:560px){.cardapio{font-size:13vw}.cz{aspect-ratio:1/1.18}.sobra output{font-size:44px}}
+@media(forced-colors:active){.fan{display:none}}
+</style>
+<style>@media(min-width:561px){.raio li{display:grid;grid-template-columns:auto auto;gap:0 10px;align-items:center;line-height:1.3}.raio li::before{grid-row:1/3;width:22px}.raio li span,.raio li b{grid-column:2}.raio li{grid-template-columns:auto max-content}.raio li span{white-space:normal;max-width:92px;line-height:1.2}.raio li.e{text-align:right;grid-template-columns:max-content auto;width:max-content}.raio:not(.redondo) li:last-child{margin-top:-14px}.raio:not(.redondo) figcaption{bottom:0}.raio li.e::before{grid-column:2}.raio li.e span,.raio li.e b{grid-column:1}.raio li.e span{grid-row:1}.raio li.e b{grid-row:2}.raio.redondo .img img{width:66%}.raio.redondo li.d,.raio.redondo li:nth-child(3){left:calc((100% - 46px)*.8)}.raio.redondo li:nth-child(3){left:calc((100% - 46px)*.85)}.raio.redondo li:nth-child(3)::before{width:10px}.raio.redondo li.e{right:calc(100% - (100% - 46px)*.17)}}</style>
+<style>
+/* spray, papel costurado e adesivo */
+.raio .img img{mix-blend-mode:normal}
+.raio .img{position:relative}.raio .img::before{content:"";position:absolute;z-index:-1;inset:6% -16% 4% -22%;background:url(img/s-laco.webp) center/contain no-repeat;transform:rotate(-8deg)}
+.raio{isolation:isolate}
+.faca .foto::before{content:"";position:absolute;z-index:-1;left:-6%;right:0;bottom:120px;height:300px;background:url(img/s-zig-v.webp) 0 100%/100% auto no-repeat}
+.faca .conta{position:relative;background:url(img/papel.webp) 0 0/720px;padding:32px 28px 50px 50px;border-radius:26px 26px 0 0}
+.faca .conta::before,.cz.cl::after,.pl:not(.meio)::after{content:"";position:absolute;left:20px;top:26px;bottom:46px;width:3px;background:repeating-linear-gradient(var(--v) 0 15px,transparent 15px 26px)}
+.cz.cl{background:url(img/papel.webp) 0 0/720px;border-radius:26px}.cz.es,.cz.mg{border-radius:26px}
+.cz.cl::after{left:18px;top:24px;bottom:auto;height:52%}
+.cz.cl .fan{left:9cqi}.cz .ft[src*=queijo]{-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+.cz.sp::before{content:"";position:absolute;z-index:-1;inset:4% -8% auto -4%;height:58%;background:url(img/s-zig.webp) center/100% auto no-repeat;transform:rotate(-7deg)}
+.cz.cl.sp::before{background-image:url(img/s-zig-v.webp);top:16%}
+.cz.sp .fan{display:none}
+.fim .lanche{filter:drop-shadow(0 24px 24px rgb(0 0 0/.5))}
+.fim .w::before{content:"";position:absolute;z-index:-1;right:-5%;top:-110px;width:min(48%,560px);aspect-ratio:1.16;background:url(img/s-laco.webp) center/contain no-repeat;transform:rotate(12deg)}
+.pl:not(.meio){position:relative;padding-left:40px}.pl:not(.meio)::after{left:16px;top:24px;bottom:24px;opacity:.55;background:repeating-linear-gradient(#faf4d3 0 15px,transparent 15px 26px)}
+.raio li{background:#0c1c0c;padding:5px 9px 6px;border-radius:8px}.raio li::before{display:none}.raio li.d{margin-left:12px}.raio li.e{margin-right:12px}
+.raio figcaption{background:#0c1c0c;border-radius:12px;padding:8px 12px 10px;width:186px;right:-10px}
+.faca .conta{background:linear-gradient(rgb(255 255 252/.72),rgb(255 255 252/.72)),url(img/papel.webp) 0 0/720px}
+.faca .foto img{bottom:176px}.faca .foto::before{bottom:215px;height:260px}
+.cz .moto{top:1%}.cz.cl.sp::before{top:2%}
+.cz.cl .tx{background:linear-gradient(transparent,rgb(250 244 211/.97) 34%)}
+.fim .w::before{width:min(40%,470px);right:-3%}
+@media(max-width:940px){.faca .foto::before{bottom:auto;top:min(52vw,300px)}}
+@media(max-width:820px){.fim .w::before{right:4%;top:-20px;width:92%;max-width:400px}}
+@media(max-width:560px){.faca .conta{padding:26px 18px 44px 38px}.faca .conta::before{left:14px}.raio .img::before{inset:2% 2%}.raio li{padding:3px 6px 4px;margin:0!important}.raio li.d,.raio.redondo li.d,.raio.redondo li:nth-child(3){left:78%}.raio li.e,.raio.redondo li.e{right:78%}.raio figcaption{background:none;width:auto}}
+@media(max-width:940px){.faca .foto img{bottom:auto}}
+</style>
+<style>
+/* inicio e fim com a mesma tinta dos planos */
+.topo{background:linear-gradient(90deg,rgb(8 20 8/.82),rgb(8 20 8/.62) 42%,rgb(8 20 8/.12) 70%),linear-gradient(rgb(8 20 8/.7),transparent 16%),url(img/tinta.webp) 50% 30%/cover,#0c1c0c}
+.fim{background:linear-gradient(90deg,rgb(8 20 8/.8),rgb(8 20 8/.58) 50%,rgb(8 20 8/.12) 74%),linear-gradient(transparent 62%,rgb(8 20 8/.88) 86%),url(img/tinta.webp) 50% 78%/cover,#0c1c0c}
+.topo .fan,.fim .fan{display:none}
+@media(min-width:821px){.fim h2{font-size:clamp(46px,5.9vw,84px)}.fim .w::before{right:-4%;width:min(37%,440px)}}
+@media(max-width:1120px){.topo{background:linear-gradient(rgb(8 20 8/.76),rgb(8 20 8/.62) 55%,rgb(8 20 8/.3)),url(img/tinta.webp) 6% 0/cover,#0c1c0c}}
+@media(max-width:820px){.fim{background:linear-gradient(rgb(8 20 8/.25),rgb(8 20 8/.72) 45%,rgb(8 20 8/.88)),url(img/tinta.webp) 6% 100%/cover,#0c1c0c}}
+.faca .foto img{width:min(100%,690px);bottom:216px;right:-10px}.faca .foto::before{left:-4%;bottom:auto;top:90px;height:230px;width:62%}
+.faca .foto::before{display:none}
+.trio article img{height:250px;max-width:92%;object-fit:contain}
+@media(max-width:940px){.faca .foto{padding-top:min(74vw,560px)}.faca .foto img{width:min(100%,640px);right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:34px}.faca .foto h2{margin-top:0;padding-top:10px;background:none}.faca .foto::before{top:24px;height:160px}}
+@media(min-width:561px) and (max-width:820px){.raio{width:460px}}
+</style>
 
-<section id="criar" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 40px; align-items: center">
-<div style="display: flex; flex-direction: column; gap: 16px">
-<h2 class="k" style="margin: 0; font-size: 56px">Sua loja no ar em minutos</h2>
-<p style="margin: 0; font-weight: 400; font-size: 19px; line-height: 29px; color: #4B5448">Escreva o nome, envie a logo e pronto: o link sai sozinho e as cores vêm da sua logo.</p>
-</div>
-<div style="background: #FFFCF5; border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
-<label for="nome" style="font-size: 14px; font-weight: 600">Nome da loja</label>
-<input id="nome" value="Brasa e Pão" style="height: 50px; border-radius: 14px; border: 2px solid #E1E4DE; padding: 0 16px; font: 400 17px Poppins, sans-serif; color: #141A16; background: #F7F6F2">
-<div style="font-size: 15px; color: #4B5448">Seu link: <b style="color: #1F3326; font-weight: 600">orbitei.com.br/<span id="slug">brasaepao</span></b></div>
-<a href="../" style="text-decoration: none; text-align: center; font-weight: 600; font-size: 16px; padding: 16px 24px; border-radius: 999px; background: #D2702F; color: #141A16">Criar minha loja</a>
-</div>
-</div>
-</section>
 
-<section id="preco" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px">
-<!-- Bloco de preço escondido até o preço ser definido: tire o "hidden" e troque [SEU PREÇO] e [X]. -->
-<div hidden style="border-radius: 28px; border: 2px solid #1F3326; padding: 44px 52px; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: center; justify-content: space-between">
-<div>
-<h2 class="k" style="margin: 0 0 10px; font-size: 48px">Um preço só, sem taxa por pedido</h2>
-<p style="margin: 0; font-size: 17px; color: #4B5448">[SEU PREÇO] por mês · teste grátis de [X] dias · cancela quando quiser</p>
-</div>
-<a href="#criar" style="text-decoration: none; font-weight: 600; font-size: 16px; padding: 16px 28px; border-radius: 999px; background: #1F3326; color: #F7F6F2">Começar agora</a>
-</div>
-<footer style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; padding: 44px 4px 0; font-size: 14px; color: #4B5448">
-<img src="img/logo-claro.svg" alt="Orbitei" style="height: 26px; width: auto">
-<span style="display:flex;gap:20px;flex-wrap:wrap"><a href="mailto:suporteorbitei.19@gmail.com" style="color:#1F3326">suporteorbitei.19@gmail.com</a><a href="../termos/" style="color:#1F3326">Termos de uso</a><a href="../privacidade/" style="color:#1F3326">Privacidade</a><span>© 2026 Orbitei</span></span>
-</footer>
-</section>
-
-</div>
-<script>
-// Contato do Orbitei: preencha o WhatsApp (só números, com DDD) para o botão aparecer. Veja docs/MIGRACAO.md.
-var ZAP_ORBITEI = '';
-(function () { var a = document.getElementById('zap-orbitei'); if (a && ZAP_ORBITEI) { a.href = 'https://api.whatsapp.com/send?phone=55' + ZAP_ORBITEI.replace(/\D/g, '') + '&text=' + encodeURIComponent('Oi! Quero saber mais sobre o Orbitei.'); a.hidden = false; } })();
-
-(function(){var v=document.getElementById('vendas'),bs=document.querySelectorAll('.calc-planos button'),p=12;
-function brl(n){return 'R$ '+Math.round(n).toLocaleString('pt-BR')}
-function f(){var n=Number((v.value||'').replace(/\D/g,''))||0;var c=n*p/100;document.getElementById('calc-mes').textContent=brl(c);document.getElementById('calc-ano').textContent='por mês · '+brl(c*12)+' por ano';}
-v.addEventListener('input',function(){var n=(v.value||'').replace(/\D/g,'').slice(0,9);v.value=n?Number(n).toLocaleString('pt-BR'):'';f();});
-bs.forEach(function(b){b.addEventListener('click',function(){p=Number(b.dataset.p);bs.forEach(function(x){x.setAttribute('aria-checked',x===b?'true':'false')});f();});});f();})();
-
-(function(){var i=document.getElementById('nome'),s=document.getElementById('slug');
-function f(){var v=(i.value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');s.textContent=v||'sualoja';}
-i.addEventListener('input',f);f();})();
+<script type="module">
+const h=self.claude?.hot;
+{
+const $=i=>document.getElementById(i),brl=n=>(n<0?'− ':'')+'R$ '+Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=t=>{t=t.trim();const n=Number(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);return Number.isFinite(n)&&n>=0?n:0};
+const cont={},feito={},est={taxa:'15.2',r:{}};
+const contar=(e,uma=true)=>{if(uma&&feito[e])return;feito[e]=1;cont[e]=(cont[e]||0)+1};
+const conta=()=>{const p=num($('preco').value),c=num($('custo').value),t=Number(est.taxa),a=Math.round(p*t)/100,s=p-c-a;
+  document.querySelectorAll('.onde button').forEach(b=>b.setAttribute('aria-checked',b.dataset.p===est.taxa));
+  $('app').textContent=brl(a);$('sobra').textContent=brl(s);
+  $('mes').textContent=s<=0?'Neste preço, você paga para vender.':a>0?`Em 300 vendas por mês, ${brl(a*300)} ficam com o app.`:`Em 300 vendas por mês, sobram ${brl(s*300)}.`};
+['preco','custo'].forEach(i=>$(i).addEventListener('input',()=>{conta();contar('conta')}));
+document.querySelectorAll('.onde button').forEach(b=>b.addEventListener('click',()=>{est.taxa=b.dataset.p;conta();contar('conta')}));
+document.querySelector('.onde').addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const l=[...document.querySelectorAll('.onde button')],n=l[(l.indexOf(document.activeElement)+d+l.length)%l.length];n.focus();n.click()});
+$('conta').addEventListener('submit',e=>e.preventDefault());
+const FALTA={mesa:'controle de mesas',nota:'nota fiscal ao consumidor',robo:'robô no WhatsApp',ifood:'pedido de outra plataforma entrando sozinho'};
+const responde=()=>{const v=Object.values(est.r),o=$('resp'),t=(a,b)=>{const x=document.createElement('b');x.textContent=a;o.replaceChildren(x,b)};
+  document.querySelectorAll('.ops').forEach(g=>[...g.children].forEach((b,i)=>b.setAttribute('aria-pressed',est.r[g.dataset.q]?.i===i)));
+  if(v.some(x=>x.v==='nao'))t('Para a sua loja, ainda não','Hoje o Orbitei é feito para quem vende comida. Se quiser conversar mesmo assim, escreva para nós.');
+  else if(v.some(x=>FALTA[x.v]))t('Hoje faltaria uma coisa para você','O Orbitei ainda não tem '+v.filter(x=>FALTA[x.v]).map(x=>FALTA[x.v]).join(' nem ')+'. Se isso é obrigatório para abrir a loja, não contrate agora. Se dá para viver sem, vale o teste.');
+  else if(v.length===3)t('Serve, sim','É para uma loja como a sua que ele foi feito. Teste com o seu cardápio.');
+  else return;
+  if(v.length===3)contar(v.every(x=>x.v==='sim')?'perfil_sim':'perfil_nao')};
+document.querySelectorAll('.ops button').forEach(b=>b.addEventListener('click',()=>{const g=b.parentElement;est.r[g.dataset.q]={i:[...g.children].indexOf(b),v:b.dataset.v,t:b.textContent};responde()}));
+document.querySelectorAll('[data-ev]').forEach(a=>a.addEventListener('click',()=>contar(a.dataset.ev)));
+document.querySelectorAll('.duv details').forEach(d=>d.addEventListener('toggle',()=>d.open&&contar('duvida')));
+const PR={
+hamb:['Hambúrguer','r-burger','Hambúrguer aberto em camadas: pão, salada, queijo, carne e molho',[['Pão',190],['Salada',120],['Queijo',180],['Carne',640],['Molho',70]],[23,41,58,68,78],150],
+acai:['Açaí','r-acai','Tigela de açaí com frutas',[['Açaí 400 ml',480],['Banana',60],['Morango',150],['Coco',50],['Kiwi',90]],0,110],
+exec:['Prato executivo','r-prato','Prato executivo com bife, arroz, ovo e legumes',[['Bife',980],['Arroz e feijão',210],['Ovo',90],['Legumes',160],['Batata',130]],0,160],
+mac:['Macarronada','r-massa','Prato de macarronada à bolonhesa',[['Massa',170],['Carne moída',520],['Molho',140],['Queijo',160],['Tempero',40]],0,170],
+dog:['Hot dog','r-dog','Hot dog com alface, tomate e molhos',[['Pão',110],['Salsicha',160],['Salada',90],['Molhos',80],['Batata palha',70]],0,90],
+mar:['Marmita','r-marmita','Marmita de frango desfiado com arroz',[['Arroz',120],['Frango',460],['Feijão',90],['Salada',110],['Tempero',40]],0,180],
+shk:['Milkshake','r-shake','Milkshake com chantilly e calda',[['Sorvete',390],['Leite',90],['Calda',110],['Chantilly',120],['Cobertura',80]],0,120]};
+const mostra=k=>{const [n,img,alt,l,top,emb]=PR[k];est.prato=k;$('raio').classList.toggle('redondo',!top);const i=$('rimg');i.src='img/'+img+'.webp';i.alt=alt;i.height=top?1240:900;
+  $('rlista').replaceChildren(...l.map(([a,v],x)=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b');li.className=x%2?'e':'d';li.style.top=(top||[26,37,50,63,72])[x]+'%';s.textContent=a;b.textContent=brl(v/100);li.append(s,b);return li}));
+  $('rtotal').textContent=brl((l.reduce((s,x)=>s+x[1],0)+emb)/100);
+  $('pratos').replaceChildren(...Object.entries(PR).map(([q,p])=>{const b=document.createElement('button');b.type='button';b.textContent=p[0];b.setAttribute('aria-pressed',q===k);b.onclick=()=>{const x=$('pratos').scrollLeft;mostra(q);$('pratos').scrollLeft=x;$('pratos').children[Object.keys(PR).indexOf(q)].focus({preventScroll:true})};return b}))};
+const obs=new IntersectionObserver(l=>l.forEach(x=>x.isIntersecting&&contar('planos')),{threshold:.3});obs.observe($('planos'));
+document.querySelectorAll('[data-orbi]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();window.abrirOrbi?.()}));
+h?.snapshot(()=>({p:$('preco').value,c:$('custo').value,e:est}));
+const comeca=d=>{if(d?.p!=null){$('preco').value=d.p;$('custo').value=d.c;Object.assign(est,d.e);responde()}mostra(est.prato in PR?est.prato:'hamb');conta();contar('visita')};
+h?.ready?h.ready(comeca):comeca(h?.data??{});
+}
 </script>
-<script src="../orbi/orbi.js" data-modo="site" defer></script>
+<script src="../nuvem.js"></script>
+<script src="../orbi/orbi.js" data-modo="site" data-criar="../" defer></script>
 </body>
 </html>

@@ -1,0 +1,33 @@
+/* Orbi de VENDAS: responde quem ainda não é cliente. q = pergunta, k = outras palavras que levam a ela, r = resposta.
+   Preços e prazos conferidos com src/core/plano.ts em tests/orbi.test.ts. Não prometer o que o sistema não faz. */
+window.ORBI_BASE = {
+  nome: 'Tira-dúvidas', oi: 'Oi! Sou o Orbi, o ajudante automático do Orbitei. Sobre o que é a sua dúvida?',
+  assunto: 'Venda: dúvida sobre o Orbitei', contato: 'Falar com vendas',
+  chips: ['Quanto custa?', 'Como funciona o teste grátis?', 'Tem taxa por pedido?', 'Serve para a minha loja?', 'O que o Orbitei ainda não faz?'],
+  itens: [
+    { q: 'Quanto custa?', k: 'preco valor mensalidade plano planos caro barato pagar mes', r: 'São três planos por mês: Cardápio, R$ 49,90; Gestão, R$ 79,90; e Completo, R$ 119,90. O preço não sobe quando você vende mais.', l: '#planos', t: 'Comparar os planos' },
+    { q: 'Qual plano é melhor para mim?', k: 'diferenca escolher recomendado indicado cardapio gestao completo', r: 'Só quer receber pedidos pelo link? Cardápio. Quer cozinha, balcão e caixa organizados? Gestão, o que recomendamos. Quer saber o lucro de cada item? Completo. No teste você usa o Completo e decide depois.', l: '#planos', t: 'Ver o que vem em cada um' },
+    { q: 'Como funciona o teste grátis?', k: 'testar experimentar gratis gratuito dias free trial cartao', r: 'São 15 dias com tudo liberado, sem cartão. Depois você tem mais 2 dias para escolher um plano. Se não escolher, a loja pausa e nada é cobrado.' },
+    { q: 'Tem taxa por pedido?', k: 'comissao porcentagem cobra venda percentual', r: 'Não. Você paga só a mensalidade. O Pix do seu cliente cai direto na sua conta.' },
+    { q: 'Como eu pago?', k: 'pagamento pix boleto cartao credito forma renova automatico', r: 'No Pix, por mês ou por ano. Nada é cobrado sozinho.' },
+    { q: 'Tem desconto no plano anual?', k: 'ano anual 12 meses economia', r: 'Sim. Você paga 10 meses e usa 12. O valor é pago de uma vez.', l: '#planos', t: 'Ver os planos' },
+    { q: 'Tem fidelidade ou multa?', k: 'cancelar cancelamento contrato sair desistir devolucao reembolso arrependimento', r: 'Não tem multa. Desistiu em até 7 dias depois de contratar? Devolvemos tudo. Depois disso, o plano vale até o fim do período pago.' },
+    { q: 'Serve para a minha loja?', k: 'negocio tipo ramo hamburgueria pizzaria acai marmita lanchonete restaurante doceria', r: 'Serve para quem vende comida no balcão, na retirada e na entrega: hambúrguer, açaí, marmita, massa, lanche. Ainda não é feito para restaurante com mesas e garçom.', l: '#serve', t: 'Conferir em três toques' },
+    { q: 'O que o Orbitei ainda não faz?', k: 'nota fiscal mesa garcom robo integracao limite falta nao tem', r: 'Hoje ele não emite nota fiscal ao consumidor, não controla mesas, não puxa pedidos de outras plataformas sozinho e não tem robô que responde no WhatsApp da loja.' },
+    { q: 'Emite nota fiscal?', k: 'nfce nfe cupom fiscal sat imposto', r: 'Não. O caixa é para o seu controle. Para saber se você precisa emitir nota, fale com o seu contador.' },
+    { q: 'Tem robô que atende no WhatsApp?', k: 'automacao inteligencia artificial ia atendente bot chatbot responde sozinho', r: 'Ainda não. O pedido chega pronto do cardápio, com itens, endereço e pagamento. A conversa é com você.' },
+    { q: 'Funciona junto com os aplicativos de entrega?', k: 'app plataforma aplicativo largar integrar outra', r: 'Sim. Você continua neles e lança o que vendeu lá uma vez por dia. O Orbitei desconta a comissão e soma tudo na mesma conta. Vem no plano Gestão.' },
+    { q: 'Como o cliente faz o pedido?', k: 'link qr cardapio digital comprar baixar', r: 'Ele abre o seu link, escolhe com foto e adicionais e envia. O pedido chega no painel com som e no WhatsApp. Ele não baixa nada.', l: 'https://orbitei.github.io/cardapio/?demo=restaurante', t: 'Abrir um cardápio de exemplo' },
+    { q: 'Preciso de computador?', k: 'celular tablet instalar aplicativo iphone android notebook', r: 'Não. Funciona no celular, no tablet e no computador, direto no navegador.' },
+    { q: 'É difícil de usar?', k: 'facil aprender dificuldade treinamento ensinar entendo tecnologia', r: 'Não. São botões grandes e textos curtos. Dentro do sistema existe um botão de Ajuda que mostra o passo e abre a tela certa.' },
+    { q: 'Como começo?', k: 'comecar criar loja cadastro cadastrar iniciar abrir conta contratar assinar', r: 'Crie a loja com o seu e-mail, ponha os produtos e a logo, confira os preços e compartilhe o link. O teste já começa valendo.', a: 'criar' },
+    { q: 'Vocês cadastram o cardápio para mim?', k: 'montar cadastro implantacao foto pdf lista produtos trazer importar', r: 'Você pode trazer o cardápio por foto, PDF ou lista, e o sistema ajuda a montar. Se precisar que a gente faça, escreva para vendas e combinamos.', p: 1 },
+    { q: 'Imprime o pedido na cozinha?', k: 'impressora termica comanda imprimir papel cozinha', r: 'Sim, no plano Gestão. Os pedidos também aparecem na tela da cozinha, na ordem de chegada. A impressora precisa estar ligada a um computador.' },
+    { q: 'Ele mostra o meu lucro?', k: 'custo margem quanto sobra ganho precificar ficha tecnica', r: 'Sim, no plano Completo. Ele soma os ingredientes, desconta a comissão e mostra quanto sobra em cada item.', l: '#faca', t: 'Fazer uma conta agora' },
+    { q: 'Tenho duas lojas. Pode?', k: 'filial filiais mais de uma unidade segunda loja', r: 'Pode. Cada loja tem o seu link e os seus dados. O valor da segunda loja você combina com vendas.', p: 1 },
+    { q: 'Meus dados ficam seguros?', k: 'seguranca lgpd privacidade custo cliente vazar', r: 'Os dados são seus, e uma loja nunca vê a outra. Custo e lucro não aparecem no cardápio. Você pode baixar uma cópia quando quiser.', l: 'https://orbitei.github.io/privacidade/', t: 'Ler a Política de privacidade' },
+    { q: 'Meu funcionário vê o meu lucro?', k: 'equipe caixa gerente funcionarios permissao acesso', r: 'Não. O caixa vende e recebe pedidos. Custo e lucro aparecem só para o dono e o gerente.' },
+    { q: 'Quem faz o Orbitei?', k: 'empresa quem voces piaui floriano cnpj confiavel onde fica', r: 'O Orbitei é feito no Piauí e já recebe pedidos de uma hamburgueria de verdade. A equipe é pequena: quem atende é quem faz o sistema.' },
+    { q: 'Já sou cliente e preciso de ajuda', k: 'suporte erro problema nao funciona entrar senha loja pausada travou', r: 'Aqui é o canal de vendas. Entre no sistema e toque em Ajuda, no menu: lá as respostas são para quem já usa. Esqueceu a senha? Toque em "Esqueci a senha" na tela de entrar.', l: 'https://orbitei.github.io/', t: 'Entrar no sistema' },
+  ],
+};

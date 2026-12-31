@@ -1,3 +1,4 @@
+import { canaisPublicosDe } from '../core/canais';
 import { DePlanoMaior } from '../components/Convite';
 import { NOME_PACOTE } from '../core/plano';
 import { usePlano } from '../ui/plano';
@@ -69,6 +70,17 @@ export default function Layout() {
   const nuvem = useNuvem();
   useEffect(() => lojaDoErro(nuvem.loja?.id ?? ''), [nuvem.loja?.id]);
   const naNuvem = nuvem.fase === 'conectado';
+  // a Ajuda precisa saber o nome da loja (vai no recado) e o WhatsApp de suporte, quando ligado na Administração
+  const nomeDaAjuda = nuvem.loja?.nome ?? '';
+  useEffect(() => {
+    if (!naNuvem || !nuvem.servico) return;
+    const w = window as unknown as { ORBI_LOJA?: string; ORBI_CANAIS?: object; orbiCanais?: (c: object) => void };
+    w.ORBI_LOJA = nomeDaAjuda;
+    nuvem.servico.lerCanais().then((r) => {
+      w.ORBI_CANAIS = canaisPublicosDe(r);
+      w.orbiCanais?.(w.ORBI_CANAIS);
+    }).catch(() => undefined);
+  }, [naNuvem, nuvem.servico, nomeDaAjuda]);
   const papel = nuvem.papel;
   const nomeLista = !state.lista.nome || state.lista.nome === 'Minha lista de preços' ? 'Loja' : state.lista.nome;
   // com a nuvem ligada tudo se salva sozinho: o Excel sai daqui (continua em "Salvar em Excel", no menu)

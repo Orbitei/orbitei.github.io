@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Button, Chip, Field, MoneyInput, NumberInput } from '../ui/ui';
 import { formatBRL } from '../core/money';
 import { newId } from '../core/normalize';
+import { zapCompleto, type CanalId } from '../core/canais';
+import { EMAIL_ORBITEI } from '../core/plano';
 import { CATALOGO_PADRAO,
   cobrancasUnicas,
   comPlanosNovos,
@@ -18,6 +20,11 @@ import { CATALOGO_PADRAO,
   type PlanoComercial,
   type Situacao,
 } from '../core/comercial';
+
+const CANAIS: { id: CanalId; nome: string; onde: string }[] = [
+  { id: 'vendas', nome: 'WhatsApp de vendas', onde: 'Aparece no site, para quem ainda não é cliente.' },
+  { id: 'suporte', nome: 'WhatsApp de suporte', onde: 'Aparece na Ajuda e em Planos, só para o lojista.' },
+];
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 export const mesBR = (mes: string) => `${MESES[Number(mes.slice(5, 7)) - 1] ?? ''}/${mes.slice(0, 4)}`;
@@ -217,11 +224,32 @@ export function PlanosEditor({ cat, salvar, salvando }: { cat: CatalogoComercial
       </section>
 
       <section className="card">
+        <h2 className="h3">Canais de contato</h2>
+        <p className="muted">Venda e suporte são separados. Com o WhatsApp desligado, a pessoa escreve para {EMAIL_ORBITEI}.</p>
+        <div className="omi-canais">
+          {CANAIS.map(({ id: k, nome, onde }) => {
+            const canal = c.canais[k];
+            const serve = !!zapCompleto(canal.zap);
+            const muda = (p: Partial<typeof canal>) => setC((x) => ({ ...x, canais: { ...x.canais, [k]: { ...x.canais[k], ...p } } }));
+            return (
+              <div key={k}>
+                <Field label={nome} hint={onde}>{(id) => <input id={id} type="tel" inputMode="tel" autoComplete="off" value={canal.zap} maxLength={20} placeholder="(00) 00000-0000" onChange={(e) => muda({ zap: e.target.value, ...(zapCompleto(e.target.value) ? {} : { ligado: false }) })} />}</Field>
+                <label className="check">
+                  <input type="checkbox" checked={canal.ligado} disabled={!serve} onChange={(e) => muda({ ligado: e.target.checked })} />
+                  <span>{canal.ligado ? 'Ligado' : serve ? 'Desligado' : 'Ponha o número com DDD para ligar'}</span>
+                </label>
+                {canal.ligado && <a className="link-btn" href={`https://wa.me/${zapCompleto(canal.zap)}`} target="_blank" rel="noopener noreferrer">Testar o número</a>}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="card">
         <h2 className="h3">Regras</h2>
         <div className="omi-ficha-grade">
           <Field label="Desconto de fundador (%)" hint="Para as primeiras lojas, enquanto continuarem assinando.">{(id) => <NumberInput id={id} value={c.fundador.desconto} onChange={(v) => setC((x) => ({ ...x, fundador: { ...x.fundador, desconto: Math.min(90, Math.max(0, Math.round(v ?? 0))) } }))} />}</Field>
           <Field label="Preço dos primeiros no Completo" hint="Com ele, o desconto em % não vale. Vazio = usa o %.">{(id) => <MoneyInput id={id} value={c.fundador.valor ?? null} onChange={(v) => setC((x) => { const { valor: _v, ...r } = x.fundador; return { ...x, fundador: v ? { ...r, valor: v } : r }; })} />}</Field>
-          <Field label="WhatsApp do Orbitei" hint="Para onde vai o pedido de plano das lojas. Vazio = vai para o e-mail do suporte.">{(id) => <input id={id} inputMode="tel" value={c.zap ?? ''} maxLength={20} placeholder="(00) 00000-0000" onChange={(e) => setC((x) => ({ ...x, zap: e.target.value }))} />}</Field>
           <Field label="Vagas de fundador">{(id) => <NumberInput id={id} value={c.fundador.vagas} onChange={(v) => setC((x) => ({ ...x, fundador: { ...x.fundador, vagas: Math.max(0, Math.round(v ?? 0)) } }))} />}</Field>
           <Field label="Plano anual: paga quantos meses" hint="E leva 12. Ex.: 10 = 2 meses grátis.">{(id) => <NumberInput id={id} value={c.anualMeses} onChange={(v) => setC((x) => ({ ...x, anualMeses: Math.min(12, Math.max(1, Math.round(v ?? 12))) }))} />}</Field>
           <Field label="Dias de teste grátis">{(id) => <NumberInput id={id} value={c.diasTeste} onChange={(v) => setC((x) => ({ ...x, diasTeste: Math.max(0, Math.round(v ?? 0)) }))} />}</Field>

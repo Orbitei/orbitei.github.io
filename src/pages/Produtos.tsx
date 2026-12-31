@@ -355,7 +355,7 @@ export default function Produtos() {
               {
                 rotulo: 'Abaixo do preço sugerido',
                 valor: indicadores.abaixo,
-                nota: indicadores.abaixo ? 'Revise em Precificação' : 'Preços em dia com as premissas',
+                nota: indicadores.abaixo ? 'Revise em Precificação' : 'Preços em dia',
                 tom: indicadores.abaixo ? 'warn' as const : 'ok' as const,
               }]),
             ]}

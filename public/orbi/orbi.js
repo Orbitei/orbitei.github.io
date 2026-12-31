@@ -1,47 +1,53 @@
-/* Orbi: ajudante da Orbitei. Respostas fixas (sem IA, sem custo), uma lista para o site e outra para o painel.
+/* Orbi: tira-dúvidas do Orbitei. Respostas escritas por nós (sem IA, sem custo). Dois canais que não se misturam:
+   data-modo="site"   -> VENDAS (vendas.js), no site, para quem ainda não é cliente
+   data-modo="painel" -> SUPORTE (suporte.js), dentro do sistema, só para o lojista
+   Regras: responde só o que está escrito; não sabendo, diz que não sabe e passa para uma pessoa; nunca pede senha, cartão ou documento;
+   não promete desconto nem prazo; não fala de outros sistemas; nada do que a pessoa escreve é guardado.
    Uso: <script src="…/orbi/orbi.js" data-modo="site|painel" defer></script> */
 (function () {
   'use strict';
+  var EMAIL = 'suporteorbitei.19@gmail.com';
+
+  // ---------- busca e regras (puras: testadas em tests/orbi.test.ts) ----------
+  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  var VAZIAS = ' a o as os um uma uns umas de da do das dos em no na nos nas para pra pro por com sem e ou que qual quais como quando onde quem eu me meu minha meus minhas voce voces vc seu sua se ele ela isso esse essa este esta aqui la ai ja so mais muito tem ter tenho ser sao foi vai vou quero queria preciso pode posso consigo faz faco fazer funciona orbitei sistema colocar coloco coloca por ponho mudar mudo muda troco trocar abrir abro usar uso ver vejo oi ola bom boa dia tarde noite obrigado favor ';
+  function raizes(s) {
+    return norm(s).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(function (p) { return p.length > 1 && VAZIAS.indexOf(' ' + p + ' ') < 0; })
+      .map(function (p) { return p.length > 5 ? p.slice(0, 5) : p.replace(/s$/, ''); });
+  }
+  function achar(texto, itens) {
+    var alvo = norm(texto).replace(/[^a-z0-9]+/g, ' ').trim();
+    for (var i = 0; i < itens.length; i++) if (norm(itens[i].q).replace(/[^a-z0-9]+/g, ' ').trim() === alvo) return { certo: itens[i], perto: [] };
+    var ps = raizes(texto).filter(function (p, n, t) { return t.indexOf(p) === n; });
+    if (!ps.length) return { certo: null, perto: [] };
+    var notas = itens.map(function (x) {
+      var q = raizes(x.q), k = raizes(x.k || ''), n = 0, bate = 0;
+      ps.forEach(function (p) { if (q.indexOf(p) >= 0) { n += 3; bate++; } else if (k.indexOf(p) >= 0) { n += 2; bate++; } });
+      return { x: x, n: n, parte: bate / ps.length };
+    }).filter(function (r) { return r.n > 0; }).sort(function (a, b) { return b.n - a.n || b.parte - a.parte; });
+    var top = notas[0];
+    var certo = top && top.parte >= 0.5 && (!notas[1] || top.n > notas[1].n) ? top.x : null;
+    return { certo: certo, perto: notas.filter(function (r) { return r.x !== certo && r.n >= (certo ? top.n * 0.6 : 2); }).slice(0, certo ? 2 : 3).map(function (r) { return r.x; }) };
+  }
+  /** O que vem antes de qualquer busca: segurança e assuntos que só uma pessoa resolve. */
+  function regra(texto, modo) {
+    var t = norm(texto), n = texto.replace(/[\s.\-/]/g, '');
+    if (/\d{11,}/.test(n) || /(minha senha (e|é|eh)|cvv|codigo de seguranca|numero do (meu )?cartao)/.test(t)) return { r: 'Por segurança, não escreva senha, cartão nem documento aqui. Eu não preciso deles, e ninguém do Orbitei vai pedir. Me conte só a dúvida.' };
+    if (/\b(humano|atendente|pessoa de verdade|falar com alguem|falar com uma pessoa|telefone de voces)\b/.test(t)) return { r: 'Claro. Escreva para nós e uma pessoa responde.', p: 1 };
+    if (/(procon|processo|advogad|justica|reclamacao|vazamento)/.test(t)) return { r: 'Esse assunto precisa de uma pessoa. Escreva com os detalhes para respondermos com cuidado.', p: 1 };
+    if (/(desconto|negociar|faz por menos|mais barato|parceria|revenda|patrocin)/.test(t) && !/(anual|ano\b|cupom|cliente|fidelidade)/.test(t)) return { r: modo === 'painel' ? 'Eu não posso combinar valores. Escreva para o suporte e uma pessoa responde.' : 'Eu não posso combinar valores. O desconto que existe para todos é o do plano anual: paga 10 meses e usa 12. Para outro combinado, escreva para vendas.', p: 1 };
+    if (/(meu pedido|minha entrega|meu lanche|minha comida).*(chegou|atras|demor|errad|cade|nao veio)|cade (o )?meu (pedido|lanche)/.test(t)) return { r: 'O Orbitei é só o sistema. Quem cuida do seu pedido é a loja: abra o cardápio dela e toque no WhatsApp.' };
+    return null;
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { achar: achar, regra: regra }; return; }
+
   if (window.__orbi) return;
   window.__orbi = true;
   var eu = document.currentScript || document.querySelector('script[src*="orbi/orbi.js"]');
-  var MODO = (eu && eu.getAttribute('data-modo')) || 'site';
+  var MODO = (eu && eu.getAttribute('data-modo')) === 'painel' ? 'painel' : 'site';
   var BASE = eu ? eu.src.replace(/orbi\.js(\?.*)?$/, '') : 'orbi/';
-  var SITE = BASE.replace(/orbi\/$/, '');
-  var CALMO = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  var SITE_Q = [
-    { q: 'Como a Orbitei funciona?', r: 'Você cadastra seus produtos e a Orbitei monta um catálogo com a sua logo e as suas cores. O cliente escolhe pelo celular e o pedido chega no seu WhatsApp. No mesmo lugar você tem caixa, estoque, fiado e relatórios.', l: SITE + 'inicio/#veja', t: 'Ver como fica' },
-    { q: 'Quanto custa?', r: 'Não cobramos taxa por pedido. Você começa com um período de teste grátis, sem cartão, e só escolhe um plano depois, se gostar.', l: SITE + 'inicio/#criar', t: 'Criar minha loja' },
-    { q: 'Tem fidelidade ou multa?', r: 'Não. Você cancela quando quiser, sem multa, e pode baixar uma cópia completa dos dados da sua loja antes de sair.' },
-    { q: 'Serve para o meu negócio?', r: 'Serve para restaurante e lanchonete (com combos e adicionais), para loja comum e para empório que vende por peso, com balança e etiquetas.', l: SITE + 'inicio/#modos', t: 'Ver os três jeitos' },
-    { q: 'Preciso entender de computador?', r: 'Não. Tudo funciona no celular, com botões grandes e textos simples. E eu fico por aqui para tirar dúvidas.' },
-    { q: 'Meus dados ficam seguros?', r: 'Os dados da loja são seus. Custo e lucro nunca aparecem no catálogo, e seguimos a Lei Geral de Proteção de Dados (LGPD).', l: SITE + 'privacidade/', t: 'Ler a Política de privacidade' },
-    { q: 'Quanto devo cobrar pelos meus produtos?', r: 'Use a nossa calculadora de preço, grátis e sem cadastro. Também tem uma planilha de custos para baixar.', l: SITE + 'calculadora/', t: 'Abrir a calculadora' },
-  ];
-  var PAINEL_Q = [
-    { q: 'Um produto acabou. Como aviso no catálogo?', r: 'Em Produtos, toque em "Acabou" ao lado do produto. Ele continua no catálogo como "Em reposição", sem poder ser pedido. Quando chegar, toque em "Chegou".', l: '#/produtos', t: 'Abrir Produtos' },
-    { q: 'Chegou mercadoria. Como lanço?', r: 'Em Custos e estoque, Compras e notas, você lança o que chegou, com ou sem nota. O estoque soma sozinho e o custo de cada produto é atualizado.', l: '#/lotes', t: 'Abrir Lotes de compra' },
-    { q: 'Como registro uma venda no balcão?', r: 'Abra Vendas, toque nos produtos, escolha a forma de pagamento e finalize. O estoque baixa sozinho.', l: '#/vendas', t: 'Abrir o PDV' },
-    { q: 'Lancei uma venda errada. Como corrijo?', r: 'Em Vendas, na aba "Vendas do dia", toque no lápis da venda. Ajuste e toque em "Salvar correção".', l: '#/vendas', t: 'Abrir o PDV' },
-    { q: 'Chegou um pedido pelo catálogo. E agora?', r: 'Em Pedidos você vê tudo o que chegou. Entregou? Toque em "Entregue": a venda entra sozinha e o estoque baixa. Para mudar algo antes, use "Mudar no PDV".', l: '#/pedidos', t: 'Abrir Pedidos' },
-    { q: 'Como mudo a logo, as cores ou o que aparece no catálogo?', r: 'Em Divulgar, Página da loja, você escolhe o tema e o que aparece no catálogo, com a prévia ao lado. A logo e as cores do painel ficam em Ajustes, Minha loja.', l: '#/pagina', t: 'Abrir Página da loja' },
-    { q: 'Como faço uma promoção ou um kit?', r: 'No menu do cardápio, em combos, kits e ofertas, você monta combos e cria cupons. Para um destaque no topo do catálogo, use Página da loja, em Destaques da casa.', l: '#/kits', t: 'Abrir combos, kits e ofertas' },
-    { q: 'Como imprimo os pedidos sozinho?', r: 'Em Pedidos, abra a Tela da cozinha e toque em Impressora. Escolha o papel, faça o teste e ligue "Imprimir cada pedido". Para não confirmar toda vez no computador: crie um atalho do Chrome, abra Propriedades, e no fim do campo Destino escreva um espaço e --kiosk-printing. Feche o Chrome todo e abra por esse atalho.', l: '#/cozinha', t: 'Abrir a cozinha' },
-    { q: 'Vendi pelo iFood ou outro app. Onde lanço?', r: 'No PDV, na aba iFood e outros. Escolha o app, toque nos lanches que saíram, confira o preço de lá e diga como pagaram. A comissão já sai descontada nos relatórios.', l: '#/vendas?aba=apps', t: 'Abrir iFood e outros' },
-    { q: 'Como anoto o que gastei em compras?', r: 'No PDV, em Vendas do dia, toque em Pôr compra. Pode ser só o total, item por item ou com a foto da nota. O dia mostra quanto faturou, investiu e ficou. Só dono e gerente veem.', l: '#/vendas?aba=dia&compra=nova', t: 'Pôr uma compra' },
-    { q: 'Onde coloco a chave Pix?', r: 'Em Ajustes, Minha loja. Ela vale no PDV, no cardápio do cliente, nas placas e nos orçamentos. Só o dono muda.', l: '#/loja?ir=pix', t: 'Abrir a chave Pix' },
-    { q: 'Como mudo a taxa de entrega e os horários?', r: 'Em Divulgar, Página da loja, na aba "Pedido e entrega".', l: '#/pagina?aba=pedido', t: 'Abrir Pedido e entrega' },
-    { q: 'Como mudo a ordem do cardápio?', r: 'No menu do cardápio, em Categorias e ordem. Arraste as categorias e os itens: a ordem vale no catálogo e no PDV.', l: '#/categorias', t: 'Abrir Categorias e ordem' },
-    { q: 'Não acho uma função. E agora?', r: 'Toque em "Buscar no sistema", no alto do menu, e escreva o que quer fazer. Se a função estiver desligada, ligue em Ajustes, Funções da loja.', l: '#/funcoes', t: 'Abrir Funções da loja' },
-    { q: 'Quanto lucro tenho em cada produto?', r: 'Em Ficha técnica você coloca os ingredientes e vê o custo, o lucro e o preço sugerido. Em Precificação você ajusta a margem da loja.', l: '#/ficha', t: 'Abrir Ficha técnica' },
-    { q: 'Como controlo o fiado?', r: 'Em Contas e fiado você vê quem deve, quanto e desde quando, e registra os pagamentos.', l: '#/contas', t: 'Abrir Contas e fiado' },
-    { q: 'Como coloco alguém da equipe?', r: 'Em Equipe você convida pelo e-mail e escolhe o papel: gerente ou caixa. O caixa só vende; não vê custos.', l: '#/equipe', t: 'Abrir Equipe' },
-    { q: 'Como troco o link da minha loja?', r: 'A troca é feita pelo suporte do Orbitei, para nada se perder no caminho. Em Minha loja você vê o link de hoje.', l: '#/loja', t: 'Abrir Minha loja' },
-    { q: 'Como guardo uma cópia de segurança?', r: 'No menu, toque em "Backup (.txt)". O arquivo tem tudo da loja. Guarde num lugar seguro e não compartilhe, porque ele tem seus custos.' },
-    { q: 'Como dou desconto por fidelidade?', r: 'Em Clientes você liga o cartão fidelidade e define quantas compras dão o prêmio.', l: '#/clientes', t: 'Abrir Clientes' },
-  ];
-  var Q = MODO === 'painel' ? PAINEL_Q : SITE_Q;
+  var CRIAR = (eu && eu.getAttribute('data-criar')) || BASE.replace(/orbi\/$/, '');
+  var B = null, zap = '';
 
   var css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = BASE + 'orbi.css';
@@ -57,101 +63,135 @@
     (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
     return e;
   }
+  function icone(d, t) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', t || 22); s.setAttribute('height', t || 22); s.setAttribute('aria-hidden', 'true'); s.setAttribute('fill', 'currentColor');
+    p.setAttribute('d', d); s.appendChild(p); return s;
+  }
+  var ZAP = 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z';
+
   var raiz = el('div', { class: 'orbi', 'data-modo': MODO });
-  var foto = el('img', { src: BASE + 'rosto.webp', alt: '', width: '60', height: '60' });
-  var bt = el('button', { class: 'orbi-bt', type: 'button', 'aria-label': 'Abrir a ajuda do Orbi', 'aria-expanded': 'false' }, [foto]);
+  var bt = el('button', { class: 'orbi-bt', type: 'button', 'aria-expanded': 'false', 'aria-label': 'Dúvidas? Abrir o tira-dúvidas' }, [el('img', { src: BASE + 'rosto.webp', alt: '', width: '48', height: '48' }), el('span', { text: 'Dúvidas?' })]);
   raiz.appendChild(bt);
-  var caixa = null, balao = null, voltarFoco = null;
+  var caixa = null, corpo = null, campo = null, voltarFoco = null, ultima = '';
 
-  function pose(nome) { var i = caixa && caixa.querySelector('.orbi-topo img'); if (i) i.src = BASE + nome + '.webp'; }
-
-  function pe(mostra) { var p = caixa.querySelector('.orbi-pe'); if (p) p.hidden = !mostra; }
-  function lista(filtro) {
-    pe(true);
-    var corpo = caixa.querySelector('.orbi-corpo');
-    corpo.textContent = '';
-    if (MODO === 'painel') {
-      var busca = el('input', { class: 'orbi-busca', type: 'search', placeholder: 'Ex.: fiado, promoção, estoque', 'aria-label': 'Buscar na ajuda' });
-      busca.value = filtro || '';
-      busca.addEventListener('input', function () { lista(busca.value); var b = caixa.querySelector('.orbi-busca'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); });
-      corpo.appendChild(busca);
-    } else {
-      corpo.appendChild(el('p', { text: 'Oi! Eu sou o Orbi. Escolha uma pergunta:' }));
-    }
-    var t = norm(filtro || '');
-    var achou = Q.filter(function (x) { return !t || norm(x.q + ' ' + x.r).indexOf(t) >= 0; });
-    achou.forEach(function (x) {
-      corpo.appendChild(el('button', { class: 'orbi-q', type: 'button', text: x.q, onclick: function () { resposta(x, filtro); } }));
-    });
-    if (!achou.length) corpo.appendChild(el('p', { class: 'orbi-vazio', text: 'Não achei nada com essa palavra. Tente outra, como "venda", "estoque" ou "catálogo".' }));
-    pose(achou.length ? 'acenando' : 'pensando');
+  // O WhatsApp de cada canal vem da Administração. Desligado = não aparece.
+  window.orbiCanais = function (c) { zap = String((c && c[MODO === 'painel' ? 'suporte' : 'vendas']) || '').replace(/\D/g, ''); if (zap && zap.length <= 11) zap = '55' + zap; flutua(); };
+  if (window.ORBI_CANAIS) window.orbiCanais(window.ORBI_CANAIS);
+  function flutua() {
+    var a = raiz.querySelector('.orbi-zap-bt');
+    if (a) a.remove();
+    if (!zap || MODO !== 'site') return;
+    raiz.insertBefore(el('a', { class: 'orbi-zap-bt', href: linkZap(''), target: '_blank', rel: 'noopener', 'aria-label': 'Conversar no WhatsApp' }, [icone(ZAP, 30)]), bt);
   }
-  function resposta(x, filtro) {
-    pe(!x.l);
-    var corpo = caixa.querySelector('.orbi-corpo');
-    corpo.textContent = '';
-    var volta = el('button', { class: 'orbi-volta', type: 'button', text: '‹ Outras perguntas', onclick: function () { lista(filtro); } });
-    var kids = [el('h3', { text: x.q }), el('p', { text: x.r })];
-    if (x.l) kids.push(el('a', { class: 'orbi-acao', href: x.l, text: x.t || 'Abrir', onclick: function () { fechar(); } }));
-    corpo.appendChild(volta);
-    corpo.appendChild(el('div', { class: 'orbi-resp', 'aria-live': 'polite' }, kids));
-    pose(x.l && x.l.indexOf('#/') === 0 ? 'apontando' : 'explicando');
-    volta.focus();
+  function recado() {
+    var loja = window.ORBI_LOJA ? 'Loja: ' + window.ORBI_LOJA + '\n' : '';
+    return (MODO === 'painel' ? 'Oi! Preciso de ajuda com o sistema.\n' : 'Oi! Quero saber mais sobre o Orbitei.\n') + loja + (ultima ? 'Minha dúvida: ' + ultima + '\n' : '');
   }
-  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function linkZap() { return 'https://wa.me/' + zap + '?text=' + encodeURIComponent(recado()); }
+  function linkEmail() { return 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(B.assunto + (window.ORBI_LOJA ? ' (' + window.ORBI_LOJA + ')' : '')) + '&body=' + encodeURIComponent(recado()); }
 
-  function abrir() {
-    if (balao) { balao.remove(); balao = null; }
-    voltarFoco = document.activeElement;
-    caixa = el('div', { class: 'orbi-caixa', role: 'dialog', 'aria-label': 'Ajuda do Orbi' }, [
-      el('div', { class: 'orbi-topo' }, [
-        el('img', { src: BASE + 'acenando.webp', alt: '', width: '92', height: '92' }),
-        el('div', null, [el('strong', { text: 'Orbi' }), el('span', { text: MODO === 'painel' ? 'Ajuda do sistema' : 'Tira-dúvidas da Orbitei' })]),
-      ]),
-      el('button', { class: 'orbi-fechar', type: 'button', 'aria-label': 'Fechar a ajuda', text: '×', onclick: fechar }),
-      el('div', { class: 'orbi-corpo' }),
-      MODO === 'site' ? el('div', { class: 'orbi-pe' }, [el('a', { class: 'orbi-acao', href: SITE + 'inicio/#criar', text: 'Criar minha loja', onclick: fechar })]) : null,
+  function pessoa() {
+    var copia = el('button', { type: 'button', class: 'orbi-copia', text: EMAIL, 'aria-label': 'Copiar o e-mail ' + EMAIL, onclick: function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(EMAIL).then(function () { copia.textContent = 'E-mail copiado'; setTimeout(function () { copia.textContent = EMAIL; }, 1800); });
+    } });
+    return el('div', { class: 'orbi-pessoa' }, [
+      zap ? el('a', { class: 'orbi-zap', href: linkZap(), target: '_blank', rel: 'noopener' }, [icone(ZAP, 20), el('span', { text: 'Conversar no WhatsApp' })]) : null,
+      el('a', { class: 'orbi-acao', href: linkEmail(), text: 'Escrever um e-mail' }), copia,
     ]);
-    raiz.insertBefore(caixa, bt);
-    raiz.classList.add('aberto');
-    bt.setAttribute('aria-expanded', 'true');
-    lista('');
-    var p = caixa.querySelector('.orbi-busca, .orbi-q'); if (p) p.focus();
-    try { sessionStorage.setItem('orbi-visto', '1'); } catch (e) { /* ok */ }
   }
-  function fechar() {
-    if (!caixa) return;
-    caixa.remove(); caixa = null;
+  function fala(de, kids) { var b = el('div', { class: 'orbi-fala ' + de }, kids); corpo.appendChild(b); return b; }
+  function chips(lista, titulo) {
+    if (!lista.length) return;
+    var c = el('div', { class: 'orbi-chips' }, [titulo ? el('p', { text: titulo }) : null]);
+    lista.forEach(function (q) { c.appendChild(el('button', { type: 'button', class: 'orbi-q', text: q, onclick: function () { pergunta(q); } })); });
+    corpo.appendChild(c);
+  }
+  function mostra(x) {
+    var k = [el('p', { text: x.r })];
+    if (x.a === 'criar') k.push(el('a', { class: 'orbi-acao', href: CRIAR, text: 'Criar minha loja' }));
+    if (x.l) { var fora = /^https/.test(x.l); if (MODO === 'site' && x.l[0] === '#' && !document.querySelector(x.l)) x.l = BASE.replace(/orbi\/$/, 'inicio/') + x.l; k.push(el('a', fora ? { class: 'orbi-acao', href: x.l, text: x.t, target: '_blank', rel: 'noopener' } : { class: 'orbi-acao', href: x.l, text: x.t, onclick: function () { fechar(true); } })); }
+    if (x.p) k.push(pessoa());
+    fala('orbi-ele', k);
+  }
+  function pergunta(texto) {
+    texto = String(texto).trim().slice(0, 240);
+    if (!texto) return;
+    var r = regra(texto, MODO), a = null;
+    // o que parece senha, cartão ou documento some da tela e não vai no recado
+    fala('orbi-eu', [el('p', { text: r && /Por segurança/.test(r.r) ? '(mensagem apagada)' : texto })]);
+    if (!(r && /Por segurança/.test(r.r))) ultima = texto;
+    if (r) mostra(r);
+    else {
+      a = achar(texto, B.itens);
+      if (a.certo) { mostra(a.certo); chips(a.perto.map(function (x) { return x.q; }), 'Veja também'); }
+      else if (a.perto.length) { fala('orbi-ele', [el('p', { text: 'Não tenho certeza. É uma destas?' })]); chips(a.perto.map(function (x) { return x.q; })); corpo.appendChild(el('button', { type: 'button', class: 'orbi-volta', text: 'Nenhuma destas', onclick: function (e) { e.target.remove(); naoSei(); } })); }
+      else naoSei();
+    }
+    var eus = corpo.querySelectorAll('.orbi-eu'), u = eus[eus.length - 1];
+    corpo.scrollTop = u.offsetTop - 12;
+  }
+  function naoSei() { fala('orbi-ele', [el('p', { text: 'Isso eu não sei responder, e prefiro não chutar. Escreva para nós e uma pessoa responde.' }), pessoa()]); corpo.scrollTop = corpo.scrollHeight; }
+  function comeco() {
+    corpo.textContent = '';
+    fala('orbi-ele', [el('p', { text: B.oi })]);
+    chips(B.chips);
+    corpo.appendChild(el('button', { type: 'button', class: 'orbi-volta', text: 'Ver todos os assuntos', onclick: function (e) { e.target.remove(); chips(B.itens.map(function (x) { return x.q; }).filter(function (q) { return B.chips.indexOf(q) < 0; })); } }));
+  }
+  function monta() {
+    corpo = el('div', { class: 'orbi-corpo', role: 'log', 'aria-live': 'polite' });
+    campo = el('input', { type: 'text', maxlength: '240', placeholder: 'Escreva a sua dúvida', 'aria-label': 'Escreva a sua dúvida', autocomplete: 'off', enterkeyhint: 'send' });
+    var forma = el('form', { class: 'orbi-forma', onsubmit: function (e) { e.preventDefault(); var t = campo.value; campo.value = ''; pergunta(t); } }, [campo, el('button', { type: 'submit', 'aria-label': 'Enviar' }, [icone('M3.4 20.4 21 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z')])]);
+    caixa = el('div', { class: 'orbi-caixa', role: 'dialog', 'aria-label': B.nome }, [
+      el('div', { class: 'orbi-topo' }, [el('img', { src: BASE + 'rosto.webp', alt: '', width: '44', height: '44' }), el('div', null, [el('strong', { text: B.nome }), el('span', { text: 'Resposta automática' })]),
+        el('button', { class: 'orbi-fechar', type: 'button', 'aria-label': 'Fechar', text: '×', onclick: function () { fechar(); } })]),
+      corpo, forma,
+      el('div', { class: 'orbi-pe' }, [el('button', { type: 'button', text: B.contato, onclick: function () { fala('orbi-ele', [el('p', { text: 'Escreva para nós e uma pessoa responde.' }), pessoa()]); corpo.scrollTop = corpo.scrollHeight; } }), el('span', { text: 'Não escreva senha nem cartão.' })]),
+    ]);
+    comeco();
+  }
+  function comBase(f) {
+    if (B) return f();
+    var s = document.createElement('script');
+    s.src = BASE + (MODO === 'painel' ? 'suporte.js' : 'vendas.js');
+    s.onload = function () { B = window.ORBI_BASE; f(); };
+    document.head.appendChild(s);
+  }
+  function abrir() {
+    voltarFoco = document.activeElement;
+    comBase(function () {
+      if (!caixa) monta();
+      if (!caixa.parentNode) raiz.insertBefore(caixa, bt);
+      raiz.classList.add('aberto');
+      bt.setAttribute('aria-expanded', 'true');
+      if (window.matchMedia('(min-width: 700px)').matches) campo.focus(); else caixa.querySelector('.orbi-fechar').focus();
+    });
+  }
+  function aberta() { return !!(caixa && caixa.parentNode); }
+  function fechar(semFoco) {
+    if (!aberta()) return;
+    caixa.remove();
     raiz.classList.remove('aberto');
     bt.setAttribute('aria-expanded', 'false');
-    if (voltarFoco && voltarFoco.focus && document.contains(voltarFoco)) voltarFoco.focus(); else bt.focus();
+    if (!semFoco) { if (voltarFoco && voltarFoco.focus && document.contains(voltarFoco) && voltarFoco !== document.body) voltarFoco.focus(); else bt.focus(); }
   }
-  bt.addEventListener('click', function () { if (caixa) fechar(); else abrir(); });
-  // no painel o Orbi não fica por cima da tela: quem chama é o item "Ajuda" do menu
-  if (MODO === 'painel') { bt.hidden = true; window.abrirOrbi = function () { setTimeout(function () { if (!caixa) abrir(); }, 0); }; }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && caixa) fechar(); });
-  document.addEventListener('click', function (e) { if (caixa && (e.composedPath ? e.composedPath() : [e.target]).indexOf(raiz) < 0) fechar(); });
-
-  // no site, o Orbi se apresenta uma vez por visita, depois de um tempo (nunca no painel: lá ele só aparece quando chamado)
-  if (MODO === 'site') {
-    var visto = false; try { visto = !!sessionStorage.getItem('orbi-visto'); } catch (e) { /* ok */ }
-    if (!visto) setTimeout(function () {
-      if (caixa || balao) return;
-      balao = el('div', { class: 'orbi-balao', role: 'status' }, [
-        el('p', { text: 'Oi! Eu sou o Orbi. Quer ajuda para começar?', onclick: abrir }),
-        el('button', { type: 'button', 'aria-label': 'Dispensar', text: '×', onclick: function () { balao.remove(); balao = null; try { sessionStorage.setItem('orbi-visto', '1'); } catch (e) { /* ok */ } } }),
-      ]);
-      raiz.insertBefore(balao, bt);
-    }, CALMO ? 4000 : 9000);
-  }
+  bt.addEventListener('click', function () { if (aberta()) fechar(); else abrir(); });
+  // no painel ela não fica por cima da tela: quem chama é o item "Ajuda" do menu
+  if (MODO === 'painel') bt.hidden = true;
+  window.abrirOrbi = function () { setTimeout(function () { if (!aberta()) abrir(); }, 0); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && aberta()) fechar(); });
+  document.addEventListener('click', function (e) { var c = e.composedPath ? e.composedPath() : [e.target]; if (aberta() && MODO === 'painel' && c.indexOf(raiz) < 0 && document.contains(e.target)) fechar(true); });
 
   function lugar() {
     var esconde = MODO === 'painel' && /^#\/(admin|ominis)/.test(location.hash);
-    raiz.hidden = esconde; if (esconde) fechar();
+    raiz.hidden = esconde; if (esconde) fechar(true);
   }
   window.addEventListener('hashchange', lugar);
-  window.addEventListener('resize', lugar);
   lugar();
+  // no site, o número do WhatsApp de vendas vem do banco (leitura pública); sem ele ou sem internet, fica só o e-mail
+  var N = window.ORBITEI;
+  if (MODO === 'site' && N && N.projeto) fetch('https://firestore.googleapis.com/v1/projects/' + N.projeto + '/databases/(default)/documents/orbitei/canais' + (N.chave ? '?key=' + N.chave : ''))
+    .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { var f = d && d.fields; if (f && f.vendas) window.orbiCanais({ vendas: f.vendas.stringValue }); }).catch(function () { /* fica o e-mail */ });
   function por() { document.body.appendChild(raiz); }
   if (document.body) por(); else document.addEventListener('DOMContentLoaded', por);
 })();

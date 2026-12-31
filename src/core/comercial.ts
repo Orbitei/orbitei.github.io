@@ -3,6 +3,7 @@
  * Tudo editável pela Ominis. Lógica pura, sem React nem Firebase, para poder testar.
  * Valores em centavos.
  */
+import { CANAIS_PADRAO, canaisDe, canaisPublicos, type Canais } from './canais';
 import { DIAS_TESTE, NOME_PACOTE, PLANOS, PLANOS_NA_TELA, ehPacote, type PlanosNaTela } from './plano';
 import { newId } from './normalize';
 
@@ -34,8 +35,8 @@ export interface CatalogoComercial {
   diasTeste: number;
   /** preço de fundador: desconto (%) para as primeiras lojas, enquanto continuarem assinando */
   fundador: { desconto: number; vagas: number; /** preço fechado no Completo (centavos); com ele, os outros planos não têm desconto */ valor?: number };
-  /** WhatsApp do Orbitei que aparece na tela Planos das lojas */
-  zap?: string;
+  /** WhatsApp de vendas e de suporte, cada um com o seu interruptor */
+  canais: Canais;
   /** plano anual: paga este número de meses e leva 12 */
   anualMeses: number;
   /** atraso: lembrete e pausa (dias depois do vencimento), como nos Termos */
@@ -107,7 +108,7 @@ export const CATALOGO_PADRAO: CatalogoComercial = {
   diasTeste: DIAS_TESTE,
   // sem oferta de lançamento: o Completo custa o mesmo para todos. Para abrir uma, ponha vagas em Administração
   fundador: { desconto: 30, vagas: 0, valor: 7990 },
-  anualMeses: 10,
+  canais: CANAIS_PADRAO, anualMeses: 10,
   lembreteDias: 5,
   pausaDias: 10,
 };
@@ -150,7 +151,7 @@ export function planosParaLojas(cat: CatalogoComercial, fichas: FichaCliente[]):
   if (!entrada || !plus || !completo) return null;
   const vagas = Math.max(0, cat.fundador.vagas - fundadoresUsados(fichas));
   const primeiros = cat.fundador.valor;
-  return { entrada, plus, completo, ...(primeiros && primeiros < completo && vagas ? { primeiros, vagas } : {}), ...(cat.anualMeses < 12 ? { anual: cat.anualMeses } : {}), ...(cat.zap ? { zap: cat.zap.replace(/\D/g, '') } : {}) };
+  return { entrada, plus, completo, ...(primeiros && primeiros < completo && vagas ? { primeiros, vagas } : {}), ...(cat.anualMeses < 12 ? { anual: cat.anualMeses } : {}), ...(canaisPublicos(cat.canais).suporte ? { zap: canaisPublicos(cat.canais).suporte } : {}) };
 }
 /** Os três planos novos num catálogo salvo antes deles; os antigos saem de venda. */
 export const comPlanosNovos = (c: CatalogoComercial): CatalogoComercial => ({
@@ -312,7 +313,7 @@ export function catalogoDe(raw: unknown): CatalogoComercial {
   const fu = isObj(raw.fundador) ? raw.fundador : {};
   const fundador = { desconto: typeof fu.desconto === 'number' && fu.desconto >= 0 && fu.desconto <= 90 ? Math.round(fu.desconto) : 30, vagas: typeof fu.vagas === 'number' && fu.vagas >= 0 && fu.vagas <= 1000 ? Math.round(fu.vagas) : 20, ...(typeof fu.valor === 'number' && fu.valor > 0 ? { valor: cents(fu.valor) } : {}) };
   const anualMeses = typeof raw.anualMeses === 'number' && raw.anualMeses >= 1 && raw.anualMeses <= 12 ? Math.round(raw.anualMeses) : 10;
-  return { planos, extras, fundador, anualMeses, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), ...(txt(raw.zap, 20) ? { zap: txt(raw.zap, 20) } : {}), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
+  return { planos, extras, fundador, anualMeses, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), canais: raw.canais ? canaisDe(raw.canais) : canaisDe({ suporte: { zap: txt(raw.zap, 20), ligado: !!txt(raw.zap, 20) } }), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
 }
 
 export function fichaDe(loja: string, raw: unknown): FichaCliente | null {

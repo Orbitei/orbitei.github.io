@@ -1,3 +1,4 @@
+import { canaisPublicos } from '../core/canais';
 import { ehPacote, situacaoDoPlano } from '../core/plano';
 import LojaPronta from '../components/LojaPronta';
 import { linkZapTexto } from '../core/zapLink';
@@ -183,6 +184,7 @@ export default function Ominis() {
   function publicarPlanos(c: CatalogoComercial, f: Record<string, FichaCliente>) {
     const p = c.atualizado ? planosParaLojas(c, Object.values(f)) : null;
     if (p) void servico?.salvarPlanosNaTela(p).catch(() => undefined);
+    if (c.atualizado) void servico?.salvarCanais(canaisPublicos(c.canais)).catch(() => undefined);
   }
   async function salvarFicha(ficha: FichaCliente, aviso = 'Ficha salva.') {
     if (!servico) return;

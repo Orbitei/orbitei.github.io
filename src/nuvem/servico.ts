@@ -673,6 +673,15 @@ export function salvarMarcaOrbitei(m: object): Promise<void> {
   return setDoc(doc(db, 'orbitei', 'marca'), limpo(m));
 }
 
+/** Canais de contato ligados (leitura pública: o site de vendas também lê; só a equipe Orbitei grava). */
+export async function lerCanais(): Promise<unknown> {
+  const s = await getDoc(doc(db, 'orbitei', 'canais'));
+  return s.exists() ? s.data() : null;
+}
+export function salvarCanais(c: object): Promise<void> {
+  return setDoc(doc(db, 'orbitei', 'canais'), limpo(c));
+}
+
 /** Espera todas as gravações deste aparelho chegarem ao servidor (sem internet, fica esperando). */
 export const esperarEnvios = () => waitForPendingWrites(db);
 

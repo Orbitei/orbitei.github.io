@@ -27,7 +27,7 @@ export default function Exportar({ aba }: { aba: 'pdf' | 'excel' }) {
         </>
       ) : (
         <>
-          <PageHeader titulo="Salvar em Excel" subtitulo="O arquivo Excel é a sua base de dados. Salve, edite fora se quiser e carregue de volta em “Alimentar lista”." />
+          <PageHeader titulo="Excel e cópias" subtitulo="Tudo já fica salvo na nuvem. Aqui você baixa uma cópia para guardar ou para editar vários preços de uma vez. O arquivo tem os seus custos: não compartilhe." />
           <ExcelPanel />
         </>
       )}
@@ -179,7 +179,7 @@ function CopiasNuvem() {
               <span>
                 {new Date(c.quando).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} <small className="muted">· {c.produtos} produtos</small>
               </span>
-              <span className="row-gap">
+              <span className="row-gap copias-acoes">
                 <Button variant="ghost" icon="download" onClick={() => baixar(c.id)}>
                   Baixar
                 </Button>

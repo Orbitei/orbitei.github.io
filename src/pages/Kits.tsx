@@ -11,6 +11,7 @@ import { Button, Empty, Field, MoneyInput, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { fotoProduto } from '../ui/foto';
 import type { KitCardapio, Product } from '../types';
+import { segmentoDe } from '../core/segmentos';
 import { contaKit, mensagemKit, novoKit, precoQuilo, sugerirChamadas, TIPOS_KIT, type Chamada } from '../core/kits';
 import { linkCardapio, vitrineDe } from '../core/vitrine';
 import { formatBRL } from '../core/money';
@@ -23,7 +24,7 @@ const hoje = () => {
 
 /** Aba para montar kits, combos e ofertas do carrossel do catálogo. */
 export default function Kits() {
-  useDocumentTitle('Kits e ofertas');
+  useDocumentTitle('Combos, kits e ofertas');
   const { state, act } = useApp();
   const { toast, confirm } = useFeedback();
   const { loja, lista } = state;
@@ -94,24 +95,29 @@ export default function Kits() {
   // o cartão com sabores existe nos visuais Restaurante e Vitrine
   const comCartoes = v.visual?.estilo === 'restaurante' || v.visual?.estilo === 'vitrine';
   const temPeso = state.lista.produtos.some((p) => unidadeDeVenda(p) === 'g');
+  // kit é montagem por peso (empório). Loja de comida que não vende por peso vê só o que usa: sabores e cupons
+  const soComida = !temPeso && !kits.length && segmentoDe(state.config.segmento)?.grupo === 'Comida' || (!temPeso && !kits.length && !state.config.segmento && !!state.config.restaurante);
+  const titulo = soComida ? 'Combos e ofertas' : 'Kits e ofertas';
   return (
     <div className="page">
       <PageHeader
-        titulo="Kits e ofertas"
-        subtitulo="Monte kits e combos com preço próprio e crie cupons de desconto. Os kits aparecem no carrossel do catálogo; os cupons, na tela do pedido."
+        titulo={titulo}
+        subtitulo={soComida ? 'Modelos com sabores e cupons de desconto. Combo com preço próprio é um produto: cadastre em Produtos.' : "Monte kits e combos com preço próprio e crie cupons de desconto. Os kits aparecem no carrossel do catálogo; os cupons, na tela do pedido."}
         acoes={
-          <Button icon="plus" onClick={criar}>
-            Novo kit
-          </Button>
+          soComida ? undefined : (
+            <Button icon="plus" onClick={criar}>
+              Novo kit
+            </Button>
+          )
         }
       />
       {comCartoes && <ModelosSabores />}
-      {!temPeso && (
+      {!temPeso && !soComida && (
         <Notice tone="info">
           Os kits daqui são montados com produtos vendidos <strong>por peso</strong> (ex.: 250 g de cada tempero). Na lanchonete, o combo é um produto com preço próprio: cadastre em <Link to="/produtos">Produtos</Link> (categoria Combos) com a descrição do que vem nele, e a <Link to="/ficha">Ficha técnica</Link> calcula o custo. O catálogo já oferece “Virar combo” sozinho. Os cupons desta tela funcionam para qualquer loja.
         </Notice>
       )}
-      {!kits.length ? (
+      {soComida ? null : !kits.length ? (
         <Empty icon="tag" titulo="Nenhum kit ainda" acoes={<Button icon="plus" onClick={criar}>Montar o primeiro kit</Button>}>
           Escolha os produtos, os gramas de cada um e o preço do kit. O sistema mostra quanto o cliente economiza e sugere a chamada.
         </Empty>
@@ -372,7 +378,7 @@ export default function Kits() {
           )}
         </div>
       )}
-      <MixesCatalogo />
+      {!soComida && <MixesCatalogo />}
       <CuponsCardapio />
     </div>
   );

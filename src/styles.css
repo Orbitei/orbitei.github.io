@@ -2008,3 +2008,7 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 @media (min-width: 861px) { .ajudante { margin: 16px 32px 0; } }
 @media print { .ajudante { display: none; } }
 @media (max-width: 860px) { .ajudante p { flex-basis: 100%; } }
+
+/* cópias da nuvem: no celular os botões descem de linha em vez de passar da tela */
+.copias-acoes { flex-wrap: wrap; }
+@media (max-width: 640px) { .pdv-pag li:has(.copias-acoes) { flex-wrap: wrap; } }

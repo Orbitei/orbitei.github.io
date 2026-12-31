@@ -384,3 +384,8 @@ input[type=color] { width: 48px; height: 40px; padding: 2px; border-radius: 10px
 .om-pronta-i svg { width: 15px; height: 15px; }
 .om-pronta-bts { display: flex; flex-wrap: wrap; gap: 10px; }
 .om-ficha-dentro > * { min-width: 0; }
+
+/* canais de contato: vendas e suporte lado a lado */
+.omi-canais .check { margin: 8px 18px 0 0; display: inline-flex; }
+.omi-canais .field { margin-bottom: 0; }
+.omi-canais { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 18px 28px; margin-top: 14px; }
