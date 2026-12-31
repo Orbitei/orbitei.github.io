@@ -105,7 +105,8 @@ export const CATALOGO_PADRAO: CatalogoComercial = {
     { id: 'dominio', nome: 'Domínio próprio', preco: 0, cobranca: 'mensal', descricao: 'Endereço com o nome da loja (valor a combinar).', ativo: true },
   ],
   diasTeste: DIAS_TESTE,
-  fundador: { desconto: 30, vagas: 10, valor: 7990 },
+  // sem oferta de lançamento: o Completo custa o mesmo para todos. Para abrir uma, ponha vagas em Administração
+  fundador: { desconto: 30, vagas: 0, valor: 7990 },
   anualMeses: 10,
   lembreteDias: 5,
   pausaDias: 10,

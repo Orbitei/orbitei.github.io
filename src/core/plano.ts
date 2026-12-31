@@ -106,7 +106,7 @@ export interface PlanosNaTela {
   /** WhatsApp do Orbitei (só números) */
   zap?: string;
 }
-export const PLANOS_NA_TELA: PlanosNaTela = { entrada: 4990, plus: 7990, completo: 11990, primeiros: 7990, vagas: 10 };
+export const PLANOS_NA_TELA: PlanosNaTela = { entrada: 4990, plus: 7990, completo: 11990 };
 export const EMAIL_ORBITEI = 'suporteorbitei.19@gmail.com';
 
 export function planosNaTela(raw: unknown): PlanosNaTela {
