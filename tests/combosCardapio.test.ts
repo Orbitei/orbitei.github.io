@@ -31,3 +31,40 @@ describe('pedido com adicionais no PDV', () => {
     expect(venda.linhas[0]).toMatchObject({ produtoId: 'x', total: 4590, extra: 'Bacon, 2x Cheddar' });
   });
 });
+
+import { lerSabores, produtosDosSabores } from '../src/core/combosCardapio';
+import { montarCardapio, vitrineDe } from '../src/core/vitrine';
+import { cartoesDaCategoria } from '../src/core/ordemCardapio';
+import { cardapioNoPlano, itensDeFora } from '../src/core/plano';
+describe('modelo com sabores', () => {
+  const FOTO = 'data:image/jpeg;base64,AAAA';
+  const sabores = lerSabores('Brigadeiro, Ninho\n- Limão\nbrigadeiro;');
+  const prods = produtosDosSabores('Pote de doce', sabores, 1500, 'Doces');
+  const g = { id: 'g1', nome: 'Pote de doce', desc: '', pergunta: 'Escolha os sabores', sabores: true as const, foto: FOTO, fotoG: 'foto-abc123', itens: prods.map((x, i) => ({ produtoId: x.id, rotulo: sabores[i] })) };
+  const loja = (grupos: unknown[], ocultos: string[] = []) => ({ nomeFantasia: 'L', informacoes: '', telefone: '', logo: null, vitrine: { ocultos, grupos, visual: { estilo: 'restaurante' } } }) as never;
+  const lista = { nome: '', produtos: prods, categorias: ['Doces'] } as never;
+  it('separa por linha ou vírgula, sem repetir', () => {
+    expect(sabores).toEqual(['Brigadeiro', 'Ninho', 'Limão']);
+    expect(lerSabores('ninho, Coco', sabores)).toEqual(['Coco']);
+    expect(prods[2]).toMatchObject({ nome: 'Pote de doce Limão', venda: 1500, categoria: 'Doces', custo: null });
+  });
+  it('publica a foto do modelo e aceita um sabor só', () => {
+    const a = montarCardapio(lista, loja([g]), null).arquivo as { gr?: { sb?: number; f?: string; fg?: string; o: unknown[] }[] };
+    expect(a.gr?.[0]).toMatchObject({ sb: 1, f: FOTO, fg: 'foto-abc123' });
+    expect(a.gr?.[0].o).toHaveLength(3);
+    const um = montarCardapio(lista, loja([g], [prods[0].id, prods[1].id]), null).arquivo as typeof a;
+    expect(um.gr?.[0].o).toHaveLength(1);
+    expect(cartoesDaCategoria(prods, 'Doces', vitrineDe(loja([g])))).toHaveLength(1);
+  });
+  it('foto que não é imagem não passa', () => {
+    expect(lerGrupos([{ ...g, foto: 'javascript:1', fotoG: '../x' }])[0]).not.toHaveProperty('foto');
+    expect(lerGrupos([{ ...g, foto: 'javascript:1', fotoG: '../x' }])[0]).not.toHaveProperty('fotoG');
+  });
+  it('no plano Cardápio, o modelo inteiro conta como 1 item', () => {
+    const muitos = produtosDosSabores('Item', Array.from({ length: 39 }, (_, i) => `n${i}`), 1000, 'Lanches');
+    const r = montarCardapio({ nome: '', produtos: [...prods, ...muitos], categorias: ['Doces', 'Lanches'] } as never, loja([g]), null).arquivo;
+    expect(itensDeFora(r, 'entrada')).toBe(0);
+    const dentro = cardapioNoPlano(r, 'entrada', null as never) as { categorias: { itens: unknown[] }[] };
+    expect(dentro.categorias.reduce((n, c) => n + c.itens.length, 0)).toBe(42);
+  });
+});

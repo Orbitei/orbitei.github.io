@@ -22,6 +22,28 @@ export interface GrupoVitrine {
   /** selo opcional, ex.: "Mais pedido" */
   selo?: string;
   itens: OpcaoGrupo[];
+  /** modelo com sabores (pote de doce, pizza, açaí): foto do modelo, e o cliente põe quantos quiser de cada sabor */
+  sabores?: true;
+  foto?: string;
+  /** a mesma foto, grande, guardada à parte */
+  fotoG?: string;
+}
+
+export const MAX_SABORES = 30;
+export const MAX_MODELOS = 12;
+/** "Brigadeiro, Ninho\nLimão" -> os sabores, um por linha ou por vírgula, sem repetir nem trazer os que já existem. */
+export function lerSabores(texto: string, ja: string[] = []): string[] {
+  const vistos = new Set(ja.map(norm));
+  return texto.split(/[\n,;]+/).flatMap((x) => {
+    const s = x.replace(/^[\s•*-]+/, '').trim().slice(0, 40);
+    if (!s || vistos.has(norm(s))) return [];
+    vistos.add(norm(s));
+    return [s];
+  }).slice(0, Math.max(0, MAX_SABORES - ja.length));
+}
+/** Cada sabor é um produto de verdade: tem preço, custo, estoque e sai no PDV com o nome completo. */
+export function produtosDosSabores(modelo: string, sabores: string[], preco: number, categoria: string): Product[] {
+  return sabores.map((s) => ({ id: newId(), nome: `${modelo.trim()} ${s}`, categoria: categoria.trim() || 'Doces', unidade: 'un', custo: null, custosAdicionais: 0, venda: preco, propQtd: null, propUnidade: null, observacoes: '' }));
 }
 
 const TAMANHOS: { re: RegExp; nome: string; qtd: string }[] = [
@@ -76,8 +98,9 @@ export function lerGrupos(raw: unknown): GrupoVitrine[] {
       const o = y as Record<string, unknown>;
       return o && typeof o.produtoId === 'string' ? [{ produtoId: o.produtoId, rotulo: typeof o.rotulo === 'string' ? o.rotulo.slice(0, 60) : '' }] : [];
     });
-    if (itens.length < 2) return [];
-    return [{ id: g.id, nome: g.nome.slice(0, 60), desc: typeof g.desc === 'string' ? g.desc.slice(0, 160) : '', pergunta: typeof g.pergunta === 'string' && g.pergunta.trim() ? g.pergunta.slice(0, 60) : 'Escolha uma opção', ...(typeof g.selo === 'string' && g.selo.trim() ? { selo: g.selo.slice(0, 24) } : {}), itens }];
+    const sab = g.sabores === true;
+    if (itens.length < (sab ? 1 : 2)) return [];
+    return [{ id: g.id, nome: g.nome.slice(0, 60), desc: typeof g.desc === 'string' ? g.desc.slice(0, 160) : '', pergunta: typeof g.pergunta === 'string' && g.pergunta.trim() ? g.pergunta.slice(0, 60) : 'Escolha uma opção', ...(typeof g.selo === 'string' && g.selo.trim() ? { selo: g.selo.slice(0, 24) } : {}), itens, ...(sab ? { sabores: true as const } : {}), ...(sab && typeof g.foto === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(g.foto) && g.foto.length < 120_000 ? { foto: g.foto } : {}), ...(sab && typeof g.fotoG === 'string' && /^foto-[a-z0-9]{6,40}$/.test(g.fotoG) ? { fotoG: g.fotoG } : {}) }];
   });
 }
 

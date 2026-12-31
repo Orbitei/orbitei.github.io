@@ -13,17 +13,19 @@ export function CardapioVendaMais({ v, set }: { v: Vitrine; set: (patch: Partial
   const { toast, confirm } = useFeedback();
   const produtos = state.lista.produtos;
   const porId = useMemo(() => new Map(produtos.map((p) => [p.id, p])), [produtos]);
-  const grupos = v.grupos ?? [];
+  // os modelos com sabores são cuidados em Kits e ofertas
+  const todos = v.grupos ?? [];
+  const grupos = useMemo(() => todos.filter((g) => !g.sabores), [todos]);
   const sugestao = useMemo(() => (grupos.length ? [] : sugerirGruposCombos(produtos)), [grupos.length, produtos]);
   const semFrase = produtos.filter((p) => p.venda && !p.chamada?.trim());
   const rest = state.config.restaurante;
   const adicionais = rest?.adicionais ?? [];
   const lanchesComAd = (rest?.opcoes ?? []).filter((o) => o.usaAdicionais && porId.has(o.produtoId)).length;
 
-  const mudarGrupo = (id: string, patch: Partial<GrupoVitrine>) => set({ grupos: grupos.map((g) => (g.id === id ? { ...g, ...patch } : g)) });
+  const mudarGrupo = (id: string, patch: Partial<GrupoVitrine>) => set({ grupos: todos.map((g) => (g.id === id ? { ...g, ...patch } : g)) });
   async function desfazer(g: GrupoVitrine) {
     const ok = await confirm({ titulo: `Separar o ${g.nome}?`, mensagem: `Os ${g.itens.length} combos voltam a aparecer um por um no catálogo.`, confirmar: 'Separar' });
-    if (ok) set({ grupos: grupos.filter((x) => x.id !== g.id) });
+    if (ok) set({ grupos: todos.filter((x) => x.id !== g.id) });
   }
   function sugerirFrases() {
     let n = 0;
@@ -47,7 +49,7 @@ export function CardapioVendaMais({ v, set }: { v: Vitrine; set: (patch: Partial
             <p>
               Em vez de {sugestao.reduce((a, g) => a + g.itens.length, 0)} cartões de combo, o catálogo mostra <strong>{sugestao.length}</strong> ({sugestao.map((g) => g.nome.replace('Combo ', '')).join(', ')}) e o cliente escolhe o lanche dentro.
             </p>
-            <Button onClick={() => { set({ grupos: sugestao }); toast('Combos juntados por tamanho.'); }}>Juntar combos por tamanho</Button>
+            <Button onClick={() => { set({ grupos: [...todos, ...sugestao] }); toast('Combos juntados por tamanho.'); }}>Juntar combos por tamanho</Button>
           </div>
         )}
         {grupos.map((g) => (

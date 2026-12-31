@@ -294,6 +294,10 @@ export interface GrupoPublicado {
   q: string;
   s?: string;
   o: { i: string; r: string }[];
+  /** 1 = modelo com sabores; f = foto do modelo, fg = a grande */
+  sb?: 1;
+  f?: string;
+  fg?: string;
 }
 
 /** Adicional do lanche (restaurante): i = id, n = nome, p = preço em centavos, m = máximo por lanche. */
@@ -499,10 +503,12 @@ export function montarCardapio(lista: ListState, loja: StoreInfo, logo: string |
   // cartões com escolha: só os produtos que estão no catálogo; com menos de 2, o grupo não aparece
   const grPub: GrupoPublicado[] = [];
   for (const g of v.grupos ?? []) {
-    const o = g.itens.filter((x) => porId.has(x.produtoId) && !porId.get(x.produtoId)!.gi).map((x) => ({ i: x.produtoId, r: (x.rotulo.trim() || porId.get(x.produtoId)!.n).slice(0, 60) }));
-    if (o.length < 2) continue;
+    const o = g.itens.filter((x) => porId.has(x.produtoId) && !porId.get(x.produtoId)!.gi && (!g.sabores || porId.get(x.produtoId)!.pu)).map((x) => ({ i: x.produtoId, r: (x.rotulo.trim() || porId.get(x.produtoId)!.n).slice(0, 60) }));
+    if (o.length < (g.sabores ? 1 : 2)) continue;
+    const comFoto = !!g.foto && fotos + g.foto.length <= LIMITE_FOTOS;
+    if (comFoto) fotos += g.foto!.length;
     for (const x of o) porId.get(x.i)!.gi = g.id;
-    grPub.push({ id: g.id, n: g.nome, d: g.desc, q: g.pergunta, ...(g.selo ? { s: g.selo } : {}), o });
+    grPub.push({ id: g.id, n: g.nome, d: g.desc, q: g.pergunta, ...(g.selo ? { s: g.selo } : {}), o, ...(g.sabores ? { sb: 1 as const } : {}), ...(comFoto ? { f: g.foto, ...(ehNomeFotoG(g.fotoG) ? { fg: g.fotoG } : {}) } : {}) });
   }
   // destaques no topo: ofertas, mais vendidos (30 dias) e o que chegou nos últimos 15 dias
   if (v.destaques !== false) {

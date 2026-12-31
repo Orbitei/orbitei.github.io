@@ -28,6 +28,7 @@ export const TAREFAS: Destino[] = [
   { titulo: 'Mudar preço, foto ou estoque de um produto', to: '/produtos', chaves: 'cadastrar item novo acabou esgotado imagem', acao: 'produtos' },
   { titulo: 'Mudar a ordem do cardápio', to: '/categorias', chaves: 'posição arrastar subir descer categoria seção', acao: 'produtos' },
   { titulo: 'Escolher onde cada adicional entra', to: '/adicionais', chaves: 'bacon extra turbinar batata monte o seu', acao: 'produtos' },
+  { titulo: 'Modelos com sabores (pote de doce, açaí, pizza)', to: '/kits', chaves: 'doce sabor escolher opções tamanho foto', acao: 'loja' },
   { titulo: 'Criar cupom de desconto', to: '/kits', chaves: 'promoção oferta código panfleto', acao: 'loja' },
   { titulo: 'Criar promoção ou novidade no topo do cardápio', to: '/pagina?ir=destaques', chaves: 'destaque banner arte brinde grátis lançamento', acao: 'loja' },
   { titulo: 'Taxa de entrega, horários e formas de pagamento', to: '/pagina?aba=pedido', chaves: 'motoboy frete retirada abre fecha aberto fechado funcionamento cartão', acao: 'loja' },

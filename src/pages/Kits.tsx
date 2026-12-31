@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import CuponsCardapio from '../components/CuponsCardapio';
+import ModelosSabores from '../components/ModelosSabores';
 import MixesCatalogo from '../components/MixesCatalogo';
 import { Button, Empty, Field, MoneyInput, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
@@ -93,6 +94,8 @@ export default function Kits() {
   const prodDe = (id: string): Product | undefined => lista.produtos.find((p) => p.id === id);
   const corCartao = sel?.cor === 'destaque' ? 'destaque' : sel?.cor && sel.cor.startsWith('#') ? 'livre' : 'principal';
 
+  // o cartão com sabores existe nos visuais Restaurante e Vitrine
+  const comCartoes = v.visual?.estilo === 'restaurante' || v.visual?.estilo === 'vitrine';
   const temPeso = state.lista.produtos.some((p) => unidadeDeVenda(p) === 'g');
   return (
     <div className="page">
@@ -105,6 +108,7 @@ export default function Kits() {
           </Button>
         }
       />
+      {comCartoes && <ModelosSabores />}
       {!temPeso && (
         <Notice tone="info">
           Os kits daqui são montados com produtos vendidos <strong>por peso</strong> (ex.: 250 g de cada tempero). Na lanchonete, o combo é um produto com preço próprio: cadastre em <Link to="/produtos">Produtos</Link> (categoria Combos) com a descrição do que vem nele, e a <Link to="/ficha">Ficha técnica</Link> calcula o custo. O catálogo já oferece “Virar combo” sozinho. Os cupons desta tela funcionam para qualquer loja.

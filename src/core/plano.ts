@@ -89,8 +89,10 @@ export function lojaNoPlano(loja: StoreInfo, pacote: Pacote): StoreInfo {
   const { cupons: _c, casa: _d, ...v } = loja.vitrine;
   return { ...loja, vitrine: v as StoreInfo['vitrine'] };
 }
-/** Quantos itens ficam de fora do link neste plano. O que se repete em Ofertas e Mais vendidos conta uma vez só. */
-export const itensDeFora = (a: CardapioArquivo, pacote: Pacote) => (pacote === 'entrada' ? Math.max(0, new Set(a.categorias.flatMap((c) => c.itens.map((x) => x.i))).size - ITENS_CARDAPIO) : 0);
+/** O cliente vê um cartão: combo ou modelo com sabores conta como 1, e o que se repete em Ofertas também. */
+const cartao = (x: { i: string; gi?: string }) => (x.gi ? `g:${x.gi}` : x.i);
+/** Quantos itens ficam de fora do link neste plano. */
+export const itensDeFora = (a: CardapioArquivo, pacote: Pacote) => (pacote === 'entrada' ? Math.max(0, new Set(a.categorias.flatMap((c) => c.itens.map(cartao))).size - ITENS_CARDAPIO) : 0);
 /**
  * O link do cliente em cada plano. Cardápio: até 40 itens. Loja pausada: só o nome e o aviso.
  * Em teste, `ate` diz quando o link pausa, para valer mesmo se ninguém abrir o painel.
@@ -99,8 +101,8 @@ export function cardapioNoPlano(a: CardapioArquivo, pacote: Pacote, pausa: numbe
   if (pacote === 'parado') return { v: a.v, gerado: a.gerado, loja: { ...a.loja, ate: pausa ?? 1 }, categorias: [] };
   const loja = pausa ? { ...a.loja, ate: pausa } : a.loja;
   if (!itensDeFora(a, pacote)) return pausa ? { ...a, loja } : a;
-  const ficam = new Set([...new Set(a.categorias.flatMap((c) => c.itens.map((x) => x.i)))].slice(0, ITENS_CARDAPIO));
-  const categorias = a.categorias.map((c) => ({ ...c, itens: c.itens.filter((x) => ficam.has(x.i)) })).filter((c) => c.itens.length);
+  const ficam = new Set([...new Set(a.categorias.flatMap((c) => c.itens.map(cartao)))].slice(0, ITENS_CARDAPIO));
+  const categorias = a.categorias.map((c) => ({ ...c, itens: c.itens.filter((x) => ficam.has(cartao(x))) })).filter((c) => c.itens.length);
   return { ...a, loja, categorias };
 }
 export const fidelidadeNoPlano = (f: ConfigFidelidade | undefined, pacote: Pacote) => (pacote === 'completo' ? f : undefined);
