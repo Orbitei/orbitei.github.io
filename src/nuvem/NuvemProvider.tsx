@@ -1,4 +1,4 @@
-import { cardapioNoPlano, fidelidadeNoPlano, itensDeFora, lojaNoPlano, pausaEm, situacaoDoPlano } from '../core/plano';
+import { cardapioNoPlano, fidelidadeNoPlano, pausaEm, situacaoDoPlano } from '../core/plano';
 import { reportar } from '../monitor/erros';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp, type AppState } from '../state/store';
@@ -79,7 +79,7 @@ interface NuvemCtx {
   /** papel de quem está usando na loja aberta (fora da nuvem: dono) */
   papel: Papel;
   /** situação do catálogo público (não interfere nas vendas) */
-  catalogo: { parado: boolean; semFoto: number; deFora: number };
+  catalogo: { parado: boolean; semFoto: number };
 }
 
 const Ctx = createContext<NuvemCtx | null>(null);
@@ -165,7 +165,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   const ultimoCardapio = useRef('');
   const ultimaMarca = useRef('');
   /** o catálogo público: parado = a nuvem não aceitou a última versão; semFoto = fotos tiradas para caber */
-  const [catalogo, setCatalogo] = useState({ parado: false, semFoto: 0, deFora: 0 });
+  const [catalogo, setCatalogo] = useState({ parado: false, semFoto: 0 });
   const [tentarCatalogo, setTentarCatalogo] = useState(0);
   const falhasCatalogo = useRef(0);
   /** já contou ao painel de erros que este catálogo passou do tamanho (uma vez basta) */
@@ -445,7 +445,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       }
       lojaRef.current = a;
       falhasCatalogo.current = 0;
-      setCatalogo({ parado: false, semFoto: 0, deFora: 0 });
+      setCatalogo({ parado: false, semFoto: 0 });
       setLoja(a);
       ouvir();
     },
@@ -618,9 +618,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       const logo = await logoLeve(state.loja.logo);
       if (!vivo || faseRef.current !== 'conectado' || lojaRef.current?.id !== aberta) return;
       const { pacote } = situacaoDoPlano(lojaRef.current);
-      const inteiro = montarCardapio(state.lista, lojaNoPlano(state.loja, pacote), logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: fidelidadeNoPlano(state.config.fidelidade, pacote), restaurante: state.config.restaurante }).arquivo;
+      const inteiro = montarCardapio(state.lista, state.loja, logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: fidelidadeNoPlano(state.config.fidelidade, pacote), restaurante: state.config.restaurante }).arquivo;
       const arquivo = cardapioNoPlano(inteiro, pacote, pausaEm(lojaRef.current));
-      const deFora = itensDeFora(inteiro, pacote);
       const chave = JSON.stringify({ ...arquivo, gerado: '' });
       if (chave === ultimoCardapio.current) return;
       ultimoCardapio.current = chave;
@@ -638,7 +637,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       svc.current?.publicarCardapio(json).then(() => {
         if (lojaRef.current?.id !== daLoja) return;
         falhasCatalogo.current = 0;
-        setCatalogo({ parado: false, semFoto: tiradas, deFora });
+        setCatalogo({ parado: false, semFoto: tiradas });
       }).catch((e) => {
         if (lojaRef.current?.id !== daLoja) return;
         // papel sem permissão de publicar: não trava nada (vendas seguem); só não publica

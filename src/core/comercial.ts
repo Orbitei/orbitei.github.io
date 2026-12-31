@@ -3,7 +3,7 @@
  * Tudo editável pela Ominis. Lógica pura, sem React nem Firebase, para poder testar.
  * Valores em centavos.
  */
-import { NOME_PACOTE, PLANOS, PLANOS_NA_TELA, ehPacote, type PlanosNaTela } from './plano';
+import { DIAS_TESTE, NOME_PACOTE, PLANOS, PLANOS_NA_TELA, ehPacote, type PlanosNaTela } from './plano';
 import { newId } from './normalize';
 
 export interface PlanoComercial {
@@ -104,7 +104,7 @@ export const CATALOGO_PADRAO: CatalogoComercial = {
     { id: 'implantacao', nome: 'Cardápio montado', preco: 14700, cobranca: 'unico', descricao: 'Até 40 itens, ajuste básico das fotos e 1 rodada de correção.', ativo: true },
     { id: 'dominio', nome: 'Domínio próprio', preco: 0, cobranca: 'mensal', descricao: 'Endereço com o nome da loja (valor a combinar).', ativo: true },
   ],
-  diasTeste: 30,
+  diasTeste: DIAS_TESTE,
   fundador: { desconto: 30, vagas: 10, valor: 7990 },
   anualMeses: 10,
   lembreteDias: 5,
@@ -156,6 +156,7 @@ export const comPlanosNovos = (c: CatalogoComercial): CatalogoComercial => ({
   ...c,
   planos: [...CATALOGO_PADRAO.planos.filter((p) => p.ativo), ...c.planos.filter((p) => !ehPacote(p.id)).map((p) => ({ ...p, ativo: false }))],
   fundador: { ...CATALOGO_PADRAO.fundador },
+  diasTeste: CATALOGO_PADRAO.diasTeste,
 });
 
 /** Quantas lojas já usam o preço de fundador. */

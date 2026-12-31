@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatBRL } from '../core/money';
-import { DIAS_TESTE, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PLANOS, planosNaTela, type Pacote, type PlanosNaTela } from '../core/plano';
+import { diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PLANOS, planosNaTela, type Pacote, type PlanosNaTela } from '../core/plano';
 import { linkZapTexto } from '../core/zapLink';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useDocumentTitle } from '../ui/feedback';
@@ -44,10 +44,10 @@ export default function Planos() {
         </section>
       )}
       {(s.fase === 'teste' || s.fase === 'escolher') && (
-        <section className="pl-teste" aria-label="Seu mês grátis">
-          <strong>{s.fase === 'escolher' ? 'Seu mês grátis acabou' : s.faltam === 1 ? 'Hoje é o último dia do seu mês grátis' : `Faltam ${s.faltam} dias do seu mês grátis`}</strong>
+        <section className="pl-teste" aria-label="Seu teste grátis">
+          <strong>{s.fase === 'escolher' ? 'Seu teste grátis acabou' : s.faltam === 1 ? 'Hoje é o último dia do seu teste grátis' : `Faltam ${s.faltam} dias do seu teste grátis`}</strong>
           <p>{s.fase === 'teste' ? 'Você está usando o Completo inteiro, sem pagar.' : `Tudo continua funcionando por mais ${s.resta} ${s.resta === 1 ? 'dia' : 'dias'}. Se não escolher, a loja pausa de manhã, e nada é apagado.`} Nada é cobrado sozinho.</p>
-          <div className="pl-barra" aria-hidden="true"><i style={{ width: `${s.fase === 'teste' ? Math.round(((DIAS_TESTE - s.faltam) / DIAS_TESTE) * 100) : 100}%` }} /></div>
+          <div className="pl-barra" aria-hidden="true"><i style={{ width: `${s.fase === 'teste' ? Math.round(((diasDeTeste(loja) - s.faltam) / diasDeTeste(loja)) * 100) : 100}%` }} /></div>
         </section>
       )}
       {p && (

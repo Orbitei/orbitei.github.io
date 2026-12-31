@@ -80,7 +80,7 @@ export function sugestoes(link: string, extra = ''): string[] {
 }
 
 /** Versão dos Termos de uso e da Política de privacidade (public/termos e public/privacidade). Mudou o texto, mude a data. */
-export const TERMOS_VERSAO = '2026-12-31';
+export const TERMOS_VERSAO = '2026-12-31.2';
 
 /** Acesso de uma loja nova: quem cadastra vira o dono, em teste, e fica registrado que aceitou os termos (versão e quando). */
 export function novoAcesso(_link: string, nome: string, email: string, agora = new Date()): Omit<Acesso, 'id'> {

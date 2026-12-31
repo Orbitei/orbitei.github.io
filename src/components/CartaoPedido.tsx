@@ -30,6 +30,8 @@ interface Props {
   podeEditar: boolean;
   podeExcluir: boolean;
   ocupado: boolean;
+  /** a loja tem PDV no plano */
+  pdv: boolean;
   entregar: (forma: string, entrega: number, dia?: Date) => void;
   desfazer: (v: Venda) => void;
   avisar: (retirada: boolean) => void;
@@ -40,7 +42,7 @@ interface Props {
 }
 
 /** Um pedido do catálogo: confere o pagamento e a entrega e, num toque, vira venda. */
-export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExcluir, ocupado, entregar, desfazer, avisar, abrirNoPdv, cancelar, voltar, excluir }: Props) {
+export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExcluir, ocupado, pdv, entregar, desfazer, avisar, abrirNoPdv, cancelar, voltar, excluir }: Props) {
   const { state } = useApp();
   const e = escolhaDoPedido(p, state.config);
   const [forma, setForma] = useState(e.forma);
@@ -167,7 +169,7 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
         <p className={`ped-venda ${feita ? '' : 'falta'}`}>
           {feita ? (
             <>
-              <Icon name="check" size={16} /> Venda registrada · {venda.pagamentoLabel}
+              <Icon name="check" size={16} /> {pdv ? 'Venda registrada' : 'Entregue'} · {venda.pagamentoLabel}
               {venda.entrega ? ` · entrega ${formatBRL(venda.entrega)}` : ''}
             </>
           ) : pausada ? (
@@ -190,7 +192,7 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
             {e.retirada ? 'Avisar que está pronto' : 'Avisar que saiu'}
           </Button>
         )}
-        {novo && (
+        {novo && pdv && (
           <Button variant="ghost" icon="cart" onClick={() => abrirNoPdv(forma, entrega ?? 0)}>
             Mudar no PDV
           </Button>
@@ -200,7 +202,7 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
             Cancelar
           </Button>
         )}
-        {feita && podeEditar && (
+        {feita && podeEditar && pdv && (
           <Link to={`/vendas?editar=${venda.id}`} className="btn btn-secondary">
             <Icon name="edit" /> Editar venda
           </Link>
@@ -210,12 +212,12 @@ export function CartaoPedido({ p, trocado, cupomRepetido, podeEditar, podeExclui
             Desfazer
           </Button>
         )}
-        {pausada && (
+        {pausada && pdv && (
           <Link to="/vendas" className="btn btn-secondary">
             <Icon name="cart" /> Receber no PDV
           </Link>
         )}
-        {(p.situacao === 'cancelado' || (p.situacao === 'entregue' && !feita && !pausada)) && (
+        {(p.situacao === 'cancelado' || (p.situacao === 'entregue' && !feita && !(pausada && pdv))) && (
           <Button variant="ghost" icon="undo" onClick={voltar}>
             Voltar para novos
           </Button>

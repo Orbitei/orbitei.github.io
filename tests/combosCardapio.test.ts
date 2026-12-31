@@ -35,7 +35,6 @@ describe('pedido com adicionais no PDV', () => {
 import { lerSabores, produtosDosSabores } from '../src/core/combosCardapio';
 import { montarCardapio, vitrineDe } from '../src/core/vitrine';
 import { cartoesDaCategoria } from '../src/core/ordemCardapio';
-import { cardapioNoPlano, itensDeFora } from '../src/core/plano';
 describe('modelo com sabores', () => {
   const FOTO = 'data:image/jpeg;base64,AAAA';
   const sabores = lerSabores('Brigadeiro, Ninho\n- Limão\nbrigadeiro;');
@@ -70,12 +69,5 @@ describe('modelo com sabores', () => {
   it('foto que não é imagem não passa', () => {
     expect(lerGrupos([{ ...g, foto: 'javascript:1', fotoG: '../x' }])[0]).not.toHaveProperty('foto');
     expect(lerGrupos([{ ...g, foto: 'javascript:1', fotoG: '../x' }])[0]).not.toHaveProperty('fotoG');
-  });
-  it('no plano Cardápio, o modelo inteiro conta como 1 item', () => {
-    const muitos = produtosDosSabores('Item', Array.from({ length: 39 }, (_, i) => `n${i}`), 1000, 'Lanches');
-    const r = montarCardapio({ nome: '', produtos: [...prods, ...muitos], categorias: ['Doces', 'Lanches'] } as never, loja([g]), null).arquivo;
-    expect(itensDeFora(r, 'entrada')).toBe(0);
-    const dentro = cardapioNoPlano(r, 'entrada', null as never) as { categorias: { itens: unknown[] }[] };
-    expect(dentro.categorias.reduce((n, c) => n + c.itens.length, 0)).toBe(42);
   });
 });

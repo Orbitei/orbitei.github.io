@@ -1,6 +1,3 @@
-import { ITENS_CARDAPIO } from '../core/plano';
-import { DePlanoMaior } from '../components/Convite';
-import { usePlano } from '../ui/plano';
 import BairrosEntrega from '../components/BairrosEntrega';
 import { Trava } from '../ui/Trava';
 import { plural } from '../core/plural';
@@ -62,7 +59,6 @@ const MOTIVO: Record<MotivoFora, string> = {
 
 export default function Vitrine() {
   useDocumentTitle('Página da loja');
-  const { tem } = usePlano();
   const { state, act } = useApp();
   const { toast } = useFeedback();
   const { lista, loja } = state;
@@ -438,7 +434,7 @@ export default function Vitrine() {
           </section>
           )}
 
-          {aba === 'visual' && (tem('plus') ? <DestaquesCasa v={v} set={set} noCatalogo={noCatalogo} /> : <DePlanoMaior parte desde="plus" nome="Destaques da casa" texto="Mostre promoção, novidade e brinde logo no topo do cardápio." />)}
+          {aba === 'visual' && <DestaquesCasa v={v} set={set} noCatalogo={noCatalogo} />}
 
           {aba === 'visual' && (restaurante || visual.estilo === 'vitrine') && <CardapioVendaMais v={v} set={set} />}
 
@@ -827,7 +823,6 @@ export default function Vitrine() {
             </label>}
             {resultado.arquivo.mixes?.length ? <p className="muted small">Mixes agora: {resultado.arquivo.mixes.map((m) => m.n).join(', ')}.</p> : null}
             <p className="muted small">Fotos e promoções se colocam em cada produto (Produtos → editar → Catálogo e promoção).</p>
-            {catalogo.deFora > 0 && <Notice tone="warn">O plano Cardápio mostra {ITENS_CARDAPIO} itens no link. {catalogo.deFora} {plural(catalogo.deFora, 'ficou', 'ficaram')} de fora, {plural(catalogo.deFora, 'guardado', 'guardados')} no painel. <Link to="/planos">No Gestão não há limite</Link>.</Notice>}
             {semFoto > 0 && <Notice tone="warn">{semFoto} {plural(semFoto, 'foto ficou', 'fotos ficaram')} de fora do catálogo para ele continuar leve. Tire fotos de produtos que vendem menos.</Notice>}
             <div className="row-gap wrap">
               <Button icon="download" onClick={baixarLista} disabled={resultado.total === 0 || gerandoLista}>

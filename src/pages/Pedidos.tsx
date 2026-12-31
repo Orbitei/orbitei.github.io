@@ -1,3 +1,4 @@
+import { usePlano } from '../ui/plano';
 import { useVerPedidos } from '../ui/verPedidos';
 import { linkZapTexto } from '../core/zapLink';
 import { useState } from 'react';
@@ -26,6 +27,8 @@ export default function Pedidos() {
   const { state } = useApp();
   const { toast, confirm } = useFeedback();
   const nav = useNavigate();
+  // no plano Cardápio não há PDV nem caixa: o pedido é só recebido, avisado e concluído
+  const pdv = usePlano().tem('plus');
   const [aba, setAba] = useState<SituacaoPedido>('novo');
   const lista = pedidos.filter((p) => p.situacao === aba);
   // cupom de panfleto usado em mais de um pedido: o mais novo leva o aviso
@@ -67,11 +70,12 @@ export default function Pedidos() {
   function entregue(p: Pedido, forma: string, entrega: number, dia?: Date) {
     const v = entregar(p, forma, entrega, dia);
     if (!v) return toast('A venda deste pedido já estava registrada.');
+    if (!pdv) return toast('Pedido concluído.');
     const semCaixa = forma === 'dinheiro' && !caixaAberto(state.config.caixas ?? []);
     toast(`Venda de ${formatBRL(v.total)} registrada${diaLocal(v.quando) < diaLocal(new Date()) ? ` no dia ${new Date(v.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : ''} (${v.pagamentoLabel}).${semCaixa ? ' O caixa está fechado: este dinheiro não entra na conferência.' : ''}`, semCaixa ? 'erro' : undefined);
   }
   async function voltarAtras(p: Pedido, v: Venda) {
-    if (await confirm({ titulo: 'Desfazer esta entrega?', mensagem: <p>A venda de {formatBRL(v.total)} é cancelada, os produtos voltam para o estoque e o pedido volta para “Novos”.</p>, confirmar: 'Desfazer entrega', perigo: true })) desfazer(p, v);
+    if (await confirm({ titulo: 'Desfazer esta entrega?', mensagem: <p>{pdv ? `A venda de ${formatBRL(v.total)} é cancelada, os produtos voltam` : 'Os produtos voltam'} para o estoque e o pedido volta para “Novos”.</p>, confirmar: 'Desfazer entrega', perigo: true })) desfazer(p, v);
   }
   const avisar = (p: Pedido, retirada: boolean) => {
     etapa(p.id, retirada ? 'pronto' : 'saiu');
@@ -82,7 +86,7 @@ export default function Pedidos() {
 
   return (
     <div className="page">
-      <PageHeader titulo="Pedidos" subtitulo="Os pedidos do catálogo chegam aqui na hora, com um bip. Entregou? Toque em “Entregue”: a venda entra sozinha." acoes={ativo ? <Button variant="secondary" icon="list" onClick={() => nav('/cozinha')}>Tela da cozinha</Button> : undefined} />
+      <PageHeader titulo="Pedidos" subtitulo={`Os pedidos do catálogo chegam aqui na hora, com um bip. Entregou? Toque em “Entregue”${pdv ? ': a venda entra sozinha' : ''}.`} acoes={ativo && pdv ? <Button variant="secondary" icon="list" onClick={() => nav('/cozinha')}>Tela da cozinha</Button> : undefined} />
       {!ativo ? (
         <Empty icon="cloud" titulo="Os pedidos chegam pela nuvem" acoes={fase === 'desligado' || fase === 'negado' ? <Button icon="cloud" onClick={entrar}>Entrar na nuvem</Button> : undefined}>
           {fase === 'sincronizando' || fase === 'carregando' ? 'Conectando…' : 'Entre na nuvem com o e-mail da loja para receber os pedidos do catálogo aqui.'}
@@ -120,6 +124,7 @@ export default function Pedidos() {
                   podeEditar={podeEditar}
                   podeExcluir={podeExcluir}
                   ocupado={apagando}
+                  pdv={pdv}
                   entregar={(forma, entrega, dia) => entregue(p, forma, entrega, dia)}
                   desfazer={(v) => void voltarAtras(p, v)}
                   avisar={(retirada) => avisar(p, retirada)}
@@ -132,7 +137,7 @@ export default function Pedidos() {
             </div>
             </>
           )}
-          <Notice tone="info">“Entregue” registra a venda com o pagamento do pedido, baixa o estoque e entra no caixa aberto. Errou? Em “Entregues” dá para editar ou desfazer.</Notice>
+          <Notice tone="info">{pdv ? '“Entregue” registra a venda com o pagamento do pedido, baixa o estoque e entra no caixa aberto. Errou? Em “Entregues” dá para editar ou desfazer.' : '“Entregue” conclui o pedido e baixa o estoque. Errou? Em “Entregues” dá para desfazer.'}</Notice>
         </>
       )}
     </div>

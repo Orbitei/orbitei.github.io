@@ -380,7 +380,7 @@ export interface CardapioArquivo {
     /** desenho do topo (sem isto: raios); tpf = foto sem fundo do topo "lanche" */
     tp?: 'rabiscos' | 'papel' | 'lanche';
     tpf?: string;
-    /** quando o link pausa (ms): fim do mês grátis sem plano escolhido, ou loja pausada */
+    /** quando o link pausa (ms): fim do teste grátis sem plano escolhido, ou loja pausada */
     ate?: number;
     /** abertura grande no computador: i = lanche, m = setinhas [ingrediente, x%, y%] */
     wb?: { i?: string; m?: [string, number, number][] };

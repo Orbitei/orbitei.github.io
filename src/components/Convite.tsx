@@ -26,7 +26,7 @@ export function Convite() {
   if (s.fase === 'escolher' || (s.fase === 'teste' && s.faltam <= 5))
     return (
       <p className="convite" role="status">
-        <span>{s.fase === 'teste' ? (s.faltam === 1 ? 'Hoje é o último dia do seu mês grátis.' : `Faltam ${s.faltam} dias do seu mês grátis.`) : `Seu mês grátis acabou. Você tem ${s.resta} ${s.resta === 1 ? 'dia' : 'dias'} para escolher um plano. Depois a loja pausa, e nada é apagado.`}</span>
+        <span>{s.fase === 'teste' ? (s.faltam === 1 ? 'Hoje é o último dia do seu teste grátis.' : `Faltam ${s.faltam} dias do seu teste grátis.`) : `Seu teste grátis acabou. Você tem ${s.resta} ${s.resta === 1 ? 'dia' : 'dias'} para escolher um plano. Depois a loja pausa, e nada é apagado.`}</span>
         <Link to="/planos">Ver planos</Link>
       </p>
     );

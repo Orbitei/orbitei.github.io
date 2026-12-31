@@ -1,14 +1,14 @@
 /**
- * Plano de cada loja: 30 dias com tudo, depois Cardápio, Gestão ou Completo. Quem não escolhe fica com a loja pausada.
+ * Plano de cada loja: 15 dias com tudo, depois Cardápio, Gestão ou Completo. Quem não escolhe fica com a loja pausada.
  * O que é de um plano maior fica guardado: nada é apagado, e volta inteiro.
  * Quem escolhe é o dono; quem registra é a equipe Orbitei (acessos/{loja}.pacote).
  */
 import type { Acesso } from './lojas';
-import type { ConfigFidelidade, StoreInfo } from '../types';
+import type { ConfigFidelidade } from '../types';
 import type { CardapioArquivo } from './vitrine';
 
 export type PacotePago = 'entrada' | 'plus' | 'completo';
-/** parado = o mês grátis acabou (ou a assinatura parou): nada é apagado, o painel e o link esperam a escolha */
+/** parado = o teste grátis acabou (ou a assinatura parou): nada é apagado, o painel e o link esperam a escolha */
 export type Pacote = 'parado' | PacotePago;
 const NIVEL: Record<Pacote, number> = { parado: 0, entrada: 1, plus: 2, completo: 3 };
 export const NOME_PACOTE: Record<Pacote, string> = { parado: 'Pausada', entrada: 'Cardápio', plus: 'Gestão', completo: 'Completo' };
@@ -18,12 +18,13 @@ export const alcanca = (tem: Pacote, desde: Pacote) => NIVEL[tem] >= NIVEL[desde
 
 /** Loja criada antes disto entrou sem prazo de teste: continua com tudo, sem aviso nem bloqueio. */
 export const INICIO_PLANOS = '2026-12-31';
-export const DIAS_TESTE = 30;
-/** depois do mês grátis, dias para pagar e o Pix ser conferido antes de a loja pausar */
+export const DIAS_TESTE = 15;
+/** quem aceitou os Termos até esta versão leu "30 dias": continua com 30 */
+const TERMOS_30_DIAS = '2026-12-31';
+export const diasDeTeste = (a: Pick<Acesso, 'termosVersao'> | null | undefined) => ((a?.termosVersao ?? '') <= TERMOS_30_DIAS ? 30 : DIAS_TESTE);
+/** depois do teste, dias para pagar e o Pix ser conferido antes de a loja pausar */
 export const DIAS_AVISO = 2;
-export const PESSOAS: Record<Pacote, number> = { parado: 1, entrada: 1, plus: 3, completo: 10 };
-/** itens no link do plano Cardápio; nos outros não há limite */
-export const ITENS_CARDAPIO = 40;
+export const PESSOAS: Record<Pacote, number> = { parado: 1, entrada: 2, plus: 3, completo: 10 };
 
 export type SituacaoPlano =
   /** sem prazo nem bloqueio (lojas de antes dos planos, ou fora da nuvem) */
@@ -35,29 +36,28 @@ export type SituacaoPlano =
   | { fase: 'assinante'; pacote: PacotePago };
 
 /** Quando a loja em teste pausa: sempre às 6h da manhã (horário de Brasília), nunca no meio da noite de vendas. null = não pausa. */
-export function pausaEm(a: Pick<Acesso, 'plano' | 'criado'> | null | undefined, diasTeste = DIAS_TESTE): number | null {
+export function pausaEm(a: Pick<Acesso, 'plano' | 'criado' | 'termosVersao'> | null | undefined): number | null {
   if (!a || a.plano !== 'teste' || a.criado < INICIO_PLANOS) return null;
-  const fim = Date.parse(a.criado ?? '') + (diasTeste + DIAS_AVISO) * 864e5;
+  const fim = Date.parse(a.criado ?? '') + (diasDeTeste(a) + DIAS_AVISO) * 864e5;
   if (Number.isNaN(fim)) return null;
   const seis = new Date(fim).setUTCHours(9, 0, 0, 0);
   return seis < fim ? seis + 864e5 : seis;
 }
 
-export function situacaoDoPlano(a: Pick<Acesso, 'plano' | 'criado' | 'pacote'> | null | undefined, agora = Date.now(), diasTeste = DIAS_TESTE): SituacaoPlano {
+export function situacaoDoPlano(a: Pick<Acesso, 'plano' | 'criado' | 'pacote' | 'termosVersao'> | null | undefined, agora = Date.now()): SituacaoPlano {
   if (!a) return { fase: 'livre', pacote: 'completo' };
   // a equipe Orbitei pausou (atraso ou saída). Loja de antes dos planos segue como estava
   if (a.plano === 'pausado' && (ehPacote(a.pacote) || a.criado >= INICIO_PLANOS)) return { fase: 'parado', pacote: 'parado' };
   if (a.plano !== 'teste') return ehPacote(a.pacote) ? { fase: 'assinante', pacote: a.pacote } : { fase: 'livre', pacote: 'completo' };
-  const pausa = pausaEm(a, diasTeste);
+  const pausa = pausaEm(a);
   if (pausa === null) return { fase: 'livre', pacote: 'completo' };
-  const faltam = Math.ceil((Date.parse(a.criado) + diasTeste * 864e5 - agora) / 864e5);
+  const faltam = Math.ceil((Date.parse(a.criado) + diasDeTeste(a) * 864e5 - agora) / 864e5);
   if (faltam > 0) return { fase: 'teste', pacote: 'completo', faltam };
   return agora < pausa ? { fase: 'escolher', pacote: 'completo', resta: Math.ceil((pausa - agora) / 864e5) } : { fase: 'parado', pacote: 'parado' };
 }
 
 /** Telas que não são de todo plano, com o que cada uma faz (aparece quando um plano menor abre a tela). */
 export const TELAS_PLANO: { rota: string; nome: string; texto: string; desde: Pacote }[] = [
-  { rota: '/pedidos', nome: 'Pedidos no painel', texto: 'Junta os pedidos do cardápio em uma lista, com aviso sonoro. No Cardápio eles chegam só no seu WhatsApp.', desde: 'plus' },
   { rota: '/cozinha', nome: 'Tela da cozinha', texto: 'Mostra o que preparar, na ordem em que os pedidos chegaram.', desde: 'plus' },
   { rota: '/vendas', nome: 'PDV e caixa', texto: 'Registra as vendas, recebe no Pix e fecha o caixa do dia.', desde: 'plus' },
   { rota: '/clientes', nome: 'Clientes', texto: 'Guarda quem comprou e quanto cada um já gastou.', desde: 'plus' },
@@ -83,27 +83,13 @@ export function telaTrancada(caminho: string, pacote: Pacote) {
   return t && !alcanca(pacote, t.desde) ? t : null;
 }
 
-/** No plano Cardápio o link sai sem cupons nem destaques da casa (são do Gestão para cima). */
-export function lojaNoPlano(loja: StoreInfo, pacote: Pacote): StoreInfo {
-  if (alcanca(pacote, 'plus') || !loja.vitrine) return loja;
-  const { cupons: _c, casa: _d, ...v } = loja.vitrine;
-  return { ...loja, vitrine: v as StoreInfo['vitrine'] };
-}
-/** O cliente vê um cartão: combo ou modelo com sabores conta como 1, e o que se repete em Ofertas também. */
-const cartao = (x: { i: string; gi?: string }) => (x.gi ? `g:${x.gi}` : x.i);
-/** Quantos itens ficam de fora do link neste plano. */
-export const itensDeFora = (a: CardapioArquivo, pacote: Pacote) => (pacote === 'entrada' ? Math.max(0, new Set(a.categorias.flatMap((c) => c.itens.map(cartao))).size - ITENS_CARDAPIO) : 0);
 /**
- * O link do cliente em cada plano. Cardápio: até 40 itens. Loja pausada: só o nome e o aviso.
+ * O link do cliente. Loja pausada: só o nome e o aviso.
  * Em teste, `ate` diz quando o link pausa, para valer mesmo se ninguém abrir o painel.
  */
 export function cardapioNoPlano(a: CardapioArquivo, pacote: Pacote, pausa: number | null = null): CardapioArquivo {
   if (pacote === 'parado') return { v: a.v, gerado: a.gerado, loja: { ...a.loja, ate: pausa ?? 1 }, categorias: [] };
-  const loja = pausa ? { ...a.loja, ate: pausa } : a.loja;
-  if (!itensDeFora(a, pacote)) return pausa ? { ...a, loja } : a;
-  const ficam = new Set([...new Set(a.categorias.flatMap((c) => c.itens.map(cartao)))].slice(0, ITENS_CARDAPIO));
-  const categorias = a.categorias.map((c) => ({ ...c, itens: c.itens.filter((x) => ficam.has(cartao(x))) })).filter((c) => c.itens.length);
-  return { ...a, loja, categorias };
+  return pausa ? { ...a, loja: { ...a.loja, ate: pausa } } : a;
 }
 export const fidelidadeNoPlano = (f: ConfigFidelidade | undefined, pacote: Pacote) => (pacote === 'completo' ? f : undefined);
 
@@ -120,7 +106,7 @@ export interface PlanosNaTela {
   /** WhatsApp do Orbitei (só números) */
   zap?: string;
 }
-export const PLANOS_NA_TELA: PlanosNaTela = { entrada: 3990, plus: 7990, completo: 11990, primeiros: 7990, vagas: 10 };
+export const PLANOS_NA_TELA: PlanosNaTela = { entrada: 4990, plus: 7990, completo: 11990, primeiros: 7990, vagas: 10 };
 export const EMAIL_ORBITEI = 'suporteorbitei.19@gmail.com';
 
 export function planosNaTela(raw: unknown): PlanosNaTela {
@@ -136,15 +122,15 @@ export function planosNaTela(raw: unknown): PlanosNaTela {
 export const PLANOS: { id: PacotePago; frase: string; soma: string; itens: string[] }[] = [
   {
     id: 'entrada',
-    frase: 'Para vender pelo link, com o pedido no seu WhatsApp.',
+    frase: 'Para vender pelo link e receber os pedidos.',
     soma: '',
-    itens: ['Cardápio com link e QR', 'Sua logo e suas cores', `Até ${ITENS_CARDAPIO} itens`, 'Adicionais e combos', 'Pedido pronto no WhatsApp', 'Taxa de entrega por bairro', 'Cardápio em PDF', '1 pessoa na equipe'],
+    itens: ['Cardápio com link e QR', 'Sua logo e suas cores', 'Itens sem limite', 'Adicionais, combos e sabores', 'Pedidos no WhatsApp e no painel, com som', 'O cliente acompanha o pedido', 'Cupons, promoções e lançamentos', 'Taxa de entrega por bairro', 'Cardápio em PDF', `${PESSOAS.entrada} pessoas na equipe`],
   },
   {
     id: 'plus',
-    frase: 'Para organizar pedidos, cozinha e caixa.',
+    frase: 'Para organizar a cozinha, o balcão e o caixa.',
     soma: 'Tudo do Cardápio, mais:',
-    itens: ['Itens sem limite', 'Painel de pedidos com som', 'O cliente acompanha o pedido', 'Tela da cozinha e impressão', 'PDV, Pix e caixa do dia', 'Clientes, contas e fiado', 'Organização de vendas de outras plataformas', 'Cupons e promoções', 'Lista de compras e orçamentos', 'Balança e etiquetas', `${PESSOAS.plus} pessoas na equipe`],
+    itens: ['Tela da cozinha, com impressão automática', 'PDV, Pix e caixa do dia', 'Clientes, contas e fiado', 'Organização de vendas de outras plataformas', 'Lista de compras e orçamentos', 'Balança e etiquetas', `${PESSOAS.plus} pessoas na equipe`],
   },
   {
     id: 'completo',
@@ -169,11 +155,11 @@ export const CONVITES: Convite[] = [
   { id: 'preco', texto: 'O Completo avisa quando o preço de um item está baixo demais.' },
 ];
 
-/** No Cardápio os convites falam do que falta para receber e organizar pedidos. */
+/** No Cardápio os convites falam do que falta para organizar a loja. */
 export const CONVITES_CARDAPIO: Convite[] = [
-  { id: 'g-pedidos', texto: 'No Gestão os pedidos ficam em uma lista, com aviso sonoro e tela da cozinha.' },
+  { id: 'g-cozinha', texto: 'No Gestão a cozinha vê os pedidos na ordem, em uma tela só dela.' },
   { id: 'g-caixa', texto: 'No Gestão você vende no balcão e fecha o caixa do dia.' },
-  { id: 'g-itens', texto: `No Gestão o cardápio não tem limite de ${ITENS_CARDAPIO} itens.` },
+  { id: 'g-clientes', texto: 'No Gestão você sabe quem comprou e quanto cada um já gastou.' },
 ];
 /** Um convite por dia: no mesmo dia aparece sempre o mesmo, e quem tocou em "Agora não" só vê outro no dia seguinte. */
 export function conviteDoDia(dia: string, fechadoEm: string | null, lista: Convite[] = CONVITES): Convite | null {

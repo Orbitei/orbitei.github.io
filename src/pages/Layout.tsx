@@ -35,6 +35,8 @@ const BARRA: ItemNav[] = [
   { to: '/pedidos', label: 'Pedidos', icon: 'sacola' },
   { to: '/produtos', label: 'Produtos', icon: 'box' },
 ];
+/** No plano Cardápio não há PDV: o lugar dele é da página da loja. */
+const BARRA_SEM_PDV: ItemNav[] = [BARRA[0], BARRA[2], BARRA[3], { to: '/pagina', label: 'Cardápio', icon: 'pagina' }];
 
 export default function Layout() {
   const { state, act } = useApp();
@@ -283,7 +285,7 @@ export default function Layout() {
         </Suspense>
       </main>
       <nav className="barra-baixo" aria-label="Atalhos">
-        {BARRA.map((n) => (
+        {(plano.pacote === 'entrada' ? BARRA_SEM_PDV : BARRA).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `barra-item ${isActive && !menu ? 'active' : ''}`}>
             <Icon name={n.icon} />
             <span>{n.label}</span>

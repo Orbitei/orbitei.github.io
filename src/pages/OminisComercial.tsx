@@ -159,9 +159,9 @@ export function PlanosEditor({ cat, salvar, salvando }: { cat: CatalogoComercial
     <div className="omi-planos">
       <section className="card">
         <h2 className="h3">Planos</h2>
-        {CATALOGO_PADRAO.planos.some((n) => n.ativo && c.planos.find((p) => p.id === n.id)?.nome !== n.nome) && (
+        {(c.diasTeste !== CATALOGO_PADRAO.diasTeste || CATALOGO_PADRAO.planos.some((n) => n.ativo && !c.planos.some((p) => p.id === n.id && p.nome === n.nome && p.preco === n.preco))) && (
           <p>
-            <Button variant="secondary" onClick={() => setC(comPlanosNovos)}>Usar Cardápio, Gestão e Completo</Button> <span className="muted small">Põe os preços novos (39,90, 79,90 e 119,90) e tira os antigos de venda. As fichas de hoje continuam com o valor delas.</span>
+            <Button variant="secondary" onClick={() => setC(comPlanosNovos)}>Usar Cardápio, Gestão e Completo</Button> <span className="muted small">Põe os preços novos (49,90, 79,90 e 119,90) e o teste de 15 dias, e tira os antigos de venda. As fichas de hoje continuam com o valor delas.</span>
           </p>
         )}
         <p className="muted small">O texto daqui é só seu. O que cada plano libera na loja e a lista da tela Planos ficam no sistema.</p>

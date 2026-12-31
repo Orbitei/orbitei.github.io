@@ -41,12 +41,12 @@ export default function Home() {
   const hoje = useHoje();
   const r = resumoDoDia(state.config.vendas, state.lista.produtos, novos, hoje);
   // lucro só para quem vê custos (o caixa nunca vê)
-  const { tem } = usePlano();
+  const { tem, pacote, trancada } = usePlano();
   const lucro = tem('completo') && pode(papel, 'custos') && r.vendas ? resumoVendas((state.config.vendas ?? []).filter((v) => diaLocal(v.quando) === hoje)) : null;
   // números e dicas: dono e gerente, a partir da primeira venda. O caixa segue vendo só o dia
   const jaVende = (state.config.vendas ?? []).some((v) => !v.cancelada);
   const geral = pode(papel, 'relatorios') && pode(papel, 'custos') && jaVende && total > 0;
-  const atalhos = ATALHOS.filter((a) => !a.acao || pode(papel, a.acao));
+  const atalhos = ATALHOS.filter((a) => (!a.acao || pode(papel, a.acao)) && (pacote === 'parado' || !trancada(a.to)));
   const cadastra = pode(papel, 'produtos');
   const escondidos = pode(papel, 'loja') ? foraPorEstoque(state.lista, state.loja) : [];
 

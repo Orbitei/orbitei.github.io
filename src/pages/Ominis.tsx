@@ -769,7 +769,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
   const chips = [['todos', 'Todas', conta.total], ...PLANOS.map((p) => [p.id, p.grupo, conta[p.id]])] as [FiltroPlano, string, number][];
   return (
     <section className="om-pagina">
-      <Topo titulo="Lojas" sub={`Todas as lojas do Orbitei. Abra uma loja para mudar plano e cobrança, ou para avaliar como ela está usando.${paradas ? ` Mês grátis terminado sem escolher plano: ${paradas}.` : ''}`} />
+      <Topo titulo="Lojas" sub={`Todas as lojas do Orbitei. Abra uma loja para mudar plano e cobrança, ou para avaliar como ela está usando.${paradas ? ` Teste terminado sem escolher plano: ${paradas}.` : ''}`} />
       <div className="om-filtros">
         <label className="om-busca">
           <Icon name="search" />
@@ -825,7 +825,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                       <small>
                         {segmentoDe(ctx.segmentos[l.id])?.nome ?? 'Ramo não escolhido'} · {SITE + l.id}
                         {aqui ? ' · aberta agora' : ''}
-                        {situacaoDoPlano(l).fase === 'parado' && l.plano !== 'pausado' ? ' · mês grátis acabou' : ''}
+                        {situacaoDoPlano(l).fase === 'parado' && l.plano !== 'pausado' ? ' · teste acabou' : ''}
                         {suporteLigado(l) ? '' : ' · suporte desligado pela loja'}
                       </small>
                     </span>

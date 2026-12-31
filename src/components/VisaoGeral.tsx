@@ -144,11 +144,11 @@ export function VisaoGeral() {
             <dd>{visitas ? mov.visitas : '–'}</dd>
             <small>{!visitas ? 'sem leitura agora' : mov.conversao != null ? `${pctTexto(mov.conversao)} viraram pedido` : `${mov.pedidos} ${plural(mov.pedidos, 'pedido', 'pedidos')}`}{visitas && desdeVisitas ? ', contadas desde 15/12' : ''}</small>
           </div>
-          <div>
+          {tem('plus') && <div>
             <dt>Clientes que voltaram</dt>
             <dd>{x.clientes ? x.voltaram : '–'}</dd>
             <small>{x.clientes ? `de ${x.clientes} com nome na venda` : 'ponha o cliente na venda para contar'}</small>
-          </div>
+          </div>}
         </dl>
       </div>
 
