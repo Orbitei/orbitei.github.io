@@ -23,8 +23,13 @@
 .at-pacotes small { font-size: .875rem; color: var(--muted); }
 .at-pacotes { align-items: stretch; }
 .at-pacotes button { align-content: start; }
-.at-pacotes em { justify-self: start; margin-top: 6px; padding: 5px 10px; border-radius: 99px; background: #faf4d3; color: #132a13; font-size: .875rem; font-weight: 650; font-style: normal; line-height: 1.25; }
-.at-pacotes button[aria-checked=true] em { background: #ffb81c; }
+.at-pacotes button { grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+.at-tiquete { --furo: radial-gradient(circle 5px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat; position: relative; display: grid; justify-items: center; margin: 6px 0 4px; padding: 6px 12px 12px; border-radius: 9px; background: #ffb81c; color: #132a13; text-align: center; -webkit-mask: var(--furo); mask: var(--furo); }
+.at-tiquete::after { content: ''; position: absolute; inset: 15px 8px 5px; border: 1.5px dashed #132a13; border-radius: 6px; pointer-events: none; }
+.at-tiquete i { position: relative; z-index: 1; padding: 3px 11px; border-radius: 99px; background: #132a13; color: #ffb81c; font-size: .75rem; font-style: normal; font-weight: 700; line-height: 1.2; }
+.at-tiquete b { margin-top: 4px; font: 800 clamp(1.25rem, 21cqi, 1.875rem)/1 var(--font-marca); letter-spacing: -.02em; white-space: nowrap; }
+.at-tiquete u { text-decoration: none; font-size: .56em; letter-spacing: 0; }
+.at-tiquete span { margin-top: 3px; font-size: .75rem; font-weight: 650; line-height: 1.25; }
 .at-pacotes button[aria-checked=true] small { color: inherit; }
 .at .at-qtd { max-width: 200px; }
 .at-pedir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -42,3 +47,4 @@
 @media (max-width: 420px) { .at-pacotes button { padding: 13px 12px; } .at-pacotes strong { font-size: 1.25rem; } .at-dias div { gap: 4px; } .at-dias button { font-size: .8125rem; } }
 @media (prefers-reduced-motion: reduce) { .at-chave i::after { transition: none; } }
 .at-outros { margin: 28px 0 12px; font-size: 1.25rem; }
+@media (max-width: 350px) { .at-pacotes { grid-template-columns: minmax(0, 1fr); } .at-tiquete { width: 160px; } }

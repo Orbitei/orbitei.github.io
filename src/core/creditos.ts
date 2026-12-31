@@ -29,6 +29,8 @@ export function precoCreditos(qtd: number): number {
 }
 /** Quanto a loja deixa de gastar em vez de comprar a mesma quantidade no pacote menor. */
 export const economia = (qtd: number) => Math.max(0, Math.round((qtd / PACOTES_CREDITO[0].qtd) * PACOTES_CREDITO[0].preco) - precoCreditos(qtd));
+/** O mesmo em %, sempre arredondado para baixo: nunca anuncia mais do que o desconto de verdade. */
+export const descontoPct = (qtd: number) => Math.floor((economia(qtd) / (economia(qtd) + precoCreditos(qtd))) * 100);
 /** Quanto sai cada pedido, em centavos. */
 export const porCredito = (qtd: number) => Math.round(precoCreditos(qtd) / ajustarCreditos(qtd));
 
