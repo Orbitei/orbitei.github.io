@@ -7,8 +7,8 @@ import { useNuvem } from '../nuvem/NuvemProvider';
 import { useDocumentTitle } from '../ui/feedback';
 import { usePlano } from '../ui/plano';
 import { PageHeader } from '../ui/ui';
-import acai from '../assets/planos-acai.webp';
-import dog from '../assets/planos-dog.webp';
+import bloco from '../assets/planos-bloco.webp';
+import tinta from '../assets/planos-tinta.webp';
 import '../components/planos.css';
 
 // o R$ não se separa do número na quebra de linha
@@ -66,7 +66,7 @@ export default function Planos() {
         </section>
       )}
       {p && (
-        <section className="pl-palco" aria-labelledby="pl-t" style={{ '--acai': `url(${acai})`, '--dog': `url(${dog})` } as React.CSSProperties}>
+        <section className="pl-palco" aria-labelledby="pl-t" style={{ '--tinta': `url(${tinta})`, '--bloco': `url(${bloco})` } as React.CSSProperties}>
           <h2 id="pl-t">Escolha até onde <b>a sua loja vai</b></h2>
           <div className="pl-tres">
             {PLANOS.map((x, k) => {
