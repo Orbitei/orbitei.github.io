@@ -3,6 +3,9 @@ import { useApp } from '../state/store';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, Field, Notice, PageHeader } from '../ui/ui';
 import { EVENTOS, enviarEvento, segredoNovo, webhookOk, type Integracoes as Cfg } from '../core/eventos';
+import { AtendenteCreditos } from '../components/AtendenteCreditos';
+import { ehOminis } from '../core/lojas';
+import { useNuvem } from '../nuvem/NuvemProvider';
 import { LOJA_ID } from '../core/lojaAtual';
 
 const VAZIO: Cfg = { ativo: false, webhook: '', segredo: '', eventos: ['pedido.novo'] };
@@ -12,6 +15,9 @@ export default function Integracoes() {
   useDocumentTitle('Automação');
   const { state, act } = useApp();
   const { toast } = useFeedback();
+  const { email } = useNuvem();
+  // o atendente ainda não atende de verdade: até lá, só a equipe Orbitei vê a área dele
+  const previa = ehOminis(email ?? '') || import.meta.env.VITE_PREVIA_ATENDENTE === '1';
   const salvo = state.config.integracoes ?? VAZIO;
   const [c, setC] = useState<Cfg>(() => ({ ...salvo, segredo: salvo.segredo || segredoNovo() }));
   const [ver, setVer] = useState(false);
@@ -36,13 +42,15 @@ export default function Integracoes() {
   return (
     <div className="page narrow">
       <PageHeader titulo="Automação" subtitulo="Avise outro sistema quando chegar pedido: planilha, Make, n8n, Zapier ou uma mensagem automática no WhatsApp." />
+      {previa && <AtendenteCreditos />}
+      {previa && <h2 className="at-outros">Avisos para outros sistemas</h2>}
       <section className="card form-grid">
         <Notice tone="info">
           Beta: os avisos saem do aparelho que está com o painel aberto. Com o painel fechado, nada sai. Cada aviso tem um id para o outro sistema ignorar repetidos.
         </Notice>
         <label className="check">
           <input type="checkbox" checked={c.ativo} onChange={(e) => setC({ ...c, ativo: e.target.checked })} />
-          <span>Ligar a automação</span>
+          <span>Ligar os avisos</span>
         </label>
         <Field label="Endereço que recebe (webhook)" hint="Copie do Make, n8n ou Zapier. Começa com https://" erro={urlRuim ? 'Use um endereço que comece com https://' : null}>
           {(id) => <input id={id} value={c.webhook} onChange={(e) => setC({ ...c, webhook: e.target.value.trim() })} placeholder="https://" inputMode="url" autoCapitalize="none" spellCheck={false} />}
