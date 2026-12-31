@@ -6,7 +6,9 @@ import { formatBRL } from '../core/money';
 import { ajustarCreditos, creditosNoMes, descontoPct, duracaoDias, economia, MAX_CREDITOS, MIN_CREDITOS, PACOTES_CREDITO, pedidoDeCreditos, porCredito, precoCreditos } from '../core/creditos';
 import { plural } from '../core/plural';
 import { Tiquete } from './Tiquete';
+import { useHoje } from '../ui/hoje';
 import '@fontsource-variable/caveat';
+import '@fontsource-variable/dancing-script';
 import './atendente.css';
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -20,6 +22,7 @@ const num = (n: number) => n.toLocaleString('pt-BR');
 export function AtendenteCreditos() {
   const { state } = useApp();
   const { toast } = useFeedback();
+  const hoje = useHoje();
   const [saldo, setSaldo] = useState(0);
   const [ligado, setLigado] = useState(false);
   const [dias, setDias] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
@@ -108,10 +111,16 @@ export function AtendenteCreditos() {
           <input id="at-pct" type="range" min={5} max={100} step={5} value={pct} onChange={(e) => setPct(Number(e.target.value))} />
         </div>
         <div className="at-res" aria-live="polite">
-          <span>Você usaria por mês</span>
-          <strong>{num(uso)} {plural(uso, 'crédito', 'créditos')}</strong>
-          {uso > 0 && <p>Cerca de <b>{reais(precoCreditos(ajustarCreditos(uso)))}</b>{uso < MIN_CREDITOS ? `, a menor recarga. Ela dura mais de um mês.` : ' por mês.'}</p>}
-          {dura != null && <p>{num(qtd)} créditos durariam <b>{dura} {plural(dura, 'dia', 'dias')}</b>{dias.length < 7 ? `, ligada ${dias.length} ${plural(dias.length, 'dia', 'dias')} por semana` : ''}.</p>}
+          <header>
+            <span className="at-data" aria-hidden="true"><b>{hoje.slice(8, 10)}</b><b>{hoje.slice(5, 7)}</b></span>
+            <h4>Meu gasto</h4>
+          </header>
+          <ul>
+            <li><b>{num(uso)} {plural(uso, 'crédito', 'créditos')}</b> por mês</li>
+            <li>{uso < MIN_CREDITOS ? 'Menor recarga' : 'Cerca de'} <b>{reais(precoCreditos(ajustarCreditos(uso)))}</b></li>
+            <li>{dura == null ? 'Escolha um pacote' : <>{num(qtd)} créditos: <b>{dura} {plural(dura, 'dia', 'dias')}</b></>}</li>
+            <li>Ligada <b>{dias.length === 7 ? 'todo dia' : `${dias.length} ${plural(dias.length, 'dia', 'dias')} na semana`}</b></li>
+          </ul>
         </div>
       </div>
 
