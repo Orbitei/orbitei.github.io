@@ -94,7 +94,7 @@ export function AtendenteCreditos() {
         <Button disabled={!vale} onClick={pedir}>
           {vale ? `Pedir ${num(qtd)} por ${reais(precoCreditos(qtd))}` : 'Escreva a quantidade'}
         </Button>
-        <span className="muted small">Pago uma vez, no Pix. Não renova sozinho. Economia em relação ao pacote de {PACOTES_CREDITO[0].qtd}.</span>
+        <span className="muted small"><b>O crédito não vence:</b> use até acabar. Pago uma vez, no Pix. Economia em relação ao pacote de {PACOTES_CREDITO[0].qtd}.</span>
       </div>
 
       <h3>Quanto eu gastaria?</h3>
@@ -118,6 +118,7 @@ export function AtendenteCreditos() {
         <ul>
           <li><b>Gasta 1:</b> pedido que o cliente confirmou na conversa.</li>
           <li><b>Não gasta:</b> dúvida respondida, pedido feito pelo link, cliente que desistiu e resposta de alguém da loja.</li>
+          <li><b>Se sobrar:</b> fica guardado para os próximos dias. Com a automação desligada, nada é gasto.</li>
           <li><b>Se acabar:</b> o atendente manda só o link, e a loja continua vendendo.</li>
         </ul>
       </details>
