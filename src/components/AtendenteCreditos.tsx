@@ -3,7 +3,7 @@ import { useApp } from '../state/store';
 import { useFeedback } from '../ui/feedback';
 import { Button, Chip, Field } from '../ui/ui';
 import { formatBRL } from '../core/money';
-import { ajustarCreditos, creditosNoMes, duracaoDias, MAX_CREDITOS, MIN_CREDITOS, PACOTES_CREDITO, pedidoDeCreditos, porCredito, precoCreditos } from '../core/creditos';
+import { ajustarCreditos, creditosNoMes, duracaoDias, economia, MAX_CREDITOS, MIN_CREDITOS, PACOTES_CREDITO, pedidoDeCreditos, porCredito, precoCreditos } from '../core/creditos';
 import { plural } from '../core/plural';
 import './atendente.css';
 
@@ -76,6 +76,7 @@ export function AtendenteCreditos() {
             <span>{p.qtd} pedidos</span>
             <strong>{reais(p.preco)}</strong>
             <small>{reais(porCredito(p.qtd))} cada</small>
+            {economia(p.qtd) > 0 && <em>Economize {reais(economia(p.qtd))}</em>}
           </button>
         ))}
         <button type="button" role="radio" aria-checked={escolha === 'outro'} onClick={() => setEscolha('outro')}>
@@ -93,7 +94,7 @@ export function AtendenteCreditos() {
         <Button disabled={!vale} onClick={pedir}>
           {vale ? `Pedir ${num(qtd)} por ${reais(precoCreditos(qtd))}` : 'Escreva a quantidade'}
         </Button>
-        <span className="muted small">Pago uma vez, no Pix. Não renova sozinho.</span>
+        <span className="muted small">Pago uma vez, no Pix. Não renova sozinho. Economia em relação ao pacote de {PACOTES_CREDITO[0].qtd}.</span>
       </div>
 
       <h3>Quanto eu gastaria?</h3>

@@ -21,6 +21,10 @@
 .at-pacotes button[aria-checked=true] { border-color: var(--primary); background: var(--primary-soft); }
 .at-pacotes strong { font-size: 1.5rem; line-height: 1.15; white-space: nowrap; }
 .at-pacotes small { font-size: .875rem; color: var(--muted); }
+.at-pacotes { align-items: stretch; }
+.at-pacotes button { align-content: start; }
+.at-pacotes em { justify-self: start; margin-top: 6px; padding: 5px 10px; border-radius: 99px; background: #faf4d3; color: #132a13; font-size: .875rem; font-weight: 650; font-style: normal; line-height: 1.25; }
+.at-pacotes button[aria-checked=true] em { background: #ffb81c; }
 .at-pacotes button[aria-checked=true] small { color: inherit; }
 .at .at-qtd { max-width: 200px; }
 .at-pedir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }

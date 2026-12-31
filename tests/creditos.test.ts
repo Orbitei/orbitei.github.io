@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { creditosNoMes, duracaoDias, porCredito, precoCreditos } from '../src/core/creditos';
+import { creditosNoMes, duracaoDias, economia, porCredito, precoCreditos } from '../src/core/creditos';
 describe('créditos da automação', () => {
   it('pacotes têm o preço combinado e a quantidade livre segue a proporção', () => {
-    expect([25, 50, 100].map(precoCreditos)).toEqual([1990, 3490, 6000]);
-    expect([30, 75, 200, 1000].map(precoCreditos)).toEqual([2290, 4745, 12000, 60000]);
+    expect([25, 50, 100].map(precoCreditos)).toEqual([1990, 3490, 5990]);
+    expect([30, 75, 200, 1000].map(precoCreditos)).toEqual([2290, 4740, 11980, 59900]);
     expect([25, 50, 100, 500].map(porCredito)).toEqual([80, 70, 60, 60]);
     expect(precoCreditos(3)).toBe(1990);
+    expect([25, 50, 100].map(economia)).toEqual([0, 490, 1970]);
   });
   it('mais créditos nunca custam menos no total, nem mais caro por unidade', () => {
     for (let q = 26; q <= 400; q++) {

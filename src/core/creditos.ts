@@ -5,7 +5,7 @@
 export const PACOTES_CREDITO: { qtd: number; preco: number }[] = [
   { qtd: 25, preco: 1990 },
   { qtd: 50, preco: 3490 },
-  { qtd: 100, preco: 6000 },
+  { qtd: 100, preco: 5990 },
 ];
 export const MIN_CREDITOS = 25;
 export const MAX_CREDITOS = 10_000;
@@ -27,6 +27,8 @@ export function precoCreditos(qtd: number): number {
   const de = PACOTES_CREDITO[k - 1];
   return Math.round(de.preco + ((ate.preco - de.preco) * (q - de.qtd)) / (ate.qtd - de.qtd));
 }
+/** Quanto a loja deixa de gastar em vez de comprar a mesma quantidade no pacote menor. */
+export const economia = (qtd: number) => Math.max(0, Math.round((qtd / PACOTES_CREDITO[0].qtd) * PACOTES_CREDITO[0].preco) - precoCreditos(qtd));
 /** Quanto sai cada pedido, em centavos. */
 export const porCredito = (qtd: number) => Math.round(precoCreditos(qtd) / ajustarCreditos(qtd));
 
