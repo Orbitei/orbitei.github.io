@@ -389,3 +389,15 @@ input[type=color] { width: 48px; height: 40px; padding: 2px; border-radius: 10px
 .omi-canais .check { margin: 8px 18px 0 0; display: inline-flex; }
 .omi-canais .field { margin-bottom: 0; }
 .omi-canais { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 18px 28px; margin-top: 14px; }
+
+/* quem pagou: extrato do banco */
+.om-extrato-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.om-extrato-topo > div { flex: 1 1 260px; }
+.om-extrato h2, .om-extrato p { margin: 0; }
+.om-extrato-r { display: grid; gap: 12px; justify-items: start; }
+.om-extrato-r h3 { margin: 6px 0 0; font-size: 1rem; }
+.om-extrato-r ul { width: 100%; }
+.om-extrato-r li { flex-wrap: wrap; }
+.om-extrato-r .om-acao-txt { flex: 1 1 240px; }
+.om-extrato-r select { flex: 0 1 250px; min-height: 46px; }
+@media (max-width: 560px) { .om-extrato-r select { flex: 1 1 100%; } }

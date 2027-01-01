@@ -48,6 +48,7 @@ import { downloadBlob } from '../ui/ui';
 import { saude } from '../core/raioX';
 import { AMBIENTE } from '../config/ambiente';
 import { QuadroLembretes } from './OminisLembretes';
+import { ConferirExtrato } from './OminisExtrato';
 import { useLogosLojas } from '../nuvem/logosLojas';
 import './ominis.css';
 
@@ -93,6 +94,7 @@ interface Ctx {
   mudouSegmento: (loja: string, seg: string, funcoes: Record<string, boolean>) => void;
   cobrar: (l: Acesso) => void;
   salvarFicha: (f: FichaCliente) => void;
+  salvarFichas: (f: FichaCliente[]) => Promise<number>;
   mudarSituacao: (l: Acesso, p: Plano) => void;
   entrar: (l: Acesso) => void;
   pagar: (l: Acesso) => void;
@@ -194,11 +196,40 @@ export default function Ominis() {
   }
   async function salvarFicha(ficha: FichaCliente, aviso = 'Ficha salva.') {
     if (!servico) return;
-    const { emTeste: _t, ...f } = ficha;
     setSalvando(true);
     try {
+      publicarPlanos(cat, await gravarFicha(ficha, fichas));
+      toast(aviso);
+    } catch {
+      toast('Não foi possível salvar. Confira a internet e tente de novo.', 'erro');
+    } finally {
+      setSalvando(false);
+    }
+  }
+  /** Várias de uma vez (extrato). Devolve quantas foram: se a internet cair no meio, as que foram ficam. */
+  async function salvarFichas(lista: FichaCliente[]): Promise<number> {
+    if (!servico) return 0;
+    setSalvando(true);
+    let todas = fichas;
+    let n = 0;
+    try {
+      for (const f of lista) {
+        todas = await gravarFicha(f, todas);
+        n++;
+      }
+    } catch {
+      toast('A internet falhou no meio. Confira o extrato de novo: o que já teve baixa não repete.', 'erro');
+    } finally {
+      if (n) publicarPlanos(cat, todas);
+      setSalvando(false);
+    }
+    return n;
+  }
+  async function gravarFicha(ficha: FichaCliente, antes: Record<string, FichaCliente>): Promise<Record<string, FichaCliente>> {
+      const { emTeste: _t, ...f } = ficha;
+      const todas = { ...antes, [f.loja]: f };
+      if (!servico) return antes;
       await servico.salvarFicha(f.loja, f);
-      const todas = { ...fichas, [f.loja]: f };
       setFichas(todas);
       // o plano da ficha vale no sistema da loja; ficha com plano antigo não muda nada nela
       const l = lojas?.find((x) => x.id === f.loja);
@@ -213,13 +244,7 @@ export default function Ominis() {
         setLojas((t) => comPlano(t ?? [], l.id, 'ativo'));
       }
       if (l) await avisarVencimento(l, { ...f, emTeste: l.plano === 'teste' }, cat);
-      publicarPlanos(cat, todas);
-      toast(aviso);
-    } catch {
-      toast('Não foi possível salvar. Confira a internet e tente de novo.', 'erro');
-    } finally {
-      setSalvando(false);
-    }
+      return todas;
   }
   async function salvarCatalogo(c: CatalogoComercial) {
     if (!servico) return;
@@ -316,7 +341,7 @@ export default function Ominis() {
   }
 
   if (!servico) return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
-  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom), fichas, cobrar, segmentos, lojaExcluida: (id) => setLojas((ls) => (ls ?? []).filter((l) => l.id !== id)), mudouSegmento: (id, sg, fn) => { setSegmentos((x) => ({ ...x, [id]: sg })); setLojas((ls) => (ls ?? []).map((l) => (l.id === id ? { ...l, funcoes: fn } : l))); } };
+  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, salvarFichas, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom), fichas, cobrar, segmentos, lojaExcluida: (id) => setLojas((ls) => (ls ?? []).filter((l) => l.id !== id)), mudouSegmento: (id, sg, fn) => { setSegmentos((x) => ({ ...x, [id]: sg })); setLojas((ls) => (ls ?? []).map((l) => (l.id === id ? { ...l, funcoes: fn } : l))); } };
   const partes = (nome || email.split('@')[0]).split(/[\s._-]+/).filter(Boolean);
   const primeiro = partes.find((x) => x.length > 2) ?? partes[0] ?? '';
   const Primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
@@ -946,6 +971,7 @@ function Pagamentos({ ctx }: { ctx: Ctx }) {
   return (
     <section className="om-pagina">
       <Topo titulo="Pagamentos" sub={`${mesBR(hoje.slice(0, 7))}: entrou ${formatBRL(r.recebido)}. Vence no mês: ${formatBRL(r.previsto)}.`} />
+      <ConferirExtrato lojas={lojas.map((l) => ({ id: l.id, nome: l.nome, ficha: ctx.fichaDa(l) }))} cat={cat} salvar={ctx.salvarFichas} salvando={ctx.salvando} />
       <div className="om-pag-grade">
         {grupos.map((g) => (
           <article key={g.id} className={`om-card om-pag om-pag-${g.id}`}>

@@ -54,6 +54,8 @@ export interface Pagamento {
   valor: number;
   /** dia em que pagou, AAAA-MM-DD */
   pagoEm: string;
+  /** número da operação no extrato: o mesmo Pix não dá baixa duas vezes */
+  ref?: string;
 }
 
 export interface FichaCliente {
@@ -74,6 +76,8 @@ export interface FichaCliente {
   /** começo da assinatura (AAAA-MM-DD); antes disso é teste */
   inicio: string;
   pagamentos: Pagamento[];
+  /** nomes de quem já pagou por esta loja (como aparecem no extrato) */
+  pagadores?: string[];
   /** anotações só da Ominis */
   obs: string;
   /** atendimentos: problema, solução e quando (o mais novo primeiro) */
@@ -366,7 +370,7 @@ export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
   if (!isObj(raw)) return null;
   const venc = typeof raw.vencimento === 'number' ? Math.min(28, Math.max(1, Math.round(raw.vencimento))) : 10;
   const pagamentos = Array.isArray(raw.pagamentos)
-    ? raw.pagamentos.filter(isObj).flatMap((p) => (typeof p.mes === 'string' && /^\d{4}-\d{2}$/.test(p.mes) && dataOk(p.pagoEm) ? [{ mes: p.mes, valor: cents(p.valor), pagoEm: dataOk(p.pagoEm) }] : [])).slice(-120)
+    ? raw.pagamentos.filter(isObj).flatMap((p) => (typeof p.mes === 'string' && /^\d{4}-\d{2}$/.test(p.mes) && dataOk(p.pagoEm) ? [{ mes: p.mes, valor: cents(p.valor), pagoEm: dataOk(p.pagoEm), ...(typeof p.ref === 'string' && p.ref ? { ref: p.ref.slice(0, 80) } : {}) }] : [])).slice(-120)
     : [];
   return {
     loja,
@@ -379,6 +383,7 @@ export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
     ...(raw.ciclo === 'anual' ? { ciclo: 'anual' as const } : {}),
     inicio: dataOk(raw.inicio) || '2026-01-01',
     pagamentos,
+    ...(Array.isArray(raw.pagadores) && raw.pagadores.length ? { pagadores: raw.pagadores.filter((x): x is string => typeof x === 'string').slice(-6).map((x) => x.slice(0, 80)) } : {}),
     obs: txt(raw.obs, 2000),
     ...(Array.isArray(raw.atendimentos)
       ? {
