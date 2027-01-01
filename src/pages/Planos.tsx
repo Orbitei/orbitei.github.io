@@ -7,7 +7,6 @@ import { linkZapTexto } from '../core/zapLink';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { PagarPlano, podePagar } from '../components/PagarPlano';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
-import { useApp } from '../state/store';
 import { usePlano } from '../ui/plano';
 import { PageHeader } from '../ui/ui';
 import bloco from '../assets/planos-bloco.webp';
@@ -34,7 +33,6 @@ export default function Planos() {
   useDocumentTitle('Planos');
   const { loja, servico, papel, verPlano } = useNuvem();
   const { toast } = useFeedback();
-  const { state, act } = useApp();
   const [params, setParams] = useSearchParams();
   const { situacao: s } = usePlano();
   const [p, setP] = useState<PlanosNaTela | null>(null);
@@ -53,6 +51,16 @@ export default function Planos() {
   const atual: Pacote | null = s.fase === 'assinante' ? s.pacote : conta ? loja?.pacote ?? null : null;
   const pagarMes = params.get('pagar') === 'mes' && papel === 'dono' && !!conta && !!p?.pix;
   const pagarConta = (abre: boolean) => setParams(abre ? { pagar: 'mes' } : {}, { replace: true });
+  async function confiar() {
+    if (!servico || !loja || !conta) return;
+    try {
+      await servico.confiar(loja.id, conta.vence);
+      await verPlano();
+      toast('Tudo voltou por 2 dias. Envie a mensagem para a gente conferir.');
+    } catch {
+      toast('Não deu para liberar agora. Confira a internet e tente de novo.', 'erro');
+    }
+  }
   const [pagando, setPagando] = useState<{ plano: PacotePago; vaga?: number } | null>(null);
   const mandar = (t: string) =>
     p?.zap ? linkZapTexto(p.zap.length <= 11 ? `55${p.zap}` : p.zap, t) : `mailto:${EMAIL_ORBITEI}?subject=${encodeURIComponent('Plano do Orbitei')}&body=${encodeURIComponent(t)}`;
@@ -76,7 +84,7 @@ export default function Planos() {
           </div>
         </section>
       )}
-      {p && conta && pagarMes && <PagarPlano p={p} plano={loja?.pacote ?? 'completo'} conta={conta} liberar={podeConfiar(s, state.config.confianca) ? () => { act.config((c) => ({ ...c, confianca: { vence: conta.vence, em: new Date().toISOString() } })); toast('Tudo voltou por 2 dias. Envie a mensagem para a gente conferir.'); } : undefined} loja={nome} lojaId={loja?.id ?? ''} avisar={mandar} fechar={() => pagarConta(false)} />}
+      {p && conta && pagarMes && <PagarPlano p={p} plano={loja?.pacote ?? 'completo'} conta={conta} liberar={papel === 'dono' && podeConfiar(s, loja?.confianca) ? () => void confiar() : undefined} loja={nome} lojaId={loja?.id ?? ''} avisar={mandar} fechar={() => pagarConta(false)} />}
       {s.fase === 'parado' && !s.conta && (
         <section className="pl-teste" aria-label="Loja pausada">
           <strong>Sua loja está pausada</strong>

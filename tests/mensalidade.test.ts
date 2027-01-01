@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisoDaConta, pausaEm, podeConfiar, situacaoDoPlano, telaTrancada } from '../src/core/plano';
-import { CATALOGO_PADRAO as C, encerrarPausa, fichaNova, mensalidadeDaLoja, mesAPagar, registrarPagamento, situacao, type FichaCliente } from '../src/core/comercial';
+import { CATALOGO_PADRAO as C, fichaNova, mensalidadeDaLoja, receber, registrarPagamento, situacao, type FichaCliente } from '../src/core/comercial';
 
 const loja = { plano: 'ativo' as const, criado: '2027-01-01T12:00:00Z', pacote: 'plus' as const, termosVersao: '2026-12-31.2', mensalidade: { vence: '2027-02-16', valor: 7990 } };
 const em = (dia: string, hora = '15:00') => situacaoDoPlano(loja, Date.parse(`${dia}T${hora}:00Z`));
@@ -33,7 +33,8 @@ describe('mensalidade atrasada: o sistema cuida sozinho', () => {
     expect(podeConfiar(parada)).toBe(true);
     const c = { vence: '2027-02-16', em: '2027-03-05T14:59:00Z' };
     expect(situacaoDoPlano(loja, t, c)).toMatchObject({ fase: 'assinante', pacote: 'plus', confianca: true });
-    expect(situacaoDoPlano(loja, t + 49 * 36e5, c).fase).toBe('parado');
+    expect(situacaoDoPlano(loja, Date.parse('2027-03-08T08:59:00Z'), c).fase).toBe('assinante');
+    expect(situacaoDoPlano(loja, Date.parse('2027-03-08T09:00:00Z'), c).fase).toBe('parado'); // às 6h, não às 12h
     expect(podeConfiar(parada, c)).toBe(false);
     expect(podeConfiar(em('2027-02-18'))).toBe(false);
   });
@@ -64,10 +65,10 @@ describe('o vencimento sai da ficha', () => {
   it('voltou depois de pausar: paga um mês só, e o tempo parado fica de fora', () => {
     const hoje = '2027-03-20'; // venceu 16/01, pausou 31/01
     expect(situacao(nova, hoje, C)).toMatchObject({ tipo: 'atrasado', meses: 1 });
-    const f = encerrarPausa(nova, hoje);
-    expect(f.pausas).toEqual([{ de: '2027-01-31', ate: hoje }]);
-    const pago = registrarPagamento(f, mesAPagar(f, hoje, C), 7990, hoje);
-    expect(mensalidadeDaLoja(pago, C)!.vence).toBe('2027-04-16');
+    const pago = receber(nova, C, hoje);
+    expect(pago.pagamentos).toHaveLength(1);
+    // 15 dias do mês já tinham sido usados: sobram 15 a partir do pagamento
+    expect(mensalidadeDaLoja(pago, C)!.vence).toBe('2027-04-05');
     expect(situacao(pago, hoje, C).tipo).toBe('em-dia');
   });
 });

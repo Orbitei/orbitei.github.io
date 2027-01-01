@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { conferir, darBaixa, lerExtrato, type LojaDoExtrato } from '../src/core/extrato';
 import { CATALOGO_PADRAO as C, fichaDe, fichaNova, mensalidadeDaLoja, type FichaCliente } from '../src/core/comercial';
+import { codigoPix } from '../src/core/assinatura';
 import { parseDelimited } from '../src/import/text';
 
 // formato do extrato da conta do Mercado Pago (nomes inventados)
@@ -20,13 +21,13 @@ describe('extrato do banco', () => {
     expect(entradas.map((e) => [e.dia, e.valor, e.nome])).toEqual([
       ['2027-02-16', 7990, 'Maria Exemplo'],
       ['2027-02-17', 11990, 'Joao Teste'],
-      ['2027-02-17', 3, 'Rendimentos'],
+      ['2027-02-17', 3, ''],
       ['2027-02-18', 125000, 'Ana Outra'],
     ]);
     expect(lerExtrato([['a', 'b'], ['1', '2']])).toBeNull();
   });
   it('lê também o relatório de liberações', () => {
-    const r = lerExtrato(parseDelimited('DATE,SOURCE_ID,EXTERNAL_REFERENCE,RECORD_TYPE,DESCRIPTION,NET_CREDIT_AMOUNT,NET_DEBIT_AMOUNT\n2027-02-16T10:00:00.000-03:00,900,ORBLANCHE,release,payment,79.90,0.00').rows)!;
+    const r = lerExtrato(parseDelimited(`DATE,SOURCE_ID,EXTERNAL_REFERENCE,RECORD_TYPE,DESCRIPTION,NET_CREDIT_AMOUNT,NET_DEBIT_AMOUNT\n2027-02-16T10:00:00.000-03:00,900,${codigoPix('lanche')},release,payment,79.90,0.00`).rows)!;
     expect(r[0]).toMatchObject({ ref: '900', dia: '2027-02-16', valor: 7990 });
     expect(conferir(r, [loja('lanche', 'Lanche', ficha('lanche', 'plus'))], C).achados[0]).toMatchObject({ loja: 'lanche', certa: true });
   });
@@ -36,7 +37,7 @@ describe('extrato do banco', () => {
     expect(r[0]).toMatchObject({ ref: '6a44-01', dia: '2027-02-16', valor: 7990, nome: 'MARIA EXEMPLO' });
   });
   it('código bate: certeza; código parecido não confunde', () => {
-    const e = [{ ref: '1', dia: '2027-02-16', valor: 7990, nome: 'X', texto: 'pix ORBLANCHEDAPRACA' }];
+    const e = [{ ref: '1', dia: '2027-02-16', valor: 7990, nome: 'X', texto: `pix ${codigoPix('lanche-da-praca')}` }];
     const r = conferir(e, [loja('lanche', 'L', ficha('lanche', 'plus')), loja('lanche-da-praca', 'LP', ficha('lanche-da-praca', 'plus'))], C);
     expect(r.achados[0]).toMatchObject({ loja: 'lanche-da-praca', certa: true });
   });

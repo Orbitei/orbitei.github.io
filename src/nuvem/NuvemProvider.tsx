@@ -1,4 +1,4 @@
-import { cardapioNoPlano, fidelidadeNoPlano, pausaEm, situacaoDoPlano } from '../core/plano';
+import { cardapioNoPlano, fidelidadeNoPlano, linkPausaEm, EMAIL_ORBITEI, podeTrocarLink, situacaoDoPlano } from '../core/plano';
 import { reportar } from '../monitor/erros';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp, type AppState } from '../state/store';
@@ -611,7 +611,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   }, [fase, lojaNova, abrir]);
 
   // pausou ou voltou: o link do cliente acompanha
-  const pacoteNoLink = loja ? situacaoDoPlano(loja, Date.now(), state.config.confianca).pacote : '';
+  const pacoteNoLink = loja ? `${situacaoDoPlano(loja).pacote}|${linkPausaEm(loja) ?? ''}` : '';
   // o catálogo do cliente se atualiza sozinho (só nome, categoria e preço)
   useEffect(() => {
     if (fase !== 'conectado' || linkAntigo || lojaEmBranco(state.loja) || !podePublicar(lojaRef.current, emailRef.current)) return;
@@ -621,9 +621,9 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       const aberta = lojaRef.current?.id;
       const logo = await logoLeve(state.loja.logo);
       if (!vivo || faseRef.current !== 'conectado' || lojaRef.current?.id !== aberta) return;
-      const { pacote } = situacaoDoPlano(lojaRef.current, Date.now(), state.config.confianca);
+      const { pacote } = situacaoDoPlano(lojaRef.current);
       const inteiro = montarCardapio(state.lista, state.loja, logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: fidelidadeNoPlano(state.config.fidelidade, pacote), restaurante: state.config.restaurante }).arquivo;
-      const arquivo = cardapioNoPlano(inteiro, pacote, pausaEm(lojaRef.current));
+      const arquivo = cardapioNoPlano(inteiro, pacote, linkPausaEm(lojaRef.current));
       const chave = JSON.stringify({ ...arquivo, gerado: '' });
       if (chave === ultimoCardapio.current) return;
       ultimoCardapio.current = chave;
@@ -755,6 +755,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       const atual = lojaRef.current;
       if (!s || !atual) return 'Entre de novo para trocar o link.';
       if (link === atual.id) return 'Esse já é o link da loja.';
+      // o link novo é um cadastro novo: o plano, a cobrança e o código não vão junto
+      if (!podeTrocarLink(atual)) return `Para trocar o link sem perder o seu plano, escreva para ${EMAIL_ORBITEI}.`;
       const p = problemaNoLink(link);
       if (p) return p;
       const ok = await s.criarLoja(link, atual.nome, emailRef.current);
@@ -899,12 +901,12 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     if (!a || !svc.current || faseRef.current !== 'conectado') return;
     planoVisto.current = Date.now();
     const novo = await svc.current.lerAcesso(a.id).catch(() => null);
-    const chave = (x: Acesso) => JSON.stringify([x.plano, x.pacote, x.mensalidade]);
+    const chave = (x: Acesso) => JSON.stringify([x.plano, x.pacote, x.mensalidade, x.confianca, x.codigo]);
     if (!novo || lojaRef.current?.id !== a.id) return;
     // mesmo sem mudança, o dia pode ter virado: a situação é contada de novo
     if (chave(novo) !== chave(lojaRef.current) || novo.mensalidade) {
-      const { mensalidade: _m, pacote: _p, ...resto } = lojaRef.current;
-      const l: Acesso = { ...resto, plano: novo.plano, ...(novo.pacote ? { pacote: novo.pacote } : {}), ...(novo.mensalidade ? { mensalidade: novo.mensalidade } : {}) };
+      const { mensalidade: _m, pacote: _p, confianca: _c, codigo: _k, ...resto } = lojaRef.current;
+      const l: Acesso = { ...resto, plano: novo.plano, ...(novo.pacote ? { pacote: novo.pacote } : {}), ...(novo.mensalidade ? { mensalidade: novo.mensalidade } : {}), ...(novo.confianca ? { confianca: novo.confianca } : {}), ...(novo.codigo ? { codigo: novo.codigo } : {}) };
       lojaRef.current = l;
       setLoja(l);
     }

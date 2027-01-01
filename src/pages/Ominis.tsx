@@ -1,5 +1,5 @@
 import { canaisPublicos } from '../core/canais';
-import { DIAS_ESSENCIAL, DIAS_LEVE, DIAS_PAUSA, ehPacote, situacaoDoPlano } from '../core/plano';
+import { linkPausaEm, DIAS_ESSENCIAL, DIAS_LEVE, DIAS_PAUSA, ehPacote, situacaoDoPlano } from '../core/plano';
 import LojaPronta from '../components/LojaPronta';
 import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
@@ -24,7 +24,7 @@ import {
   fichaNova,
   mensalidade,
   mesAPagar,
-  registrarPagamento,
+  receber,
   resumoMes,
   contratar,
   voltar,
@@ -35,7 +35,7 @@ import {
   variacao,
   vencendo,
   type CatalogoComercial,
-  type FichaCliente, encerrarPausa, mensalidadeDaLoja } from '../core/comercial';
+  type FichaCliente, prontaParaPagar, mensalidadeDaLoja } from '../core/comercial';
 import { FichaEditor, PlanosEditor, SeloPagamento, diaBR, mesBR } from './OminisComercial';
 import { RaioXLoja, SeloSaude } from './OminisRaioX';
 import { AcessoSenhas, Atendimentos, AvisosEditor, MarcaEditor, SegmentoFuncoes } from './OminisExtras';
@@ -161,7 +161,7 @@ export default function Ominis() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [servico, lojas]);
 
-  const fichaDa = useCallback((l: Acesso): FichaCliente => ({ ...(fichas[l.id] ?? fichaNova(l.id, l.criado, cat)), emTeste: l.plano === 'teste' }), [fichas, cat]);
+  const fichaDa = useCallback((l: Acesso): FichaCliente => ({ ...(fichas[l.id] ?? fichaNova(l.id, l.criado, cat, l.termosVersao)), emTeste: l.plano === 'teste' }), [fichas, cat]);
   const fichasAtivas = useMemo(() => (lojas ?? []).filter((l) => l.plano !== 'pausado').map(fichaDa), [lojas, fichaDa]);
 
   if (!email && fase === 'carregando') return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
@@ -196,13 +196,16 @@ export default function Ominis() {
     const m = mensalidadeDaLoja(f, c);
     if (!servico || JSON.stringify(m ?? null) === JSON.stringify(l.mensalidade ?? null)) return;
     await servico.mudarMensalidade(l.id, m);
+    // pagou: o link do cliente volta na hora (com o suporte desligado, volta quando a loja abrir o painel)
+    const { mensalidade: _v, ...base } = l;
+    void servico.prazoDoLink(l.id, linkPausaEm({ ...base, pacote: ehPacote(f.planoId) ? f.planoId : l.pacote, ...(m ? { mensalidade: m } : {}) })).catch(() => undefined);
     setLojas((t) => t?.map((x) => { if (x.id !== l.id) return x; const { mensalidade: _m, ...r } = x; return m ? { ...r, mensalidade: m } : r; }) ?? t);
   }
-  async function salvarFicha(ficha: FichaCliente, aviso = 'Ficha salva.') {
+  async function salvarFicha(ficha: FichaCliente, aviso = 'Ficha salva.', plano?: Plano) {
     if (!servico) return;
     setSalvando(true);
     try {
-      publicarPlanos(cat, await gravarFicha(ficha, fichas));
+      publicarPlanos(cat, await gravarFicha(ficha, fichas, plano));
       toast(aviso);
     } catch {
       toast('Não foi possível salvar. Confira a internet e tente de novo.', 'erro');
@@ -229,7 +232,7 @@ export default function Ominis() {
     }
     return n;
   }
-  async function gravarFicha(ficha: FichaCliente, antes: Record<string, FichaCliente>): Promise<Record<string, FichaCliente>> {
+  async function gravarFicha(ficha: FichaCliente, antes: Record<string, FichaCliente>, planoNovo?: Plano): Promise<Record<string, FichaCliente>> {
       const { emTeste: _t, ...f } = ficha;
       const todas = { ...antes, [f.loja]: f };
       if (!servico) return antes;
@@ -242,12 +245,15 @@ export default function Ominis() {
         await servico.mudarPacote(l.id, pacote);
         setLojas((t) => t?.map((x) => (x.id === l.id ? { ...x, pacote } : x)) ?? t);
       }
-      // pagou: a loja em teste vira assinante na hora
-      if (l && l.plano === 'teste' && ehPacote(pacote) && f.pagamentos.length) {
+      // pagou: a loja em teste vira assinante na hora, e a pausada volta
+      let plano = planoNovo ?? l?.plano;
+      const pagouAgora = f.pagamentos.length > (antes[f.loja]?.pagamentos.length ?? 0);
+      if (l && ehPacote(pacote) && ((plano === 'teste' && f.pagamentos.length) || (!planoNovo && plano === 'pausado' && pagouAgora && !f.saida))) {
         await servico.mudarPlano(l.id, 'ativo');
         setLojas((t) => comPlano(t ?? [], l.id, 'ativo'));
+        plano = 'ativo';
       }
-      if (l) await avisarVencimento(l, { ...f, emTeste: l.plano === 'teste' }, cat);
+      if (l) await avisarVencimento({ ...l, plano: plano ?? l.plano }, { ...f, emTeste: plano === 'teste' }, cat);
       return todas;
   }
   async function salvarCatalogo(c: CatalogoComercial) {
@@ -296,8 +302,10 @@ export default function Ominis() {
       else if (novo !== 'pausado' && f.saida) void salvarFicha(voltar(f, hoje), `${l.nome}: voltou. O tempo parado não é cobrado.`);
       // teste que acabou e contratou: a assinatura começa hoje, sem cobrar o que passou
       else if (l.plano === 'teste' && novo === 'ativo') {
+        // sem isto a loja ficaria com tudo liberado e sem cobrança, para sempre
         const c = contratar(f, hoje);
-        if (c !== f) void salvarFicha(c, `${l.nome}: assinatura começa hoje.`);
+        void salvarFicha(c, `${l.nome}: assinatura do ${cat.planos.find((p) => p.id === c.planoId)?.nome ?? 'plano'} ligada. ${c.automatico ? `Primeiro vencimento em ${diaBR(c.inicio)}.` : ''}`, 'ativo');
+        return;
       }
       toast(`${l.nome}: ${nomePlano(novo)}.`);
     } catch {
@@ -340,9 +348,8 @@ export default function Ominis() {
   }
   function pagar(l: Acesso) {
     const antes = fichaDa(l);
-    const f = encerrarPausa(situacao(antes, hoje, cat).tipo === 'decidir' ? contratar(antes, hoje) : antes, hoje);
-    const mes = mesAPagar(f, hoje, cat);
-    void salvarFicha(registrarPagamento(f, mes, valorCobranca(f, cat), hoje), `${l.nome}: pagamento de ${mesBR(mes)} registrado.`);
+    const mes = mesAPagar(prontaParaPagar(antes, hoje), hoje, cat);
+    void salvarFicha(receber(antes, cat, hoje), `${l.nome}: pagamento de ${mesBR(mes)} registrado.`);
   }
 
   if (!servico) return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;

@@ -498,6 +498,22 @@ export async function mudarMensalidade(loja: string, m: Acesso['mensalidade'] | 
   d[`acessos/${loja}`] = m ? { ...a, mensalidade: m } : a;
   localStorage.setItem(DB, JSON.stringify(d));
 }
+export async function confiar(loja: string, vence: string): Promise<void> {
+  // como as regras: só o dono, e uma vez por vencimento
+  const d = ler();
+  const a = d[`acessos/${loja}`] as unknown as Acesso;
+  if (a.dono !== usuario()?.email || a.mensalidade?.vence !== vence || a.confianca?.vence === vence) throw negado();
+  d[`acessos/${loja}`] = { ...a, confianca: { vence, em: new Date().toISOString() } } as unknown as Record<string, unknown>;
+  localStorage.setItem(DB, JSON.stringify(d));
+}
+export async function prazoDoLink(loja: string, ate: number | null): Promise<void> {
+  soOminis();
+  const k = `falso.publico.cardapio.${loja}`;
+  const c = JSON.parse(localStorage.getItem(k) ?? 'null');
+  if (!c?.loja || !c.categorias?.length) return;
+  const { ate: _a, ...resto } = c.loja;
+  localStorage.setItem(k, JSON.stringify({ ...c, loja: ate ? { ...resto, ate } : resto }));
+}
 export async function lerAviso(): Promise<unknown> {
   if (!usuario()) throw negado();
   return JSON.parse(localStorage.getItem('falso.aviso') ?? 'null');

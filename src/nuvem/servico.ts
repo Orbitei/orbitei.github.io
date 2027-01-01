@@ -58,6 +58,7 @@ import type { Andamento } from '../core/andamento';
 import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { novoAcesso, type Acesso } from '../core/lojas';
+import { horaCerta } from './horaCerta';
 import { COLECOES, COLECOES_GESTOR, DEL, INC, UNI, juntarCustos, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
 
 // Projeto Firebase do Orbitei: vem das variáveis VITE_FB_* (arquivo .env ou segredos do GitHub).
@@ -480,7 +481,7 @@ export async function minhasLojas(email: string, ominis: boolean): Promise<Acess
  */
 export async function criarLoja(link: string, nome: string, email: string): Promise<boolean> {
   try {
-    await setDoc(doc(db, 'acessos', link), novoAcesso(link, nome, email));
+    await setDoc(doc(db, 'acessos', link), novoAcesso(link, nome, email, await horaCerta()));
     return true;
   } catch (e) {
     if ((e as { code?: string }).code === 'permission-denied') return false;
@@ -651,6 +652,20 @@ export async function mudarPacote(loja: string, pacote: 'entrada' | 'plus' | 'co
 /** Ominis: vencimento e valor da mensalidade, para o sistema da loja avisar sozinho (null = desliga). */
 export async function mudarMensalidade(loja: string, m: Acesso['mensalidade'] | null): Promise<void> {
   await updateDoc(doc(db, 'acessos', loja), { mensalidade: m ?? deleteField() });
+}
+
+/** O dono avisou que pagou este vencimento: libera por 2 dias. As regras aceitam uma vez por vencimento. */
+export async function confiar(loja: string, vence: string): Promise<void> {
+  await updateDoc(doc(db, 'acessos', loja), { confianca: { vence, em: (await horaCerta()).toISOString() } });
+}
+/** Ominis: muda só até quando o link do cliente recebe pedidos (a loja pagou com o painel fechado). */
+export async function prazoDoLink(loja: string, ate: number | null): Promise<void> {
+  const json = await lerCardapioPublico(loja);
+  const c = json ? (JSON.parse(json) as { loja?: { ate?: number }; categorias?: unknown[] }) : null;
+  // publicado já sem os itens: só o painel da loja consegue montar de novo
+  if (!c?.loja || !c.categorias?.length) return;
+  const { ate: _a, ...resto } = c.loja;
+  await updateDoc(doc(db, 'lojas', loja, 'publico', 'cardapio'), { json: JSON.stringify({ ...c, loja: ate ? { ...resto, ate } : resto }) });
 }
 
 /** Aviso da Ominis para todas as lojas (qualquer pessoa que entrou lê; só a Ominis grava). */

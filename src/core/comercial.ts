@@ -4,7 +4,7 @@
  * Valores em centavos.
  */
 import { CANAIS_PADRAO, canaisDe, canaisPublicos, type Canais } from './canais';
-import { DIAS_PAUSA, DIAS_TESTE, INICIO_PLANOS, NOME_PACOTE, PLANOS, PLANOS_NA_TELA, ehPacote, type PlanosNaTela } from './plano';
+import { DIAS_PAUSA, DIAS_TESTE, diasDeTeste, INICIO_PLANOS, NOME_PACOTE, PLANOS, PLANOS_NA_TELA, ehPacote, type PlanosNaTela } from './plano';
 import { newId } from './normalize';
 import { RECEBE_PADRAO, recebeDe, recebePublico, pixDaAssinatura, type CartaoId, type Recebe } from './assinatura';
 
@@ -122,9 +122,10 @@ export const CATALOGO_PADRAO: CatalogoComercial = {
   pausaDias: 10,
 };
 
-export function fichaNova(loja: string, criado: string, cat: CatalogoComercial): FichaCliente {
+/** `termosVersao`: quem aceitou os Termos de 30 dias de teste começa a pagar depois dos 30. */
+export function fichaNova(loja: string, criado: string, cat: CatalogoComercial, termosVersao?: string): FichaCliente {
   const plano = cat.planos.find((p) => p.ativo && p.id === 'completo') ?? cat.planos.find((p) => p.ativo) ?? cat.planos[0];
-  const inicio = somaDias((criado || new Date().toISOString()).slice(0, 10), cat.diasTeste);
+  const inicio = somaDias((criado || new Date().toISOString()).slice(0, 10), termosVersao && criado >= INICIO_PLANOS ? diasDeTeste({ termosVersao }) : cat.diasTeste);
   return { loja, planoId: plano?.id ?? '', extras: [], vencimento: Math.min(28, Number(inicio.slice(8, 10)) || 10), inicio, pagamentos: [], obs: '', ...(criado >= INICIO_PLANOS ? { automatico: true } : {}) };
 }
 
@@ -140,11 +141,27 @@ export function mensalidadeDaLoja(f: FichaCliente, cat: CatalogoComercial): { ve
   }
   return null;
 }
-/** Pagou depois de o link pausar sozinho: o tempo parado fica de fora da conta, e só o mês usado é cobrado. */
+/**
+ * Pagou depois de o link pausar sozinho. O mês tem 15 dias já usados: o que falta conta do dia em que pagou,
+ * e o vencimento passa para esse dia. Assim o tempo parado não é cobrado e ninguém paga duas vezes seguidas.
+ */
 export function encerrarPausa(f: FichaCliente, hoje: string): FichaCliente {
   const aberto = f.automatico ? mesesEmAberto(f, hoje)[0] : undefined;
-  const de = aberto ? somaDias(venceEm(aberto, f.vencimento), DIAS_PAUSA) : '';
-  return de && de < hoje ? { ...f, pausas: [...(f.pausas ?? []), { de, ate: hoje }].slice(-24) } : f;
+  if (!aberto || somaDias(venceEm(aberto, f.vencimento), DIAS_PAUSA) >= hoje) return f;
+  const comeco = somaDias(hoje, -DIAS_PAUSA);
+  const vencimento = Math.min(28, Number(comeco.slice(8, 10)));
+  return { ...f, vencimento, pausas: [...(f.pausas ?? []), { de: somaDias(`${aberto}-01`, -1), ate: venceEm(comeco.slice(0, 7), vencimento) }].slice(-24) };
+}
+/** A ficha pronta para receber hoje: quem saiu volta, quem estava em teste começa hoje e o tempo pausado fica de fora. */
+export function prontaParaPagar(f0: FichaCliente, hoje: string): FichaCliente {
+  const nuncaPagou = !f0.pagamentos.length && (!!f0.emTeste || !!f0.saida);
+  const f = voltar(f0, hoje);
+  return encerrarPausa(nuncaPagou ? contratar(f, hoje) : f, hoje);
+}
+/** A loja pagou. É o único caminho: o botão da lista, a ficha e o extrato passam por aqui. */
+export function receber(f0: FichaCliente, cat: CatalogoComercial, hoje: string, valor?: number): FichaCliente {
+  const f = prontaParaPagar(f0, hoje);
+  return registrarPagamento(f, mesAPagar(f, hoje, cat), valor ?? valorCobranca(f, cat), hoje);
 }
 
 // ----------------------------------------------------------------------- contas
@@ -305,7 +322,11 @@ export function mesAPagar(f: FichaCliente, hoje: string, cat: Pick<CatalogoComer
   if (s.tipo === 'em-dia') return s.proximo.slice(0, 7);
   // teste que acabou: o primeiro mês é o de hoje
   if (s.tipo === 'decidir') return hoje.slice(0, 7);
-  return f.inicio.slice(0, 7);
+  // pagou ainda no teste: conta do fim do teste em diante, sem repetir mês
+  let mes = f.inicio.slice(0, 7);
+  const pagos = new Set(f.pagamentos.map((p) => p.mes));
+  while (pagos.has(mes)) mes = proximoMes(mes);
+  return mes;
 }
 
 /** Registra o pagamento do mês; no plano anual, marca os 12 meses a partir dele (o valor fica dividido por mês). */
@@ -321,6 +342,14 @@ function somaMeses(mes: string, n: number) {
   const [a, m] = mes.split('-').map(Number);
   const d = new Date(Date.UTC(a, m - 1 + n, 1));
   return d.toISOString().slice(0, 7);
+}
+/** Desfaz o último pagamento registrado (no anual, os 12 meses dele). */
+export function desfazerUltimo(f: FichaCliente): FichaCliente {
+  const u = f.pagamentos.at(-1);
+  if (!u) return f;
+  const so = f.pagamentos.filter((p) => p.pagoEm === u.pagoEm && p.ref === u.ref);
+  const tira = new Set((f.ciclo === 'anual' ? so.slice(-12) : [u]).map((p) => p.mes));
+  return { ...f, pagamentos: f.pagamentos.filter((p) => !tira.has(p.mes)) };
 }
 export const desfazerPagamento = (f: FichaCliente, mes: string): FichaCliente => ({ ...f, pagamentos: f.pagamentos.filter((p) => p.mes !== mes) });
 

@@ -21,6 +21,10 @@ export interface Acesso {
   pacote?: 'entrada' | 'plus' | 'completo';
   /** mensalidade em aberto mais antiga (ou a próxima): vencimento e valor em centavos. Só a equipe Orbitei grava; vazio = sem bloqueio automático */
   mensalidade?: { vence: string; valor: number };
+  /** o dono avisou que pagou este vencimento: libera por 2 dias, uma vez só (as regras do banco conferem) */
+  confianca?: { vence: string; em: string };
+  /** número do cliente, por ordem de cadastro. Só a equipe Orbitei grava, e não muda nem se repete */
+  codigo?: number;
   /** quando o dono aceitou os Termos de uso e a Política de privacidade, e qual versão */
   termos?: string;
   termosVersao?: string;

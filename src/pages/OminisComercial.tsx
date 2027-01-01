@@ -9,13 +9,13 @@ import { useFeedback } from '../ui/feedback';
 import { CATALOGO_PADRAO,
   cobrancasUnicas,
   comPlanosNovos,
-  desfazerPagamento,
-  encerrarPausa,
+  desfazerUltimo,
+  prontaParaPagar,
+  receber,
   mensalidade,
   mesAPagar,
   pontualidade,
   precosDoCartao,
-  registrarPagamento,
   situacao,
   textoCobranca,
   venceEm,
@@ -54,13 +54,15 @@ export function SeloPagamento({ s, auto }: { s: Situacao; /** a loja avisa e blo
   );
 }
 
+const entreHoje = (de: string, hoje: string) => (Date.parse(hoje) - Date.parse(de)) / 864e5;
 /** Ficha comercial de uma loja: plano, pacotes, vencimento, pagamentos e anotações. */
 export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0 }: { ficha: FichaCliente; cat: CatalogoComercial; hoje: string; salvar: (f: FichaCliente) => void; salvando: boolean; fundadores?: number }) {
   const [f, setF] = useState(ficha);
   const mudou = JSON.stringify(f) !== JSON.stringify(ficha);
   const set = (p: Partial<FichaCliente>) => setF((x) => ({ ...x, ...p }));
-  const mes = mesAPagar(f, hoje, cat);
-  const pago = f.pagamentos.some((p) => p.mes === mes);
+  const mes = mesAPagar(prontaParaPagar(f, hoje), hoje, cat);
+  const ultimo = f.pagamentos.at(-1);
+  const pago = !!ultimo && entreHoje(ultimo.pagoEm, hoje) <= 7;
   const valor = mensalidade(f, cat);
   const pont = pontualidade(f);
   const unicas = cobrancasUnicas(f, cat);
@@ -142,12 +144,13 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0
       </p>
       <div className="omi-pagar">
         <SeloPagamento s={situacao(f, hoje, cat)} auto={f.automatico} />
-        {pago ? (
-          <Button variant="ghost" icon="undo" onClick={() => setF((x) => desfazerPagamento(x, mes))}>
-            Desfazer pagamento de {mesBR(mes)}
+        {pago && (
+          <Button variant="ghost" icon="undo" onClick={() => setF((x) => desfazerUltimo(x))}>
+            Desfazer pagamento de {mesBR(ultimo.mes)}
           </Button>
-        ) : (
-          <Button variant="secondary" icon="check" onClick={() => setF((x) => registrarPagamento(encerrarPausa(x, hoje), mes, valorCobranca(x, cat), hoje))}>
+        )}
+        {(!pago || situacao(f, hoje, cat).tipo === 'atrasado') && (
+          <Button variant="secondary" icon="check" onClick={() => setF((x) => receber(x, cat, hoje))}>
             {f.ciclo === 'anual' ? `Registrar pagamento anual (12 meses a partir de ${mesBR(mes)})` : `Registrar pagamento de ${mesBR(mes)}`}
           </Button>
         )}

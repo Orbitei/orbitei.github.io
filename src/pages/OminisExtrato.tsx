@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { conferir, darBaixa, lerExtrato, type Conferencia, type LojaDoExtrato } from '../core/extrato';
-import type { CatalogoComercial, FichaCliente } from '../core/comercial';
+import { conferir, darBaixa, lerExtrato, paga, type Conferencia, type LojaDoExtrato } from '../core/extrato';
+import { valorCobranca, type CatalogoComercial, type FichaCliente } from '../core/comercial';
 import { formatBRL } from '../core/money';
 import { decodeText, parseDelimited } from '../import/text';
 import { useFeedback } from '../ui/feedback';
@@ -44,12 +44,16 @@ export function ConferirExtrato({ lojas, cat, salvar, salvando }: { lojas: LojaD
       setErro(x instanceof Error ? x.message : 'Não consegui ler este arquivo.');
     }
   }
-  const marcadas = (r?.achados ?? []).filter((x) => escolha[x.e.ref] && escolha[x.e.ref] !== PULAR);
+  const fichaDe = (id: string) => lojas.find((l) => l.id === id)?.ficha;
+  const escolhidas = (r?.achados ?? []).filter((x) => escolha[x.e.ref] && escolha[x.e.ref] !== PULAR);
+  // valor menor que a mensalidade não quita o mês
+  const falta = (x: Conferencia['achados'][number]) => { const f = fichaDe(escolha[x.e.ref] ?? ''); return f && !paga(f, x.e.valor, cat) ? valorCobranca(f, cat) : 0; };
+  const marcadas = escolhidas.filter((x) => !falta(x));
   async function confirmar() {
     const novas = new Map<string, FichaCliente>();
     for (const x of marcadas) {
       const id = escolha[x.e.ref];
-      const f = novas.get(id) ?? lojas.find((l) => l.id === id)?.ficha;
+      const f = novas.get(id) ?? fichaDe(id);
       if (f) novas.set(id, darBaixa(f, x.e, cat));
     }
     const n = await salvar([...novas.values()]);
@@ -64,6 +68,7 @@ export function ConferirExtrato({ lojas, cat, salvar, salvando }: { lojas: LojaD
       <span className="om-acao-txt">
         <strong>{formatBRL(x.e.valor)} de {x.e.nome || 'nome não informado'}</strong>
         <small>{diaBR(x.e.dia)} · {x.motivo}</small>
+        {falta(x) > 0 && <small className="field-error">A mensalidade desta loja é {formatBRL(falta(x))}. Com valor menor, acerte na ficha dela.</small>}
       </span>
       <select aria-label={`Loja do pagamento de ${formatBRL(x.e.valor)} de ${x.e.nome || diaBR(x.e.dia)}`} value={escolha[x.e.ref] ?? ''} onChange={(e) => setEscolha((m) => ({ ...m, [x.e.ref]: e.target.value }))}>
         <option value="">De qual loja?</option>
@@ -87,7 +92,8 @@ export function ConferirExtrato({ lojas, cat, salvar, salvando }: { lojas: LojaD
         <div role="status" className="om-extrato-r">
           {certas.length > 0 && <><h3>Achei ({certas.length})</h3><ul className="om-acao-lista">{certas.map(linha)}</ul></>}
           {duvidas.length > 0 && <><h3>Preciso de você ({duvidas.length})</h3><ul className="om-acao-lista">{duvidas.map(linha)}</ul></>}
-          {!r.achados.length && <p>Nenhuma mensalidade nova neste extrato.</p>}
+          {r.devolvidas.length > 0 && <><h3>Pix devolvido ({r.devolvidas.length})</h3><p className="om-card-nota">Veja se alguma destas mensalidades já tinha baixa e desfaça na ficha da loja.</p><ul className="om-acao-lista">{r.devolvidas.map((e) => <li key={e.ref}><span className="om-acao-txt"><strong>{formatBRL(e.valor)} de {e.nome || 'nome não informado'}</strong><small>{diaBR(e.dia)}</small></span></li>)}</ul></>}
+          {!r.achados.length && !r.devolvidas.length && <p>Nenhuma mensalidade nova neste extrato.</p>}
           {(r.jaTinha > 0 || r.outras > 0) && <p className="om-card-nota">{[r.jaTinha && `${r.jaTinha} já ${r.jaTinha === 1 ? 'tinha' : 'tinham'} baixa`, r.outras && `${r.outras} ${r.outras === 1 ? 'entrada não parece' : 'entradas não parecem'} mensalidade`].filter(Boolean).join(' · ')}</p>}
           {r.achados.length > 0 && <Button icon="check" disabled={!marcadas.length || salvando} onClick={() => void confirmar()}>{salvando ? 'Salvando…' : `Dar baixa em ${marcadas.length}`}</Button>}
         </div>

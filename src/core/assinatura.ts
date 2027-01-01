@@ -72,5 +72,14 @@ export function recebePublico(r: Recebe, precos: Partial<Record<CartaoId, number
   return { ...(pixServe(r.pix) ? { pix: r.pix } : {}), ...(Object.keys(cartao).length ? { cartao } : {}) };
 }
 
+/**
+ * O código da loja no Pix (até 25 letras e números). As 4 últimas saem do link inteiro:
+ * "ze-burguer" e "zeburguer", ou dois nomes compridos parecidos, nunca têm o mesmo código.
+ */
+export function codigoPix(loja: string): string {
+  let h = 2166136261;
+  for (const c of loja) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return `ORB${loja.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 18)}${h.toString(36).toUpperCase().padStart(7, '0').slice(-4)}`;
+}
 /** Pix copia e cola da assinatura. O código da loja vai junto, para achar o pagamento no extrato. */
-export const pixDaAssinatura = (p: PixOrbitei | undefined, valor: number, loja: string) => (p ? pixCopiaECola(cfg(p), valor, `ORB${loja.replace(/[^a-z0-9]/gi, '').toUpperCase()}`) : null);
+export const pixDaAssinatura = (p: PixOrbitei | undefined, valor: number, loja: string) => (p ? pixCopiaECola(cfg(p), valor, codigoPix(loja)) : null);

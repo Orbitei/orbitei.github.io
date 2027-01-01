@@ -56,11 +56,23 @@ export interface Confianca {
   vence: string;
   em: string;
 }
+/** A confiança dura pelo menos 48h e acaba às 6h: nunca fecha a loja no meio da noite. */
+export function fimDaConfianca(c: Confianca | undefined): number {
+  const fim = Date.parse(c?.em ?? '') + HORAS_CONFIANCA * 36e5;
+  return Number.isNaN(fim) ? 0 : as6(fim);
+}
+/** A primeira 6h da manhã (Brasília) a partir de um instante. */
+function as6(t: number): number {
+  const seis = new Date(t).setUTCHours(9, 0, 0, 0);
+  return seis < t ? seis + 864e5 : seis;
+}
 export const podeConfiar = (s: SituacaoPlano, c?: Confianca) => (s.fase === 'parado' || (s.fase === 'assinante' && !!s.etapa)) && !!s.conta && c?.vence !== s.conta.vence;
 /** Cada etapa começa às 6h (Brasília), nunca no meio da noite de vendas. */
 function contaDe(m: Acesso['mensalidade'], agora: number): Conta | undefined {
   const seis = Date.parse(`${m?.vence ?? ''}T09:00:00Z`);
-  return !m || Number.isNaN(seis) || !(m.valor > 0) ? undefined : { vence: m.vence, valor: m.valor, dias: Math.floor((agora - seis) / 864e5) };
+  // data que não existe (31/02) não pode fechar a loja de ninguém
+  const existe = !Number.isNaN(seis) && new Date(seis).toISOString().slice(0, 10) === m?.vence;
+  return !m || !existe || !(m.valor > 0) ? undefined : { vence: m.vence, valor: m.valor, dias: Math.floor((agora - seis) / 864e5) };
 }
 
 /** Quando a loja em teste pausa: sempre às 6h da manhã (horário de Brasília), nunca no meio da noite de vendas. null = não pausa. */
@@ -68,11 +80,21 @@ export function pausaEm(a: Pick<Acesso, 'plano' | 'criado' | 'termosVersao'> | n
   if (!a || a.plano !== 'teste' || a.criado < INICIO_PLANOS) return null;
   const fim = Date.parse(a.criado ?? '') + (diasDeTeste(a) + DIAS_AVISO) * 864e5;
   if (Number.isNaN(fim)) return null;
-  const seis = new Date(fim).setUTCHours(9, 0, 0, 0);
-  return seis < fim ? seis + 864e5 : seis;
+  return as6(fim);
+}
+/** Quando o link do cliente para sozinho, mesmo que ninguém abra o painel: fim do teste ou 15 dias de atraso. null = sem data. */
+export function linkPausaEm(a: Parameters<typeof situacaoDoPlano>[0]): number | null {
+  if (!a || a.plano === 'teste') return pausaEm(a);
+  const conta = a.plano !== 'pausado' && ehPacote(a.pacote) ? contaDe(a.mensalidade, Date.now()) : undefined;
+  if (!conta) return null;
+  const pausa = Date.parse(`${conta.vence}T09:00:00Z`) + DIAS_PAUSA * 864e5;
+  return a.confianca?.vence === conta.vence ? Math.max(pausa, fimDaConfianca(a.confianca)) : pausa;
 }
 
-export function situacaoDoPlano(a: Pick<Acesso, 'plano' | 'criado' | 'pacote' | 'termosVersao' | 'mensalidade'> | null | undefined, agora = Date.now(), confianca?: Confianca): SituacaoPlano {
+/** Trocar o link cadastra a loja de novo: só nos primeiros 3 dias do teste, antes de ter plano, cobrança e link divulgado. */
+export const podeTrocarLink = (a: Pick<Acesso, 'plano' | 'criado'>, agora = Date.now()) => a.plano === 'teste' && a.criado >= INICIO_PLANOS && agora - Date.parse(a.criado) < 3 * 864e5;
+
+export function situacaoDoPlano(a: Pick<Acesso, 'plano' | 'criado' | 'pacote' | 'termosVersao' | 'mensalidade' | 'confianca'> | null | undefined, agora = Date.now(), confianca: Confianca | undefined = a?.confianca): SituacaoPlano {
   if (!a) return { fase: 'livre', pacote: 'completo' };
   // a equipe Orbitei pausou (atraso ou saída). Loja de antes dos planos segue como estava
   if (a.plano === 'pausado' && (ehPacote(a.pacote) || a.criado >= INICIO_PLANOS)) return { fase: 'parado', pacote: 'parado' };
@@ -81,7 +103,8 @@ export function situacaoDoPlano(a: Pick<Acesso, 'plano' | 'criado' | 'pacote' | 
     const conta = contaDe(a.mensalidade, agora);
     if (!conta) return { fase: 'assinante', pacote: a.pacote };
     const desde = agora - Date.parse(confianca?.em ?? '');
-    if (conta.dias >= DIAS_LEVE && confianca?.vence === conta.vence && desde >= 0 && desde < HORAS_CONFIANCA * 36e5) return { fase: 'assinante', pacote: a.pacote, conta, confianca: true };
+    // o relógio do aparelho pode estar até 2h atrasado
+    if (conta.dias >= DIAS_LEVE && confianca?.vence === conta.vence && desde >= -2 * 36e5 && agora < fimDaConfianca(confianca)) return { fase: 'assinante', pacote: a.pacote, conta, confianca: true };
     if (conta.dias >= DIAS_PAUSA) return { fase: 'parado', pacote: 'parado', conta };
     return { fase: 'assinante', pacote: a.pacote, conta, ...(conta.dias >= DIAS_ESSENCIAL ? { etapa: 'essencial' as const } : conta.dias >= DIAS_LEVE ? { etapa: 'leve' as const } : {}) };
   }
@@ -110,22 +133,23 @@ export const TELAS_PLANO: { rota: string; nome: string; texto: string; desde: Pa
   { rota: '/orcamento', nome: 'Orçamentos', texto: 'Faz orçamento e encomenda para mandar ao cliente.', desde: 'plus' },
   { rota: '/automacao', nome: 'Automação', texto: 'Avisa outros sistemas quando chega um pedido.', desde: 'completo' },
 ];
-/** Com a loja pausada abrem só estas: escolher o plano, ver a loja e a equipe. */
-const ABRE_PARADA = ['/', '/planos', '/equipe', '/excel'];
+/** Com a loja pausada abrem só estas: escolher o plano, ver a loja e a equipe, e terminar os pedidos que já tinham chegado. */
+const ABRE_PARADA = ['/', '/planos', '/equipe', '/excel', '/pedidos'];
 /** Mensalidade atrasada: receber pedido, cuidar do cardápio e guardar os dados. O resto espera, guardado. */
-const ABRE_ESSENCIAL = [...ABRE_PARADA, '/pedidos', '/produtos', '/categorias', '/adicionais', '/pagina', '/loja'];
+const ABRE_ESSENCIAL = [...ABRE_PARADA, '/produtos', '/categorias', '/adicionais', '/pagina', '/loja'];
 /** Primeiro fecham as vantagens: o dia a dia (pedidos, cozinha, PDV, clientes, contas) segue igual. */
 const FECHA_LEVE = ['/relatorios', '/posta-ai', '/campanhas', '/ficha', '/precificacao', '/lotes', '/automacao', '/kits', '/pdf', '/etiquetas', '/orcamento', '/importar', '/trazer-cardapio'];
 const ESPERA: (typeof TELAS_PLANO)[number] = { rota: '', nome: 'Esta tela volta com o pagamento', texto: 'A mensalidade está em aberto. Pedidos, produtos e o link continuam. O que você tem aqui está guardado.', desde: 'parado' };
 const PARADA: (typeof TELAS_PLANO)[number] = { rota: '', nome: 'Sua loja está pausada', texto: 'Escolha um plano para voltar a usar. Nada foi apagado: produtos, vendas e clientes voltam como estavam.', desde: 'entrada' };
 export function telaTrancada(caminho: string, pacote: Pacote, etapa?: 'leve' | 'essencial') {
-  const r = caminho.split('?')[0];
+  // o endereço vale escrito de qualquer jeito: /Relatorios e /planos/ são as mesmas telas
+  const r = caminho.split('?')[0].toLowerCase().replace(/(.)\/+$/, '$1');
   if (etapa === 'leve' && FECHA_LEVE.some((x) => r === x || r.startsWith(`${x}/`))) return ESPERA;
   if (etapa === 'essencial' && pacote !== 'parado') {
     return r.startsWith('/admin') || r.startsWith('/ominis') || ABRE_ESSENCIAL.some((x) => r === x || (x !== '/' && r.startsWith(`${x}/`))) ? null : ESPERA;
   }
-  if (pacote === 'parado') return ABRE_PARADA.includes(caminho.split('?')[0]) || caminho.startsWith('/admin') || caminho.startsWith('/ominis') ? null : PARADA;
-  const t = TELAS_PLANO.find((x) => caminho.split('?')[0] === x.rota || caminho.startsWith(`${x.rota}/`));
+  if (pacote === 'parado') return ABRE_PARADA.includes(r) || r.startsWith('/admin') || r.startsWith('/ominis') ? null : PARADA;
+  const t = TELAS_PLANO.find((x) => r === x.rota || r.startsWith(`${x.rota}/`));
   return t && !alcanca(pacote, t.desde) ? t : null;
 }
 

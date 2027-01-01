@@ -171,13 +171,21 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['nome', 'dono', 'equipe', 'papeis', 'plano', 'criado', 'termos', 'termosVersao'])
         // aceite dos Termos de uso e da Política de privacidade (obrigatório no cadastro)
         && request.resource.data.termos is string && request.resource.data.termos.size() <= 40
-        && request.resource.data.termosVersao is string && request.resource.data.termosVersao.size() <= 20
+        && request.resource.data.termosVersao is string && request.resource.data.termosVersao.size() <= 20 && request.resource.data.termosVersao >= '2027-01-01'
         && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 60
         && request.resource.data.dono == email()
         && request.resource.data.equipe == [email()]
         && request.resource.data.papeis.keys().hasOnly([email()]) && request.resource.data.papeis[email()] == 'dono'
         && request.resource.data.plano == 'teste'
-        && request.resource.data.criado is string && request.resource.data.criado.size() <= 40;
+        // a data do cadastro conta o teste grátis: tem que ser a de agora
+        && criadoAgora(request.resource.data.criado);
+      // "já paguei": o dono libera a loja por 2 dias, uma vez por vencimento, enquanto o Pix é conferido
+      allow update: if logado() && resource.data.dono == email()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confianca'])
+        && request.resource.data.confianca.keys().hasOnly(['vence', 'em'])
+        && request.resource.data.confianca.vence == resource.data.mensalidade.vence
+        && request.resource.data.confianca.vence != resource.data.get('confianca', {}).get('vence', '')
+        && criadoAgora(request.resource.data.confianca.em);
       // o dono cuida da equipe e do nome da loja (até 60 letras); dono, plano e criado só a Ominis muda
       // (passar a loja para outra pessoa: só a Ominis, a pedido do dono).
       // O dono continua na equipe e é o único "dono"; cada pessoa tem um papel; até 30 pessoas, sem repetir.
@@ -316,6 +324,14 @@ service cloud.firestore {
         allow update: if comprador() && request.auth.uid == uid && perfilOk()
           && request.resource.data.criado == resource.data.criado;
       }
+    }
+    // avisos técnicos de erro de cada loja (sem dados de clientes: o sistema limpa antes): a equipe da loja acrescenta, a Ominis lê e resolve
+    match /erros/{loja} {
+      allow read, write: if ominis();
+      allow get: if membro(loja);
+      allow create, update: if membro(loja)
+        && request.resource.data.keys().hasOnly(['l'])
+        && request.resource.data.l is list && request.resource.data.l.size() <= 20;
     }
     // painel da Ominis: planos e pacotes, e a ficha comercial de cada loja (cobrança e anotações). Só a Ominis.
     match /ominis/{doc} {
