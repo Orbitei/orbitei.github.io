@@ -11,7 +11,7 @@ service cloud.firestore {
     }
     // equipe da Ominis (a mesma lista de src/core/lojas.ts)
     function ominis() {
-      return logado() && email() in ['j.victor.baros.live@gmail.com'];
+      return logado() && email() in ['j.victor.baros.live@gmail.com', 'suporteorbitei.19@gmail.com'];
     }
     function acesso(loja) {
       return get(/databases/$(database)/documents/acessos/$(loja)).data;

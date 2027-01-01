@@ -38,7 +38,7 @@ export const suporteLigado = (a: Pick<Acesso, 'suporte' | 'termosVersao'> | null
 export const faltaDesligarSuporte = (a: Acesso, email: string) => a.suporte === undefined && !suporteLigado(a) && a.dono === email.toLowerCase() && !ehOminis(email);
 
 /** Equipe da Ominis: vê e entra em todas as lojas. A mesma lista está nas regras do Firestore. */
-export const OMINIS = ['j.victor.baros.live@gmail.com'];
+export const OMINIS = ['j.victor.baros.live@gmail.com', 'suporteorbitei.19@gmail.com'];
 export const ehOminis = (email: string) => OMINIS.includes(email.toLowerCase());
 
 /** Endereços que são do próprio sistema e não podem virar link de loja. */
