@@ -56,3 +56,15 @@ describe('Orbi: vendas e suporte são canais separados', () => {
     expect(S.assunto).toMatch(/^Suporte/);
   });
 });
+
+describe('do site para a conta nova', () => {
+  it('os botões de teste abrem direto em Criar conta, com o prazo certo', () => {
+    const site = readFileSync(new URL('../public/inicio/index.html', import.meta.url), 'utf8');
+    expect(site.match(/href="\.\.\/\?conta=nova" data-ev="testar"/g)?.length).toBe(7);
+    expect(site).not.toMatch(/href="\.\.\/" data-ev="testar"/);
+    expect(site).toContain(`Testar ${DIAS_TESTE} dias grátis`);
+    const entrar = readFileSync(new URL('../src/nuvem/Entrar.tsx', import.meta.url), 'utf8');
+    expect(entrar).toContain(`${DIAS_TESTE} dias grátis`);
+    expect(entrar).toContain("get('conta') === 'nova'");
+  });
+});

@@ -74,7 +74,8 @@ export function Entrar(p: {
   reenviar: () => Promise<string>;
   conferir: () => Promise<boolean>;
 }) {
-  const [modo, setModo] = useState<Modo>('entrar');
+  // quem vem do site de vendas (?conta=nova) ainda não tem conta: a tela já abre em Criar conta
+  const [modo, setModo] = useState<Modo>(() => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('conta') === 'nova' ? 'criar' : 'entrar'));
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -149,7 +150,7 @@ export function Entrar(p: {
           {daLoja
             ? `Entre para abrir o painel de ${daLoja.nome}. Use a conta que o dono da loja cadastrou na equipe.`
             : modo === 'criar'
-              ? 'Catálogo, pedidos e vendas da sua loja num lugar só. Crie a conta e a sua loja fica pronta em um minuto.'
+              ? 'Crie a conta e comece os seus 15 dias grátis, sem cartão. Cardápio, pedidos e vendas num lugar só.'
               : 'Entre e a sua loja abre sozinha, no jeito dela: restaurante, loja ou empório.'}
         </p>
       </div>
@@ -232,7 +233,7 @@ export function Entrar(p: {
             <>
               <button type="button" className="entrar-google" onClick={p.entrar} disabled={ocupado}>
                 <LogoGoogle />
-                Entrar com o Google
+                {modo === 'criar' ? 'Continuar com o Google' : 'Entrar com o Google'}
               </button>
               <div className="entrar-ou" role="separator">
                 <span>ou com e-mail</span>
