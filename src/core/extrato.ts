@@ -105,13 +105,16 @@ export interface Conferencia {
 const codigo = (id: string) => `orb${id.replace(/[^a-z0-9]/gi, '').toLowerCase()}`.slice(0, 25);
 const longe = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
 
+/** O banco pode descontar a tarifa do Pix antes de mostrar (até 1,5%): R$ 79,11 quita R$ 79,90. */
+export const quita = (entrou: number, devido: number) => devido > 0 && entrou <= devido && entrou >= Math.floor(devido * 0.985);
+
 /** Planos (e o ano) que custam este valor: serve para a loja que ainda não tinha plano. */
 export function planosDoValor(cat: CatalogoComercial, valor: number): { planoId: string; ciclo?: 'anual' }[] {
-  return cat.planos.filter((p) => p.ativo && ehPacote(p.id)).flatMap((p) => (p.preco === valor ? [{ planoId: p.id }] : cat.anualMeses < 12 && p.preco * cat.anualMeses === valor ? [{ planoId: p.id, ciclo: 'anual' as const }] : []));
+  return cat.planos.filter((p) => p.ativo && ehPacote(p.id)).flatMap((p) => (quita(valor, p.preco) ? [{ planoId: p.id }] : cat.anualMeses < 12 && quita(valor, p.preco * cat.anualMeses) ? [{ planoId: p.id, ciclo: 'anual' as const }] : []));
 }
 /** Loja em teste que pagou: o plano sai do valor pago. */
 function comPlanoDoValor(f: FichaCliente, cat: CatalogoComercial, valor: number): FichaCliente {
-  if (f.pagamentos.length || valorCobranca(f, cat) === valor) return f;
+  if (f.pagamentos.length || quita(valor, valorCobranca(f, cat))) return f;
   const p = planosDoValor(cat, valor);
   if (p.length !== 1) return f;
   const { ciclo: _c, ...r } = f;
@@ -124,7 +127,9 @@ export function darBaixa(f0: FichaCliente, e: Entrada, cat: CatalogoComercial): 
   const base = comPlanoDoValor(f0, cat, e.valor);
   const f = encerrarPausa(novo && base.emTeste ? contratar(base, e.dia) : base, e.dia);
   const mes = mesAPagar(f, e.dia, cat);
-  const pago = registrarPagamento(f, mes, e.valor, e.dia);
+  // a tarifa do banco é custo nosso: a loja pagou a mensalidade inteira
+  const devido = valorCobranca(f, cat);
+  const pago = registrarPagamento(f, mes, quita(e.valor, devido) ? devido : e.valor, e.dia);
   const nome = norm(e.nome);
   return {
     ...pago,
@@ -150,26 +155,26 @@ export function conferir(entradas: Entrada[], lojas: LojaDoExtrato[], cat: Catal
     const porNome = nome ? lojas.filter((l) => l.ficha.pagadores?.includes(nome)) : [];
     const l = porCodigo ?? (porNome.length === 1 ? porNome[0] : undefined);
     // baixa feita à mão por estes dias, com o mesmo valor: é a mesma
-    const aMao = (x: LojaDoExtrato) => x.ficha.pagamentos.some((p) => !p.ref && longe(p.pagoEm, e.dia) <= 3 && (p.valor === e.valor || x.ficha.ciclo === 'anual'));
+    const aMao = (x: LojaDoExtrato) => x.ficha.pagamentos.some((p) => !p.ref && longe(p.pagoEm, e.dia) <= 3 && (quita(e.valor, p.valor) || x.ficha.ciclo === 'anual'));
     if (l && aMao(l)) {
       r.jaTinha++;
       continue;
     }
     if (l) {
       const devido = valorCobranca(l.ficha, cat);
-      const bate = e.valor === devido || (!l.ficha.pagamentos.length && planosDoValor(cat, e.valor).length === 1);
+      const bate = quita(e.valor, devido) || (!l.ficha.pagamentos.length && planosDoValor(cat, e.valor).length === 1);
       const repetida = jaUsada.has(l.id);
       jaUsada.add(l.id);
       r.achados.push({ e, loja: l.id, certa: bate && !repetida, motivo: repetida ? 'Segundo pagamento desta loja no arquivo' : !bate ? 'O valor é diferente da mensalidade' : porCodigo ? 'O código do Pix bateu' : 'Mesma pessoa que já pagou por esta loja' });
       continue;
     }
-    if (!precos.has(e.valor)) {
+    if (![...precos].some((v) => quita(e.valor, v))) {
       r.outras++;
       continue;
     }
     // só o valor bate: sugere a loja quando é uma só, mas quem decide é a pessoa
-    const pelaValor = lojas.filter((x) => valorCobranca(x.ficha, cat) === e.valor && !aMao(x));
-    const feitas = lojas.some((x) => aMao(x) && valorCobranca(x.ficha, cat) === e.valor);
+    const pelaValor = lojas.filter((x) => quita(e.valor, valorCobranca(x.ficha, cat)) && !aMao(x));
+    const feitas = lojas.some((x) => aMao(x) && quita(e.valor, valorCobranca(x.ficha, cat)));
     r.achados.push({ e, loja: pelaValor.length === 1 && !feitas ? pelaValor[0].id : '', certa: false, motivo: feitas ? 'Mesmo valor de uma baixa que você já fez' : 'Só o valor bateu' });
   }
   return r;

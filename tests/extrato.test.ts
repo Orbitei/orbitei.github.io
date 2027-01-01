@@ -60,6 +60,13 @@ describe('extrato do banco', () => {
     const e = [{ ...entradas[0], valor: 5000 }];
     expect(conferir(e, [loja('a', 'A', ficha('a', 'plus', { pagamentos: pago, pagadores: ['maria exemplo'] }))], C).achados[0]).toMatchObject({ certa: false, motivo: 'O valor é diferente da mensalidade' });
   });
+  it('tarifa do banco descontada: a mensalidade conta inteira', () => {
+    const e = { ...entradas[0], valor: 7911 };
+    const f = ficha('a', 'plus', { pagamentos: pago, pagadores: ['maria exemplo'] });
+    expect(conferir([e], [loja('a', 'A', f)], C).achados[0].certa).toBe(true);
+    expect(darBaixa(f, e, C).pagamentos.at(-1)).toMatchObject({ mes: '2027-02', valor: 7990 });
+    expect(conferir([{ ...e, valor: 7800 }], [loja('a', 'A', f)], C).achados[0].certa).toBe(false);
+  });
   it('loja em teste que pagou: o plano sai do valor', () => {
     const f = darBaixa(ficha('a', 'completo', { emTeste: true }), { ...entradas[0], dia: '2027-01-17' }, C);
     expect(f.planoId).toBe('plus');
