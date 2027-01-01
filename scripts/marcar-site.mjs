@@ -8,7 +8,7 @@ const [dono, nome] = repo.split('/');
 let site = process.env.SITE_URL || (nome ? (nome.toLowerCase() === `${dono.toLowerCase()}.github.io` ? `https://${nome.toLowerCase()}/` : `https://${dono.toLowerCase()}.github.io/${nome}/`) : '');
 if (site && !site.endsWith('/')) site += '/';
 
-for (const arq of ['dist/cardapio/index.html', 'dist/loja/index.html', 'dist/inicio/index.html', 'dist/calculadora/index.html']) {
+for (const arq of ['dist/index.html', 'dist/cardapio/index.html', 'dist/loja/index.html', 'dist/inicio/index.html', 'dist/calculadora/index.html']) {
   if (!existsSync(arq)) continue;
   let t = readFileSync(arq, 'utf8');
   if (!t.includes('__SITE__')) continue;
