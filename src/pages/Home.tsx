@@ -50,7 +50,8 @@ export default function Home() {
   const atalhos = ATALHOS.filter((a) => (!a.acao || pode(papel, a.acao)) && (pacote === 'parado' || !trancada(a.to)));
   const cadastra = pode(papel, 'produtos');
   // loja que ainda não vendeu: a tela tem uma coisa só, o próximo passo
-  const nova = useNivelDaLoja() === 0;
+  const nivel = useNivelDaLoja();
+  const nova = nivel === 0;
   const escondidos = pode(papel, 'loja') ? foraPorEstoque(state.lista, state.loja) : [];
 
   async function novaLista() {
@@ -110,7 +111,7 @@ export default function Home() {
       )}
 
       {!nova && <Convite />}
-      {nova ? <PassosDaLojaNova /> : pode(papel, 'loja') && !jaVende && <PrimeirosPassos />}
+      {nova ? <PassosDaLojaNova /> : pode(papel, 'loja') && !jaVende && nivel === 2 && <PrimeirosPassos />}
 
       {nova ? null : total === 0 ? (
         <section className="card inicio-vazio" aria-labelledby="inicio-vazio-t">
@@ -208,7 +209,7 @@ export default function Home() {
 
       <Avisos />
 
-      {pode(papel, 'loja') && jaVende && <PrimeirosPassos curto />}
+      {pode(papel, 'loja') && (jaVende || nivel === 1) && <PrimeirosPassos curto />}
 
       {pode(papel, 'importar') && !nova && (
         <details className="inicio-arquivo" open={total === 0}>
