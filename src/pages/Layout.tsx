@@ -1,4 +1,6 @@
 import { canaisPublicosDe } from '../core/canais';
+import { menuCurto } from '../core/lojaNova';
+import { useNivelDaLoja } from '../ui/lojaNova';
 import { DePlanoMaior } from '../components/Convite';
 import { NOME_PACOTE } from '../core/plano';
 import { usePlano } from '../ui/plano';
@@ -104,8 +106,11 @@ export default function Layout() {
   // Planos só aparece para quem tem prazo ou assinatura; loja liberada não precisa ver
   const semPlanos = plano.situacao.fase === 'livre' && !ominis;
   const itensMenu = menuDa(papel, ligadas, state.config.segmento, comida).map((x) => (semPlanos && ehFamilia(x) ? { ...x, itens: x.itens.filter((n) => n.to !== '/planos') } : x));
+  // loja nova começa com o essencial; a busca e "Mostrar tudo" chegam ao resto
+  const nivel = useNivelDaLoja();
+  const noMenu = menuCurto(itensMenu, nivel, plano.situacao.fase !== 'teste' || plano.situacao.faltam <= 5);
   // uma família aberta por vez; ao mudar de tela, abre a família dela
-  const daTela = familiaDe(itensMenu, pathname);
+  const daTela = familiaDe(noMenu, pathname);
   const [aberta, setAberta] = useState(daTela);
   useEffect(() => setAberta(daTela), [daTela, pathname]);
   const proibida = telaProibida(papel, pathname);
@@ -223,7 +228,12 @@ export default function Layout() {
         <nav className={`nav ${menu ? 'aberto' : ''}`} aria-label="Principal" id="menu-principal">
           <BuscaSistema menu={itensMenu} ligadas={ligadas} papel={papel} aoAbrir={() => setMenu(false)} />
           <div className="nav-grupo">
-            {itensMenu.map((x) => (ehFamilia(x) ? familia(x) : tela(x)))}
+            {noMenu.map((x) => (ehFamilia(x) ? familia(x) : tela(x)))}
+            {nivel < 2 && (
+              <button type="button" className="nav-item nav-tudo" onClick={() => act.config((c) => ({ ...c, menuInteiro: true }))}>
+                Mostrar tudo
+              </button>
+            )}
           </div>
           <div className="nav-grupo nav-mais">
             <button type="button" className="nav-item" onClick={() => { setMenu(false); (window as unknown as { abrirOrbi?: () => void }).abrirOrbi?.(); }}>
@@ -297,7 +307,7 @@ export default function Layout() {
         </Suspense>
       </main>
       <nav className="barra-baixo" aria-label="Atalhos">
-        {(plano.pacote === 'entrada' ? BARRA_SEM_PDV : BARRA).map((n) => (
+        {(plano.pacote === 'entrada' || nivel === 0 ? BARRA_SEM_PDV : BARRA).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `barra-item ${isActive && !menu ? 'active' : ''}`}>
             <Icon name={n.icon} />
             <span>{n.label}</span>

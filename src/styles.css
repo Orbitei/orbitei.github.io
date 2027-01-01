@@ -2012,3 +2012,38 @@ input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outlin
 /* cópias da nuvem: no celular os botões descem de linha em vez de passar da tela */
 .copias-acoes { flex-wrap: wrap; }
 @media (max-width: 640px) { .pdv-pag li:has(.copias-acoes) { flex-wrap: wrap; } }
+
+/* loja nova: um passo de cada vez */
+.nova { padding: 24px; }
+.nova h2 { font-size: 1.625rem; line-height: 1.15; text-wrap: balance; }
+.nova > p { margin: 6px 0 0; }
+.nova ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 4px; }
+.nova li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 56px; padding: 8px 16px; border-radius: 16px; }
+.nova li.agora { padding: 18px 16px; background: #faf4d3; color: #132a13; }
+.nova-n { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--line); border-radius: 50%; font-weight: 700; }
+.nova .agora .nova-n { border-color: #132a13; background: #132a13; color: #ffb81c; }
+.nova .feito .nova-n { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.nova .feito strong { font-weight: 500; color: var(--muted); }
+.nova-texto { flex: 1 1 190px; min-width: 0; display: grid; line-height: 1.35; }
+.nova-texto a { color: inherit; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.nova-texto a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.nova .agora strong { font-size: 1.1875rem; }
+.nova-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.nova > .nova-acoes { margin-top: 18px; }
+.nova-acoes a:not(.nova-bt) { min-height: 44px; display: inline-flex; align-items: center; color: inherit; font-weight: 600; }
+.nova-bt { display: inline-grid; place-items: center; min-height: 50px; padding: 0 24px; border: 0; border-radius: 14px; background: #ffb81c; color: #132a13; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.nova-depois { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+.nova > .nova-depois { margin-top: 14px; }
+.nova-depois a { min-height: 44px; display: inline-flex; align-items: center; color: inherit; font-weight: 600; }
+.nova-ramos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 10px; margin-top: 18px; }
+@media (max-width: 560px) {
+  .nova { padding: 20px 16px; }
+  .nova li { padding-inline: 8px; }
+  .nova li.agora { padding-inline: 14px; }
+  .nova-acoes, .nova-bt { width: 100%; }
+  .nova-acoes { justify-content: center; }
+  .nova-ramos { grid-template-columns: 1fr 1fr; }
+}
+.nova-ramos > * { min-height: 58px; padding: 10px 16px; display: grid; place-items: center start; border: 2px solid var(--line); border-radius: 14px; background: transparent; color: inherit; font: inherit; font-weight: 600; line-height: 1.25; text-align: left; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
+.nova-ramos > *:hover { border-color: #132a13; background: #faf4d3; color: #132a13; }
+.nav .nav-item.nav-tudo, .nav-item.nav-tudo { justify-content: center; margin-top: 8px; border: 1px solid color-mix(in srgb, currentColor 34%, transparent); font-weight: 600; }

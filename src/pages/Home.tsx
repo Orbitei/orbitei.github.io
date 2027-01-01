@@ -8,7 +8,8 @@ import { Icon } from '../ui/icons';
 import Entrada from './Entrada';
 import { VisaoGeral } from '../components/VisaoGeral';
 import { Avisos } from '../components/Avisos';
-import { PrimeirosPassos } from '../components/PrimeirosPassos';
+import { useNivelDaLoja } from '../ui/lojaNova';
+import { PassosDaLojaNova, PrimeirosPassos } from '../components/PrimeirosPassos';
 import { MarcaDaLoja, nomeDaLoja } from '../components/MarcaDaLoja';
 import { nomeDe, useNuvem } from '../nuvem/NuvemProvider';
 import { usePedidos } from '../nuvem/PedidosProvider';
@@ -48,6 +49,8 @@ export default function Home() {
   const geral = pode(papel, 'relatorios') && pode(papel, 'custos') && jaVende && total > 0;
   const atalhos = ATALHOS.filter((a) => (!a.acao || pode(papel, a.acao)) && (pacote === 'parado' || !trancada(a.to)));
   const cadastra = pode(papel, 'produtos');
+  // loja que ainda não vendeu: a tela tem uma coisa só, o próximo passo
+  const nova = useNivelDaLoja() === 0;
   const escondidos = pode(papel, 'loja') ? foraPorEstoque(state.lista, state.loja) : [];
 
   async function novaLista() {
@@ -106,10 +109,10 @@ export default function Home() {
         </p>
       )}
 
-      <Convite />
-      {pode(papel, 'loja') && !jaVende && <PrimeirosPassos />}
+      {!nova && <Convite />}
+      {nova ? <PassosDaLojaNova /> : pode(papel, 'loja') && !jaVende && <PrimeirosPassos />}
 
-      {total === 0 ? (
+      {nova ? null : total === 0 ? (
         <section className="card inicio-vazio" aria-labelledby="inicio-vazio-t">
           <div className="empty-icon">
             <Icon name="box" size={28} />
@@ -187,25 +190,27 @@ export default function Home() {
         </section>
       )}
 
-      <nav className="inicio-atalhos" aria-label="Atalhos">
-        {atalhos.map((a) => (
-          <Link key={a.to} to={a.to} className="inicio-atalho">
-            <span className="inicio-atalho-icone">
-              <Icon name={a.icon} size={26} />
-            </span>
-            <span className="inicio-atalho-texto">
-              <strong>{a.titulo}</strong>
-              <small>{a.texto}</small>
-            </span>
-          </Link>
-        ))}
-      </nav>
+      {!nova && (
+        <nav className="inicio-atalhos" aria-label="Atalhos">
+          {atalhos.map((a) => (
+            <Link key={a.to} to={a.to} className="inicio-atalho">
+              <span className="inicio-atalho-icone">
+                <Icon name={a.icon} size={26} />
+              </span>
+              <span className="inicio-atalho-texto">
+                <strong>{a.titulo}</strong>
+                <small>{a.texto}</small>
+              </span>
+            </Link>
+          ))}
+        </nav>
+      )}
 
       <Avisos />
 
       {pode(papel, 'loja') && jaVende && <PrimeirosPassos curto />}
 
-      {pode(papel, 'importar') && (
+      {pode(papel, 'importar') && !nova && (
         <details className="inicio-arquivo" open={total === 0}>
           <summary className="inicio-sub">Trazer produtos de um arquivo</summary>
           <Entrada onNovaLista={novaLista} />

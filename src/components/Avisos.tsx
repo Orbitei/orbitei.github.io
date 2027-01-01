@@ -13,6 +13,7 @@ import { diaLocal } from '../core/vendas';
 import { Icon } from '../ui/icons';
 import { aniversariantes, cartaoDe, fidelidadeDaLoja } from '../core/fidelidade';
 import { historico } from '../core/clientes';
+import { useNivelDaLoja } from '../ui/lojaNova';
 
 const br = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
 
@@ -31,6 +32,7 @@ export function Avisos() {
   }, [aberta?.id, papel, lista, loja, config.vendas, config.lotes, config.restaurante]);
   const venc = vencendo(state.config.lotes ?? [], state.lista.produtos, hoje, 30);
   const contas = (state.config.contas ?? []).filter((c) => c.tipo === 'pagar' && saldo(c) > 0 && c.vencimento <= hoje);
+  const lojaNova = useNivelDaLoja() === 0;
   const semBackup =
     (fase !== 'conectado' || pode(papel, 'copias')) && state.lista.produtos.length > 0 && (!state.config.ultimoDownload || Date.now() - Date.parse(state.config.ultimoDownload) > 30 * 86400000);
   const itens: { tom: 'bad' | 'warn' | 'info'; texto: React.ReactNode; to: string; acao: string }[] = [];
@@ -71,7 +73,8 @@ export function Avisos() {
   // dono e gerente já veem isto em "O que pode melhorar"
   if (sumidos && !pode(papel, 'relatorios')) itens.push({ tom: 'info', texto: <><strong>{sumidos} {plural(sumidos, 'cliente', 'clientes')}</strong> não compram há mais de 60 dias. Uma mensagem traz de volta.</>, to: '/clientes', acao: 'Ver sumidos' });
   if (pdfVelho) itens.push({ tom: 'warn', texto: <>O cardápio mudou depois do <strong>PDF de {pdfVelho}</strong>. Quem recebeu o arquivo está vendo o antigo.</>, to: '/pdf', acao: 'Baixar o novo' });
-  if (semBackup) itens.push({ tom: 'info', texto: fase === 'conectado' ? <>Guarde uma <strong>cópia fora da nuvem</strong>, no computador ou no pen drive. Uma vez por mês basta.</> : <>Faz tempo que não baixa um backup. Sem a nuvem, ele é a sua segurança.</>, to: '/excel', acao: 'Baixar cópia' });
+  // loja que ainda não vendeu não tem o que copiar
+  if (semBackup && !lojaNova) itens.push({ tom: 'info', texto: fase === 'conectado' ? <>Guarde uma <strong>cópia fora da nuvem</strong>, no computador ou no pen drive. Uma vez por mês basta.</> : <>Faz tempo que não baixa um backup. Sem a nuvem, ele é a sua segurança.</>, to: '/excel', acao: 'Baixar cópia' });
   if (state.config.copiaFalhou && fase === 'conectado') itens.push({ tom: 'warn', texto: <>A <strong>cópia automática</strong> desta loja não coube na nuvem. Baixe um backup e guarde no computador.</>, to: '/excel', acao: 'Baixar backup' });
   if (!itens.length) return null;
   return (

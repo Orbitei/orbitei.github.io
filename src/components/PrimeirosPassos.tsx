@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../state/store';
 import { useFeedback } from '../ui/feedback';
 import { Icon } from '../ui/icons';
-import { primeirosPassos } from '../core/primeirosPassos';
+import { primeirosPassos, type Passo } from '../core/primeirosPassos';
+import { passosParaVender } from '../core/lojaNova';
+import { useEscolherSegmento } from './EscolherSegmento';
 import { linkCardapio } from '../core/vitrine';
 import { LOJA_ID } from '../core/lojaAtual';
 
@@ -23,31 +25,123 @@ const marcar = (k: string) => {
   }
 };
 
-/** Lista de primeiros passos na tela de início (some quando tudo está feito ou a pessoa esconde). */
-export function PrimeirosPassos({ curto = false }: { curto?: boolean }) {
+/** Compartilha (celular) ou copia (computador) o link do cardápio. true = foi; false = a pessoa desistiu. */
+function useMandarLink(): () => Promise<boolean> {
   const { state } = useApp();
   const { toast } = useFeedback();
-  const [compartilhou, setCompartilhou] = useState(() => ler('compartilhou'));
-  const [escondido, setEscondido] = useState(() => ler('escondido'));
-  const passos = primeirosPassos(state.loja, state.lista.produtos, state.config, compartilhou);
-  const feitos = passos.filter((p) => p.feito).length;
-  if (escondido || feitos === passos.length) return null;
-  const link = linkCardapio(typeof window !== 'undefined' ? window.location.href : '', 'instagram');
-
-  async function compartilhar() {
-    const texto = `Faça seu pedido pelo nosso catálogo: ${link}`;
+  return async () => {
+    const link = linkCardapio(typeof window !== 'undefined' ? window.location.href : '', 'instagram');
     try {
-      if (navigator.share) await navigator.share({ title: state.loja.nomeFantasia || 'Nosso catálogo', text: texto, url: link });
+      if (navigator.share) await navigator.share({ title: state.loja.nomeFantasia || 'Nosso cardápio', text: `Faça seu pedido pelo nosso cardápio: ${link}`, url: link });
       else {
         await navigator.clipboard.writeText(link);
         toast('Link copiado. Cole na bio do Instagram e no status do WhatsApp.');
       }
       marcar('compartilhou');
-      setCompartilhou(true);
+      return true;
     } catch {
-      /* a pessoa cancelou o compartilhamento */
+      return false;
     }
-  }
+  };
+}
+
+const RAMOS = [['hamburgueria', 'Lanches'], ['acai', 'Açaí e sorvete'], ['marmitaria', 'Marmita e almoço'], ['pizzaria', 'Pizza'], ['sushi', 'Sushi'], ['padaria', 'Pães e bolos']];
+const ACAO: Partial<Record<Passo['id'], { titulo: string; botao: string; texto?: string }>> = {
+  produtos: { titulo: 'Ponha os produtos', botao: 'Trazer meu cardápio' },
+  whatsapp: { titulo: 'Diga para qual WhatsApp vai o pedido', botao: 'Pôr o WhatsApp', texto: 'O número da loja, com DDD.' },
+  horarios: { titulo: 'Diga os horários', botao: 'Pôr os horários' },
+  compartilhar: { titulo: 'Compartilhe o link', botao: 'Compartilhar' },
+  logo: { titulo: 'Logo', botao: '' },
+  fotos: { titulo: 'Fotos', botao: '' },
+  pix: { titulo: 'Pix', botao: '' },
+};
+
+/** Loja que ainda não vendeu: primeiro o ramo; depois quatro passos, com um botão de cada vez; no fim, o convite para o pedido de teste. */
+export function PassosDaLojaNova() {
+  const { state } = useApp();
+  const escolher = useEscolherSegmento();
+  const mandarLink = useMandarLink();
+  const [compartilhou, setCompartilhou] = useState(() => ler('compartilhou'));
+  const { vender, depois, proximo, faltam } = passosParaVender(primeirosPassos(state.loja, state.lista.produtos, state.config, compartilhou));
+  const compartilhar = () => void mandarLink().then((foi) => foi && setCompartilhou(true));
+  const faltaDepois = depois.filter((p) => !p.feito);
+
+  if (!state.config.segmento)
+    return (
+      <section className="card nova" aria-labelledby="nova-t">
+        <h2 id="nova-t">O que você vende?</h2>
+        <p>O cardápio e o menu se arrumam para isso. Dá para trocar depois.</p>
+        <div className="nova-ramos">
+          {RAMOS.map(([id, nome]) => (
+            <button key={id} type="button" onClick={() => escolher(id)}>
+              {nome}
+            </button>
+          ))}
+          <Link to="/loja">Outra coisa</Link>
+        </div>
+      </section>
+    );
+
+  return (
+    <section className="card nova" aria-labelledby="nova-t">
+      <h2 id="nova-t">{faltam ? `${faltam === 1 ? 'Falta 1 passo' : `Faltam ${faltam} passos`} para vender pelo link` : 'Sua loja está pronta para vender'}</h2>
+      <p>{faltam ? 'Faça um de cada vez.' : 'Faça um pedido de teste, como se fosse um cliente. Ele chega em Pedidos.'}</p>
+      {faltam > 0 ? (
+        <ol>
+          {vender.map((p, k) => {
+            const a = ACAO[p.id]!;
+            const agora = p === proximo;
+            const comecou = p.id === 'produtos' && p.to === '/produtos';
+            return (
+              <li key={p.id} className={p.feito ? 'feito' : agora ? 'agora' : ''} aria-current={agora ? 'step' : undefined}>
+                <span className="nova-n" aria-hidden="true">{p.feito ? <Icon name="check" size={18} /> : k + 1}</span>
+                <span className="nova-texto">
+                  {p.feito || agora || p.id === 'compartilhar' ? <strong>{a.titulo}</strong> : <Link to={p.to}>{a.titulo}</Link>}
+                  {p.feito && <span className="sr-only">: feito</span>}
+                  {agora && <span>{p.id === 'produtos' ? (comecou ? `${p.texto.replace('.', '')} prontos.` : 'Por foto, PDF ou lista.') : (a.texto ?? p.texto)}</span>}
+                </span>
+                {agora && (
+                  <span className="nova-acoes">
+                    {p.id === 'compartilhar' ? (
+                      <button type="button" className="nova-bt" onClick={compartilhar}>{a.botao}</button>
+                    ) : (
+                      <Link to={p.to} className="nova-bt">{comecou ? 'Continuar' : a.botao}</Link>
+                    )}
+                    {p.id === 'produtos' && !comecou && <Link to="/produtos">Cadastrar na mão</Link>}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="nova-acoes">
+          <a className="nova-bt" href={linkCardapio(window.location.href)} target="_blank" rel="noopener noreferrer">Abrir o meu cardápio</a>
+          <button type="button" className="link-btn" onClick={compartilhar}>Compartilhar o link</button>
+        </p>
+      )}
+      {faltaDepois.length > 0 && (
+        <p className="nova-depois">
+          Depois, se quiser:{' '}
+          {faltaDepois.map((p) => (
+            <Link key={p.id} to={p.to}>{ACAO[p.id]!.titulo}</Link>
+          ))}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Lista de primeiros passos na tela de início (some quando tudo está feito ou a pessoa esconde). */
+export function PrimeirosPassos({ curto = false }: { curto?: boolean }) {
+  const { state } = useApp();
+  const [compartilhou, setCompartilhou] = useState(() => ler('compartilhou'));
+  const [escondido, setEscondido] = useState(() => ler('escondido'));
+  const passos = primeirosPassos(state.loja, state.lista.produtos, state.config, compartilhou);
+  const feitos = passos.filter((p) => p.feito).length;
+  const mandarLink = useMandarLink();
+  if (escondido || feitos === passos.length) return null;
+  const compartilhar = () => void mandarLink().then((foi) => foi && setCompartilhou(true));
 
   // loja que já vende: só o que falta, numa linha
   if (curto) {
@@ -59,7 +153,7 @@ export function PrimeirosPassos({ curto = false }: { curto?: boolean }) {
         </p>
         {faltam.slice(0, 3).map((p) =>
           p.id === 'compartilhar' ? (
-            <button key={p.id} type="button" className="btn btn-secondary" onClick={() => void compartilhar()}>
+            <button key={p.id} type="button" className="btn btn-secondary" onClick={compartilhar}>
               {p.titulo}
             </button>
           ) : (
@@ -103,7 +197,7 @@ export function PrimeirosPassos({ curto = false }: { curto?: boolean }) {
             </span>
             {!p.feito &&
               (p.id === 'compartilhar' ? (
-                <button type="button" className="btn btn-secondary passos-ir" onClick={() => void compartilhar()}>
+                <button type="button" className="btn btn-secondary passos-ir" onClick={compartilhar}>
                   Compartilhar
                 </button>
               ) : (

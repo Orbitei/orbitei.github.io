@@ -6,18 +6,23 @@ import { vitrineDe } from '../core/vitrine';
 
 const NOME_ESTILO = { restaurante: 'cardápio de restaurante', vitrine: 'catálogo moderno', emporio: 'lista simples' } as const;
 
-/** Minha loja → tipo de negócio: arruma o menu para o que a loja usa (nada é apagado). */
-export function EscolherSegmento() {
+/** Troca o tipo de negócio. O ramo já arruma o catálogo, mas só se a loja nunca escolheu um estilo: escolha feita não é trocada. */
+export function useEscolherSegmento() {
   const { state, act } = useApp();
-  const seg = segmentoDe(state.config.segmento);
-  const estiloAtual = vitrineDe(state.loja).visual?.estilo ?? 'emporio';
-  // o ramo já arruma o catálogo, mas só se a loja nunca escolheu um estilo: escolha feita não é trocada
-  function escolher(id: string) {
+  return (id: string) => {
     act.config((c) => ({ ...c, segmento: id || undefined }));
     const novo = segmentoDe(id);
     const v = vitrineDe(state.loja);
     if (novo && !v.visual?.estilo && novo.catalogo !== 'emporio') act.loja({ vitrine: { ...v, visual: { ...v.visual, estilo: novo.catalogo } } });
-  }
+  };
+}
+
+/** Minha loja → tipo de negócio: arruma o menu para o que a loja usa (nada é apagado). */
+export function EscolherSegmento() {
+  const { state } = useApp();
+  const seg = segmentoDe(state.config.segmento);
+  const estiloAtual = vitrineDe(state.loja).visual?.estilo ?? 'emporio';
+  const escolher = useEscolherSegmento();
   const escondidas = seg ? FUNCOES.filter((f) => !funcoesLigadas(seg.id, undefined, !!state.config.mostrarTudo, state.config.pecas).has(f.id)) : [];
   return (
     <section className="card form-grid" aria-labelledby="loja-segmento">

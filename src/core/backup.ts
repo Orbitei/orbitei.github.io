@@ -270,6 +270,7 @@ function lerConfig(raw: unknown): Settings {
   if (isObj(raw.balanca)) cfg.balanca = balancaDe(raw.balanca);
   if (typeof raw.segmento === 'string' && segmentoDe(raw.segmento)) cfg.segmento = raw.segmento;
   if (raw.mostrarTudo === true) cfg.mostrarTudo = true;
+  if (raw.menuInteiro === true) cfg.menuInteiro = true;
   const pecas = ajustesDe(raw.pecas);
   if (pecas) cfg.pecas = pecas;
   const integ = integracoesDe(raw.integracoes);
