@@ -155,11 +155,12 @@ export function telaTrancada(caminho: string, pacote: Pacote, etapa?: 'leve' | '
 }
 
 /**
- * O link do cliente. Loja pausada: só o nome e o aviso.
+ * O link do cliente. Loja pausada: a data já passada faz a página mostrar só o nome e o aviso; quando a equipe
+ * confirma o pagamento (publico/prazo), ele volta na hora, sem ninguém abrir o painel.
  * Em teste, `ate` diz quando o link pausa, para valer mesmo se ninguém abrir o painel.
  */
 export function cardapioNoPlano(a: CardapioArquivo, pacote: Pacote, pausa: number | null = null): CardapioArquivo {
-  if (pacote === 'parado') return { v: a.v, gerado: a.gerado, loja: { ...a.loja, ate: pausa ?? 1 }, categorias: [] };
+  if (pacote === 'parado') return { ...a, loja: { ...a.loja, ate: pausa && pausa <= Date.now() ? pausa : 1 } };
   return pausa ? { ...a, loja: { ...a.loja, ate: pausa } } : a;
 }
 export const fidelidadeNoPlano = (f: ConfigFidelidade | undefined, pacote: Pacote) => (pacote === 'completo' ? f : undefined);

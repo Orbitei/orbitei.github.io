@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { conferir, darBaixa, lerExtrato, paga, type Entrada } from '../src/core/extrato';
-import { CATALOGO_PADRAO as C, desfazerUltimo, fichaDe, fichaNova, pontualidade, mensalidadeDaLoja, receber, registrarPagamento, type FichaCliente } from '../src/core/comercial';
+import { CATALOGO_PADRAO as C, desfazerUltimo, fichaDe, fichaNova, pontualidade, mensalidadeDaLoja, lojaDesatualizada, receber, registrarPagamento, type FichaCliente } from '../src/core/comercial';
 import { codigoPix } from '../src/core/assinatura';
 import { linkPausaEm, podeConfiar, podeTrocarLink, situacaoDoPlano, telaTrancada } from '../src/core/plano';
 
@@ -206,6 +206,25 @@ describe('o que a primeira correção quebrou', () => {
   it('pausada pela equipe: o link para agora', () => {
     expect(linkPausaEm({ plano: 'pausado', criado: '2027-01-05T12:00:00Z', pacote: 'plus' })).toBe(1);
     expect(linkPausaEm({ plano: 'pausado', criado: '2026-10-05T12:00:00Z' })).toBeNull();
+  });
+});
+
+describe('terceira passada', () => {
+  it('voltou dentro do mês que já tinha pago: não perde os dias', () => {
+    const f = nova({ saida: '2027-02-01', pagamentos: [{ mes: '2027-01', valor: 7990, pagoEm: '2027-01-20' }] });
+    expect(mensalidadeDaLoja(receber(f, C, '2027-02-05'), C)!.vence).toBe('2027-03-20');
+    expect(mensalidadeDaLoja(receber(f, C, '2027-02-21'), C)!.vence).toBe('2027-03-21');
+  });
+  it('a internet caiu no meio: a Administração percebe e termina; loja antiga nunca entra nisso', () => {
+    const f = receber(nova(), C, '2027-01-20');
+    const certa = mensalidadeDaLoja(f, C)!;
+    expect(lojaDesatualizada({ plano: 'ativo', pacote: 'plus', mensalidade: certa }, f, C)).toBe(false);
+    expect(lojaDesatualizada({ plano: 'ativo', pacote: 'plus', mensalidade: { vence: '2027-01-20', valor: 7990 } }, f, C)).toBe(true);
+    expect(lojaDesatualizada({ plano: 'ativo', mensalidade: certa }, f, C)).toBe(true);
+    expect(lojaDesatualizada({ plano: 'teste' }, f, C)).toBe(true);
+    expect(lojaDesatualizada({ plano: 'teste' }, nova({ emTeste: true }), C)).toBe(false);
+    expect(lojaDesatualizada({ plano: 'pausado', pacote: 'plus' }, { ...f, saida: '2027-02-01' }, C)).toBe(false);
+    expect(lojaDesatualizada({ plano: 'ativo' }, { ...f, automatico: undefined }, C)).toBe(false);
   });
 });
 

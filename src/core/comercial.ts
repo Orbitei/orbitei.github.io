@@ -141,6 +141,14 @@ export function fichaNova(loja: string, criado: string, cat: CatalogoComercial, 
   return { loja, planoId: plano?.id ?? '', extras: [], vencimento: Math.min(28, Number(inicio.slice(8, 10)) || 10), inicio, pagamentos: [], obs: '', ...(criado >= INICIO_PLANOS ? { automatico: true } : {}) };
 }
 
+/** O que está gravado na loja não bate com a ficha (a internet caiu no meio de um salvamento)? Só nas lojas com cobrança automática. */
+export function lojaDesatualizada(l: { plano: string; pacote?: string; mensalidade?: { vence: string; valor: number } }, f: FichaCliente, cat: CatalogoComercial): boolean {
+  if (!f.automatico) return false;
+  if (l.plano === 'teste') return f.pagamentos.length > 0;
+  if (l.plano === 'pausado') return f.pagamentos.length > 0 && !f.saida;
+  const m = mensalidadeDaLoja(f, cat);
+  return (!f.saida && l.pacote !== f.planoId && ehPacote(f.planoId)) || m?.vence !== l.mensalidade?.vence || m?.valor !== l.mensalidade?.valor;
+}
 /** O vencimento em aberto mais antigo (ou o próximo) e o valor, para o sistema da loja avisar. null = sem cobrança automática. */
 export function mensalidadeDaLoja(f: FichaCliente, cat: CatalogoComercial): { vence: string; valor: number } | null {
   const valor = valorCobranca(f, cat);
@@ -173,6 +181,9 @@ export function prontaParaPagar(f0: FichaCliente, hoje: string): FichaCliente {
   const { saida: _s, ...f } = f0;
   // saiu devendo um mês: é ele que paga primeiro
   if (mesesEmAberto(f0, hoje).length) return f0.automatico ? encerrarPausa(f, hoje) : voltar(f0, hoje);
+  // voltou com dias já pagos pela frente: eles continuam valendo, e este pagamento é o do mês seguinte
+  const ultimo = f.pagamentos.at(-1);
+  if (ultimo && venceEm(proximoMes(ultimo.mes), f.vencimento) > hoje) return f;
   // voltou sem dever nada: o mês novo começa hoje, sem sobrar nem faltar dia
   const vencimento = Math.min(28, Number(hoje.slice(8, 10)));
   return { ...f, vencimento, pausas: [...(f.pausas ?? []), { de: somaDias(`${f0.saida.slice(0, 7)}-01`, -1), ate: venceEm(hoje.slice(0, 7), vencimento) }].slice(-24) };

@@ -22,6 +22,7 @@ import {
   planosParaLojas,
   fichaDe,
   fichaNova,
+  lojaDesatualizada,
   mensalidade,
   mesAPagar,
   receber,
@@ -130,6 +131,7 @@ export default function Ominis() {
   const [erros, setErros] = useState<Record<string, ErroLoja[]>>({});
   const [cadastros, setCadastros] = useState<Record<string, CadastroLoja>>({});
   const [segmentos, setSegmentos] = useState<Record<string, string>>({});
+  const [lidos, setLidos] = useState({ cat: false, fichas: false });
   const [marca, setMarca] = useMarcaOrbitei();
 
   const lidas = useRef(new Set<string>());
@@ -141,10 +143,10 @@ export default function Ominis() {
       .then(setLojas)
       .catch(() => setErro('Não foi possível trazer as lojas agora. Confira a internet e tente de novo.'));
     void servico.lerErros().then(setErros).catch(() => undefined);
-    void servico.lerCatalogoComercial().then((c) => setCat(catalogoDe(c))).catch(() => undefined);
+    void servico.lerCatalogoComercial().then((c) => { setCat(catalogoDe(c)); setLidos((x) => ({ ...x, cat: true })); }).catch(() => undefined);
     void servico
       .lerFichas()
-      .then((t) =>
+      .then((t) => {
         setFichas(
           Object.fromEntries(
             Object.entries(t).flatMap(([k, v]) => {
@@ -152,8 +154,9 @@ export default function Ominis() {
               return f ? [[k, f]] : [];
             }),
           ),
-        ),
-      )
+        );
+        setLidos((x) => ({ ...x, fichas: true }));
+      })
       .catch(() => undefined);
   }, [servico, email, pode]);
   useEffect(carregar, [carregar]);
@@ -176,6 +179,20 @@ export default function Ominis() {
 
   const fichaDa = useCallback((l: Acesso): FichaCliente => ({ ...(fichas[l.id] ?? fichaNova(l.id, l.criado, cat, l.termosVersao)), emTeste: l.plano === 'teste' }), [fichas, cat]);
   const fichasAtivas = useMemo(() => (lojas ?? []).filter((l) => l.plano !== 'pausado').map(fichaDa), [lojas, fichaDa]);
+
+  // salvou a ficha e a internet caiu antes de avisar a loja: ao abrir aqui de novo, termina o que faltou
+  const conferidas = useRef(false);
+  useEffect(() => {
+    if (!lojas || !lidos.cat || !lidos.fichas || conferidas.current) return;
+    conferidas.current = true;
+    void (async () => {
+      for (const l of lojas) {
+        const f = fichas[l.id];
+        if (f && lojaDesatualizada(l, { ...f, emTeste: l.plano === 'teste' }, cat)) await gravarFicha(f, fichas, undefined, true).catch(() => undefined);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lojas, lidos]);
 
   if (!email && fase === 'carregando') return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
   if (!email) return <Navigate to="/" replace />;
@@ -245,7 +262,7 @@ export default function Ominis() {
     }
     return n;
   }
-  async function gravarFicha(ficha: FichaCliente, antes: Record<string, FichaCliente>, planoNovo?: Plano): Promise<Record<string, FichaCliente>> {
+  async function gravarFicha(ficha: FichaCliente, antes: Record<string, FichaCliente>, planoNovo?: Plano, refazer = false): Promise<Record<string, FichaCliente>> {
       const { emTeste: _t, ...f } = ficha;
       const todas = { ...antes, [f.loja]: f };
       if (!servico) return antes;
@@ -256,19 +273,19 @@ export default function Ominis() {
       const pacote = f.planoId;
       // salvar só o cadastro ou um atendimento não dá plano a uma loja que nunca teve
       const pagou = f.pagamentos.length > (antes[f.loja]?.pagamentos.length ?? 0);
-      const escolheu = !!l && (!!l.pacote || (planoNovo === 'ativo' && l.plano === 'teste') || pagou || pacote !== fichaDa(l).planoId);
+      const escolheu = !!l && (!!l.pacote || !!f.automatico || (planoNovo === 'ativo' && l.plano === 'teste') || pagou || pacote !== fichaDa(l).planoId);
       if (l && escolheu && ehPacote(pacote) && l.pacote !== pacote) {
         await servico.mudarPacote(l.id, pacote);
         setLojas((t) => t?.map((x) => (x.id === l.id ? { ...x, pacote } : x)) ?? t);
       }
       // pagou: a loja em teste vira assinante na hora, e a pausada volta
       let plano = planoNovo ?? l?.plano;
-      if (l && ehPacote(pacote) && ((plano === 'teste' && f.pagamentos.length) || (!planoNovo && plano === 'pausado' && pagou && !f.saida))) {
+      if (l && ehPacote(pacote) && ((plano === 'teste' && f.pagamentos.length) || (!planoNovo && plano === 'pausado' && (pagou || refazer) && !f.saida))) {
         await servico.mudarPlano(l.id, 'ativo');
         setLojas((t) => comPlano(t ?? [], l.id, 'ativo'));
         plano = 'ativo';
       }
-      if (l) await avisarVencimento({ ...l, plano: plano ?? l.plano }, { ...f, emTeste: plano === 'teste' }, cat, plano !== l.plano || !!planoNovo);
+      if (l) await avisarVencimento({ ...l, plano: plano ?? l.plano }, { ...f, emTeste: plano === 'teste' }, cat, plano !== l.plano || !!planoNovo || refazer);
       return todas;
   }
   async function salvarCatalogo(c: CatalogoComercial) {
@@ -314,7 +331,7 @@ export default function Ominis() {
       // saída da loja (cancelamento) entra no crescimento do mês
       const f = fichaDa(l);
       if (novo === 'pausado' && !f.saida) void salvarFicha({ ...f, saida: hoje }, `${l.nome}: pausada.`, novo);
-      else if (novo !== 'pausado' && f.saida) void salvarFicha(voltar(f, hoje), `${l.nome}: voltou. O tempo parado não é cobrado.`, novo);
+      else if (novo !== 'pausado' && f.saida) void salvarFicha(f.pagamentos.length ? voltar(f, hoje) : contratar(voltar(f, hoje), hoje), `${l.nome}: voltou. O tempo parado não é cobrado.`, novo);
       // teste que acabou e contratou: a assinatura começa hoje, sem cobrar o que passou
       else if (l.plano === 'teste' && novo === 'ativo') {
         // sem isto a loja ficaria com tudo liberado e sem cobrança, para sempre

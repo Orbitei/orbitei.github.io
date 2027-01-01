@@ -53,10 +53,11 @@ describe('plano da loja', () => {
     expect(COMPARAR.every((l) => l.em[2])).toBe(true);
     expect([porDia(4990), porDia(7990, 4990), porDia(11990, 7990), porDia(7990, 7990)]).toEqual([166, 100, 133, 0]);
   });
-  it('loja pausada: o link avisa sozinho na hora certa, sem mostrar os itens', () => {
+  it('loja pausada: o link avisa sozinho na hora certa, e o cardápio fica pronto para voltar', () => {
     const arq = { v: 1, gerado: '', loja: { nome: 'L' }, categorias: [{ nome: 'c', itens: [{ i: '1' }] }] } as never;
     expect(cardapioNoPlano(arq, 'completo', T).loja).toEqual({ nome: 'L', ate: T });
-    expect(cardapioNoPlano(arq, 'parado')).toEqual({ v: 1, gerado: '', loja: { nome: 'L', ate: 1 }, categorias: [] });
+    expect(cardapioNoPlano(arq, 'parado')).toEqual({ ...(arq as object), loja: { nome: 'L', ate: 1 } });
+    expect(cardapioNoPlano(arq, 'parado', Date.now() + 9e7).loja).toMatchObject({ ate: 1 });
   });
   it('preços: 49,90, 79,90 e 119,90 para todos; a oferta de lançamento só existe se abrir vagas', () => {
     expect(PLANOS.map((p) => PLANOS_NA_TELA[p.id])).toEqual([4990, 7990, 11990]);
