@@ -116,7 +116,7 @@ footer a{color:#5D6A60}
 
 <main>
 <section class="calc" id="calculadora" aria-labelledby="t-calc">
-<form class="campos" id="form" novalidate onsubmit="return false">
+<form class="campos" id="form" novalidate>
 <h2 class="k" id="t-calc">Seu produto</h2>
 <div class="grupo">
 <label>Custo do produto<small>Ingredientes ou o que você pagou na mercadoria</small><span class="inp"><span>R$</span><input id="custo" inputmode="decimal" value="7,50" autocomplete="off"></span></label>
@@ -241,6 +241,7 @@ footer a{color:#5D6A60}
   }
   ['custo', 'emb', 'taxa', 'imp', 'lucro', 'fixo', 'qtd', 'atual'].forEach(function (id) { $(id).addEventListener('input', calcular); });
   $('fixos').addEventListener('toggle', calcular);
+  $('form').addEventListener('submit', function (e) { e.preventDefault(); });
   calcular();
 })();
 </script>

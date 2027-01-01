@@ -575,6 +575,13 @@ export async function lerCatalogoComercial(): Promise<unknown> {
 export function salvarCatalogoComercial(c: object): Promise<void> {
   return setDoc(doc(db, 'ominis', 'planos'), limpo({ ...c, atualizado: new Date().toISOString() }));
 }
+/** Registro do que foi feito na Administração (ominis/registro-AAAA-MM: só a equipe Orbitei). */
+export function anotarAdmin(mes: string, r: object): Promise<void> {
+  return setDoc(doc(db, 'ominis', mes), { r: arrayUnion(limpo(r)) }, { merge: true });
+}
+export async function lerRegistroAdmin(meses: string[]): Promise<unknown[]> {
+  return Promise.all(meses.map(async (m) => (await getDoc(doc(db, 'ominis', m))).data() ?? null));
+}
 export async function lerFichas(): Promise<Record<string, unknown>> {
   const s = await getDocs(collection(db, 'ominisFichas'));
   return Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));

@@ -49,6 +49,8 @@ import { saude } from '../core/raioX';
 import { AMBIENTE } from '../config/ambiente';
 import { QuadroLembretes } from './OminisLembretes';
 import { ConferirExtrato } from './OminisExtrato';
+import { RegistroAdmin } from './OminisRegistro';
+import { comRegistro, mesDoRegistro } from '../core/registroAdmin';
 import { useLogosLojas } from '../nuvem/logosLojas';
 import './ominis.css';
 
@@ -104,7 +106,9 @@ interface Ctx {
 /** Painel da Ominis: o Orbitei por dentro. Menu próprio, sem as telas das lojas. Só a equipe Ominis vê. */
 export default function Ominis() {
   useDocumentTitle('Administração');
-  const { email, nome, fase, servico, loja: aberta, abrirLoja, sair } = useNuvem();
+  const { email, nome, fase, servico: semRegistro, loja: aberta, abrirLoja, sair } = useNuvem();
+  const anotar = useCallback((r: { o: string; l?: string }) => void semRegistro?.anotarAdmin(mesDoRegistro(), { ...r, p: email, q: new Date().toISOString() }).catch(() => undefined), [semRegistro, email]);
+  const servico = useMemo(() => (semRegistro ? comRegistro(semRegistro, anotar) : semRegistro), [semRegistro, anotar]);
   const { toast, confirm } = useFeedback();
   const avisarLem = useCallback((t: string, tom?: 'erro') => toast(t, tom), [toast]);
   const navigate = useNavigate();
@@ -329,6 +333,7 @@ export default function Ominis() {
   function entrar(l: Acesso) {
     // o dono desligou o suporte: não entra (a nuvem também recusaria)
     if (!suporteLigado(l) && !l.equipe.includes(email)) return toast(`${l.nome} desligou o acesso do suporte. Peça ao dono para ligar em Equipe.`, 'erro');
+    anotar({ o: 'Entrou na loja', l: l.id });
     abrirLoja(l);
     toast(`Abrindo ${l.nome}.`, 'info');
     navigate('/');
@@ -402,6 +407,7 @@ export default function Ominis() {
           <section className="om-pagina">
             <Topo titulo="Acesso e senhas" sub="Ajude alguém que esqueceu a senha ou perdeu o acesso. A senha nunca passa por você." />
             <AcessoSenhas lojas={lojas} servico={servico} avisar={(t, tom) => toast(t, tom)} />
+            <RegistroAdmin lojas={lojas} servico={servico} />
           </section>
         )}
         {aba === 'avisos' && (

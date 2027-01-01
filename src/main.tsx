@@ -19,6 +19,20 @@ import { vigiarErros } from './monitor/erros';
 import { TelaDeErro } from './monitor/TelaDeErro';
 
 vigiarErros();
+
+// o sistema dentro da página de outra pessoa (para enganar o clique): não abre
+if (window.top !== window.self) {
+  let nossa = false;
+  try {
+    nossa = window.top!.location.origin === location.origin;
+  } catch {
+    /* outra origem */
+  }
+  if (!nossa) {
+    document.body.textContent = 'Abra o Orbitei direto no endereço dele.';
+    throw new Error('dentro de outra página');
+  }
+}
 import { AppProvider } from './state/store';
 import { FeedbackProvider } from './ui/feedback';
 import { NuvemProvider } from './nuvem/NuvemProvider';

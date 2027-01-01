@@ -412,6 +412,15 @@ export async function salvarCatalogoComercial(c: object): Promise<void> {
   soOminis();
   localStorage.setItem('falso.ominis.planos', JSON.stringify({ ...c, atualizado: new Date().toISOString() }));
 }
+export async function anotarAdmin(mes: string, r: object): Promise<void> {
+  soOminis();
+  const d = JSON.parse(localStorage.getItem(`falso.${mes}`) ?? '{"r":[]}');
+  localStorage.setItem(`falso.${mes}`, JSON.stringify({ r: [...d.r, r] }));
+}
+export async function lerRegistroAdmin(meses: string[]): Promise<unknown[]> {
+  soOminis();
+  return meses.map((m) => JSON.parse(localStorage.getItem(`falso.${m}`) ?? 'null'));
+}
 export async function lerFichas(): Promise<Record<string, unknown>> {
   soOminis();
   return JSON.parse(localStorage.getItem('falso.ominis.fichas') ?? '{}');
