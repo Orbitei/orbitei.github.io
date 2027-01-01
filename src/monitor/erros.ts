@@ -4,7 +4,7 @@
  * Liga só no site publicado; nos testes e na nuvem falsa fica desligado.
  */
 import { AMBIENTE } from '../config/ambiente';
-import { limparEvento } from './limpar';
+import { limparEvento, limparTexto } from './limpar';
 import { VERSAO } from '../versao';
 
 type Sentry = typeof import('@sentry/browser');
@@ -35,8 +35,21 @@ function carregar(): Promise<Sentry | null> {
   return carregando;
 }
 
+/** A loja aberta também guarda o aviso, para a Administração ver em qual cliente aconteceu. */
+type Ouvinte = (e: { m: string; o: string }) => void;
+let ouvinte: Ouvinte | null = null;
+export function ouvirErros(f: Ouvinte | null) {
+  ouvinte = f;
+}
+
 /** Manda um erro (de um try/catch ou da tela de erro). */
 export function reportar(erro: unknown, extra?: Record<string, string>) {
+  try {
+    const m = erro instanceof Error ? erro.message : String((erro as { message?: string } | null)?.message ?? erro ?? '');
+    ouvinte?.({ m: limparTexto([m, extra?.partes].filter(Boolean).join(': ')).slice(0, 200), o: limparTexto(extra?.onde ?? extra?.tela ?? location.hash.split('?')[0]).slice(0, 80) });
+  } catch {
+    /* avisar do erro nunca pode dar outro erro */
+  }
   if (!ligado()) return;
   fila.push(erro);
   void carregar().then((S) => {
@@ -54,7 +67,7 @@ export function lojaDoErro(id: string) {
 
 /** Escuta erros que ninguém tratou. Chamar uma vez, no começo. */
 export function vigiarErros() {
-  if (!ligado() || typeof window === 'undefined') return;
+  if (typeof window === 'undefined') return;
   window.addEventListener('error', (e) => {
     // erro de imagem ou script de outro site sem detalhes: não ajuda e gasta o plano
     if (!e.error && /Script error/i.test(e.message || '')) return;

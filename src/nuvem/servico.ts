@@ -52,12 +52,14 @@ import {
   waitForPendingWrites,
   terminate,
   clearIndexedDbPersistence,
+  runTransaction,
 } from 'firebase/firestore';
 import type { Pedido, Product, Registro, StoreInfo, Venda } from '../types';
 import type { Andamento } from '../core/andamento';
 import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { novoAcesso, type Acesso } from '../core/lojas';
+import { codigosQueFaltam, errosDe, juntarErro, type CadastroLoja, type ErroLoja } from '../core/carteira';
 import { horaCerta } from './horaCerta';
 import { COLECOES, COLECOES_GESTOR, DEL, INC, UNI, juntarCustos, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
 
@@ -548,6 +550,7 @@ export async function excluirLoja(loja: string, docs: DocDaLoja[], progresso?: (
     feitos += Math.min(400, ordem.length - i);
     progresso?.(feitos, ordem.length + 1);
   }
+  await deleteDoc(doc(db, 'erros', loja)).catch(() => undefined);
   await deleteDoc(doc(db, 'acessos', loja));
   progresso?.(ordem.length + 1, ordem.length + 1);
 }
@@ -666,6 +669,51 @@ export async function prazoDoLink(loja: string, ate: number | null): Promise<voi
   if (!c?.loja || !c.categorias?.length) return;
   const { ate: _a, ...resto } = c.loja;
   await updateDoc(doc(db, 'lojas', loja, 'publico', 'cardapio'), { json: JSON.stringify({ ...c, loja: ate ? { ...resto, ate } : resto }) });
+}
+
+/** A loja guarda o aviso de um erro (o mesmo erro soma). Falhou? Segue: erro ao avisar não pode virar outro erro. */
+export async function anotarErro(loja: string, e: ErroLoja): Promise<void> {
+  const ref = doc(db, 'erros', loja);
+  await runTransaction(db, async (t) => {
+    const s = await t.get(ref);
+    t.set(ref, { l: juntarErro(errosDe(s.data()), e) });
+  });
+}
+/** Ominis: os erros de todas as lojas (só existe documento de quem teve erro). */
+export async function lerErros(): Promise<Record<string, ErroLoja[]>> {
+  const s = await getDocs(collection(db, 'erros'));
+  return Object.fromEntries(s.docs.map((d) => [d.id, errosDe(d.data())]));
+}
+/** Ominis: resolveu, sai da lista. Se acontecer de novo, volta. */
+export async function salvarErros(loja: string, l: ErroLoja[]): Promise<void> {
+  await (l.length ? setDoc(doc(db, 'erros', loja), { l }) : deleteDoc(doc(db, 'erros', loja)));
+}
+/** Ominis: dá o código de cliente a quem não tem, um por um, sem repetir mesmo com duas telas abertas. */
+export async function darCodigos(lojas: Pick<Acesso, 'id' | 'criado' | 'codigo'>[]): Promise<Record<string, number>> {
+  if (lojas.every((l) => l.codigo)) return {};
+  const conta = doc(db, 'ominis', 'codigos');
+  return runTransaction(db, async (t) => {
+    const ultimo = Number((await t.get(conta)).data()?.ultimo ?? 0);
+    const faltam = codigosQueFaltam(lojas, ultimo).slice(0, 200);
+    const atuais = await Promise.all(faltam.map((f) => t.get(doc(db, 'acessos', f.id))));
+    const novos: Record<string, number> = {};
+    // outra tela pode ter acabado de dar o código: vale o que já está lá
+    let n = (faltam[0]?.codigo ?? 1) - 1;
+    faltam.forEach((f, i) => {
+      if (!atuais[i].exists()) return;
+      const tem = Number(atuais[i].data()?.codigo ?? 0);
+      novos[f.id] = tem || ++n;
+      if (!tem) t.update(doc(db, 'acessos', f.id), { codigo: novos[f.id] });
+    });
+    t.set(conta, { ultimo: Math.max(ultimo, n, ...Object.values(novos)) });
+    return novos;
+  });
+}
+/** Ominis: CNPJ, telefone e razão social que a loja preencheu em Minha loja. */
+export async function cadastroDaLoja(loja: string): Promise<CadastroLoja> {
+  const s = await getDoc(doc(db, 'lojas', loja, 'meta', 'loja'));
+  const d = s.exists() ? (s.data() as StoreInfo) : null;
+  return { documento: d?.cnpj ?? '', telefone: d ? whatsLoja(d) : '', razao: d?.razaoSocial ?? '' };
 }
 
 /** Aviso da Ominis para todas as lojas (qualquer pessoa que entrou lê; só a Ominis grava). */

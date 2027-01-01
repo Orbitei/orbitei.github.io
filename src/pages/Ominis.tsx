@@ -1,8 +1,8 @@
 import { canaisPublicos } from '../core/canais';
 import { linkPausaEm, DIAS_ESSENCIAL, DIAS_LEVE, DIAS_PAUSA, ehPacote, situacaoDoPlano } from '../core/plano';
-import LojaPronta from '../components/LojaPronta';
+import { atencao, buscarClientes, codigoBR, documentoBR, documentoDe, precisa, telefoneDe, type Atencao, type CadastroLoja, type Cliente, type ErroLoja } from '../core/carteira';
+import { PaginaCliente, ehParte } from './OminisCliente';
 import { linkZapTexto } from '../core/zapLink';
-import { plural } from '../core/plural';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -12,7 +12,7 @@ import { OrbiteiLogo } from '../components/OrbiteiLogo';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { ehOminis, type Acesso } from '../core/lojas';
 import { formatBRL } from '../core/money';
-import { comPlano, contarPlanos, filtrarLojas, linkCatalogo, nomePlano, PLANOS, type FiltroPlano, type Plano } from '../core/ominis';
+import { comPlano, contarPlanos, linkCatalogo, nomePlano, PLANOS, type FiltroPlano, type Plano } from '../core/ominis';
 import {
   CATALOGO_PADRAO,
   crescimento,
@@ -36,13 +36,12 @@ import {
   vencendo,
   type CatalogoComercial,
   type FichaCliente, prontaParaPagar, mensalidadeDaLoja } from '../core/comercial';
-import { FichaEditor, PlanosEditor, SeloPagamento, diaBR, mesBR } from './OminisComercial';
-import { RaioXLoja, SeloSaude } from './OminisRaioX';
-import { AcessoSenhas, Atendimentos, AvisosEditor, MarcaEditor, SegmentoFuncoes } from './OminisExtras';
+import { PlanosEditor, SeloPagamento, diaBR, mesBR } from './OminisComercial';
+import { SeloSaude } from './OminisRaioX';
+import { AcessoSenhas, AvisosEditor, MarcaEditor } from './OminisExtras';
 import { useMarcaOrbitei } from '../nuvem/marcaOrbiteiNuvem';
 import { varsAdmin } from '../core/marcaOrbitei';
 import type { CSSProperties } from 'react';
-import { segmentoDe } from '../core/segmentos';
 import { suporteLigado } from '../core/lojas';
 import { downloadBlob } from '../ui/ui';
 import { saude } from '../core/raioX';
@@ -64,7 +63,7 @@ const SITE = `${AMBIENTE.dominio}/`;
 type Aba = '' | 'lojas' | 'pagamentos' | 'lembretes' | 'planos' | 'avisos' | 'acesso' | 'marca';
 const MENU: { to: Aba; label: string; icon: string }[] = [
   { to: '', label: 'Visão geral', icon: 'chart' },
-  { to: 'lojas', label: 'Lojas', icon: 'store' },
+  { to: 'lojas', label: 'Clientes', icon: 'store' },
   { to: 'pagamentos', label: 'Pagamentos', icon: 'calendar' },
   { to: 'lembretes', label: 'Lembretes', icon: 'list' },
   { to: 'planos', label: 'Planos e pacotes', icon: 'tag' },
@@ -89,6 +88,9 @@ interface Ctx {
   mudando: string;
   aberta?: string;
   uso: Record<string, { ultimo: string; produtos: number }>;
+  erros: Record<string, ErroLoja[]>;
+  cadastros: Record<string, CadastroLoja>;
+  salvarErros: (loja: string, l: ErroLoja[]) => void;
   servico: NonNullable<ReturnType<typeof useNuvem>['servico']>;
   avisar: (t: string, tom?: 'erro') => void;
   fichas: Record<string, FichaCliente>;
@@ -125,9 +127,12 @@ export default function Ominis() {
   const [salvando, setSalvando] = useState(false);
   const [mudando, setMudando] = useState('');
   const [uso, setUso] = useState<Record<string, { ultimo: string; produtos: number }>>({});
+  const [erros, setErros] = useState<Record<string, ErroLoja[]>>({});
+  const [cadastros, setCadastros] = useState<Record<string, CadastroLoja>>({});
   const [segmentos, setSegmentos] = useState<Record<string, string>>({});
   const [marca, setMarca] = useMarcaOrbitei();
 
+  const lidas = useRef(new Set<string>());
   const carregar = useCallback(() => {
     if (!servico || !pode) return;
     setErro('');
@@ -135,6 +140,7 @@ export default function Ominis() {
       .minhasLojas(email, true)
       .then(setLojas)
       .catch(() => setErro('Não foi possível trazer as lojas agora. Confira a internet e tente de novo.'));
+    void servico.lerErros().then(setErros).catch(() => undefined);
     void servico.lerCatalogoComercial().then((c) => setCat(catalogoDe(c))).catch(() => undefined);
     void servico
       .lerFichas()
@@ -153,7 +159,14 @@ export default function Ominis() {
   useEffect(carregar, [carregar]);
   useEffect(() => {
     if (!servico || !lojas) return;
+    // cliente novo ganha o código na primeira vez que a lista abre
+    if (lojas.some((l) => !l.codigo))
+      void servico.darCodigos(lojas).then((c) => Object.keys(c).length && setLojas((t) => t?.map((x) => (c[x.id] ? { ...x, codigo: c[x.id] } : x)) ?? t)).catch(() => undefined);
     for (const l of lojas) {
+      // só lê de novo quem ainda não leu, e nunca quem não liberou o acesso
+      if (!suporteLigado(l) || lidas.current.has(l.id)) continue;
+      lidas.current.add(l.id);
+      void servico.cadastroDaLoja(l.id).then((c) => setCadastros((x) => ({ ...x, [l.id]: c }))).catch(() => undefined);
       void servico.visitasDoMes(l.id, hoje.slice(0, 7)).then((n) => setVisitas((v) => ({ ...v, [l.id]: n }))).catch(() => undefined);
       void servico.usoDaLoja(l.id).then((u) => setUso((x) => ({ ...x, [l.id]: u }))).catch(() => undefined);
       void servico.segmentoDaLoja(l.id).then((sg) => setSegmentos((x) => ({ ...x, [l.id]: sg }))).catch(() => undefined);
@@ -338,6 +351,14 @@ export default function Ominis() {
     }
   }
 
+  function salvarErros(loja: string, l: ErroLoja[]) {
+    const antes = erros;
+    setErros({ ...erros, [loja]: l });
+    servico?.salvarErros(loja, l).catch(() => {
+      setErros(antes);
+      toast('Não foi possível salvar. Confira a internet e tente de novo.', 'erro');
+    });
+  }
   function entrar(l: Acesso) {
     // o dono desligou o suporte: não entra (a nuvem também recusaria)
     if (!suporteLigado(l) && !l.equipe.includes(email)) return toast(`${l.nome} desligou o acesso do suporte. Peça ao dono para ligar em Equipe.`, 'erro');
@@ -353,7 +374,7 @@ export default function Ominis() {
   }
 
   if (!servico) return <div className="page" aria-busy="true"><p className="muted">Abrindo…</p></div>;
-  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, salvarFichas, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, servico, avisar: (t, tom) => toast(t, tom), fichas, cobrar, segmentos, lojaExcluida: (id) => setLojas((ls) => (ls ?? []).filter((l) => l.id !== id)), mudouSegmento: (id, sg, fn) => { setSegmentos((x) => ({ ...x, [id]: sg })); setLojas((ls) => (ls ?? []).map((l) => (l.id === id ? { ...l, funcoes: fn } : l))); } };
+  const ctx: Ctx = { lojas, erro, carregar, cat, fichaDa, fichasAtivas, visitas, hoje, salvando, mudando, salvarFicha, salvarFichas, mudarSituacao, entrar, pagar, aberta: fase === 'conectado' ? aberta?.id : undefined, uso, erros, cadastros, salvarErros, servico, avisar: (t, tom) => toast(t, tom), fichas, cobrar, segmentos, lojaExcluida: (id) => setLojas((ls) => (ls ?? []).filter((l) => l.id !== id)), mudouSegmento: (id, sg, fn) => { setSegmentos((x) => ({ ...x, [id]: sg })); setLojas((ls) => (ls ?? []).map((l) => (l.id === id ? { ...l, funcoes: fn } : l))); } };
   const partes = (nome || email.split('@')[0]).split(/[\s._-]+/).filter(Boolean);
   const primeiro = partes.find((x) => x.length > 2) ?? partes[0] ?? '';
   const Primeiro = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
@@ -367,7 +388,7 @@ export default function Ominis() {
         </NavLink>
         <nav className="om-nav">
           {MENU.map((m) => (
-            <NavLink key={m.to} to={`/admin${m.to ? `/${m.to}` : ''}`} end className={({ isActive }) => `om-nav-item ${isActive ? 'on' : ''}`}>
+            <NavLink key={m.to} to={`/admin${m.to ? `/${m.to}` : ''}`} end={!m.to} className={({ isActive }) => `om-nav-item ${isActive ? 'on' : ''}`}>
               <Icon name={m.icon} />
               <span>{m.label}</span>
             </NavLink>
@@ -396,7 +417,7 @@ export default function Ominis() {
 
       <main className="om-main" id="conteudo">
         {aba === '' && <VisaoGeral ctx={ctx} primeiro={Primeiro} />}
-        {aba === 'lojas' && <Lojas ctx={ctx} />}
+        {aba === 'lojas' && (pathname.split('/')[3] ? <UmCliente ctx={ctx} id={pathname.split('/')[3]} parte={pathname.split('/')[4]} /> : <Lojas ctx={ctx} />)}
         {aba === 'pagamentos' && <Pagamentos ctx={ctx} />}
         {aba === 'lembretes' && (
           <section className="om-pagina">
@@ -494,7 +515,7 @@ function VisaoGeral({ ctx, primeiro }: { ctx: Ctx; primeiro: string }) {
     .filter((x) => x.s.tipo === 'atrasado');
   const nomeDe = (id: string) => lojas.find((l) => l.id === id)?.nome ?? id;
   const frias = lojas
-    .filter((l) => l.plano !== 'pausado' && ctx.uso[l.id])
+    .filter((l) => l.plano !== 'pausado' && suporteLigado(l) && ctx.uso[l.id])
     .map((l) => ({ l, s: saude(ctx.uso[l.id].ultimo, hoje) }))
     .filter((x) => (x.s.tipo === 'parada' || x.s.tipo === 'esfriando' || x.s.tipo === 'nova') && !atrasadas.some((a) => a.l.id === x.l.id))
     .sort((a, b) => (b.s.dias ?? 999) - (a.s.dias ?? 999));
@@ -789,21 +810,56 @@ function ExcluirLoja({ loja, ctx }: { loja: Acesso; ctx: Ctx }) {
   );
 }
 
+type ClienteNaLista = Cliente & { avisos: Atencao[] };
+/** Junta o que se sabe de cada cliente e o que precisa de você. */
+function useClientes(ctx: Ctx): ClienteNaLista[] {
+  const { lojas, fichaDa, cat, hoje, uso, erros, cadastros } = ctx;
+  return useMemo(() => {
+    const agora = Date.now();
+    const doDono = new Map<string, Acesso[]>();
+    for (const l of lojas ?? []) doDono.set(l.dono, [...(doDono.get(l.dono) ?? []), l]);
+    return (lojas ?? []).map((loja) => {
+      const c: Cliente = { loja, ficha: fichaDa(loja), cadastro: cadastros[loja.id] };
+      const u = suporteLigado(loja) ? uso[loja.id] : undefined;
+      const s = u && saude(u.ultimo, hoje);
+      const avisos = atencao({
+        cliente: c,
+        pagamento: situacao(c.ficha, hoje, cat),
+        parada: situacaoDoPlano(loja).fase === 'parado',
+        uso: u && s ? { saude: s.tipo, dias: s.dias, produtos: u.produtos } : undefined,
+        erros: erros[loja.id] ?? [],
+        irmas: (doDono.get(loja.dono) ?? []).filter((x) => x.id !== loja.id).map((x) => x.nome),
+        agora,
+      });
+      return { ...c, avisos };
+    });
+  }, [lojas, fichaDa, cat, hoje, uso, erros, cadastros]);
+}
+const POR_VEZ = 30;
+const grave = (c: ClienteNaLista) => (c.avisos[0]?.tom === 'bad' ? 1 : 0);
+
 function Lojas({ ctx }: { ctx: Ctx }) {
   const { lojas, cat, hoje } = ctx;
   const [busca, setBusca] = useState('');
-  const [plano, setPlano] = useState<FiltroPlano>('todos');
-  const [aberta, setAberta] = useState('');
-  const [parte, setParte] = useState<'raiox' | 'ficha' | 'seg' | 'atend' | 'pronta'>('ficha');
+  const [plano, setPlano] = useState<FiltroPlano | 'precisa'>('todos');
+  const [quantas, setQuantas] = useState(POR_VEZ);
+  const clientes = useClientes(ctx);
   const conta = useMemo(() => contarPlanos(lojas ?? []), [lojas]);
   const paradas = (lojas ?? []).filter((l) => l.plano === 'teste' && situacaoDoPlano(l).fase === 'parado').length;
-  const visiveis = useMemo(() => filtrarLojas(lojas ?? [], busca, plano), [lojas, busca, plano]);
+  const visiveis = useMemo(() => buscarClientes(clientes, busca).filter((c) => plano === 'todos' || (plano === 'precisa' ? precisa(c.avisos) : c.loja.plano === plano)).sort((a, b) => (plano === 'precisa' && !busca ? grave(b) - grave(a) : 0)), [clientes, busca, plano]);
+  const mostra = visiveis.slice(0, quantas);
   function exportar() {
     const linhas = (lojas ?? []).map((l) => {
       const f = ctx.fichaDa(l);
       const st = situacao(f, hoje, cat);
+      const c: Cliente = { loja: l, ficha: f, cadastro: ctx.cadastros[l.id] };
       return {
+        Código: codigoBR(l.codigo),
         Loja: l.nome,
+        Responsável: f.responsavel ?? '',
+        'CPF ou CNPJ': documentoBR(documentoDe(c)),
+        WhatsApp: telefoneDe(c),
+        Cidade: f.cidade ?? '',
         Link: SITE + l.id,
         Dono: l.dono,
         Situação: nomePlano(l.plano),
@@ -817,17 +873,17 @@ function Lojas({ ctx }: { ctx: Ctx }) {
         'Criada em': diaBR((l.criado ?? '').slice(0, 10)),
       };
     });
-    downloadBlob(new Blob([csvLojas(linhas)], { type: 'text/csv;charset=utf-8' }), `lojas-orbitei-${hoje}.csv`, 'text/csv');
+    downloadBlob(new Blob([csvLojas(linhas)], { type: 'text/csv;charset=utf-8' }), `clientes-orbitei-${hoje}.csv`, 'text/csv');
   }
-  const chips = [['todos', 'Todas', conta.total], ...PLANOS.map((p) => [p.id, p.grupo, conta[p.id]])] as [FiltroPlano, string, number][];
+  const chips = [['todos', 'Todos', conta.total], ['precisa', 'Precisam de você', clientes.filter((c) => precisa(c.avisos)).length], ...PLANOS.map((p) => [p.id, p.grupo, conta[p.id]])] as [FiltroPlano | 'precisa', string, number][];
   return (
     <section className="om-pagina">
-      <Topo titulo="Lojas" sub={`Todas as lojas do Orbitei. Abra uma loja para mudar plano e cobrança, ou para avaliar como ela está usando.${paradas ? ` Teste terminado sem escolher plano: ${paradas}.` : ''}`} />
+      <Topo titulo="Clientes" sub={`Abra um cliente para ver os números, os erros, o cadastro e a cobrança.${paradas ? ` Teste terminado sem escolher plano: ${paradas}.` : ''}`} />
       <div className="om-filtros">
         <label className="om-busca">
           <Icon name="search" />
-          <span className="sr-only">Buscar loja</span>
-          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, link ou e-mail" />
+          <span className="sr-only">Buscar cliente</span>
+          <input type="search" value={busca} onChange={(e) => { setBusca(e.target.value); setQuantas(POR_VEZ); }} placeholder="Nome, CNPJ, CPF, código, e-mail ou telefone" />
         </label>
         <div className="om-ferramentas">
           <button type="button" className="om-icone" onClick={() => exportar()}>
@@ -851,35 +907,31 @@ function Lojas({ ctx }: { ctx: Ctx }) {
       {!lojas ? (
         <Carregando ctx={ctx} />
       ) : visiveis.length === 0 ? (
-        <Empty icon="search" titulo="Nenhuma loja encontrada" acoes={<Button variant="secondary" onClick={() => { setBusca(''); setPlano('todos'); }}>Limpar busca</Button>}>
-          Nada com esse nome, link ou dono.
+        <Empty icon="search" titulo="Nenhum cliente encontrado" acoes={<Button variant="secondary" onClick={() => { setBusca(''); setPlano('todos'); }}>Limpar busca</Button>}>
+          {busca ? 'Nada com esse nome, CNPJ, CPF, código, e-mail ou telefone.' : 'Nenhum cliente nesta situação.'}
         </Empty>
       ) : (
-        <div className="om-tabela" role="table" aria-label="Lojas">
+        <div className="om-tabela" role="table" aria-label="Clientes">
           <div className="om-linha om-cab" role="row">
-            <span role="columnheader">Loja</span>
+            <span role="columnheader">Cliente</span>
             <span role="columnheader">Plano</span>
             <span role="columnheader">Pagamento</span>
             <span role="columnheader">Uso do sistema</span>
-            <span role="columnheader">Situação</span>
+            <span role="columnheader">Precisa de você</span>
             <span role="columnheader"><span className="sr-only">Ações</span></span>
           </div>
-          {visiveis.map((l) => {
-            const f = ctx.fichaDa(l);
+          {mostra.map(({ loja: l, ficha: f, avisos }) => {
             const aqui = ctx.aberta === l.id;
-            const tom = PLANOS.find((p) => p.id === l.plano)?.tom ?? 'neutral';
+            const serio = avisos.filter((x) => x.tom !== 'info');
             return (
-              <div key={l.id} className={`om-linha-bloco ${aberta === l.id ? 'aberta' : ''}`}>
+              <div key={l.id} className="om-linha-bloco">
                 <div className="om-linha" role="row">
                   <span className="om-loja" role="cell">
                     <IniLoja id={l.id} nome={l.nome} />
                     <span>
-                      <strong>{l.nome}</strong>
+                      <NavLink to={`/admin/lojas/${l.id}`} className="omc-abre"><strong>{l.nome}</strong></NavLink>
                       <small>
-                        {segmentoDe(ctx.segmentos[l.id])?.nome ?? 'Ramo não escolhido'} · {SITE + l.id}
-                        {aqui ? ' · aberta agora' : ''}
-                        {situacaoDoPlano(l).fase === 'parado' && l.plano === 'teste' ? ' · teste acabou' : ''}
-                        {suporteLigado(l) ? '' : ' · suporte desligado pela loja'}
+                        {[codigoBR(l.codigo), documentoBR(documentoDe({ loja: l, ficha: f, cadastro: ctx.cadastros[l.id] })), l.id, aqui && 'aberta agora'].filter(Boolean).join(' · ')}
                       </small>
                     </span>
                   </span>
@@ -891,69 +943,75 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     <SeloPagamento s={situacao(f, hoje, cat)} auto={f.automatico} />
                   </span>
                   <span role="cell" data-rotulo="Uso do sistema">
-                    <SeloSaude ultimo={ctx.uso[l.id]?.ultimo} hoje={hoje} />
+                    {suporteLigado(l) ? <SeloSaude ultimo={ctx.uso[l.id]?.ultimo} hoje={hoje} /> : <span className="om-sub">acesso não liberado</span>}
                   </span>
-                  <span role="cell" data-rotulo="Situação">
-                    <select className={`om-sit om-sit-${tom}`} value={l.plano} disabled={ctx.mudando === l.id} aria-label={`Situação de ${l.nome}`} onChange={(e) => ctx.mudarSituacao(l, e.target.value as Plano)}>
-                      {PLANOS.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.nome}
-                        </option>
-                      ))}
-                    </select>
+                  <span role="cell" data-rotulo="Precisa de você" className="omc-falta">
+                    {serio.length ? <><b className={serio[0].tom}>{serio[0].texto}</b>{serio.length > 1 && <small className="om-sub">e mais {serio.length - 1}</small>}</> : <span className="om-sub">nada agora</span>}
                   </span>
                   <span role="cell" className="om-acoes">
-                    <button type="button" className={`om-icone ${aberta === l.id ? 'on' : ''}`} aria-expanded={aberta === l.id} onClick={() => { setAberta((x) => (x === l.id ? '' : l.id)); setParte('ficha'); }}>
+                    <NavLink className="om-icone" to={`/admin/lojas/${l.id}`}>
                       <Icon name="chart" /> <span>Abrir</span>
-                    </button>
-                    <a className="om-icone" href={linkCatalogo(window.location.href, l.id)} target="_blank" rel="noopener noreferrer" title="Abrir catálogo (outra aba)">
-                      <Icon name="externo" /> <span className="sr-only">Abrir catálogo de {l.nome} (outra aba)</span>
+                    </NavLink>
+                    <a className="om-icone" href={linkCatalogo(window.location.href, l.id)} target="_blank" rel="noopener noreferrer" title="Abrir cardápio (outra aba)">
+                      <Icon name="externo" /> <span className="sr-only">Abrir cardápio de {l.nome} (outra aba)</span>
                     </a>
                     <button type="button" className="om-icone" onClick={() => ctx.entrar(l)}>
                       <Icon name="store" /> <span>Entrar</span>
                     </button>
                   </span>
                 </div>
-                {aberta === l.id && (
-                  <div className="om-ficha-dentro">
-                    <dl className="om-ficha-meta">
-                      <div><dt>Dono</dt><dd>{l.dono}</dd></div>
-                      <div><dt>Equipe</dt><dd>{new Set(l.equipe ?? []).size} {plural(new Set(l.equipe ?? []).size, 'pessoa', 'pessoas')}</dd></div>
-                      <div><dt>Criada em</dt><dd>{diaBR((l.criado ?? '').slice(0, 10)) || '—'}</dd></div>
-                    </dl>
-                    <div className="om-subabas" role="tablist">
-                      <button type="button" role="tab" aria-selected={parte === 'ficha'} className={parte === 'ficha' ? 'on' : ''} onClick={() => setParte('ficha')}>Plano e cobrança</button>
-                      <button type="button" role="tab" aria-selected={parte === 'seg'} className={parte === 'seg' ? 'on' : ''} onClick={() => setParte('seg')}>
-                        Ramo e funções
-                      </button>
-                      <button type="button" role="tab" aria-selected={parte === 'atend'} className={parte === 'atend' ? 'on' : ''} onClick={() => setParte('atend')}>
-                        Atendimentos{f.atendimentos?.some((a) => !a.feito) ? ` (${f.atendimentos.filter((a) => !a.feito).length})` : ''}
-                      </button>
-                      <button type="button" role="tab" aria-selected={parte === 'pronta'} className={parte === 'pronta' ? 'on' : ''} onClick={() => setParte('pronta')}>Loja pronta?</button>
-                      <button type="button" role="tab" aria-selected={parte === 'raiox'} className={parte === 'raiox' ? 'on' : ''} onClick={() => setParte('raiox')}>Avaliar uso</button>
-                    </div>
-                    {parte === 'seg' ? (
-                      <SegmentoFuncoes key={l.id} loja={l} segmentoAtual={ctx.segmentos[l.id] ?? ''} servico={ctx.servico} avisar={ctx.avisar} aoMudar={(sg, fn) => ctx.mudouSegmento(l.id, sg, fn)} />
-                    ) : parte === 'pronta' ? (
-                      <LojaPronta key={l.id} loja={l} servico={ctx.servico} ultimo={ctx.uso[l.id]?.ultimo} avisar={ctx.avisar} />
-                    ) : parte === 'atend' ? (
-                      <Atendimentos ficha={f} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} />
-                    ) : !suporteLigado(l) && parte === 'raiox' ? (
-                      <p className="om-vazio">{l.nome} desligou o acesso do suporte do Orbitei em Equipe. Os números de uso só aparecem se a loja ligar de novo.</p>
-                    ) : parte === 'raiox' ? (
-                      <RaioXLoja loja={l} servico={ctx.servico} hoje={hoje} ultimo={ctx.uso[l.id]?.ultimo} produtos={ctx.uso[l.id]?.produtos} avisar={ctx.avisar} />
-                    ) : (
-                      <FichaEditor key={f.atualizado ?? 'nova'} ficha={f} cat={cat} hoje={hoje} salvar={ctx.salvarFicha} salvando={ctx.salvando} fundadores={fundadoresUsados(Object.values(ctx.fichas).filter((x) => x.loja !== l.id))} />
-                    )}
-                    <ExcluirLoja key={`x-${l.id}`} loja={l} ctx={ctx} />
-                  </div>
-                )}
               </div>
             );
           })}
+          {visiveis.length > mostra.length && (
+            <div className="omc-mais"><Button variant="secondary" onClick={() => setQuantas((n) => n + POR_VEZ)}>Mostrar mais ({visiveis.length - mostra.length})</Button></div>
+          )}
         </div>
       )}
     </section>
+  );
+}
+
+/** Um cliente só, aberto pela lista ou pelo endereço. */
+function UmCliente({ ctx, id, parte }: { ctx: Ctx; id: string; parte?: string }) {
+  const clientes = useClientes(ctx);
+  const c = clientes.find((x) => x.loja.id === id);
+  if (!ctx.lojas) return <section className="om-pagina"><Topo titulo="Cliente" /><Carregando ctx={ctx} /></section>;
+  if (!c)
+    return (
+      <section className="om-pagina">
+        <Empty icon="search" titulo="Cliente não encontrado" acoes={<NavLink to="/admin/lojas" className="om-link">Ver todos os clientes</NavLink>}>O link mudou ou a loja foi excluída.</Empty>
+      </section>
+    );
+  const l = c.loja;
+  const tom = PLANOS.find((p) => p.id === l.plano)?.tom ?? 'neutral';
+  return (
+    <PaginaCliente
+      key={id}
+      cliente={c}
+      cat={ctx.cat}
+      hoje={ctx.hoje}
+      avisos={c.avisos}
+      erros={ctx.erros[id] ?? []}
+      uso={ctx.uso[id]}
+      segmento={ctx.segmentos[id] ?? ''}
+      parte={ehParte(parte) ? parte : 'resumo'}
+      salvando={ctx.salvando}
+      fundadores={fundadoresUsados(Object.values(ctx.fichas).filter((x) => x.loja !== id))}
+      servico={ctx.servico}
+      logo={<IniLoja id={id} nome={l.nome} />}
+      situacaoSelect={
+        <select className={`om-sit om-sit-${tom}`} value={l.plano} disabled={ctx.mudando === id} aria-label={`Situação de ${l.nome}`} onChange={(e) => ctx.mudarSituacao(l, e.target.value as Plano)}>
+          {PLANOS.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+        </select>
+      }
+      excluir={<ExcluirLoja loja={l} ctx={ctx} />}
+      salvarFicha={ctx.salvarFicha}
+      salvarErros={(x) => ctx.salvarErros(id, x)}
+      mudouSegmento={(sg, fn) => ctx.mudouSegmento(id, sg, fn)}
+      entrar={() => ctx.entrar(l)}
+      avisar={ctx.avisar}
+    />
   );
 }
 

@@ -61,6 +61,11 @@ export interface Pagamento {
 export interface FichaCliente {
   /** id da loja */
   loja: string;
+  responsavel?: string;
+  /** CPF ou CNPJ */
+  documento?: string;
+  telefone?: string;
+  cidade?: string;
   planoId: string;
   extras: string[];
   /** valor combinado diferente (preço de fundador, desconto); vazio = soma do plano e extras */
@@ -90,6 +95,9 @@ export interface FichaCliente {
   emTeste?: boolean;
   atualizado?: string;
 }
+
+/** Cadastro do cliente, escrito pela equipe Orbitei (o que a loja preencheu em Minha loja fica com ela). */
+export const CADASTRO = ['responsavel', 'documento', 'telefone', 'cidade'] as const;
 
 export interface Atendimento {
   id: string;
@@ -413,6 +421,7 @@ export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
     inicio: dataOk(raw.inicio) || '2026-01-01',
     pagamentos,
     ...(Array.isArray(raw.pagadores) && raw.pagadores.length ? { pagadores: raw.pagadores.filter((x): x is string => typeof x === 'string').slice(-6).map((x) => x.slice(0, 80)) } : {}),
+    ...Object.fromEntries(CADASTRO.flatMap((k) => (txt(raw[k], 80).trim() ? [[k, txt(raw[k], 80).trim()]] : []))),
     obs: txt(raw.obs, 2000),
     ...(Array.isArray(raw.atendimentos)
       ? {

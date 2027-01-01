@@ -14,6 +14,7 @@ import { ehOminis, novoAcesso, papelDe, type Acesso, type Papel } from '../core/
 import { pode, podeGravar } from '../core/permissoes';
 import { LOJA_ID, COLECOES, COLECOES_GESTOR, DEL, INC, UNI, juntarCustos, juntarLista, type ItemColecao, type Op, type Raiz } from './modelo';
 import type { Parte } from './servico';
+import { codigosQueFaltam, errosDe, juntarErro, type CadastroLoja, type ErroLoja } from '../core/carteira';
 
 const DB = 'falso.db';
 const USU = 'falso.usuario';
@@ -513,6 +514,33 @@ export async function prazoDoLink(loja: string, ate: number | null): Promise<voi
   if (!c?.loja || !c.categorias?.length) return;
   const { ate: _a, ...resto } = c.loja;
   localStorage.setItem(k, JSON.stringify({ ...c, loja: ate ? { ...resto, ate } : resto }));
+}
+const ERROS = 'falso.erros';
+const erros = (): Record<string, ErroLoja[]> => JSON.parse(localStorage.getItem(ERROS) ?? '{}');
+export async function anotarErro(loja: string, e: ErroLoja): Promise<void> {
+  const t = erros();
+  localStorage.setItem(ERROS, JSON.stringify({ ...t, [loja]: juntarErro(t[loja] ?? [], e) }));
+}
+export async function lerErros(): Promise<Record<string, ErroLoja[]>> {
+  soOminis();
+  return Object.fromEntries(Object.entries(erros()).map(([k, l]) => [k, errosDe({ l })]));
+}
+export async function salvarErros(loja: string, l: ErroLoja[]): Promise<void> {
+  soOminis();
+  localStorage.setItem(ERROS, JSON.stringify({ ...erros(), [loja]: l }));
+}
+export async function darCodigos(lojas: Pick<Acesso, 'id' | 'criado' | 'codigo'>[]): Promise<Record<string, number>> {
+  soOminis();
+  const novos = Object.fromEntries(codigosQueFaltam(lojas, Number(localStorage.getItem('falso.codigos') ?? 0)).map((x) => [x.id, x.codigo]));
+  const d = ler();
+  for (const [id, codigo] of Object.entries(novos)) d[`acessos/${id}`] = { ...d[`acessos/${id}`], codigo };
+  localStorage.setItem(DB, JSON.stringify(d));
+  localStorage.setItem('falso.codigos', String(Math.max(Number(localStorage.getItem('falso.codigos') ?? 0), ...Object.values(novos))));
+  return novos;
+}
+export async function cadastroDaLoja(loja: string): Promise<CadastroLoja> {
+  const l = ler()[`lojas/${loja}/meta/loja`] as unknown as StoreInfo | undefined;
+  return { documento: l?.cnpj ?? '', telefone: await contatoDaLoja(loja), razao: l?.razaoSocial ?? '' };
 }
 export async function lerAviso(): Promise<unknown> {
   if (!usuario()) throw negado();

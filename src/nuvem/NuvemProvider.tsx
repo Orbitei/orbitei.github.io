@@ -1,5 +1,6 @@
 import { cardapioNoPlano, fidelidadeNoPlano, linkPausaEm, EMAIL_ORBITEI, podeTrocarLink, situacaoDoPlano } from '../core/plano';
-import { reportar } from '../monitor/erros';
+import { ouvirErros, reportar } from '../monitor/erros';
+import { VERSAO } from '../versao';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useApp, type AppState } from '../state/store';
 import { montarCardapio } from '../core/vitrine';
@@ -922,6 +923,22 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', ver);
     };
   }, [fase, comPrazo, verPlano]);
+
+  // erro do sistema com a loja aberta: fica avisado no cadastro dela, para o suporte ver antes de a loja reclamar
+  const avisados = useRef(new Map<string, number>());
+  useEffect(() => {
+    ouvirErros(({ m, o }) => {
+      const l = lojaRef.current;
+      const s = svc.current;
+      if (!l || !s || !l.equipe.includes(emailRef.current.toLowerCase())) return;
+      const k = `${l.id}|${o}|${m}`;
+      // o mesmo erro, no máximo a cada 10 minutos; e até 15 erros diferentes por vez que abre
+      if (Date.now() - (avisados.current.get(k) ?? 0) < 600_000 || avisados.current.size >= 15) return;
+      avisados.current.set(k, Date.now());
+      void s.anotarErro(l.id, { q: new Date().toISOString(), m, o, v: VERSAO, n: 1 }).catch(() => undefined);
+    });
+    return () => ouvirErros(null);
+  }, []);
 
   const escolher = (origem: 'nuvem' | 'aparelho') => {
     ir('conectado');

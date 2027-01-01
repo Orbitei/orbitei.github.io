@@ -4,6 +4,7 @@ import { formatBRL } from '../core/money';
 import { Tiquete } from '../components/Tiquete';
 import { avisoDaConta, COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, podeConfiar, porDia, RECOMENDADO, type Pacote, type PacotePago, type PlanosNaTela } from '../core/plano';
 import { linkZapTexto } from '../core/zapLink';
+import { codigoBR } from '../core/carteira';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { PagarPlano, podePagar } from '../components/PagarPlano';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
@@ -172,7 +173,8 @@ export default function Planos() {
           </div>
         </details>
       )}
-      <p className="muted">Subir de plano vale na hora. Descer vale a partir do próximo vencimento. Nada é apagado. O que ficou de fora fica guardado e volta inteiro se você voltar.</p>
+      {!!loja?.codigo && <p className="muted">Seu código de cliente no Orbitei: <strong>{codigoBR(loja.codigo)}</strong>. Informe ao falar com o suporte.</p>}
+      <p className="muted">Subir de plano vale assim que o pagamento é conferido. Descer vale a partir do próximo vencimento. Nada é apagado. O que ficou de fora fica guardado e volta inteiro se você voltar.</p>
       {p && pagando && <PagarPlano p={p} plano={pagando.plano} vaga={pagando.vaga} loja={nome} lojaId={loja?.id ?? ''} avisar={mandar} fechar={() => setPagando(null)} />}
     </div>
   );
