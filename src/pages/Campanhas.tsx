@@ -8,7 +8,7 @@ import { Button, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { historico } from '../core/clientes';
 import { aniversariantes, cartaoDe, fidelidadeDaLoja } from '../core/fidelidade';
-import { linkCardapio, vitrineDe } from '../core/vitrine';
+import { linkParaMandar, vitrineDe } from '../core/vitrine';
 import { cupomValendo, cuponsDe, textoCupom } from '../core/cupons';
 import { ehComida } from '../core/arteLoja';
 import { segmentoDe } from '../core/segmentos';
@@ -42,7 +42,7 @@ export default function Campanhas() {
   const [cupomId, setCupomId] = useState('');
   const cupom = cupons.find((c) => c.id === cupomId) ?? null;
   const [enviados, setEnviados] = useState<string[]>([]);
-  const link = linkCardapio(window.location.href, 'whatsapp');
+  const link = linkParaMandar(window.location.href, 'whatsapp');
 
   const clientes = config.clientes ?? [];
   const vendas = config.vendas ?? [];

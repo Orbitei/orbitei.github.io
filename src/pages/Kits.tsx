@@ -13,7 +13,7 @@ import { fotoProduto } from '../ui/foto';
 import type { KitCardapio, Product } from '../types';
 import { segmentoDe } from '../core/segmentos';
 import { contaKit, mensagemKit, novoKit, precoQuilo, sugerirChamadas, TIPOS_KIT, type Chamada } from '../core/kits';
-import { linkCardapio, vitrineDe } from '../core/vitrine';
+import { linkParaMandar, vitrineDe } from '../core/vitrine';
 import { formatBRL } from '../core/money';
 import { norm } from '../core/normalize';
 
@@ -41,7 +41,7 @@ export default function Kits() {
   const porGrama = useMemo(() => lista.produtos.filter((p) => precoQuilo(p) != null), [lista.produtos]);
   const conta = sel ? contaKit(sel, lista.produtos) : null;
   const chamadas = sel && conta ? sugerirChamadas(sel, conta, variacao) : [];
-  const link = linkCardapio(typeof window !== 'undefined' ? window.location.href : '');
+  const link = linkParaMandar(typeof window !== 'undefined' ? window.location.href : '');
   const escolhida: Chamada | null = chamadas.find((c) => c.titulo === sel?.chamada) ?? (sel?.chamada ? { jeito: '', titulo: sel.chamada, linha: '' } : chamadas[0] ?? null);
   const msg = sel && conta ? mensagemKit(sel, conta, escolhida, link) : '';
 

@@ -7,7 +7,7 @@ import { Empty, Indicadores, Notice } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import { plural } from '../core/plural';
-import { linkCardapio } from '../core/vitrine';
+import { linkParaMandar } from '../core/vitrine';
 import { linkZapTexto } from '../core/zapLink';
 import { diaLocal } from '../core/vendas';
 import { periodoAnterior, periodoDe, type Atalho } from '../core/relatorios';
@@ -66,7 +66,7 @@ export function MovimentoCardapio() {
     return [...vivos, ...antigos.filter((p) => !ids.has(p.id))];
   }, [vivos, antigos]);
   const m = useMemo(() => movimento(dias ?? {}, pedidos, periodo, hoje), [dias, pedidos, periodo, hoje]);
-  const link = linkCardapio(window.location.href, 'whatsapp');
+  const link = linkParaMandar(window.location.href, 'whatsapp');
 
   if (!ligado) return <Notice tone="info">Entre com a internet ligada para ver o movimento do seu cardápio.</Notice>;
   const max = Math.max(...m.origens.map((o) => o.visitas), 1);

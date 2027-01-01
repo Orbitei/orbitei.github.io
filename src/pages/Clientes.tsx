@@ -17,7 +17,7 @@ import { historico, mensagemSaudade, novoCliente } from '../core/clientes';
 import { aniversariantes, bolinhas, cartaoDe, FIDELIDADE_PADRAO, fidelidadeDaLoja, mensagemAniversario } from '../core/fidelidade';
 import { MoneyInput } from '../ui/ui';
 import { totaisOrcamento } from '../core/orcamentos';
-import { linkCardapio, normalizarWhatsapp, vitrineDe } from '../core/vitrine';
+import { linkParaMandar, normalizarWhatsapp, vitrineDe } from '../core/vitrine';
 import { conviteCupom, cupomValendo, cuponsDe } from '../core/cupons';
 import type { Cliente } from '../types';
 
@@ -78,7 +78,7 @@ function Cadastro({ abas }: { abas: ReactNode }) {
   const cuponsValendo = cuponsDe(vitrineDe(state.loja).cupons).filter((c) => cupomValendo(c));
   const [cupomVoltaId, setCupomVoltaId] = useState<string>('auto');
   const cupomVolta = cupomVoltaId === 'auto' ? cuponsValendo.find((c) => c.codigo === 'VOLTEI') ?? cuponsValendo[0] ?? null : cuponsValendo.find((c) => c.id === cupomVoltaId) ?? null;
-  const linkVolta = linkCardapio(typeof window !== 'undefined' ? window.location.href : '', 'whatsapp');
+  const linkVolta = linkParaMandar(typeof window !== 'undefined' ? window.location.href : '', 'whatsapp');
   const msgVolta = (c: Cliente, favorito?: string) => mensagemSaudade(c, state.loja.nomeFantasia, favorito) + conviteCupom(cupomVolta, linkVolta);
   const nunca = linhas.filter((l) => l.h.compras === 0);
   const doMes = linhas.filter((l) => l.h.ultima && l.h.ultima.slice(0, 7) === new Date().toISOString().slice(0, 7));

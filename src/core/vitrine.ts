@@ -1,7 +1,7 @@
 import { comparador } from './ordemCardapio';
 import { achadorDeBrinde, casaDe, casaParaCardapio, type DestaquePublicado } from './destaquesCasa';
 import { linkZapTexto } from './zapLink';
-import { divulgaDe } from './divulga';
+import { divulgaDe, linkDivulgar } from './divulga';
 import { ehNomeFotoG } from '../ui/foto';
 import { temaDe } from './temas';
 import { lerGrupos } from './combosCardapio';
@@ -239,6 +239,12 @@ export function linkCardapio(baseDoSistema: string, origem?: Origem): string {
   const busca = [LOJA_ID && `loja=${LOJA_ID}`, origem && `o=${origem}`].filter(Boolean).join('&');
   return `${base}cardapio/${busca ? `?${busca}` : ''}`;
 }
+
+/**
+ * O mesmo cardápio, no link que vai em mensagem: o curto, com a foto e a frase da loja na prévia do WhatsApp.
+ * Loja sem página fixa usa o completo.
+ */
+export const linkParaMandar = (baseDoSistema: string, origem?: Origem) => linkDivulgar(baseDoSistema, LOJA_ID, linkCardapio(baseDoSistema, origem), false, origem);
 
 export interface ItemCardapio {
   /** id do produto (para o pedido chegar certo no sistema) */
