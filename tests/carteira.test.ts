@@ -6,18 +6,21 @@ import type { Acesso } from '../src/core/lojas';
 const loja = (id: string, nome: string, o: Partial<Acesso> = {}): Acesso => ({ id, nome, dono: `${id}@x.com`, equipe: [`${id}@x.com`], papeis: {}, plano: 'ativo', criado: '2026-12-01T10:00:00Z', ...o });
 const cli = (l: Acesso, o: Partial<Cliente['ficha']> = {}, cadastro?: Cliente['cadastro']): Cliente => ({ loja: l, ficha: { ...fichaNova(l.id, l.criado, C), ...o }, cadastro });
 const lista = [
-  cli(loja('ze', 'Zé do Lanche', { codigo: 7 }), { documento: '11.222.333/0001-81', telefone: '(86) 99999-0007' }),
-  cli(loja('bar', 'Bar da Praça', { codigo: 12 }), { responsavel: 'Zélia Nunes', cidade: 'Parnaíba' }, { documento: '529.982.247-25', telefone: '', razao: '' }),
-  cli(loja('pizza12', 'Pizza Boa', { codigo: 3 })),
+  cli(loja('ze', 'Zé do Lanche', { codigo: 482913 }), { documento: '11.222.333/0001-81', telefone: '(86) 99999-0007' }),
+  cli(loja('bar', 'Bar da Praça', { codigo: 120345 }), { responsavel: 'Zélia Nunes', cidade: 'Parnaíba' }, { documento: '529.982.247-25', telefone: '', razao: '' }),
+  cli(loja('pizza12', 'Pizza Boa', { codigo: 777888 })),
 ];
 const acha = (b: string) => buscarClientes(lista, b).map((c) => c.loja.id);
 
 describe('carteira de clientes', () => {
-  it('código por ordem de cadastro, sem repetir número de loja excluída', () => {
-    const l = [loja('c', 'C', { criado: '2026-12-03T00:00:00Z' }), loja('a', 'A', { criado: '2026-12-01T00:00:00Z' }), loja('b', 'B', { codigo: 1 })];
-    expect(codigosQueFaltam(l, 5)).toEqual([{ id: 'a', codigo: 6 }, { id: 'c', codigo: 7 }]);
-    expect(codigosQueFaltam(l, 0)[0].codigo).toBe(2);
-    expect(codigoBR(7)).toBe('0007');
+  it('código de 6 números sorteado, sem repetir o de ninguém, nem de loja excluída', () => {
+    const l = [loja('a', 'A'), loja('b', 'B', { codigo: 200002 }), loja('c', 'C')];
+    const fila = [200001, 200002, 300000, 300000, 400000];
+    // 200001 era de uma loja excluída; 200002 é da B; o segundo 300000 acabou de sair
+    expect(codigosQueFaltam(l, [200001], () => fila.shift()!)).toEqual([{ id: 'a', codigo: 300000 }, { id: 'c', codigo: 400000 }]);
+    const muitos = codigosQueFaltam(Array.from({ length: 3000 }, (_, i) => loja(`l${i}`, 'L')), []).map((x) => x.codigo);
+    expect(new Set(muitos).size).toBe(3000);
+    expect(muitos.every((n) => /^\d{6}$/.test(codigoBR(n)))).toBe(true);
     expect(codigoBR(undefined)).toBe('');
   });
   it('busca: nome, depois CNPJ ou CPF, depois código, depois o resto', () => {
@@ -25,12 +28,12 @@ describe('carteira de clientes', () => {
     expect(acha('LANCHE')).toEqual(['ze']);
     expect(acha('11222333')).toEqual(['ze']);
     expect(acha('529.982')).toEqual(['bar']);
-    for (const b of ['7', '0007', '#7', 'código 7']) expect(acha(b)[0]).toBe('ze');
-    expect(acha('12')).toEqual(['bar', 'pizza12']); // código antes do link
+    for (const b of ['482913', '#482913', 'código 482913', '4829']) expect(acha(b)[0]).toBe('ze');
+    expect(acha('120')).toEqual(['bar']);
     expect(acha('parnaiba')).toEqual(['bar']);
     expect(acha('99999-0007')).toEqual(['ze']);
     expect(acha('+55 86 99999-0007')).toEqual(['ze']);
-    expect(buscarClientes([cli(loja('x', 'X', { codigo: 112 })), ...lista], '112').map((c) => c.loja.id)).toEqual(['ze', 'x']); // CNPJ antes do código
+    expect(buscarClientes([cli(loja('x', 'X', { codigo: 112220 })), ...lista], '112').map((c) => c.loja.id)).toEqual(['ze', 'x']); // CNPJ antes do código
     expect(acha('orbitei.com.br/pizza12')).toEqual(['pizza12']);
     expect(acha('')).toHaveLength(3);
     expect(acha('nada disso')).toEqual([]);

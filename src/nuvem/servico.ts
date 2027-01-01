@@ -691,24 +691,24 @@ export async function lerErros(): Promise<Record<string, ErroLoja[]>> {
 export async function salvarErros(loja: string, l: ErroLoja[]): Promise<void> {
   await (l.length ? setDoc(doc(db, 'erros', loja), { l }) : deleteDoc(doc(db, 'erros', loja)));
 }
-/** Ominis: dá o código de cliente a quem não tem, um por um, sem repetir mesmo com duas telas abertas. */
+/** Ominis: dá o código de cliente a quem não tem, sem repetir mesmo com duas telas abertas. */
 export async function darCodigos(lojas: Pick<Acesso, 'id' | 'criado' | 'codigo'>[]): Promise<Record<string, number>> {
   if (lojas.every((l) => l.codigo)) return {};
   const conta = doc(db, 'ominis', 'codigos');
   return runTransaction(db, async (t) => {
-    const ultimo = Number((await t.get(conta)).data()?.ultimo ?? 0);
-    const faltam = codigosQueFaltam(lojas, ultimo).slice(0, 200);
+    const lidos: unknown = (await t.get(conta)).data()?.usados;
+    const usados = Array.isArray(lidos) ? lidos.map(Number) : [];
+    const faltam = codigosQueFaltam(lojas, usados).slice(0, 200);
     const atuais = await Promise.all(faltam.map((f) => t.get(doc(db, 'acessos', f.id))));
     const novos: Record<string, number> = {};
-    // outra tela pode ter acabado de dar o código: vale o que já está lá
-    let n = (faltam[0]?.codigo ?? 1) - 1;
     faltam.forEach((f, i) => {
       if (!atuais[i].exists()) return;
+      // outra tela pode ter acabado de dar o código: vale o que já está lá
       const tem = Number(atuais[i].data()?.codigo ?? 0);
-      novos[f.id] = tem || ++n;
-      if (!tem) t.update(doc(db, 'acessos', f.id), { codigo: novos[f.id] });
+      novos[f.id] = tem || f.codigo;
+      if (!tem) t.update(doc(db, 'acessos', f.id), { codigo: f.codigo });
     });
-    t.set(conta, { ultimo: Math.max(ultimo, n, ...Object.values(novos)) });
+    t.set(conta, { usados: [...new Set([...usados, ...lojas.flatMap((l) => (l.codigo ? [l.codigo] : [])), ...Object.values(novos)])] });
     return novos;
   });
 }

@@ -531,11 +531,11 @@ export async function salvarErros(loja: string, l: ErroLoja[]): Promise<void> {
 }
 export async function darCodigos(lojas: Pick<Acesso, 'id' | 'criado' | 'codigo'>[]): Promise<Record<string, number>> {
   soOminis();
-  const novos = Object.fromEntries(codigosQueFaltam(lojas, Number(localStorage.getItem('falso.codigos') ?? 0)).map((x) => [x.id, x.codigo]));
+  const novos = Object.fromEntries(codigosQueFaltam(lojas, JSON.parse(localStorage.getItem('falso.codigos') ?? '[]')).map((x) => [x.id, x.codigo]));
   const d = ler();
   for (const [id, codigo] of Object.entries(novos)) d[`acessos/${id}`] = { ...d[`acessos/${id}`], codigo };
   localStorage.setItem(DB, JSON.stringify(d));
-  localStorage.setItem('falso.codigos', String(Math.max(Number(localStorage.getItem('falso.codigos') ?? 0), ...Object.values(novos))));
+  localStorage.setItem('falso.codigos', JSON.stringify([...JSON.parse(localStorage.getItem('falso.codigos') ?? '[]'), ...Object.values(novos)]));
   return novos;
 }
 export async function cadastroDaLoja(loja: string): Promise<CadastroLoja> {

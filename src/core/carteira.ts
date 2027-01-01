@@ -9,16 +9,21 @@ import type { Saude } from './raioX';
 
 // ----------------------------------------------------------------------- código
 
-/** 7 → "0007" */
-export const codigoBR = (n: number | undefined) => (n ? String(n).padStart(4, '0') : '');
+export const codigoBR = (n: number | undefined) => (n ? String(n) : '');
 
-/** Quem ainda não tem código ganha o próximo, na ordem do cadastro. Número usado nunca volta, nem de loja excluída. */
-export function codigosQueFaltam(lojas: Pick<Acesso, 'id' | 'criado' | 'codigo'>[], ultimo: number): { id: string; codigo: number }[] {
-  let n = Math.max(ultimo, 0, ...lojas.map((l) => l.codigo ?? 0));
+/** 6 números sorteados (100000 a 999999): não dá para adivinhar o de outro cliente nem saber quantos existem. */
+const sorteia = () => 100_000 + Math.floor(Math.random() * 900_000);
+/** Quem ainda não tem código ganha um sorteado. `usados` traz também os de lojas excluídas: número usado nunca volta. */
+export function codigosQueFaltam(lojas: Pick<Acesso, 'id' | 'codigo'>[], usados: number[], sorteio: () => number = sorteia): { id: string; codigo: number }[] {
+  const tem = new Set([...usados, ...lojas.map((l) => l.codigo ?? 0)]);
   return lojas
     .filter((l) => !l.codigo)
-    .sort((a, b) => (a.criado ?? '').localeCompare(b.criado ?? '') || a.id.localeCompare(b.id))
-    .map((l) => ({ id: l.id, codigo: ++n }));
+    .map((l) => {
+      let codigo = sorteio();
+      while (tem.has(codigo)) codigo = sorteio();
+      tem.add(codigo);
+      return { id: l.id, codigo };
+    });
 }
 
 // ----------------------------------------------------------------------- cadastro
@@ -72,7 +77,7 @@ export function achou(c: Cliente, busca: string): number | null {
   const nome = norm(c.loja.nome);
   if (nome.startsWith(b)) return 0;
   if (nome.includes(b)) return 1;
-  // "#7", "0007" e "código 7" são o mesmo cliente
+  // "#482913" e "código 482913" são o mesmo cliente; digitando o começo já aparece
   const cod = b.match(/^(?:#|cod(?:igo)?\.?\s*)?0*(\d{1,6})$/);
   const exato = !!cod && !!c.loja.codigo && c.loja.codigo === Number(cod[1]);
   const d = so(b);
@@ -81,7 +86,7 @@ export function achou(c: Cliente, busca: string): number | null {
   const doc = letrasENumeros(documentoDe(c));
   const bDoc = letrasENumeros(b);
   if ((numero || (bDoc.length >= 6 && /\d/.test(bDoc))) && (doc.startsWith(bDoc) || (bDoc.length > 4 && doc.includes(bDoc)))) return 2;
-  if (exato) return 3;
+  if (exato || (numero && d.length <= 6 && codigoBR(c.loja.codigo).startsWith(d))) return 3;
   if (numero && doc.includes(d)) return 4;
   const resto = [c.loja.id, c.loja.dono, ...(c.loja.equipe ?? []), c.ficha.responsavel ?? '', c.ficha.cidade ?? '', c.cadastro?.razao ?? ''];
   if (resto.some((t) => norm(t).includes(b))) return 5;

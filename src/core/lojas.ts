@@ -23,7 +23,7 @@ export interface Acesso {
   mensalidade?: { vence: string; valor: number };
   /** o dono avisou que pagou este vencimento: libera por 2 dias, uma vez só (as regras do banco conferem) */
   confianca?: { vence: string; em: string };
-  /** número do cliente, por ordem de cadastro. Só a equipe Orbitei grava, e não muda nem se repete */
+  /** número do cliente, 6 dígitos sorteados. Só a equipe Orbitei grava, e não muda nem se repete */
   codigo?: number;
   /** quando o dono aceitou os Termos de uso e a Política de privacidade, e qual versão */
   termos?: string;
