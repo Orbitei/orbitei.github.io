@@ -3,7 +3,7 @@ import { Button, Chip, Field, MoneyInput, NumberInput } from '../ui/ui';
 import { formatBRL } from '../core/money';
 import { newId } from '../core/normalize';
 import { zapCompleto, type CanalId } from '../core/canais';
-import { DIAS_ESSENCIAL, DIAS_PAUSA, EMAIL_ORBITEI } from '../core/plano';
+import { DIAS_ESSENCIAL, DIAS_LEVE, DIAS_PAUSA, EMAIL_ORBITEI } from '../core/plano';
 import { CARTOES, faltaNoPix, linkCartao, pixServe, type CartaoId, type PixOrbitei } from '../core/assinatura';
 import { useFeedback } from '../ui/feedback';
 import { CATALOGO_PADRAO,
@@ -43,7 +43,7 @@ export function SeloPagamento({ s, auto }: { s: Situacao; /** a loja avisa e blo
   if (s.tipo === 'em-dia') return <Chip tone="ok">Em dia · próximo {diaBR(s.proximo).slice(0, 5)}</Chip>;
   if (s.tipo === 'vence-logo') return <Chip tone="warn">{s.faltam === 0 ? 'Vence hoje' : `Vence em ${s.faltam} dia${s.faltam > 1 ? 's' : ''}`}</Chip>;
   const chip = <Chip tone="bad">{`Atrasada ${s.dias} dia${s.dias === 1 ? '' : 's'}`}</Chip>;
-  const acao = auto ? (s.dias >= DIAS_PAUSA ? 'Conferir a pausa' : s.dias >= DIAS_ESSENCIAL ? 'No essencial' : '') : s.acao === 'pausar' ? 'Hora de pausar' : s.acao === 'lembrar' ? 'Mandar lembrete' : '';
+  const acao = auto ? (s.dias >= DIAS_PAUSA ? 'Conferir a pausa' : s.dias >= DIAS_ESSENCIAL ? 'No essencial' : s.dias >= DIAS_LEVE ? 'Telas fechadas' : '') : s.acao === 'pausar' ? 'Hora de pausar' : s.acao === 'lembrar' ? 'Mandar lembrete' : '';
   return acao ? (
     <span className="om-pag-cel">
       {chip}
@@ -112,7 +112,7 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0
         </label>
         <label className="check">
           <input type="checkbox" checked={!!f.automatico} onChange={(e) => setF((x) => { const { automatico: _a, ...r } = x; return e.target.checked ? { ...r, automatico: true } : r; })} />
-          <span>Avisar e bloquear sozinho <span className="muted small">Avisa 3 dias antes. Com {DIAS_ESSENCIAL} dias de atraso fica no essencial, com {DIAS_PAUSA} o link pausa.</span></span>
+          <span>Avisar e bloquear sozinho <span className="muted small">Avisa 3 dias antes. Atraso: com {DIAS_LEVE} dias fecha relatórios, artes e ofertas; com {DIAS_ESSENCIAL} fica no essencial; com {DIAS_PAUSA} o link pausa.</span></span>
         </label>
         <Field label="Cobrança">
           {(id) => (

@@ -35,8 +35,8 @@ export type SituacaoPlano =
   | { fase: 'escolher'; pacote: 'completo'; resta: number }
   /** `conta` = parou por mensalidade em aberto (sem ela: teste que acabou, ou a equipe pausou) */
   | { fase: 'parado'; pacote: 'parado'; conta?: Conta }
-  /** `essencial` = mensalidade atrasada: só o que guarda e recebe pedido */
-  | { fase: 'assinante'; pacote: PacotePago; conta?: Conta; essencial?: true };
+  /** `etapa` = mensalidade atrasada: o que fecha cresce aos poucos. `confianca` = o dono disse que pagou e está em conferência */
+  | { fase: 'assinante'; pacote: PacotePago; conta?: Conta; etapa?: 'leve' | 'essencial'; confianca?: true };
 
 /** dias = quanto passou do vencimento (negativo = ainda vai vencer) */
 export interface Conta {
@@ -46,9 +46,17 @@ export interface Conta {
 }
 /** antes do vencimento, quando o aviso começa */
 export const DIAS_ANTES = 3;
-/** atraso: com estes dias o painel fica no essencial; com estes outros, o link pausa */
+/** atraso, em dias: fecham as vantagens; depois fica só o essencial; depois o link pausa */
+export const DIAS_LEVE = 5;
 export const DIAS_ESSENCIAL = 10;
-export const DIAS_PAUSA = 20;
+export const DIAS_PAUSA = 15;
+/** "Já paguei": a loja volta na hora por este tempo, uma vez por vencimento, enquanto o Pix é conferido */
+export const HORAS_CONFIANCA = 48;
+export interface Confianca {
+  vence: string;
+  em: string;
+}
+export const podeConfiar = (s: SituacaoPlano, c?: Confianca) => (s.fase === 'parado' || (s.fase === 'assinante' && !!s.etapa)) && !!s.conta && c?.vence !== s.conta.vence;
 /** Cada etapa começa às 6h (Brasília), nunca no meio da noite de vendas. */
 function contaDe(m: Acesso['mensalidade'], agora: number): Conta | undefined {
   const seis = Date.parse(`${m?.vence ?? ''}T09:00:00Z`);
@@ -64,7 +72,7 @@ export function pausaEm(a: Pick<Acesso, 'plano' | 'criado' | 'termosVersao'> | n
   return seis < fim ? seis + 864e5 : seis;
 }
 
-export function situacaoDoPlano(a: Pick<Acesso, 'plano' | 'criado' | 'pacote' | 'termosVersao' | 'mensalidade'> | null | undefined, agora = Date.now()): SituacaoPlano {
+export function situacaoDoPlano(a: Pick<Acesso, 'plano' | 'criado' | 'pacote' | 'termosVersao' | 'mensalidade'> | null | undefined, agora = Date.now(), confianca?: Confianca): SituacaoPlano {
   if (!a) return { fase: 'livre', pacote: 'completo' };
   // a equipe Orbitei pausou (atraso ou saída). Loja de antes dos planos segue como estava
   if (a.plano === 'pausado' && (ehPacote(a.pacote) || a.criado >= INICIO_PLANOS)) return { fase: 'parado', pacote: 'parado' };
@@ -72,8 +80,10 @@ export function situacaoDoPlano(a: Pick<Acesso, 'plano' | 'criado' | 'pacote' | 
     if (!ehPacote(a.pacote)) return { fase: 'livre', pacote: 'completo' };
     const conta = contaDe(a.mensalidade, agora);
     if (!conta) return { fase: 'assinante', pacote: a.pacote };
+    const desde = agora - Date.parse(confianca?.em ?? '');
+    if (conta.dias >= DIAS_LEVE && confianca?.vence === conta.vence && desde >= 0 && desde < HORAS_CONFIANCA * 36e5) return { fase: 'assinante', pacote: a.pacote, conta, confianca: true };
     if (conta.dias >= DIAS_PAUSA) return { fase: 'parado', pacote: 'parado', conta };
-    return { fase: 'assinante', pacote: a.pacote, conta, ...(conta.dias >= DIAS_ESSENCIAL ? { essencial: true as const } : {}) };
+    return { fase: 'assinante', pacote: a.pacote, conta, ...(conta.dias >= DIAS_ESSENCIAL ? { etapa: 'essencial' as const } : conta.dias >= DIAS_LEVE ? { etapa: 'leve' as const } : {}) };
   }
   const pausa = pausaEm(a);
   if (pausa === null) return { fase: 'livre', pacote: 'completo' };
@@ -104,11 +114,14 @@ export const TELAS_PLANO: { rota: string; nome: string; texto: string; desde: Pa
 const ABRE_PARADA = ['/', '/planos', '/equipe', '/excel'];
 /** Mensalidade atrasada: receber pedido, cuidar do cardápio e guardar os dados. O resto espera, guardado. */
 const ABRE_ESSENCIAL = [...ABRE_PARADA, '/pedidos', '/produtos', '/categorias', '/adicionais', '/pagina', '/loja'];
-const ESPERA: (typeof TELAS_PLANO)[number] = { rota: '', nome: 'Esta tela volta com o pagamento', texto: 'A mensalidade está em aberto. Pedidos, produtos e o link continuam funcionando. O que você tem aqui está guardado.', desde: 'parado' };
+/** Primeiro fecham as vantagens: o dia a dia (pedidos, cozinha, PDV, clientes, contas) segue igual. */
+const FECHA_LEVE = ['/relatorios', '/posta-ai', '/campanhas', '/ficha', '/precificacao', '/lotes', '/automacao', '/kits', '/pdf', '/etiquetas', '/orcamento', '/importar', '/trazer-cardapio'];
+const ESPERA: (typeof TELAS_PLANO)[number] = { rota: '', nome: 'Esta tela volta com o pagamento', texto: 'A mensalidade está em aberto. Pedidos, produtos e o link continuam. O que você tem aqui está guardado.', desde: 'parado' };
 const PARADA: (typeof TELAS_PLANO)[number] = { rota: '', nome: 'Sua loja está pausada', texto: 'Escolha um plano para voltar a usar. Nada foi apagado: produtos, vendas e clientes voltam como estavam.', desde: 'entrada' };
-export function telaTrancada(caminho: string, pacote: Pacote, essencial = false) {
-  if (essencial && pacote !== 'parado') {
-    const r = caminho.split('?')[0];
+export function telaTrancada(caminho: string, pacote: Pacote, etapa?: 'leve' | 'essencial') {
+  const r = caminho.split('?')[0];
+  if (etapa === 'leve' && FECHA_LEVE.some((x) => r === x || r.startsWith(`${x}/`))) return ESPERA;
+  if (etapa === 'essencial' && pacote !== 'parado') {
     return r.startsWith('/admin') || r.startsWith('/ominis') || ABRE_ESSENCIAL.some((x) => r === x || (x !== '/' && r.startsWith(`${x}/`))) ? null : ESPERA;
   }
   if (pacote === 'parado') return ABRE_PARADA.includes(caminho.split('?')[0]) || caminho.startsWith('/admin') || caminho.startsWith('/ominis') ? null : PARADA;
@@ -228,8 +241,12 @@ export function avisoDaConta(s: SituacaoPlano): { titulo: string; texto: string 
   const c = s.fase === 'assinante' || s.fase === 'parado' ? s.conta : undefined;
   if (!c || c.dias < -DIAS_ANTES) return null;
   if (s.fase === 'parado') return { titulo: 'Sua loja está pausada', texto: 'O link não recebe pedidos. Nada foi apagado: pague e tudo volta como estava.' };
+  const dia = (n: number) => diaMes(maisDias(c.vence, n));
+  if (s.fase !== 'assinante') return null;
+  if (s.confianca) return { titulo: 'Estamos conferindo o seu Pix', texto: 'Tudo voltou por 2 dias, enquanto a gente dá baixa.' };
+  if (s.etapa === 'leve') return { titulo: 'Algumas telas fecharam', texto: s.pacote === 'entrada' ? `Combos, cupons e PDF voltam com o pagamento. Sem ele, o link pausa dia ${dia(DIAS_PAUSA)}.` : `${s.pacote === 'completo' ? 'Relatórios, artes e ofertas' : 'Ofertas, orçamentos e PDF'} voltam com o pagamento. Dia ${dia(DIAS_ESSENCIAL)} fica só o essencial.` };
   if (c.dias >= DIAS_ESSENCIAL) return { titulo: 'Seu Orbitei está no essencial', texto: `Pedidos, produtos e o link continuam. O resto volta com o pagamento. Sem ele, o link pausa dia ${diaMes(maisDias(c.vence, DIAS_PAUSA))}.` };
-  if (c.dias >= 1) return { titulo: `Sua mensalidade venceu dia ${diaMes(c.vence)}`, texto: `Tudo continua funcionando até dia ${diaMes(maisDias(c.vence, DIAS_ESSENCIAL - 1))}.` };
+  if (c.dias >= 1) return { titulo: `Sua mensalidade venceu dia ${diaMes(c.vence)}`, texto: `Tudo continua funcionando até dia ${dia(DIAS_LEVE - 1)}.` };
   return { titulo: c.dias === 0 ? 'Sua mensalidade vence hoje' : `Sua mensalidade vence dia ${diaMes(c.vence)}`, texto: 'Pague no Pix, sem sair daqui.' };
 }
 export const mensagemPagueiMes = (loja: string, valor: string, vence: string) => `Oi! Paguei a mensalidade do Orbitei da loja ${loja}: ${valor} no Pix, vencimento ${diaMes(vence)}.`;

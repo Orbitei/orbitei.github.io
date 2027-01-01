@@ -14,7 +14,7 @@ export function podePagar(p: PlanosNaTela, plano: PacotePago, vaga?: number): bo
 }
 
 /** Pagar o plano escolhido: Pix com o valor certo ou cartão, na página de quem processa. */
-export function PagarPlano({ p, plano, vaga, conta, loja, lojaId, avisar, fechar }: { p: PlanosNaTela; plano: PacotePago; vaga?: number; /** mensalidade em aberto: só o valor desta loja, no Pix */ conta?: { valor: number; vence: string }; loja: string; lojaId: string; avisar: (texto: string) => string; fechar: () => void }) {
+export function PagarPlano({ p, plano, vaga, conta, loja, lojaId, avisar, liberar, fechar }: { p: PlanosNaTela; plano: PacotePago; vaga?: number; /** mensalidade em aberto: só o valor desta loja, no Pix */ conta?: { valor: number; vence: string }; loja: string; lojaId: string; avisar: (texto: string) => string; /** loja com telas fechadas: "Já paguei" libera na hora, uma vez */ liberar?: () => void; fechar: () => void }) {
   const { toast } = useFeedback();
   const cartao = conta ? undefined : p.cartao?.[vaga ? 'primeiros' : plano];
   const [ano, setAno] = useState(false);
@@ -63,8 +63,8 @@ export function PagarPlano({ p, plano, vaga, conta, loja, lojaId, avisar, fechar
           )
         )}
         <div className="pg-depois">
-          <p><strong>Já pagou?</strong> Avise, e a gente confere e {conta ? 'dá baixa' : 'libera o plano'}.</p>
-          <a className="pg-avisar" href={avisar(conta ? mensagemPagueiMes(loja, reais(valor), conta.vence) : mensagemPaguei(loja, plano, reais(valor), forma, noAno))} target="_blank" rel="noopener noreferrer">Já paguei</a>
+          <p><strong>Já pagou?</strong> {liberar ? 'Avise, e tudo volta agora por 2 dias, enquanto a gente confere.' : `Avise, e a gente confere e ${conta ? 'dá baixa' : 'libera o plano'}.`}</p>
+          <a className="pg-avisar" href={avisar(conta ? mensagemPagueiMes(loja, reais(valor), conta.vence) : mensagemPaguei(loja, plano, reais(valor), forma, noAno))} target="_blank" rel="noopener noreferrer" onClick={liberar}>Já paguei</a>
         </div>
       </div>
     </Modal>

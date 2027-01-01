@@ -891,6 +891,8 @@ export interface Settings {
   mostrarTudo?: boolean;
   /** loja nova: o dono pediu o menu inteiro antes da hora */
   menuInteiro?: boolean;
+  /** o dono avisou que pagou a mensalidade deste vencimento: libera por 2 dias, uma vez */
+  confianca?: { vence: string; em: string };
   /** peças que a loja ligou ou desligou (Ajustes → Funções da loja) */
   pecas?: Partial<Record<import('./core/segmentos').FuncaoId, boolean>>;
   /** automação (beta): webhook que recebe avisos de pedidos */

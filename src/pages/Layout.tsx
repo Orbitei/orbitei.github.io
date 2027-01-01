@@ -109,8 +109,8 @@ export default function Layout() {
   const itensMenu = menuDa(papel, ligadas, state.config.segmento, comida).map((x) => (semPlanos && ehFamilia(x) ? { ...x, itens: x.itens.filter((n) => n.to !== '/planos') } : x));
   // loja nova começa com o essencial; a busca e "Mostrar tudo" chegam ao resto
   const nivel = useNivelDaLoja();
-  // no essencial o menu mostra só o que abre
-  const abertos = plano.essencial ? itensMenu.flatMap((x): typeof itensMenu => { if (!ehFamilia(x)) return plano.trancada(x.to) ? [] : [x]; const itens = x.itens.filter((t) => !plano.trancada(t.to)); return itens.length ? [{ ...x, itens }] : []; }) : itensMenu;
+  // com a mensalidade atrasada, o menu mostra só o que abre
+  const abertos = plano.etapa ? itensMenu.flatMap((x): typeof itensMenu => { const fecha = (to: string) => plano.trancada(to)?.desde === 'parado'; if (!ehFamilia(x)) return fecha(x.to) ? [] : [x]; const itens = x.itens.filter((t) => !fecha(t.to)); return itens.length ? [{ ...x, itens }] : []; }) : itensMenu;
   const noMenu = menuCurto(abertos, nivel, plano.situacao.fase !== 'teste' || plano.situacao.faltam <= 5);
   // uma família aberta por vez; ao mudar de tela, abre a família dela
   const daTela = familiaDe(noMenu, pathname);
@@ -177,7 +177,7 @@ export default function Layout() {
       <Icon name={n.icon} />
       <span>{n.label}</span>
       {selo(n.to)}
-      {plano.situacao.fase !== 'parado' && !plano.essencial && plano.trancada(n.to) && <em className="nav-plus" title={`Do plano ${NOME_PACOTE[plano.trancada(n.to)!.desde]}`}><span className="sr-only">do plano {NOME_PACOTE[plano.trancada(n.to)!.desde]}</span></em>}
+      {plano.situacao.fase !== 'parado' && plano.trancada(n.to) && <em className="nav-plus" title={`Do plano ${NOME_PACOTE[plano.trancada(n.to)!.desde]}`}><span className="sr-only">do plano {NOME_PACOTE[plano.trancada(n.to)!.desde]}</span></em>}
     </NavLink>
   );
   /** Abre a família e, se as telas dela ficarem abaixo da borda, rola o menu até elas. */

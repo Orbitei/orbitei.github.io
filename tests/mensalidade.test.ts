@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoDaConta, pausaEm, situacaoDoPlano, telaTrancada } from '../src/core/plano';
+import { avisoDaConta, pausaEm, podeConfiar, situacaoDoPlano, telaTrancada } from '../src/core/plano';
 import { CATALOGO_PADRAO as C, encerrarPausa, fichaNova, mensalidadeDaLoja, mesAPagar, registrarPagamento, situacao, type FichaCliente } from '../src/core/comercial';
 
 const loja = { plano: 'ativo' as const, criado: '2027-01-01T12:00:00Z', pacote: 'plus' as const, termosVersao: '2026-12-31.2', mensalidade: { vence: '2027-02-16', valor: 7990 } };
@@ -10,20 +10,32 @@ describe('mensalidade atrasada: o sistema cuida sozinho', () => {
     expect(avisoDaConta(em('2027-02-10'))).toBeNull();
     expect(avisoDaConta(em('2027-02-13'))!.titulo).toBe('Sua mensalidade vence dia 16/02');
     expect(avisoDaConta(em('2027-02-16'))!.titulo).toBe('Sua mensalidade vence hoje');
-    expect(avisoDaConta(em('2027-02-20'))).toEqual({ titulo: 'Sua mensalidade venceu dia 16/02', texto: 'Tudo continua funcionando até dia 25/02.' });
-    expect(em('2027-02-25')).toMatchObject({ fase: 'assinante', pacote: 'plus' });
-    expect('essencial' in em('2027-02-25')).toBe(false);
+    expect(avisoDaConta(em('2027-02-18'))).toEqual({ titulo: 'Sua mensalidade venceu dia 16/02', texto: 'Tudo continua funcionando até dia 20/02.' });
+    expect(em('2027-02-20')).not.toHaveProperty('etapa');
   });
-  it('10 dias: essencial; 20 dias: pausa. Sempre às 6h, nunca de noite', () => {
-    expect('essencial' in em('2027-02-26', '03:30')).toBe(false); // 0h30 em Brasília
-    expect(em('2027-02-26', '09:00')).toMatchObject({ fase: 'assinante', essencial: true });
-    expect(avisoDaConta(em('2027-02-27'))!.texto).toContain('o link pausa dia 08/03');
-    expect(em('2027-03-08', '08:59').fase).toBe('assinante');
-    expect(em('2027-03-08', '09:00').fase).toBe('parado');
+  it('5 dias: fecham as vantagens; 10: essencial; 15: pausa. Sempre às 6h, nunca de noite', () => {
+    expect(em('2027-02-21', '03:30')).not.toHaveProperty('etapa'); // 0h30 em Brasília
+    expect(em('2027-02-21', '09:00')).toMatchObject({ etapa: 'leve' });
+    expect(em('2027-02-26', '09:00')).toMatchObject({ etapa: 'essencial' });
+    expect(avisoDaConta(em('2027-02-27'))!.texto).toContain('o link pausa dia 03/03');
+    expect(em('2027-03-03', '08:59').fase).toBe('assinante');
+    expect(em('2027-03-03', '09:00').fase).toBe('parado');
   });
-  it('no essencial ficam pedidos, produtos, a loja e as cópias; o resto espera', () => {
-    for (const r of ['/', '/pedidos', '/produtos', '/produtos/x', '/loja', '/excel', '/planos', '/equipe']) expect(telaTrancada(r, 'entrada', true)).toBeNull();
-    for (const r of ['/vendas', '/relatorios', '/posta-ai', '/clientes', '/cozinha', '/pdf']) expect(telaTrancada(r, 'entrada', true)?.texto).toMatch(/guardado/);
+  it('o que fecha em cada etapa', () => {
+    for (const r of ['/pedidos', '/vendas', '/cozinha', '/clientes', '/contas', '/produtos']) expect(telaTrancada(r, 'plus', 'leve')).toBeNull();
+    for (const r of ['/relatorios', '/posta-ai', '/kits', '/pdf', '/orcamento']) expect(telaTrancada(r, 'plus', 'leve')?.texto).toMatch(/guardado/);
+    for (const r of ['/', '/pedidos', '/produtos', '/produtos/x', '/pagina', '/loja', '/excel', '/planos', '/equipe']) expect(telaTrancada(r, 'entrada', 'essencial')).toBeNull();
+    for (const r of ['/vendas', '/relatorios', '/clientes', '/cozinha', '/pdf']) expect(telaTrancada(r, 'entrada', 'essencial')?.texto).toMatch(/guardado/);
+  });
+  it('"Já paguei" libera por 2 dias, uma vez por vencimento', () => {
+    const t = Date.parse('2027-03-05T15:00:00Z');
+    const parada = situacaoDoPlano(loja, t);
+    expect(podeConfiar(parada)).toBe(true);
+    const c = { vence: '2027-02-16', em: '2027-03-05T14:59:00Z' };
+    expect(situacaoDoPlano(loja, t, c)).toMatchObject({ fase: 'assinante', pacote: 'plus', confianca: true });
+    expect(situacaoDoPlano(loja, t + 49 * 36e5, c).fase).toBe('parado');
+    expect(podeConfiar(parada, c)).toBe(false);
+    expect(podeConfiar(em('2027-02-18'))).toBe(false);
   });
   it('quem paga nunca tem o link com data para pausar', () => {
     expect(pausaEm(loja)).toBeNull();
@@ -50,10 +62,10 @@ describe('o vencimento sai da ficha', () => {
     expect(mensalidadeDaLoja(registrarPagamento(a, '2027-01', 79900, '2027-01-16'), C)).toEqual({ vence: '2028-01-16', valor: 79900 });
   });
   it('voltou depois de pausar: paga um mês só, e o tempo parado fica de fora', () => {
-    const hoje = '2027-03-20'; // venceu 16/01, pausou 05/02
+    const hoje = '2027-03-20'; // venceu 16/01, pausou 31/01
     expect(situacao(nova, hoje, C)).toMatchObject({ tipo: 'atrasado', meses: 1 });
     const f = encerrarPausa(nova, hoje);
-    expect(f.pausas).toEqual([{ de: '2027-02-05', ate: hoje }]);
+    expect(f.pausas).toEqual([{ de: '2027-01-31', ate: hoje }]);
     const pago = registrarPagamento(f, mesAPagar(f, hoje, C), 7990, hoje);
     expect(mensalidadeDaLoja(pago, C)!.vence).toBe('2027-04-16');
     expect(situacao(pago, hoje, C).tipo).toBe('em-dia');

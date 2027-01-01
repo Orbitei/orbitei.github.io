@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { LOJA_ID } from '../core/lojaAtual';
 import { conviteDoDia, DIAS_ANTES, CONVITES, CONVITES_CARDAPIO, NOME_PACOTE, type Pacote } from '../core/plano';
 import { useNuvem } from '../nuvem/NuvemProvider';
@@ -65,15 +65,17 @@ export function Convite() {
 
 /** No lugar de uma tela ou parte que é de um plano maior. */
 export function DePlanoMaior({ nome, texto, parte, desde = 'completo' }: { nome: string; texto: string; parte?: boolean; desde?: Pacote }) {
-  const { situacao, essencial } = usePlano();
+  const { situacao, etapa, trancada } = usePlano();
+  const { pathname } = useLocation();
   const { papel } = useNuvem();
-  const conta = essencial || (situacao.fase === 'parado' && !!situacao.conta);
+  // tela fechada pelo atraso, e não pelo plano
+  const conta = (!!etapa && trancada(pathname)?.desde === 'parado') || (situacao.fase === 'parado' && !!situacao.conta);
   const T = parte ? 'h2' : 'h1';
   const corpo = (
     <section className="card do-completo">
       <T>{nome}</T>
       <p>{texto}</p>
-      {situacao.fase !== 'parado' && !essencial && <p>{desde === 'completo' ? 'Faz parte do plano Completo.' : `Vem a partir do plano ${NOME_PACOTE[desde]}.`} O que você já tinha aqui continua guardado.</p>}
+      {situacao.fase !== 'parado' && !conta && <p>{desde === 'completo' ? 'Faz parte do plano Completo.' : `Vem a partir do plano ${NOME_PACOTE[desde]}.`} O que você já tinha aqui continua guardado.</p>}
       {conta ? papel === 'dono' ? <Link to="/planos?pagar=mes" className="btn btn-primary">Pagar</Link> : <p>Fale com o dono da loja.</p> : <Link to="/planos" className="btn btn-primary">Ver planos</Link>}
     </section>
   );

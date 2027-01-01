@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { avisoDaConta, DIAS_ESSENCIAL } from '../core/plano';
+import { avisoDaConta, DIAS_LEVE } from '../core/plano';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { usePlano } from '../ui/plano';
 import './planos.css';
@@ -15,13 +15,14 @@ export function AvisoMensalidade() {
   const a = avisoDaConta(situacao);
   const dias = situacao.fase === 'assinante' || situacao.fase === 'parado' ? situacao.conta?.dias ?? 0 : 0;
   if (!a || pathname === '/planos') return null;
-  if (papel !== 'dono') return dias < DIAS_ESSENCIAL ? null : <p className="convite" role="status"><span>Algumas telas estão fechadas agora. Fale com o dono da loja.</span></p>;
+  const fechou = dias >= DIAS_LEVE && !(situacao.fase === 'assinante' && situacao.confianca);
+  if (papel !== 'dono') return !fechou ? null : <p className="convite" role="status"><span>Algumas telas estão fechadas agora. Fale com o dono da loja.</span></p>;
   // antes de atrasar, o aviso fica só na primeira tela
   if (dias < 1 && pathname !== '/') return null;
   return (
-    <p className={`convite conta ${dias >= DIAS_ESSENCIAL ? 'forte' : ''}`} role="status">
+    <p className={`convite conta ${fechou ? 'forte' : ''}`} role="status">
       <span><strong>{a.titulo}.</strong> {a.texto}</span>
-      <Link to="/planos?pagar=mes">Pagar</Link>
+      {(fechou || dias < DIAS_LEVE) && <Link to="/planos?pagar=mes">Pagar</Link>}
     </p>
   );
 }

@@ -611,7 +611,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   }, [fase, lojaNova, abrir]);
 
   // pausou ou voltou: o link do cliente acompanha
-  const pacoteNoLink = loja ? situacaoDoPlano(loja).pacote : '';
+  const pacoteNoLink = loja ? situacaoDoPlano(loja, Date.now(), state.config.confianca).pacote : '';
   // o catálogo do cliente se atualiza sozinho (só nome, categoria e preço)
   useEffect(() => {
     if (fase !== 'conectado' || linkAntigo || lojaEmBranco(state.loja) || !podePublicar(lojaRef.current, emailRef.current)) return;
@@ -621,7 +621,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       const aberta = lojaRef.current?.id;
       const logo = await logoLeve(state.loja.logo);
       if (!vivo || faseRef.current !== 'conectado' || lojaRef.current?.id !== aberta) return;
-      const { pacote } = situacaoDoPlano(lojaRef.current);
+      const { pacote } = situacaoDoPlano(lojaRef.current, Date.now(), state.config.confianca);
       const inteiro = montarCardapio(state.lista, state.loja, logo, new Date(), { vendas: state.config.vendas, lotes: state.config.lotes, pix: dadosPix(cfgOrcamento(state.config.orcamentoCfg)), fidelidade: fidelidadeNoPlano(state.config.fidelidade, pacote), restaurante: state.config.restaurante }).arquivo;
       const arquivo = cardapioNoPlano(inteiro, pacote, pausaEm(lojaRef.current));
       const chave = JSON.stringify({ ...arquivo, gerado: '' });

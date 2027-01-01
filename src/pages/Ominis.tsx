@@ -1,5 +1,5 @@
 import { canaisPublicos } from '../core/canais';
-import { DIAS_ESSENCIAL, DIAS_PAUSA, ehPacote, situacaoDoPlano } from '../core/plano';
+import { DIAS_ESSENCIAL, DIAS_LEVE, DIAS_PAUSA, ehPacote, situacaoDoPlano } from '../core/plano';
 import LojaPronta from '../components/LojaPronta';
 import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
@@ -936,7 +936,7 @@ function Pagamentos({ ctx }: { ctx: Ctx }) {
   });
   const diasAtraso = (x: (typeof itens)[number]) => (x.s.tipo === 'atrasado' ? x.s.dias : 0);
   const grupos = [
-    { id: 'atr', titulo: 'Atrasadas', nota: `O sistema avisa sozinho. Com ${DIAS_ESSENCIAL} dias fica no essencial, com ${DIAS_PAUSA} o link pausa.`, lista: itens.filter((x) => x.s.tipo === 'atrasado').sort((a, b) => diasAtraso(b) - diasAtraso(a)) },
+    { id: 'atr', titulo: 'Atrasadas', nota: `O sistema avisa sozinho. Com ${DIAS_LEVE} dias fecha as vantagens, com ${DIAS_ESSENCIAL} fica no essencial, com ${DIAS_PAUSA} o link pausa.`, lista: itens.filter((x) => x.s.tipo === 'atrasado').sort((a, b) => diasAtraso(b) - diasAtraso(a)) },
     { id: 'logo', titulo: 'Vencem logo', nota: 'Nos próximos 3 dias.', lista: itens.filter((x) => x.s.tipo === 'vence-logo') },
     { id: 'dia', titulo: 'Em dia', nota: 'Já pagaram o mês.', lista: itens.filter((x) => x.s.tipo === 'em-dia') },
     { id: 'decidir', titulo: 'Teste acabou', nota: 'Falta a loja decidir. Não conta como receita nem atraso.', lista: itens.filter((x) => x.s.tipo === 'decidir') },

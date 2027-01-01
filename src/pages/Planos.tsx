@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { formatBRL } from '../core/money';
 import { Tiquete } from '../components/Tiquete';
-import { avisoDaConta, COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, RECOMENDADO, type Pacote, type PacotePago, type PlanosNaTela } from '../core/plano';
+import { avisoDaConta, COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, podeConfiar, porDia, RECOMENDADO, type Pacote, type PacotePago, type PlanosNaTela } from '../core/plano';
 import { linkZapTexto } from '../core/zapLink';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { PagarPlano, podePagar } from '../components/PagarPlano';
 import { useDocumentTitle, useFeedback } from '../ui/feedback';
+import { useApp } from '../state/store';
 import { usePlano } from '../ui/plano';
 import { PageHeader } from '../ui/ui';
 import bloco from '../assets/planos-bloco.webp';
@@ -33,6 +34,7 @@ export default function Planos() {
   useDocumentTitle('Planos');
   const { loja, servico, papel, verPlano } = useNuvem();
   const { toast } = useFeedback();
+  const { state, act } = useApp();
   const [params, setParams] = useSearchParams();
   const { situacao: s } = usePlano();
   const [p, setP] = useState<PlanosNaTela | null>(null);
@@ -74,7 +76,7 @@ export default function Planos() {
           </div>
         </section>
       )}
-      {p && conta && pagarMes && <PagarPlano p={p} plano={loja?.pacote ?? 'completo'} conta={conta} loja={nome} lojaId={loja?.id ?? ''} avisar={mandar} fechar={() => pagarConta(false)} />}
+      {p && conta && pagarMes && <PagarPlano p={p} plano={loja?.pacote ?? 'completo'} conta={conta} liberar={podeConfiar(s, state.config.confianca) ? () => { act.config((c) => ({ ...c, confianca: { vence: conta.vence, em: new Date().toISOString() } })); toast('Tudo voltou por 2 dias. Envie a mensagem para a gente conferir.'); } : undefined} loja={nome} lojaId={loja?.id ?? ''} avisar={mandar} fechar={() => pagarConta(false)} />}
       {s.fase === 'parado' && !s.conta && (
         <section className="pl-teste" aria-label="Loja pausada">
           <strong>Sua loja está pausada</strong>
