@@ -43,7 +43,7 @@ export function SeloPagamento({ s, auto }: { s: Situacao; /** a loja avisa e blo
   if (s.tipo === 'em-dia') return <Chip tone="ok">Em dia · próximo {diaBR(s.proximo).slice(0, 5)}</Chip>;
   if (s.tipo === 'vence-logo') return <Chip tone="warn">{s.faltam === 0 ? 'Vence hoje' : `Vence em ${s.faltam} dia${s.faltam > 1 ? 's' : ''}`}</Chip>;
   const chip = <Chip tone="bad">{`Atrasada ${s.dias} dia${s.dias === 1 ? '' : 's'}`}</Chip>;
-  const acao = auto ? (s.dias >= DIAS_PAUSA ? 'Link pausado' : s.dias >= DIAS_ESSENCIAL ? 'No essencial' : '') : s.acao === 'pausar' ? 'Hora de pausar' : s.acao === 'lembrar' ? 'Mandar lembrete' : '';
+  const acao = auto ? (s.dias >= DIAS_PAUSA ? 'Conferir a pausa' : s.dias >= DIAS_ESSENCIAL ? 'No essencial' : '') : s.acao === 'pausar' ? 'Hora de pausar' : s.acao === 'lembrar' ? 'Mandar lembrete' : '';
   return acao ? (
     <span className="om-pag-cel">
       {chip}
