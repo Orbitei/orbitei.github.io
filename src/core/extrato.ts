@@ -53,7 +53,12 @@ const achar = (linha: unknown[], nomes: string[]) => {
   }
   return -1;
 };
-const nomeDe = (t: string) => t.replace(/^.*?(pix|transfer[eê]ncia|dinheiro)?\s*(recebid[oa]|receiv\w*)\s*(via pix|por pix|pix)?\s*(de|do|da)?[\s:,-]*/i, '').replace(/\bORB[A-Z0-9]{3,}\b/g, '').replace(/\d{6,}/g, '').trim().slice(0, 80);
+/** Quem pagou. Mercado Pago: "Transferência Pix recebida Maria"; Nubank: "Transferência recebida pelo Pix - MARIA - •••.123… - BANCO". */
+function nomeDe(t: string): string {
+  const partes = t.split(/\s+-\s+/);
+  const bruto = partes.length > 1 && /recebid|pix/i.test(partes[0]) ? partes[1] : t.replace(/^.*?recebid[oa]\s*((via|por|pelo)?\s*pix)?\s*(de\s|do\s|da\s)?[\s:,-]*/i, '');
+  return bruto.replace(/\bORB[A-Z0-9]{3,}\b/g, '').replace(/\d{6,}/g, '').trim().slice(0, 80);
+}
 
 /** Lê as linhas da planilha. null = não achei as colunas de data e valor (arquivo errado). Saídas de dinheiro ficam de fora. */
 export function lerExtrato(linhas: unknown[][]): Entrada[] | null {

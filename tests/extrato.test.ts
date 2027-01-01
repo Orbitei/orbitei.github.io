@@ -30,6 +30,11 @@ describe('extrato do banco', () => {
     expect(r[0]).toMatchObject({ ref: '900', dia: '2027-02-16', valor: 7990 });
     expect(conferir(r, [loja('lanche', 'Lanche', ficha('lanche', 'plus'))], C).achados[0]).toMatchObject({ loja: 'lanche', certa: true });
   });
+  it('lê o extrato do Nubank', () => {
+    const r = lerExtrato(parseDelimited('Data,Valor,Identificador,Descrição\n16/02/2027,79.90,6a44-01,Transferência recebida pelo Pix - MARIA EXEMPLO - •••.000.000-•• - BANCO X (0341) Agência: 1 Conta: 12345-6\n16/02/2027,-62.40,6a44-02,Compra no débito - Mercado').rows)!;
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ ref: '6a44-01', dia: '2027-02-16', valor: 7990, nome: 'MARIA EXEMPLO' });
+  });
   it('código bate: certeza; código parecido não confunde', () => {
     const e = [{ ref: '1', dia: '2027-02-16', valor: 7990, nome: 'X', texto: 'pix ORBLANCHEDAPRACA' }];
     const r = conferir(e, [loja('lanche', 'L', ficha('lanche', 'plus')), loja('lanche-da-praca', 'LP', ficha('lanche-da-praca', 'plus'))], C);

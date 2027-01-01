@@ -11,7 +11,7 @@ const PULAR = '-';
 
 async function linhasDoArquivo(a: File): Promise<unknown[][]> {
   const ext = a.name.split('.').pop()?.toLowerCase();
-  if (ext === 'pdf') throw new Error('Em PDF não dá para ler. No Mercado Pago, gere de novo e escolha CSV.');
+  if (ext === 'pdf') throw new Error('Em PDF não dá para ler. No app do banco, gere o extrato de novo em CSV.');
   const buf = await a.arrayBuffer();
   if (ext === 'xlsx') {
     const { readWorkbook } = await import('../export/excel');
