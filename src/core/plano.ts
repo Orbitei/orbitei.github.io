@@ -85,7 +85,8 @@ export function pausaEm(a: Pick<Acesso, 'plano' | 'criado' | 'termosVersao'> | n
 /** Quando o link do cliente para sozinho, mesmo que ninguém abra o painel: fim do teste ou 15 dias de atraso. null = sem data. */
 export function linkPausaEm(a: Parameters<typeof situacaoDoPlano>[0]): number | null {
   if (!a || a.plano === 'teste') return pausaEm(a);
-  const conta = a.plano !== 'pausado' && ehPacote(a.pacote) ? contaDe(a.mensalidade, Date.now()) : undefined;
+  if (a.plano === 'pausado') return situacaoDoPlano(a).fase === 'parado' ? 1 : null;
+  const conta = ehPacote(a.pacote) ? contaDe(a.mensalidade, Date.now()) : undefined;
   if (!conta) return null;
   const pausa = Date.parse(`${conta.vence}T09:00:00Z`) + DIAS_PAUSA * 864e5;
   return a.confianca?.vence === conta.vence ? Math.max(pausa, fimDaConfianca(a.confianca)) : pausa;

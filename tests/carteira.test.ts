@@ -29,6 +29,8 @@ describe('carteira de clientes', () => {
     expect(acha('12')).toEqual(['bar', 'pizza12']); // código antes do link
     expect(acha('parnaiba')).toEqual(['bar']);
     expect(acha('99999-0007')).toEqual(['ze']);
+    expect(acha('+55 86 99999-0007')).toEqual(['ze']);
+    expect(buscarClientes([cli(loja('x', 'X', { codigo: 112 })), ...lista], '112').map((c) => c.loja.id)).toEqual(['ze', 'x']); // CNPJ antes do código
     expect(acha('orbitei.com.br/pizza12')).toEqual(['pizza12']);
     expect(acha('')).toHaveLength(3);
     expect(acha('nada disso')).toEqual([]);
@@ -38,6 +40,10 @@ describe('carteira de clientes', () => {
     expect(documentoCerto('529.982.247-26')).toBe(false);
     expect(documentoCerto('11222333000181')).toBe(true);
     expect(documentoCerto('11111111111')).toBe(false);
+    // CNPJ novo, com letras (exemplo da Receita)
+    expect(documentoCerto('12.ABC.345/01DE-35')).toBe(true);
+    expect(documentoCerto('12.ABC.345/01DE-36')).toBe(false);
+    expect(documentoBR('12abc34501de35')).toBe('12.ABC.345/01DE-35');
     expect(documentoBR('11222333000181')).toBe('11.222.333/0001-81');
   });
   it('o cadastro vai e volta da nuvem', () => {
@@ -64,6 +70,10 @@ describe('carteira de clientes', () => {
     const ok = { ...d, pagamento: { tipo: 'em-dia' as const, proximo: '2027-02-10' }, parada: false };
     expect(atencao(ok)).toEqual([]);
     expect(atencao({ ...ok, uso: { saude: 'parada' as const, dias: 20, produtos: 3 } })[0]).toMatchObject({ tom: 'bad', texto: 'Sem usar o sistema há 20 dias' });
+    const velha = { ...c, ficha: { ...c.ficha, automatico: undefined } };
+    const atraso = { tipo: 'atrasado' as const, vence: '2026-12-20', dias: 31, meses: 2, acao: 'pausar' as const };
+    expect(atencao({ ...ok, cliente: velha, pagamento: atraso })).toEqual([expect.objectContaining({ tom: 'info', texto: 'Sem cobrança ligada' })]);
+    expect(atencao({ ...ok, pagamento: atraso })[0].tom).toBe('bad');
     const so = atencao({ ...ok, irmas: ['B'] });
     expect([so.length, precisa(so)]).toEqual([1, false]);
     const er = atencao({ ...ok, erros: [{ q: '2027-01-19T00:00:00Z', m: '', o: 'recusa', v: '', n: 1 }, { q: '2026-12-01T00:00:00Z', m: '', o: 'x', v: '', n: 1 }] });

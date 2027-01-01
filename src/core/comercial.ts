@@ -56,6 +56,10 @@ export interface Pagamento {
   pagoEm: string;
   /** número da operação no extrato: o mesmo Pix não dá baixa duas vezes */
   ref?: string;
+  /** vencimento que este pagamento quitou (o dia pode mudar depois) */
+  vence?: string;
+  /** como a ficha estava antes, para desfazer por inteiro; fica no último mês do pagamento */
+  antes?: { meses: number; planoId: string; vencimento: number; inicio: string; pausas: number; ciclo?: 'anual'; saida?: string };
 }
 
 export interface FichaCliente {
@@ -162,14 +166,24 @@ export function encerrarPausa(f: FichaCliente, hoje: string): FichaCliente {
 }
 /** A ficha pronta para receber hoje: quem saiu volta, quem estava em teste começa hoje e o tempo pausado fica de fora. */
 export function prontaParaPagar(f0: FichaCliente, hoje: string): FichaCliente {
-  const nuncaPagou = !f0.pagamentos.length && (!!f0.emTeste || !!f0.saida);
-  const f = voltar(f0, hoje);
-  return encerrarPausa(nuncaPagou ? contratar(f, hoje) : f, hoje);
+  // dinheiro de antes da saída não traz o cliente de volta
+  if (f0.saida && hoje <= f0.saida) return f0;
+  if (!f0.pagamentos.length && (f0.emTeste || f0.saida)) return { ...contratar(voltar(f0, hoje), hoje), emTeste: true };
+  if (!f0.saida) return encerrarPausa(f0, hoje);
+  const { saida: _s, ...f } = f0;
+  // saiu devendo um mês: é ele que paga primeiro
+  if (mesesEmAberto(f0, hoje).length) return f0.automatico ? encerrarPausa(f, hoje) : voltar(f0, hoje);
+  // voltou sem dever nada: o mês novo começa hoje, sem sobrar nem faltar dia
+  const vencimento = Math.min(28, Number(hoje.slice(8, 10)));
+  return { ...f, vencimento, pausas: [...(f.pausas ?? []), { de: somaDias(`${f0.saida.slice(0, 7)}-01`, -1), ate: venceEm(hoje.slice(0, 7), vencimento) }].slice(-24) };
 }
 /** A loja pagou. É o único caminho: o botão da lista, a ficha e o extrato passam por aqui. */
 export function receber(f0: FichaCliente, cat: CatalogoComercial, hoje: string, valor?: number): FichaCliente {
   const f = prontaParaPagar(f0, hoje);
-  return registrarPagamento(f, mesAPagar(f, hoje, cat), valor ?? valorCobranca(f, cat), hoje);
+  const r = registrarPagamento(f, mesAPagar(f, hoje, cat), valor ?? valorCobranca(f, cat), hoje);
+  const meses = r.pagamentos.length - f0.pagamentos.length;
+  const antes = { meses, planoId: f0.planoId, vencimento: f0.vencimento, inicio: f0.inicio, pausas: f0.pausas?.length ?? 0, ...(f0.ciclo === 'anual' ? { ciclo: 'anual' as const } : {}), ...(f0.saida ? { saida: f0.saida } : {}) };
+  return { ...r, pagamentos: r.pagamentos.map((p, i) => (i === r.pagamentos.length - 1 ? { ...p, antes } : p)) };
 }
 
 // ----------------------------------------------------------------------- contas
@@ -344,7 +358,7 @@ export function registrarPagamento(f: FichaCliente, mes: string, valor: number, 
   const porMes = Math.floor(valor / meses.length);
   const sobra = valor - porMes * meses.length;
   const resto = f.pagamentos.filter((p) => !meses.includes(p.mes));
-  return { ...f, pagamentos: [...resto, ...meses.map((m, k) => ({ mes: m, valor: k < sobra ? porMes + 1 : porMes, pagoEm: hoje }))].sort((a, b) => a.mes.localeCompare(b.mes)) };
+  return { ...f, pagamentos: [...resto, ...meses.map((m, k) => ({ mes: m, valor: k < sobra ? porMes + 1 : porMes, pagoEm: hoje, vence: venceEm(m, f.vencimento) }))].sort((a, b) => a.mes.localeCompare(b.mes)) };
 }
 function somaMeses(mes: string, n: number) {
   const [a, m] = mes.split('-').map(Number);
@@ -355,6 +369,13 @@ function somaMeses(mes: string, n: number) {
 export function desfazerUltimo(f: FichaCliente): FichaCliente {
   const u = f.pagamentos.at(-1);
   if (!u) return f;
+  if (u.antes) {
+    // volta tudo o que o pagamento mudou: plano, vencimento, pausa e saída
+    const a = u.antes;
+    const { ciclo: _c, saida: _s, pausas, ...resto } = f;
+    const p = pausas?.slice(0, a.pausas);
+    return { ...resto, planoId: a.planoId, vencimento: a.vencimento, inicio: a.inicio, ...(a.ciclo ? { ciclo: a.ciclo } : {}), ...(a.saida ? { saida: a.saida } : {}), ...(p?.length ? { pausas: p } : {}), pagamentos: f.pagamentos.slice(0, -a.meses) };
+  }
   const so = f.pagamentos.filter((p) => p.pagoEm === u.pagoEm && p.ref === u.ref);
   const tira = new Set((f.ciclo === 'anual' ? so.slice(-12) : [u]).map((p) => p.mes));
   return { ...f, pagamentos: f.pagamentos.filter((p) => !tira.has(p.mes)) };
@@ -363,7 +384,7 @@ export const desfazerPagamento = (f: FichaCliente, mes: string): FichaCliente =>
 
 /** Pontualidade: quantos pagamentos caíram até o dia do vencimento. */
 export function pontualidade(f: FichaCliente): { total: number; emDia: number } {
-  const emDia = f.pagamentos.filter((p) => p.pagoEm <= venceEm(p.mes, f.vencimento)).length;
+  const emDia = f.pagamentos.filter((p) => p.pagoEm <= (p.vence ?? venceEm(p.mes, f.vencimento))).length;
   return { total: f.pagamentos.length, emDia };
 }
 
@@ -403,11 +424,15 @@ export function catalogoDe(raw: unknown): CatalogoComercial {
   return { planos, extras, fundador, anualMeses, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), recebe: recebeDe(raw.recebe), canais: raw.canais ? canaisDe(raw.canais) : canaisDe({ suporte: { zap: txt(raw.zap, 20), ligado: !!txt(raw.zap, 20) } }), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
 }
 
+function antesDe(a: unknown): Pick<Pagamento, 'antes'> {
+  if (!isObj(a) || typeof a.meses !== 'number' || a.meses < 1 || a.meses > 12 || typeof a.vencimento !== 'number' || !dataOk(a.inicio)) return {};
+  return { antes: { meses: a.meses, planoId: txt(a.planoId, 40), vencimento: a.vencimento, inicio: dataOk(a.inicio), pausas: typeof a.pausas === 'number' ? a.pausas : 0, ...(a.ciclo === 'anual' ? { ciclo: 'anual' as const } : {}), ...(dataOk(a.saida) ? { saida: dataOk(a.saida) } : {}) } };
+}
 export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
   if (!isObj(raw)) return null;
   const venc = typeof raw.vencimento === 'number' ? Math.min(28, Math.max(1, Math.round(raw.vencimento))) : 10;
   const pagamentos = Array.isArray(raw.pagamentos)
-    ? raw.pagamentos.filter(isObj).flatMap((p) => (typeof p.mes === 'string' && /^\d{4}-\d{2}$/.test(p.mes) && dataOk(p.pagoEm) ? [{ mes: p.mes, valor: cents(p.valor), pagoEm: dataOk(p.pagoEm), ...(typeof p.ref === 'string' && p.ref ? { ref: p.ref.slice(0, 80) } : {}) }] : [])).slice(-120)
+    ? raw.pagamentos.filter(isObj).flatMap((p) => (typeof p.mes === 'string' && /^\d{4}-\d{2}$/.test(p.mes) && dataOk(p.pagoEm) ? [{ mes: p.mes, valor: cents(p.valor), pagoEm: dataOk(p.pagoEm), ...(typeof p.ref === 'string' && p.ref ? { ref: p.ref.slice(0, 80) } : {}), ...(dataOk(p.vence) ? { vence: dataOk(p.vence) } : {}), ...antesDe(p.antes) }] : [])).slice(-120)
     : [];
   return {
     loja,

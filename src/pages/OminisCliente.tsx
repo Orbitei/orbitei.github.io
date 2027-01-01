@@ -25,6 +25,7 @@ const ABAS: { id: ParteCliente; nome: string }[] = [
   { id: 'pronta', nome: 'Loja pronta?' },
   { id: 'seg', nome: 'Ramo e funções' },
 ];
+const letras = (t: string) => t.replace(/[^a-z0-9]/gi, '').toLowerCase();
 export const ehParte = (p: string | undefined): p is ParteCliente => ABAS.some((a) => a.id === p);
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
@@ -212,6 +213,9 @@ function Cadastro({ cliente, salvar, salvando, excluir }: { cliente: Cliente; sa
     setTentou(true);
     if (docRuim) return;
     const limpo = Object.fromEntries(Object.entries(f).flatMap(([k, v]) => (v.trim() ? [[k, v.trim()]] : [])));
+    // o que é igual ao que a própria loja preencheu continua só com ela
+    if (letras(f.documento) === letras(cadastro?.documento ?? '')) delete limpo.documento;
+    if (letras(f.telefone) === letras(cadastro?.telefone ?? '')) delete limpo.telefone;
     const { responsavel: _r, documento: _d, telefone: _t, cidade: _c, ...resto } = ficha;
     salvar({ ...resto, ...limpo });
   }

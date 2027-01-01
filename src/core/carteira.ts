@@ -24,20 +24,24 @@ export function codigosQueFaltam(lojas: Pick<Acesso, 'id' | 'criado' | 'codigo'>
 // ----------------------------------------------------------------------- cadastro
 
 const so = (t: string) => t.replace(/\D/g, '');
+/** CNPJ novo tem letras: 12.ABC.345/01DE-35. */
+const letrasENumeros = (t: string) => t.replace(/[^a-z0-9]/gi, '').toUpperCase();
+/** Telefone sem o 55 do Brasil. */
+const semPais = (d: string) => (d.length >= 12 && d.startsWith('55') ? d.slice(2) : d);
 /** CPF ou CNPJ com os pontos. Incompleto: devolve como foi escrito. */
 export function documentoBR(v: string): string {
-  const d = so(v);
-  if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  const d = letrasENumeros(v);
+  if (/^\d{11}$/.test(d)) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  if (/^[A-Z0-9]{12}\d{2}$/.test(d)) return d.replace(/(.{2})(.{3})(.{3})(.{4})(.{2})/, '$1.$2.$3/$4-$5');
   return v.trim();
 }
 /** Os números finais conferem? Pega o erro de digitação na hora. */
 export function documentoCerto(v: string): boolean {
-  const d = so(v);
-  if (![11, 14].includes(d.length) || /^(\d)\1+$/.test(d)) return false;
+  const d = letrasENumeros(v);
+  if (!/^(\d{11}|[A-Z0-9]{12}\d{2})$/.test(d) || /^(.)\1+$/.test(d)) return false;
   const dig = (n: number) => {
     let s = 0;
-    for (let i = n - 1, p = 2; i >= 0; i--, p = d.length === 14 && p === 9 ? 2 : p + 1) s += Number(d[i]) * p;
+    for (let i = n - 1, p = 2; i >= 0; i--, p = d.length === 14 && p === 9 ? 2 : p + 1) s += (d.charCodeAt(i) - 48) * p;
     return s % 11 < 2 ? 0 : 11 - (s % 11);
   };
   const n = d.length - 2;
@@ -74,12 +78,14 @@ export function achou(c: Cliente, busca: string): number | null {
   const d = so(b);
   // número com letras no meio ("rua 15") não é documento
   const numero = d.length >= 3 && !/[a-z]/.test(b);
-  if (numero && d.length > 4 && so(documentoDe(c)).includes(d)) return 2;
+  const doc = letrasENumeros(documentoDe(c));
+  const bDoc = letrasENumeros(b);
+  if ((numero || (bDoc.length >= 6 && /\d/.test(bDoc))) && (doc.startsWith(bDoc) || (bDoc.length > 4 && doc.includes(bDoc)))) return 2;
   if (exato) return 3;
-  if (numero && so(documentoDe(c)).startsWith(d)) return 4;
+  if (numero && doc.includes(d)) return 4;
   const resto = [c.loja.id, c.loja.dono, ...(c.loja.equipe ?? []), c.ficha.responsavel ?? '', c.ficha.cidade ?? '', c.cadastro?.razao ?? ''];
   if (resto.some((t) => norm(t).includes(b))) return 5;
-  if (numero && so(telefoneDe(c)).includes(d)) return 6;
+  if (numero && so(telefoneDe(c)).includes(semPais(d))) return 6;
   return null;
 }
 export function buscarClientes<T extends Cliente>(lista: T[], busca: string): T[] {
@@ -169,7 +175,10 @@ export function atencao({ cliente: c, pagamento: p, parada, uso, erros, irmas, a
   const idade = (agora - Date.parse(c.loja.criado)) / 864e5;
   if (c.loja.plano === 'pausado') r.push({ id: 'pausada', tom: 'info', texto: 'Loja pausada pela equipe', parte: 'ficha' });
   else {
-    if (p.tipo === 'atrasado') r.push({ id: 'atraso', tom: p.dias >= 5 ? 'bad' : 'warn', texto: `Mensalidade atrasada há ${dias(p.dias)}`, parte: 'ficha' });
+    // loja de antes dos planos, sem cobrança ligada e que nunca pagou: não deve nada
+    const combinou = !!c.ficha.automatico || c.ficha.pagamentos.length > 0;
+    if (p.tipo === 'atrasado' && !combinou) r.push({ id: 'atraso', tom: 'info', texto: 'Sem cobrança ligada', parte: 'ficha' });
+    else if (p.tipo === 'atrasado') r.push({ id: 'atraso', tom: p.dias >= 5 ? 'bad' : 'warn', texto: `Mensalidade atrasada há ${dias(p.dias)}`, parte: 'ficha' });
     if (p.tipo === 'decidir') r.push({ id: 'decidir', tom: 'warn', texto: parada ? 'O teste acabou e o link está pausado' : 'O teste acabou e falta escolher o plano', parte: 'ficha' });
     if (p.tipo === 'teste' && p.faltam <= 3) r.push({ id: 'teste', tom: 'warn', texto: `O teste acaba em ${dias(p.faltam)}`, parte: 'ficha' });
     if (uso?.saude === 'parada') r.push({ id: 'uso', tom: 'bad', texto: `Sem usar o sistema há ${dias(uso.dias ?? 0)}`, parte: 'resumo' });

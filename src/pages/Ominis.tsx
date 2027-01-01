@@ -205,13 +205,13 @@ export default function Ominis() {
     if (c.atualizado) void servico?.salvarCanais(canaisPublicos(c.canais)).catch(() => undefined);
   }
   /** O sistema da loja conta o prazo sozinho a partir do vencimento gravado aqui. */
-  async function avisarVencimento(l: Acesso, f: FichaCliente, c: CatalogoComercial) {
+  async function avisarVencimento(l: Acesso, f: FichaCliente, c: CatalogoComercial, mudouPlano = false) {
     const m = mensalidadeDaLoja(f, c);
-    if (!servico || JSON.stringify(m ?? null) === JSON.stringify(l.mensalidade ?? null)) return;
-    await servico.mudarMensalidade(l.id, m);
-    // pagou: o link do cliente volta na hora (com o suporte desligado, volta quando a loja abrir o painel)
+    if (!servico || (!mudouPlano && JSON.stringify(m ?? null) === JSON.stringify(l.mensalidade ?? null))) return;
+    // o link primeiro: se a internet cair aqui, salvar de novo repete tudo, e quem pagou nunca fica com o link parado
     const { mensalidade: _v, ...base } = l;
-    void servico.prazoDoLink(l.id, linkPausaEm({ ...base, pacote: ehPacote(f.planoId) ? f.planoId : l.pacote, ...(m ? { mensalidade: m } : {}) })).catch(() => undefined);
+    await servico.prazoDoLink(l.id, linkPausaEm({ ...base, pacote: ehPacote(f.planoId) ? f.planoId : l.pacote, ...(m ? { mensalidade: m } : {}) }));
+    await servico.mudarMensalidade(l.id, m);
     setLojas((t) => t?.map((x) => { if (x.id !== l.id) return x; const { mensalidade: _m, ...r } = x; return m ? { ...r, mensalidade: m } : r; }) ?? t);
   }
   async function salvarFicha(ficha: FichaCliente, aviso = 'Ficha salva.', plano?: Plano) {
@@ -254,19 +254,21 @@ export default function Ominis() {
       // o plano da ficha vale no sistema da loja; ficha com plano antigo não muda nada nela
       const l = lojas?.find((x) => x.id === f.loja);
       const pacote = f.planoId;
-      if (l && ehPacote(pacote) && l.pacote !== pacote) {
+      // salvar só o cadastro ou um atendimento não dá plano a uma loja que nunca teve
+      const pagou = f.pagamentos.length > (antes[f.loja]?.pagamentos.length ?? 0);
+      const escolheu = !!l && (!!l.pacote || (planoNovo === 'ativo' && l.plano === 'teste') || pagou || pacote !== fichaDa(l).planoId);
+      if (l && escolheu && ehPacote(pacote) && l.pacote !== pacote) {
         await servico.mudarPacote(l.id, pacote);
         setLojas((t) => t?.map((x) => (x.id === l.id ? { ...x, pacote } : x)) ?? t);
       }
       // pagou: a loja em teste vira assinante na hora, e a pausada volta
       let plano = planoNovo ?? l?.plano;
-      const pagouAgora = f.pagamentos.length > (antes[f.loja]?.pagamentos.length ?? 0);
-      if (l && ehPacote(pacote) && ((plano === 'teste' && f.pagamentos.length) || (!planoNovo && plano === 'pausado' && pagouAgora && !f.saida))) {
+      if (l && ehPacote(pacote) && ((plano === 'teste' && f.pagamentos.length) || (!planoNovo && plano === 'pausado' && pagou && !f.saida))) {
         await servico.mudarPlano(l.id, 'ativo');
         setLojas((t) => comPlano(t ?? [], l.id, 'ativo'));
         plano = 'ativo';
       }
-      if (l) await avisarVencimento({ ...l, plano: plano ?? l.plano }, { ...f, emTeste: plano === 'teste' }, cat);
+      if (l) await avisarVencimento({ ...l, plano: plano ?? l.plano }, { ...f, emTeste: plano === 'teste' }, cat, plano !== l.plano || !!planoNovo);
       return todas;
   }
   async function salvarCatalogo(c: CatalogoComercial) {
@@ -311,8 +313,8 @@ export default function Ominis() {
       setLojas((ls) => comPlano(ls ?? [], l.id, novo));
       // saída da loja (cancelamento) entra no crescimento do mês
       const f = fichaDa(l);
-      if (novo === 'pausado' && !f.saida) void salvarFicha({ ...f, saida: hoje }, `${l.nome}: pausada.`);
-      else if (novo !== 'pausado' && f.saida) void salvarFicha(voltar(f, hoje), `${l.nome}: voltou. O tempo parado não é cobrado.`);
+      if (novo === 'pausado' && !f.saida) void salvarFicha({ ...f, saida: hoje }, `${l.nome}: pausada.`, novo);
+      else if (novo !== 'pausado' && f.saida) void salvarFicha(voltar(f, hoje), `${l.nome}: voltou. O tempo parado não é cobrado.`, novo);
       // teste que acabou e contratou: a assinatura começa hoje, sem cobrar o que passou
       else if (l.plano === 'teste' && novo === 'ativo') {
         // sem isto a loja ficaria com tudo liberado e sem cobrança, para sempre

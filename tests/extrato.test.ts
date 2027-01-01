@@ -51,7 +51,7 @@ describe('extrato do banco', () => {
     const l2 = [loja('a', 'A', f), l[1]];
     expect(conferir(entradas.slice(0, 1), l2, C)).toMatchObject({ achados: [], jaTinha: 1 });
     const mar = [{ ...entradas[0], ref: '222', dia: '2027-03-16' }];
-    expect(conferir(mar, l2, C).achados[0]).toMatchObject({ loja: 'a', certa: true });
+    expect(conferir(mar, l2, C).achados[0]).toMatchObject({ loja: 'a', certa: false, motivo: 'Mesma pessoa que já pagou por esta loja. Confirme' });
   });
   it('baixa feita à mão não repete; o que não é mensalidade só é contado', () => {
     const f = ficha('a', 'plus', { pagamentos: [...pago, { mes: '2027-02', valor: 7990, pagoEm: '2027-02-17' }], pagadores: ['maria exemplo'] });
@@ -62,7 +62,7 @@ describe('extrato do banco', () => {
     expect(conferir(e, [loja('a', 'A', ficha('a', 'plus', { pagamentos: pago, pagadores: ['maria exemplo'] }))], C).achados[0]).toMatchObject({ certa: false, motivo: 'O valor é diferente da mensalidade' });
   });
   it('tarifa do banco descontada: a mensalidade conta inteira', () => {
-    const e = { ...entradas[0], valor: 7911 };
+    const e = { ...entradas[0], valor: 7911, texto: codigoPix('a') };
     const f = ficha('a', 'plus', { pagamentos: pago, pagadores: ['maria exemplo'] });
     expect(conferir([e], [loja('a', 'A', f)], C).achados[0].certa).toBe(true);
     expect(darBaixa(f, e, C).pagamentos.at(-1)).toMatchObject({ mes: '2027-02', valor: 7990 });

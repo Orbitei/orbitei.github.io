@@ -144,9 +144,9 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0
       </p>
       <div className="omi-pagar">
         <SeloPagamento s={situacao(f, hoje, cat)} auto={f.automatico} />
-        {pago && (
+        {ultimo && (
           <Button variant="ghost" icon="undo" onClick={() => setF((x) => desfazerUltimo(x))}>
-            Desfazer pagamento de {mesBR(ultimo.mes)}
+            Desfazer o pagamento de {diaBR(ultimo.pagoEm).slice(0, 5)}
           </Button>
         )}
         {(!pago || situacao(f, hoje, cat).tipo === 'atrasado') && (

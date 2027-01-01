@@ -110,7 +110,7 @@ export function RaioXLoja({ loja, servico, hoje, ultimo, produtos, avisar }: { l
         <span>
           Último uso do sistema: <SeloSaude ultimo={ultimo} hoje={hoje} />
         </span>
-        {produtos != null && <span>{produtos} produtos cadastrados</span>}
+        {produtos != null && <span>{produtos} {produtos === 1 ? 'produto cadastrado' : 'produtos cadastrados'}</span>}
         <Button variant="ghost" icon="send" onClick={() => void senha()}>
           Mandar link de senha para o dono
         </Button>

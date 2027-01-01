@@ -117,9 +117,13 @@ export function lerExtrato(linhas: unknown[][]): Entrada[] | null {
     // tarifa do banco usa o mesmo número e é pequena
     if (par && (ehDevolucao || v.valor >= par.valor * 0.05)) par.devolvida = true;
     else if (!par && ehDevolucao) {
-      const iguais = entradas.filter((e) => e.valor === v.valor && e.dia <= v.dia);
-      for (const e of iguais) e.devolvida = true;
-      if (!iguais.length) soltas.push({ ref: v.ref || `devolucao|${v.dia}|${v.valor}|${norm(v.desc)}`.slice(0, 80), dia: v.dia, valor: v.valor, nome: nomeDe(v.desc), texto: v.texto, soDevolucao: true });
+      // sem o número: só quando não há dúvida de qual Pix voltou (o único deste valor, ou o da mesma pessoa)
+      const quem = norm(nomeDe(v.desc));
+      const doValor = entradas.filter((e) => e.valor === v.valor && e.dia <= v.dia);
+      const daPessoa = quem ? doValor.filter((e) => norm(e.nome) === quem) : [];
+      const qual = daPessoa.length === 1 ? daPessoa[0] : doValor.length === 1 ? doValor[0] : undefined;
+      if (qual) qual.devolvida = true;
+      else soltas.push({ ref: v.ref || `devolucao|${v.dia}|${v.valor}|${norm(v.desc)}`.slice(0, 80), dia: v.dia, valor: v.valor, nome: nomeDe(v.desc), texto: v.texto, soDevolucao: true });
     }
   }
   return [...entradas, ...soltas];
@@ -185,10 +189,12 @@ export function darBaixa(f0: FichaCliente, e: Entrada, cat: CatalogoComercial): 
   const devido = valorCobranca(f, cat);
   const pago = receber(f, cat, e.dia, quita(e.valor, devido) ? devido : e.valor);
   const antes = new Set(f.pagamentos.map((p) => p.mes));
+  // desfazer volta ao plano de antes deste Pix, e não ao que ele comprou
+  const planoDeAntes = { planoId: f0.planoId, ciclo: f0.ciclo === 'anual' ? ('anual' as const) : undefined };
   const nome = norm(e.nome);
   return {
     ...pago,
-    pagamentos: pago.pagamentos.map((p) => (antes.has(p.mes) ? p : { ...p, ref: e.ref })),
+    pagamentos: pago.pagamentos.map((p) => (antes.has(p.mes) ? p : { ...p, ref: e.ref, ...(p.antes ? { antes: { ...p.antes, ...planoDeAntes } } : {}) })),
     ...(nome && !f.pagadores?.includes(nome) ? { pagadores: [...(f.pagadores ?? []), nome].slice(-6) } : {}),
   };
 }
@@ -228,10 +234,11 @@ export function conferir(entradas: Entrada[], lojas: LojaDoExtrato[], cat: Catal
       // a mensalidade deste mês já está paga: pode ser o mesmo Pix que você registrou à mão
       const pronta = prontaParaPagar(l.ficha, e.dia);
       const vence = venceEm(mesAPagar(pronta, e.dia, cat), pronta.vencimento);
+      const saiu = l.ficha.saida ? (e.dia <= l.ficha.saida ? 'Este cliente já saiu, e o Pix é de antes da saída' : 'Este cliente está pausado. Ao confirmar, ele volta') : '';
       const emDia = !!l.ficha.pagamentos.length && vence > e.dia && longe(vence, e.dia) > DIAS_ADIANTADO;
       const repetida = jaUsada.has(l.id);
       jaUsada.add(l.id);
-      r.achados.push({ e, loja: l.id, certa: bate && !repetida && !emDia && !e.devolvida, motivo: e.devolvida ? 'Este Pix foi devolvido, inteiro ou em parte' : repetida ? 'Segundo pagamento desta loja no arquivo' : muda ? muda : !bate ? 'O valor é diferente da mensalidade' : emDia ? 'Esta loja já está em dia. Veja se não é o mesmo Pix' : porCodigo ? 'O código do Pix bateu' : 'Mesma pessoa que já pagou por esta loja' });
+      r.achados.push({ e, loja: l.id, certa: !!porCodigo && bate && !repetida && !emDia && !e.devolvida && !saiu, motivo: e.devolvida ? 'Este Pix foi devolvido, inteiro ou em parte' : repetida ? 'Segundo pagamento desta loja no arquivo' : saiu ? saiu : muda ? muda : !bate ? 'O valor é diferente da mensalidade' : emDia ? 'Esta loja já está em dia. Veja se não é o mesmo Pix' : porCodigo ? 'O código do Pix bateu' : 'Mesma pessoa que já pagou por esta loja. Confirme' });
       continue;
     }
     if (![...precos].some((v) => quita(e.valor, v))) {

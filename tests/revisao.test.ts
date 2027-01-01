@@ -1,8 +1,8 @@
 // Um teste para cada erro achado na revisão independente da mensalidade (01/01/2027).
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { conferir, darBaixa, lerExtrato, paga, type Entrada } from '../src/core/extrato';
-import { CATALOGO_PADRAO as C, desfazerUltimo, fichaNova, mensalidadeDaLoja, receber, registrarPagamento, type FichaCliente } from '../src/core/comercial';
+import { CATALOGO_PADRAO as C, desfazerUltimo, fichaDe, fichaNova, pontualidade, mensalidadeDaLoja, receber, registrarPagamento, type FichaCliente } from '../src/core/comercial';
 import { codigoPix } from '../src/core/assinatura';
 import { linkPausaEm, podeConfiar, podeTrocarLink, situacaoDoPlano, telaTrancada } from '../src/core/plano';
 
@@ -143,5 +143,102 @@ describe('o prazo não falha nem se estica', () => {
   });
   it('registrar continua guardando o valor inteiro', () => {
     expect(registrarPagamento(nova({ ciclo: 'anual' }), '2027-01', 79900, '2027-01-20').pagamentos.reduce((s, p) => s + p.valor, 0)).toBe(79900);
+  });
+});
+
+// segunda passada do revisor
+describe('o que a primeira correção quebrou', () => {
+  const um = { mes: '2027-01', valor: 4990, pagoEm: '2027-01-20' };
+  it('desfazer volta plano, ciclo, vencimento, pausa e saída', () => {
+    const a = nova({ planoId: 'entrada', pagamentos: [um] });
+    for (const valor of [49900, 11990, 4990]) expect(desfazerUltimo(darBaixa(a, pix({ valor }), C))).toMatchObject({ planoId: 'entrada', vencimento: a.vencimento, pagamentos: [um] });
+    expect(mensalidadeDaLoja(desfazerUltimo(darBaixa(a, pix({ valor: 49900 }), C)), C)).toEqual({ vence: '2027-02-20', valor: 4990 });
+    const parou = nova();
+    expect(desfazerUltimo(receber(parou, C, '2027-03-20'))).toEqual(parou);
+    const saiu = nova({ saida: '2027-02-10', pagamentos: [{ ...um, valor: 7990 }] });
+    expect(desfazerUltimo(receber(saiu, C, '2027-04-10'))).toEqual(saiu);
+  });
+  it('o desfazer sobrevive a gravar e ler da nuvem', () => {
+    const f = darBaixa(nova({ planoId: 'entrada', pagamentos: [um] }), pix({ valor: 49900 }), C);
+    expect(desfazerUltimo(fichaDe('a', JSON.parse(JSON.stringify(f)))!)).toMatchObject({ planoId: 'entrada', pagamentos: [um] });
+  });
+  it('Pix de antes da saída não traz o cliente de volta', () => {
+    const f = nova({ saida: '2027-02-15', pagamentos: [{ ...um, valor: 7990 }] });
+    const e = pix({ dia: '2027-02-10', texto: codigoPix('a') });
+    expect(conferir([e], [loja('a', f)], C).achados[0].certa).toBe(false);
+    const g = darBaixa(f, e, C);
+    expect(g.saida).toBe('2027-02-15');
+    expect(mensalidadeDaLoja(g, C)).toBeNull();
+    expect(conferir([pix({ dia: '2027-04-10', texto: codigoPix('a') })], [loja('a', f)], C).achados[0].certa).toBe(false);
+  });
+  it('quem volta pagando ganha um mês, nem mais nem menos', () => {
+    for (let d = 0; d < 120; d++) {
+      const hoje = new Date(Date.UTC(2027, 3, 1 + d)).toISOString().slice(0, 10);
+      const f = receber(nova({ saida: '2027-02-01', pagamentos: [{ ...um, valor: 7990 }] }), C, hoje);
+      const faltam = (Date.parse(mensalidadeDaLoja(f, C)!.vence) - Date.parse(hoje)) / 864e5;
+      expect(faltam, hoje).toBeGreaterThanOrEqual(25);
+      expect(faltam, hoje).toBeLessThanOrEqual(31);
+      // nunca tinha pago, ou saiu devendo um mês: também não ganha mês de graça nem paga de novo logo
+      for (const pagamentos of [[], [{ ...um, mes: '2026-12', valor: 7990 }]]) {
+        const g = receber(nova({ saida: '2027-02-01', inicio: pagamentos.length ? '2026-12-20' : '2027-01-20', pagamentos }), C, hoje);
+        const x = (Date.parse(mensalidadeDaLoja(g, C)!.vence) - Date.parse(hoje)) / 864e5;
+        expect(x, hoje).toBeGreaterThanOrEqual(13);
+        expect(x, hoje).toBeLessThanOrEqual(31);
+      }
+    }
+  });
+  it('sem o código do Pix nunca é certeza, diga o banco o que disser', () => {
+    for (const d of ['Pagamento Point', 'PIX QRS', 'payout', 'CRED PIX', 'Recebimento de Pix por aproximação']) {
+      const [e] = lerExtrato([['Data', 'Valor', 'Descrição'], ['16/02/2027', '79,90', d]])!;
+      const f = darBaixa(nova(), e, C);
+      expect(conferir([{ ...e, ref: '2', dia: '2027-03-16' }], [loja('a', f), loja('b', nova())], C).achados[0].certa).toBe(false);
+    }
+  });
+  it('uma devolução não acusa as outras lojas', () => {
+    const l = [['Data', 'Valor', 'Descrição', 'Identificador'], ...['a', 'b', 'c'].map((x) => ['16/02/2027', '79,90', `Pix recebido ${codigoPix(x)}`, x]), ['17/02/2027', '-79,90', 'Pix devolvido', 'z']];
+    const r = conferir(lerExtrato(l)!, ['a', 'b', 'c'].map((x) => loja(x, nova())), C);
+    expect([r.achados.filter((x) => x.certa).length, r.devolvidas.length]).toEqual([3, 1]);
+  });
+  it('mudar o dia do vencimento não muda a pontualidade do passado', () => {
+    const f = receber(nova(), C, '2027-01-20');
+    expect(pontualidade({ ...f, vencimento: 1 })).toEqual({ total: 1, emDia: 1 });
+  });
+  it('pausada pela equipe: o link para agora', () => {
+    expect(linkPausaEm({ plano: 'pausado', criado: '2027-01-05T12:00:00Z', pacote: 'plus' })).toBe(1);
+    expect(linkPausaEm({ plano: 'pausado', criado: '2026-10-05T12:00:00Z' })).toBeNull();
+  });
+});
+
+describe('link do cliente quando a data antiga passou', () => {
+  const cfg = { projeto: 'p', chave: 'K' };
+  const L = (() => {
+    const w: Record<string, unknown> = {};
+    new Function('window', 'self', 'module', 'exports', readFileSync('public/cardapio/lib.js', 'utf8'))(w, w, undefined, undefined);
+    return (w.LojaLib ?? Object.values(w)[0]) as { lerPublico: (c: unknown, l: string, d: string, g: unknown) => Promise<{ status: number; dados: never }>; situacaoCatalogo: (l: string, s: number, d: never) => string };
+  })();
+  const guarda = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
+  const abre = async (ate: number, prazo: number | 'nada' | 'cai', itens = 1) => {
+    const lidos: string[] = [];
+    vi.stubGlobal('fetch', async (u: string) => {
+      lidos.push(u);
+      if (!u.includes('publico/prazo')) return { ok: true, status: 200, json: async () => ({ fields: { atualizado: { stringValue: 'x' }, json: { stringValue: JSON.stringify({ v: 1, loja: { nome: 'A', ate }, categorias: itens ? [{ itens: [{ n: 'x' }] }] : [] }) } } }) };
+      if (prazo === 'cai') throw new Error('sem internet');
+      return prazo === 'nada' ? { ok: false, status: 404 } : { ok: true, json: async () => ({ fields: { ate: { integerValue: String(prazo) } } }) };
+    });
+    const r = await L.lerPublico(cfg, 'a', 'cardapio', guarda);
+    return [L.situacaoCatalogo('a', r.status, r.dados), lidos.length];
+  };
+  afterEach(() => vi.unstubAllGlobals());
+  const ontem = Date.now() - 864e5, amanha = Date.now() + 864e5;
+  it('pagou: continua aberto, mesmo sem ninguém abrir o painel', async () => {
+    expect(await abre(ontem, amanha)).toEqual(['ok', 2]);
+    expect(await abre(ontem, 0)).toEqual(['ok', 2]);
+  });
+  it('não pagou, ou não deu para saber: pausado', async () => {
+    for (const p of [ontem, 'nada', 'cai'] as const) expect((await abre(ontem, p))[0]).toBe('parada');
+    expect((await abre(1, amanha, 0))[0]).toBe('parada');
+  });
+  it('em dia não gasta leitura a mais', async () => {
+    expect(await abre(amanha, 0)).toEqual(['ok', 1]);
   });
 });

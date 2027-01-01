@@ -261,6 +261,9 @@ service cloud.firestore {
       // catálogo e página da loja: qualquer pessoa lê (só nome, categoria, preço e foto; nunca custos); só dono e gerente publicam
       match /publico/{doc} {
         allow read: if true;
+        // até quando o link recebe pedidos: um número, para quem pagou não parar com o painel fechado
+        allow create, update: if ominis() && doc == 'prazo'
+          && request.resource.data.keys().hasOnly(['ate']) && request.resource.data.ate is int;
       }
 
       // andamento do pedido para o cliente: só a etapa, a hora e quantos carimbos ele tem, sem nome, telefone, endereço nem valor.

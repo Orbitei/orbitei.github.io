@@ -163,6 +163,27 @@
    * se a loja não mexeu em nada, usa a cópia, sem baixar fotos e produtos de novo. Sem internet, usa a cópia.
    */
   function lerPublico(cfg, loja, doc, guarda) {
+    var lido = lerDoc(cfg, loja, doc, guarda);
+    return doc === 'cardapio' ? lido.then(function (r) { return comPrazo(cfg, loja, r); }) : lido;
+  }
+  /**
+   * A data do link passou: antes de mostrar "pausado", confere se a loja já pagou (o Orbitei anota em publico/prazo).
+   * Assim quem está em dia não para porque ninguém abriu o painel. Só lê nesse caso. ate = 0: sem data para pausar.
+   */
+  function comPrazo(cfg, loja, r) {
+    var l = r && r.dados && r.dados.loja;
+    var temItens = l && Array.isArray(r.dados.categorias) && r.dados.categorias.length;
+    if (!temItens || !(l.ate > 0) || Date.now() < l.ate) return r;
+    return fetch(nuvemDaLoja(cfg, loja).doc('publico/prazo'), { cache: 'no-store' })
+      .then(function (x) { return x.ok ? x.json() : null; })
+      .then(function (d) {
+        var v = d && d.fields && d.fields.ate && d.fields.ate.integerValue;
+        if (v != null && (Number(v) === 0 || Number(v) > Date.now())) l.ate = Number(v);
+        return r;
+      })
+      .catch(function () { return r; });
+  }
+  function lerDoc(cfg, loja, doc, guarda) {
     var nuvem = nuvemDaLoja(cfg, loja);
     if (!nuvem) return Promise.resolve({ status: loja ? -1 : 0, dados: null });
     var g = guarda || armazem();

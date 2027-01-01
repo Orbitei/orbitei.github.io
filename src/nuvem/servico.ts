@@ -661,14 +661,17 @@ export async function mudarMensalidade(loja: string, m: Acesso['mensalidade'] | 
 export async function confiar(loja: string, vence: string): Promise<void> {
   await updateDoc(doc(db, 'acessos', loja), { confianca: { vence, em: (await horaCerta()).toISOString() } });
 }
-/** Ominis: muda só até quando o link do cliente recebe pedidos (a loja pagou com o painel fechado). */
+/**
+ * Ominis: até quando o link do cliente recebe pedidos (null = sem data). Vale com o painel fechado e com o suporte
+ * desligado: é um número num documento só dele, sem tocar no cardápio. O link lê quando a data antiga passa.
+ */
 export async function prazoDoLink(loja: string, ate: number | null): Promise<void> {
+  await setDoc(doc(db, 'lojas', loja, 'publico', 'prazo'), { ate: ate ?? 0 });
+  // pausar agora: o link publicado ainda não sabe (só dá com o suporte ligado; sem ele, pausa quando o painel abrir)
+  if (ate === null || ate > Date.now()) return;
   const json = await lerCardapioPublico(loja);
-  const c = json ? (JSON.parse(json) as { loja?: { ate?: number }; categorias?: unknown[] }) : null;
-  // publicado já sem os itens: só o painel da loja consegue montar de novo
-  if (!c?.loja || !c.categorias?.length) return;
-  const { ate: _a, ...resto } = c.loja;
-  await updateDoc(doc(db, 'lojas', loja, 'publico', 'cardapio'), { json: JSON.stringify({ ...c, loja: ate ? { ...resto, ate } : resto }) });
+  const c = json ? (JSON.parse(json) as { loja?: object }) : null;
+  if (c?.loja) await updateDoc(doc(db, 'lojas', loja, 'publico', 'cardapio'), { json: JSON.stringify({ ...c, loja: { ...c.loja, ate } }), atualizado: new Date().toISOString() }).catch(() => undefined);
 }
 
 /** A loja guarda o aviso de um erro (o mesmo erro soma). Falhou? Segue: erro ao avisar não pode virar outro erro. */
