@@ -72,7 +72,7 @@ describe('fundador e anual', () => {
   it('fundador tira o desconto; anual paga 10 e leva 12', () => {
     expect(mensalidade(f({ fundador: true }), C)).toBe(6230);
     expect(mensalidade(f({ ciclo: 'anual' }), C)).toBe(7417);
-    expect(valorCobranca(f({ ciclo: 'anual' }), C)).toBe(7417 * 12);
+    expect(valorCobranca(f({ ciclo: 'anual' }), C)).toBe(89000);
     expect(fundadoresUsados([f({ fundador: true }), f()])).toBe(1);
   });
   it('pagamento anual marca 12 meses', () => {
@@ -106,13 +106,13 @@ describe('contas da Administração (auditoria P3, P4, P5, P7)', () => {
     expect(fichaDe('x', v)!.pausas).toEqual([{ de: '2026-07-20', ate: '2026-12-20' }]);
   });
   it('as duas telas dão o mesmo número, também com plano anual e pagamento atrasado', () => {
-    const anual = registrarPagamento(f({ loja: 'a', inicio: '2026-12-01', ciclo: 'anual' }), '2026-12', 89004, '2026-12-10');
+    const anual = registrarPagamento(f({ loja: 'a', inicio: '2026-12-01', ciclo: 'anual' }), '2026-12', 89000, '2026-12-10');
     const tarde = f({ loja: 'b', inicio: '2026-11-01', pagamentos: [{ mes: '2026-11', valor: 8900, pagoEm: '2026-12-02' }] });
     const r = resumoMes([anual, tarde], C, '2026-12-15');
     const s = serieMeses([anual, tarde], C, '2026-12-15', 2);
     expect(s[1]).toEqual({ mes: '2026-12', previsto: r.previsto, recebido: r.recebido });
-    expect([r.previsto, r.recebido]).toEqual([89004 + 8900, 89004 + 8900]);
-    expect([aReceber(anual, C, '2027-03'), aReceber(anual, C, '2027-12')]).toEqual([0, 7417 * 12]);
+    expect([r.previsto, r.recebido]).toEqual([89000 + 8900, 89000 + 8900]);
+    expect([aReceber(anual, C, '2027-03'), aReceber(anual, C, '2027-12')]).toEqual([0, 89000]);
     expect(situacao(anual, '2027-01-08', C)).toEqual({ tipo: 'em-dia', proximo: '2027-12-10' });
   });
 });

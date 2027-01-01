@@ -4,6 +4,8 @@ import { formatBRL } from '../core/money';
 import { newId } from '../core/normalize';
 import { zapCompleto, type CanalId } from '../core/canais';
 import { EMAIL_ORBITEI } from '../core/plano';
+import { CARTOES, faltaNoPix, linkCartao, pixServe, type CartaoId, type PixOrbitei } from '../core/assinatura';
+import { useFeedback } from '../ui/feedback';
 import { CATALOGO_PADRAO,
   cobrancasUnicas,
   comPlanosNovos,
@@ -11,8 +13,11 @@ import { CATALOGO_PADRAO,
   mensalidade,
   mesAPagar,
   pontualidade,
+  precosDoCartao,
   registrarPagamento,
   situacao,
+  textoCobranca,
+  venceEm,
   valorCobranca,
   type CatalogoComercial,
   type FichaCliente,
@@ -58,6 +63,16 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0
   const valor = mensalidade(f, cat);
   const pont = pontualidade(f);
   const unicas = cobrancasUnicas(f, cat);
+  const { toast } = useFeedback();
+  const cobranca = valor > 0 ? textoCobranca(f, cat, venceEm(mes, f.vencimento)) : null;
+  async function copiarCobranca() {
+    try {
+      await navigator.clipboard.writeText(cobranca ?? '');
+      toast('Cobrança copiada. Cole na conversa com a loja.');
+    } catch {
+      toast('Não deu para copiar.', 'erro');
+    }
+  }
   return (
     <div className="omi-ficha">
       <div className="omi-ficha-grade">
@@ -131,6 +146,7 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0
             {f.ciclo === 'anual' ? `Registrar pagamento anual (12 meses a partir de ${mesBR(mes)})` : `Registrar pagamento de ${mesBR(mes)}`}
           </Button>
         )}
+        {!pago && cobranca && <Button variant="ghost" icon="copy" onClick={() => void copiarCobranca()}>Copiar cobrança com Pix</Button>}
       </div>
       {f.pagamentos.length > 0 && (
         <ul className="omi-pagamentos small">
@@ -153,6 +169,44 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0
         )}
       </div>
     </div>
+  );
+}
+
+const NOME_CARTAO: Record<CartaoId, string> = { entrada: 'Cardápio', plus: 'Gestão', completo: 'Completo', primeiros: 'Completo, preço dos primeiros' };
+const TIPOS_PIX: [PixOrbitei['tipo'], string][] = [['cnpj', 'CNPJ'], ['aleatoria', 'Chave aleatória'], ['email', 'E-mail'], ['celular', 'Celular'], ['cpf', 'CPF']];
+
+/** Para onde as lojas pagam. O que não está completo não aparece para elas. */
+function ComoRecebe({ c, setC }: { c: CatalogoComercial; setC: React.Dispatch<React.SetStateAction<CatalogoComercial>> }) {
+  const { pix, cartao } = c.recebe;
+  const precos = precosDoCartao(c);
+  const mudaPix = (p: Partial<PixOrbitei>) => setC((x) => ({ ...x, recebe: { ...x.recebe, pix: { ...x.recebe.pix, ...p } } }));
+  const mudaLink = (id: CartaoId, link: string) =>
+    setC((x) => {
+      const { [id]: _v, ...resto } = x.recebe.cartao;
+      return { ...x, recebe: { ...x.recebe, cartao: link.trim() ? { ...resto, [id]: { link, valor: precosDoCartao(x)[id] ?? 0 } } : resto } };
+    });
+  const falta = faltaNoPix(pix);
+  return (
+    <section className="card">
+      <h2 className="h3">Como você recebe</h2>
+      <p className="muted">A loja escolhe o plano e paga na hora, no Pix ou no cartão. Só aparece para ela o que estiver pronto aqui.</p>
+      <div className="omi-ficha-grade">
+        <Field label="Tipo da chave Pix">{(id) => <select id={id} value={pix.tipo} onChange={(e) => mudaPix({ tipo: e.target.value as PixOrbitei['tipo'] })}>{TIPOS_PIX.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>}</Field>
+        <Field label="Chave Pix da empresa">{(id) => <input id={id} value={pix.chave} maxLength={80} autoComplete="off" onChange={(e) => mudaPix({ chave: e.target.value })} />}</Field>
+        <Field label="Nome de quem recebe" hint="Como está no banco. Até 25 letras.">{(id) => <input id={id} value={pix.nome} maxLength={25} onChange={(e) => mudaPix({ nome: e.target.value })} />}</Field>
+        <Field label="Cidade">{(id) => <input id={id} value={pix.cidade} maxLength={15} onChange={(e) => mudaPix({ cidade: e.target.value })} />}</Field>
+      </div>
+      <p className={falta ? 'field-error' : 'muted small'} role="status">{falta || (pixServe(pix) ? 'Pix pronto. Depois de salvar, pague R$ 1 para testar a chave.' : 'Sem a chave, a loja continua pedindo o plano por mensagem.')}</p>
+      <h3 className="h4">Cartão: um link para cada preço</h3>
+      <p className="muted">Crie no seu meio de pagamento um link de assinatura mensal com o valor exato e cole aqui.</p>
+      <div className="omi-ficha-grade">
+        {CARTOES.filter((id) => precos[id]).map((id) => {
+          const l = cartao[id];
+          const aviso = !l ? '' : !linkCartao(l.link) ? 'Cole o link inteiro, começando com https.' : l.valor !== precos[id] ? `O preço mudou. Crie um link de ${formatBRL(precos[id]!)} e troque aqui.` : 'Link pronto.';
+          return <Field key={id} label={`${NOME_CARTAO[id]} · ${formatBRL(precos[id]!)} por mês`} erro={aviso && aviso !== 'Link pronto.' ? aviso : null} hint={aviso || undefined}>{(x) => <input id={x} type="url" inputMode="url" value={l?.link ?? ''} maxLength={300} placeholder="https://" autoComplete="off" onChange={(e) => mudaLink(id, e.target.value)} />}</Field>;
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -244,6 +298,8 @@ export function PlanosEditor({ cat, salvar, salvando }: { cat: CatalogoComercial
           })}
         </div>
       </section>
+
+      <ComoRecebe c={c} setC={setC} />
 
       <section className="card">
         <h2 className="h3">Regras</h2>

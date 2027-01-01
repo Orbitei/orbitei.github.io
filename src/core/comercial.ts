@@ -6,6 +6,7 @@
 import { CANAIS_PADRAO, canaisDe, canaisPublicos, type Canais } from './canais';
 import { DIAS_TESTE, NOME_PACOTE, PLANOS, PLANOS_NA_TELA, ehPacote, type PlanosNaTela } from './plano';
 import { newId } from './normalize';
+import { RECEBE_PADRAO, recebeDe, recebePublico, pixDaAssinatura, type CartaoId, type Recebe } from './assinatura';
 
 export interface PlanoComercial {
   id: string;
@@ -37,6 +38,8 @@ export interface CatalogoComercial {
   fundador: { desconto: number; vagas: number; /** preço fechado no Completo (centavos); com ele, os outros planos não têm desconto */ valor?: number };
   /** WhatsApp de vendas e de suporte, cada um com o seu interruptor */
   canais: Canais;
+  /** Pix e links de cartão por onde as lojas pagam */
+  recebe: Recebe;
   /** plano anual: paga este número de meses e leva 12 */
   anualMeses: number;
   /** atraso: lembrete e pausa (dias depois do vencimento), como nos Termos */
@@ -108,7 +111,7 @@ export const CATALOGO_PADRAO: CatalogoComercial = {
   diasTeste: DIAS_TESTE,
   // sem oferta de lançamento: o Completo custa o mesmo para todos. Para abrir uma, ponha vagas em Administração
   fundador: { desconto: 30, vagas: 0, valor: 7990 },
-  canais: CANAIS_PADRAO, anualMeses: 10,
+  canais: CANAIS_PADRAO, recebe: RECEBE_PADRAO, anualMeses: 10,
   lembreteDias: 5,
   pausaDias: 10,
 };
@@ -142,7 +145,11 @@ export function mensalidade(f: FichaCliente, cat: CatalogoComercial): number {
 }
 
 /** Quanto cobrar de uma vez: a mensalidade, ou o ano inteiro no plano anual. */
-export const valorCobranca = (f: FichaCliente, cat: CatalogoComercial) => (f.ciclo === 'anual' ? mensalidade(f, cat) * 12 : mensalidade(f, cat));
+export function valorCobranca(f: FichaCliente, cat: CatalogoComercial): number {
+  if (f.ciclo !== 'anual') return mensalidade(f, cat);
+  // o ano sai do preço cheio do mês, igual ao que a loja vê em Planos (sem centavos perdidos na divisão por 12)
+  return f.valorEspecial != null && f.valorEspecial >= 0 ? f.valorEspecial * 12 : mensalidade({ ...f, ciclo: undefined }, cat) * cat.anualMeses;
+}
 
 /** O que a tela Planos das lojas mostra, tirado dos planos à venda. null = falta algum dos três. */
 export function planosParaLojas(cat: CatalogoComercial, fichas: FichaCliente[]): PlanosNaTela | null {
@@ -151,7 +158,21 @@ export function planosParaLojas(cat: CatalogoComercial, fichas: FichaCliente[]):
   if (!entrada || !plus || !completo) return null;
   const vagas = Math.max(0, cat.fundador.vagas - fundadoresUsados(fichas));
   const primeiros = cat.fundador.valor;
-  return { entrada, plus, completo, ...(primeiros && primeiros < completo && vagas ? { primeiros, vagas } : {}), ...(cat.anualMeses < 12 ? { anual: cat.anualMeses } : {}), ...(canaisPublicos(cat.canais).suporte ? { zap: canaisPublicos(cat.canais).suporte } : {}) };
+  const pagar = recebePublico(cat.recebe, precosDoCartao(cat));
+  return { entrada, plus, completo, ...(primeiros && primeiros < completo && vagas ? { primeiros, vagas } : {}), ...(cat.anualMeses < 12 ? { anual: cat.anualMeses } : {}), ...(canaisPublicos(cat.canais).suporte ? { zap: canaisPublicos(cat.canais).suporte } : {}), ...pagar };
+}
+/** O preço por mês que cada link de cartão tem que cobrar. */
+export function precosDoCartao(cat: CatalogoComercial): Partial<Record<CartaoId, number>> {
+  const de = (id: string) => cat.planos.find((p) => p.id === id && p.ativo && p.preco > 0)?.preco;
+  return { entrada: de('entrada'), plus: de('plus'), completo: de('completo'), ...(cat.fundador.vagas > 0 && cat.fundador.valor && cat.fundador.valor < (de('completo') ?? 0) ? { primeiros: cat.fundador.valor } : {}) };
+}
+/** Mensagem de cobrança com o valor desta loja e o Pix copia e cola. null = o Pix do Orbitei ainda não está pronto. */
+export function textoCobranca(f: FichaCliente, cat: CatalogoComercial, vence: string): string | null {
+  const valor = valorCobranca(f, cat);
+  const pix = pixDaAssinatura(cat.recebe.pix, valor, f.loja);
+  if (!pix) return null;
+  const v = `R$ ${(valor / 100).toFixed(2).replace('.', ',')}`;
+  return `Oi! ${f.ciclo === 'anual' ? 'O plano anual' : 'A mensalidade'} do Orbitei é ${v}, com vencimento em ${vence.slice(8, 10)}/${vence.slice(5, 7)}.\n\nPix copia e cola:\n${pix}\n\nSe já pagou, desconsidere. Obrigado!`;
 }
 /** Os três planos novos num catálogo salvo antes deles; os antigos saem de venda. */
 export const comPlanosNovos = (c: CatalogoComercial): CatalogoComercial => ({
@@ -263,9 +284,11 @@ export function mesAPagar(f: FichaCliente, hoje: string, cat: Pick<CatalogoComer
 /** Registra o pagamento do mês; no plano anual, marca os 12 meses a partir dele (o valor fica dividido por mês). */
 export function registrarPagamento(f: FichaCliente, mes: string, valor: number, hoje: string): FichaCliente {
   const meses = f.ciclo === 'anual' ? Array.from({ length: 12 }, (_, i) => somaMeses(mes, i)) : [mes];
-  const porMes = f.ciclo === 'anual' ? Math.round(valor / 12) : valor;
+  // os centavos que sobram da divisão ficam nos primeiros meses: a soma é o que entrou
+  const porMes = Math.floor(valor / meses.length);
+  const sobra = valor - porMes * meses.length;
   const resto = f.pagamentos.filter((p) => !meses.includes(p.mes));
-  return { ...f, pagamentos: [...resto, ...meses.map((m) => ({ mes: m, valor: porMes, pagoEm: hoje }))].sort((a, b) => a.mes.localeCompare(b.mes)) };
+  return { ...f, pagamentos: [...resto, ...meses.map((m, k) => ({ mes: m, valor: k < sobra ? porMes + 1 : porMes, pagoEm: hoje }))].sort((a, b) => a.mes.localeCompare(b.mes)) };
 }
 function somaMeses(mes: string, n: number) {
   const [a, m] = mes.split('-').map(Number);
@@ -313,7 +336,7 @@ export function catalogoDe(raw: unknown): CatalogoComercial {
   const fu = isObj(raw.fundador) ? raw.fundador : {};
   const fundador = { desconto: typeof fu.desconto === 'number' && fu.desconto >= 0 && fu.desconto <= 90 ? Math.round(fu.desconto) : 30, vagas: typeof fu.vagas === 'number' && fu.vagas >= 0 && fu.vagas <= 1000 ? Math.round(fu.vagas) : 20, ...(typeof fu.valor === 'number' && fu.valor > 0 ? { valor: cents(fu.valor) } : {}) };
   const anualMeses = typeof raw.anualMeses === 'number' && raw.anualMeses >= 1 && raw.anualMeses <= 12 ? Math.round(raw.anualMeses) : 10;
-  return { planos, extras, fundador, anualMeses, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), canais: raw.canais ? canaisDe(raw.canais) : canaisDe({ suporte: { zap: txt(raw.zap, 20), ligado: !!txt(raw.zap, 20) } }), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
+  return { planos, extras, fundador, anualMeses, diasTeste: dia(raw.diasTeste, 14), lembreteDias: dia(raw.lembreteDias, 5), pausaDias: dia(raw.pausaDias, 10), recebe: recebeDe(raw.recebe), canais: raw.canais ? canaisDe(raw.canais) : canaisDe({ suporte: { zap: txt(raw.zap, 20), ligado: !!txt(raw.zap, 20) } }), ...(typeof raw.atualizado === 'string' ? { atualizado: raw.atualizado } : {}) };
 }
 
 export function fichaDe(loja: string, raw: unknown): FichaCliente | null {

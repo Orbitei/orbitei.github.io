@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { formatBRL } from '../core/money';
 import { Tiquete } from '../components/Tiquete';
-import { COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, RECOMENDADO, type Pacote, type PlanosNaTela } from '../core/plano';
+import { COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, RECOMENDADO, type Pacote, type PacotePago, type PlanosNaTela } from '../core/plano';
 import { linkZapTexto } from '../core/zapLink';
 import { useNuvem } from '../nuvem/NuvemProvider';
+import { PagarPlano, podePagar } from '../components/PagarPlano';
 import { useDocumentTitle } from '../ui/feedback';
 import { usePlano } from '../ui/plano';
 import { PageHeader } from '../ui/ui';
@@ -42,15 +43,14 @@ export default function Planos() {
   }, [servico]);
   const nome = loja?.nome ?? 'minha loja';
   const atual: Pacote | null = s.fase === 'assinante' ? s.pacote : null;
-  const pedir = (x: Pacote) => {
-    const t = mensagemEscolha(nome, x);
-    return p?.zap ? linkZapTexto(p.zap.length <= 11 ? `55${p.zap}` : p.zap, t) : `mailto:${EMAIL_ORBITEI}?subject=${encodeURIComponent('Plano do Orbitei')}&body=${encodeURIComponent(t)}`;
-  };
-  const botao = (x: Pacote, texto: string) =>
-    atual === x ? <p className="pl-atual">Seu plano de hoje</p> : papel === 'dono' ? <a className="pl-bt" href={pedir(x)} target="_blank" rel="noopener noreferrer">{texto}</a> : <p className="pl-atual">Só o dono da loja troca o plano</p>;
+  const [pagando, setPagando] = useState<{ plano: PacotePago; vaga?: number } | null>(null);
+  const mandar = (t: string) =>
+    p?.zap ? linkZapTexto(p.zap.length <= 11 ? `55${p.zap}` : p.zap, t) : `mailto:${EMAIL_ORBITEI}?subject=${encodeURIComponent('Plano do Orbitei')}&body=${encodeURIComponent(t)}`;
+  const botao = (x: PacotePago, texto: string, vaga?: number) =>
+    atual === x ? <p className="pl-atual">Seu plano de hoje</p> : papel !== 'dono' ? <p className="pl-atual">Só o dono da loja troca o plano</p> : p && podePagar(p, x, vaga) ? <button type="button" className="pl-bt" onClick={() => setPagando({ plano: x, vaga })}>{texto}</button> : <a className="pl-bt" href={mandar(mensagemEscolha(nome, x))} target="_blank" rel="noopener noreferrer">{texto}</a>;
   return (
     <div className="page">
-      <PageHeader titulo="Planos" subtitulo="O preço não sobe quando você vende mais, e não há taxa por pedido. Você paga por mês no Pix e cancela quando quiser, sem multa." />
+      <PageHeader titulo="Planos" subtitulo="O preço não sobe quando você vende mais, e não há taxa por pedido. Você cancela quando quiser, sem multa." />
       {s.fase === 'livre' && <p className="pl-livre">Sua loja está com tudo liberado.</p>}
       {s.fase === 'parado' && (
         <section className="pl-teste" aria-label="Loja pausada">
@@ -88,7 +88,7 @@ export default function Planos() {
                     {antes && <li className="tudo">Tudo do {NOME_PACOTE[antes.id]}</li>}
                     {x.destaque.map((i) => <li key={i}>{i}</li>)}
                   </ul>
-                  {botao(x.id, `Quero o ${NOME_PACOTE[x.id]}`)}
+                  {botao(x.id, `Quero o ${NOME_PACOTE[x.id]}`, vaga)}
                 </section>
               );
             })}
@@ -140,6 +140,7 @@ export default function Planos() {
         </details>
       )}
       <p className="muted">Subir de plano vale na hora. Descer vale a partir do próximo vencimento. Nada é apagado. O que ficou de fora fica guardado e volta inteiro se você voltar.</p>
+      {p && pagando && <PagarPlano p={p} plano={pagando.plano} vaga={pagando.vaga} loja={nome} lojaId={loja?.id ?? ''} avisar={mandar} fechar={() => setPagando(null)} />}
     </div>
   );
 }

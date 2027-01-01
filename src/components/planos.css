@@ -78,3 +78,20 @@
 }
 @media (max-width: 700px) { .pl-palco { margin-inline: -8px; padding: 32px 14px 36px; background-position: 0 0, 4% 0; } .pl-palco > h2 { margin-bottom: 26px; } }
 @media (prefers-reduced-transparency: reduce) { .pl { background: #132a13; } .pl.meio::before { opacity: 1; } }
+
+/* pagar o plano: Pix ou cartão */
+.pl button.pl-bt { width: 100%; border: 0; font-family: inherit; cursor: pointer; }
+.pg { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.pg > * { margin: 0; }
+.pg-abas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; padding: 4px; gap: 4px; border-radius: 14px; background: #faf4d3; }
+.pg-abas button { min-height: 46px; padding: 6px 10px; border: 0; border-radius: 11px; background: none; color: #132a13; font: inherit; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.pg-abas button[aria-pressed='true'] { background: #132a13; color: #ffb81c; }
+.pg-abas.fina button[aria-pressed='true'] { background: #fff; color: #132a13; box-shadow: 0 1px 3px rgb(19 42 19 / .25); }
+.pg-valor strong { font: 700 2.25rem/1 var(--font-marca); }
+.pg-qr { padding: 10px; border-radius: 16px; background: #fff; border: 2px solid #132a13; line-height: 0; }
+.pg-qr svg { max-width: 100%; height: auto; }
+.pg-bt { display: grid; place-items: center; width: 100%; min-height: 54px; padding: 0 20px; border: 0; border-radius: 99px; background: #ffb81c; color: #132a13; font: inherit; font-size: 1.0625rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+.pg-nota { font-size: .9375rem; line-height: 1.45; text-wrap: pretty; }
+.pg-depois { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 14px; border-top: 1px solid var(--line); text-align: left; }
+.pg-depois p { margin: 0; flex: 1 1 200px; }
+.pg-avisar { min-height: 46px; display: inline-grid; place-items: center; padding: 0 20px; border: 2px solid currentColor; border-radius: 99px; color: inherit; font-weight: 700; text-decoration: none; }

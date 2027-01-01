@@ -6,6 +6,7 @@
 import type { Acesso } from './lojas';
 import type { ConfigFidelidade } from '../types';
 import type { CardapioArquivo } from './vitrine';
+import { CARTOES, linkCartao, pixServe, recebeDe } from './assinatura';
 
 export type PacotePago = 'entrada' | 'plus' | 'completo';
 /** parado = o teste grátis acabou (ou a assinatura parou): nada é apagado, o painel e o link esperam a escolha */
@@ -107,9 +108,24 @@ export interface PlanosNaTela {
   anual?: number;
   /** WhatsApp do Orbitei (só números) */
   zap?: string;
+  /** para onde a loja paga (core/assinatura): Pix do Orbitei e o link do cartão de cada preço */
+  pix?: import('./assinatura').PixOrbitei;
+  cartao?: Partial<Record<import('./assinatura').CartaoId, string>>;
 }
 export const PLANOS_NA_TELA: PlanosNaTela = { entrada: 4990, plus: 7990, completo: 11990, anual: 10 };
 export const EMAIL_ORBITEI = 'suporteorbitei.19@gmail.com';
+
+/** Pix e cartão publicados, conferidos de novo antes de mostrar. */
+function pagarDe(r: Record<string, unknown>): Pick<PlanosNaTela, 'pix' | 'cartao'> {
+  const { pix } = recebeDe({ pix: r.pix });
+  const c = (r.cartao ?? {}) as Record<string, unknown>;
+  const cartao: NonNullable<PlanosNaTela['cartao']> = {};
+  for (const id of CARTOES) {
+    const l = typeof c[id] === 'string' ? linkCartao(c[id]) : '';
+    if (l) cartao[id] = l;
+  }
+  return { ...(pixServe(pix) ? { pix } : {}), ...(Object.keys(cartao).length ? { cartao } : {}) };
+}
 
 export function planosNaTela(raw: unknown): PlanosNaTela {
   if (!raw || typeof raw !== 'object') return PLANOS_NA_TELA;
@@ -117,7 +133,7 @@ export function planosNaTela(raw: unknown): PlanosNaTela {
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
   if (!n(r.entrada) || !n(r.plus) || !n(r.completo)) return PLANOS_NA_TELA;
   const zap = typeof r.zap === 'string' ? r.zap.replace(/\D/g, '').slice(0, 15) : '';
-  return { entrada: n(r.entrada), plus: n(r.plus), completo: n(r.completo), ...(n(r.primeiros) && n(r.vagas) ? { primeiros: n(r.primeiros), vagas: n(r.vagas) } : {}), ...(n(r.anual) && n(r.anual) < 12 ? { anual: n(r.anual) } : {}), ...(zap.length >= 10 ? { zap } : {}) };
+  return { entrada: n(r.entrada), plus: n(r.plus), completo: n(r.completo), ...(n(r.primeiros) && n(r.vagas) ? { primeiros: n(r.primeiros), vagas: n(r.vagas) } : {}), ...(n(r.anual) && n(r.anual) < 12 ? { anual: n(r.anual) } : {}), ...(zap.length >= 10 ? { zap } : {}), ...pagarDe(r) };
 }
 
 /** O que vem em cada plano: cada um soma com o anterior. */
@@ -169,6 +185,9 @@ export const descontoAnual = (meses?: number) => (meses && meses < 12 ? Math.flo
 export const porDia = (preco: number, base = 0) => Math.max(0, Math.round((preco - base) / 30));
 
 export const mensagemEscolha = (loja: string, pacote: Pacote) => `Oi! Quero o plano ${NOME_PACOTE[pacote]} do Orbitei para a loja ${loja}.`;
+
+export const mensagemPaguei = (loja: string, pacote: Pacote, valor: string, forma: 'pix' | 'cartao', ano: boolean) =>
+  `Oi! Paguei o plano ${NOME_PACOTE[pacote]} do Orbitei para a loja ${loja}: ${valor} no ${forma === 'pix' ? 'Pix' : 'cartão'}${ano ? ', por 12 meses' : ''}.`;
 
 // ---------- convites leves (para quem não está no Completo) ----------
 
