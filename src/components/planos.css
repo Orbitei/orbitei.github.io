@@ -95,3 +95,13 @@
 .pg-depois { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 14px; border-top: 1px solid var(--line); text-align: left; }
 .pg-depois p { margin: 0; flex: 1 1 200px; }
 .pg-avisar { min-height: 46px; display: inline-grid; place-items: center; padding: 0 20px; border: 2px solid currentColor; border-radius: 99px; color: inherit; font-weight: 700; text-decoration: none; }
+
+/* mensalidade perto de vencer ou atrasada */
+.convite.conta a { min-height: 48px; padding: 0 22px; border-radius: 99px; background: #132a13; color: #ffb81c; font-weight: 700; text-decoration: none; }
+.convite.conta.forte { background: #ffb81c; }
+@media (max-width: 560px) { .convite.conta a { width: 100%; justify-content: center; margin-top: 8px; } }
+.omi-cartao > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.pl-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 8px; }
+.pl-conta .pg-bt { width: auto; padding: 0 30px; background: #132a13; color: #ffb81c; }
+.pl-conta .link-btn { min-height: 44px; color: #132a13; }
+@media (max-width: 560px) { .pl-conta .pg-bt { width: 100%; } }

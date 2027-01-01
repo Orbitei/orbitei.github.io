@@ -19,6 +19,8 @@ export interface Acesso {
   criado: string;
   /** plano escolhido (src/core/plano.ts); vazio = tudo liberado. Só a equipe Orbitei grava */
   pacote?: 'entrada' | 'plus' | 'completo';
+  /** mensalidade em aberto mais antiga (ou a próxima): vencimento e valor em centavos. Só a equipe Orbitei grava; vazio = sem bloqueio automático */
+  mensalidade?: { vence: string; valor: number };
   /** quando o dono aceitou os Termos de uso e a Política de privacidade, e qual versão */
   termos?: string;
   termosVersao?: string;

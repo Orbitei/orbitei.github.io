@@ -3,13 +3,14 @@ import { Button, Chip, Field, MoneyInput, NumberInput } from '../ui/ui';
 import { formatBRL } from '../core/money';
 import { newId } from '../core/normalize';
 import { zapCompleto, type CanalId } from '../core/canais';
-import { EMAIL_ORBITEI } from '../core/plano';
+import { DIAS_ESSENCIAL, DIAS_PAUSA, EMAIL_ORBITEI } from '../core/plano';
 import { CARTOES, faltaNoPix, linkCartao, pixServe, type CartaoId, type PixOrbitei } from '../core/assinatura';
 import { useFeedback } from '../ui/feedback';
 import { CATALOGO_PADRAO,
   cobrancasUnicas,
   comPlanosNovos,
   desfazerPagamento,
+  encerrarPausa,
   mensalidade,
   mesAPagar,
   pontualidade,
@@ -36,13 +37,13 @@ export const mesBR = (mes: string) => `${MESES[Number(mes.slice(5, 7)) - 1] ?? '
 export const diaBR = (iso: string) => iso.split('-').reverse().join('/');
 
 /** Selo da situação do pagamento. */
-export function SeloPagamento({ s }: { s: Situacao }) {
+export function SeloPagamento({ s, auto }: { s: Situacao; /** a loja avisa e bloqueia sozinha */ auto?: boolean }) {
   if (s.tipo === 'teste') return <Chip tone="info">Teste: faltam {s.faltam} dias</Chip>;
   if (s.tipo === 'decidir') return <Chip tone="warn">Teste acabou: falta decidir</Chip>;
   if (s.tipo === 'em-dia') return <Chip tone="ok">Em dia · próximo {diaBR(s.proximo).slice(0, 5)}</Chip>;
   if (s.tipo === 'vence-logo') return <Chip tone="warn">{s.faltam === 0 ? 'Vence hoje' : `Vence em ${s.faltam} dia${s.faltam > 1 ? 's' : ''}`}</Chip>;
   const chip = <Chip tone="bad">{`Atrasada ${s.dias} dia${s.dias === 1 ? '' : 's'}`}</Chip>;
-  const acao = s.acao === 'pausar' ? 'Hora de pausar' : s.acao === 'lembrar' ? 'Mandar lembrete' : '';
+  const acao = auto ? (s.dias >= DIAS_PAUSA ? 'Link pausado' : s.dias >= DIAS_ESSENCIAL ? 'No essencial' : '') : s.acao === 'pausar' ? 'Hora de pausar' : s.acao === 'lembrar' ? 'Mandar lembrete' : '';
   return acao ? (
     <span className="om-pag-cel">
       {chip}
@@ -109,6 +110,10 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0
             Preço de fundador ({cat.fundador.valor ? `${formatBRL(cat.fundador.valor)} no Completo` : `${cat.fundador.desconto}% a menos`}) <span className="muted small">{fundadores + (f.fundador && !ficha.fundador ? 1 : 0)} de {cat.fundador.vagas} vagas usadas</span>
           </span>
         </label>
+        <label className="check">
+          <input type="checkbox" checked={!!f.automatico} onChange={(e) => setF((x) => { const { automatico: _a, ...r } = x; return e.target.checked ? { ...r, automatico: true } : r; })} />
+          <span>Avisar e bloquear sozinho <span className="muted small">Avisa 3 dias antes. Com {DIAS_ESSENCIAL} dias de atraso fica no essencial, com {DIAS_PAUSA} o link pausa.</span></span>
+        </label>
         <Field label="Cobrança">
           {(id) => (
             <select id={id} value={f.ciclo ?? 'mensal'} onChange={(e) => setF((x) => { const { ciclo: _c, ...r } = x; return e.target.value === 'anual' ? { ...r, ciclo: 'anual' } : r; })}>
@@ -136,13 +141,13 @@ export function FichaEditor({ ficha, cat, hoje, salvar, salvando, fundadores = 0
         {pont.total > 0 && <span className="muted"> · pagou em dia {pont.emDia} de {pont.total}</span>}
       </p>
       <div className="omi-pagar">
-        <SeloPagamento s={situacao(f, hoje, cat)} />
+        <SeloPagamento s={situacao(f, hoje, cat)} auto={f.automatico} />
         {pago ? (
           <Button variant="ghost" icon="undo" onClick={() => setF((x) => desfazerPagamento(x, mes))}>
             Desfazer pagamento de {mesBR(mes)}
           </Button>
         ) : (
-          <Button variant="secondary" icon="check" onClick={() => setF((x) => registrarPagamento(x, mes, valorCobranca(x, cat), hoje))}>
+          <Button variant="secondary" icon="check" onClick={() => setF((x) => registrarPagamento(encerrarPausa(x, hoje), mes, valorCobranca(x, cat), hoje))}>
             {f.ciclo === 'anual' ? `Registrar pagamento anual (12 meses a partir de ${mesBR(mes)})` : `Registrar pagamento de ${mesBR(mes)}`}
           </Button>
         )}
@@ -197,7 +202,8 @@ function ComoRecebe({ c, setC }: { c: CatalogoComercial; setC: React.Dispatch<Re
         <Field label="Cidade">{(id) => <input id={id} value={pix.cidade} maxLength={15} onChange={(e) => mudaPix({ cidade: e.target.value })} />}</Field>
       </div>
       <p className={falta ? 'field-error' : 'muted small'} role="status">{falta || (pixServe(pix) ? 'Pix pronto. Depois de salvar, pague R$ 1 para testar a chave.' : 'Sem a chave, a loja continua pedindo o plano por mensagem.')}</p>
-      <h3 className="h4">Cartão: um link para cada preço</h3>
+      <details className="omi-cartao">
+      <summary>Cartão (para quando você contratar um meio de pagamento)</summary>
       <p className="muted">Crie no seu meio de pagamento um link de assinatura mensal com o valor exato e cole aqui.</p>
       <div className="omi-ficha-grade">
         {CARTOES.filter((id) => precos[id]).map((id) => {
@@ -206,6 +212,7 @@ function ComoRecebe({ c, setC }: { c: CatalogoComercial; setC: React.Dispatch<Re
           return <Field key={id} label={`${NOME_CARTAO[id]} · ${formatBRL(precos[id]!)} por mês`} erro={aviso && aviso !== 'Link pronto.' ? aviso : null} hint={aviso || undefined}>{(x) => <input id={x} type="url" inputMode="url" value={l?.link ?? ''} maxLength={300} placeholder="https://" autoComplete="off" onChange={(e) => mudaLink(id, e.target.value)} />}</Field>;
         })}
       </div>
+      </details>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LOJA_ID } from '../core/lojaAtual';
-import { conviteDoDia, CONVITES, CONVITES_CARDAPIO, NOME_PACOTE, type Pacote } from '../core/plano';
+import { conviteDoDia, DIAS_ANTES, CONVITES, CONVITES_CARDAPIO, NOME_PACOTE, type Pacote } from '../core/plano';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useHoje } from '../ui/hoje';
 import { usePlano } from '../ui/plano';
@@ -30,6 +30,9 @@ export function Convite() {
         <Link to="/planos">Ver planos</Link>
       </p>
     );
+  // mensalidade em aberto tem o aviso próprio (AvisoMensalidade)
+  if (s.fase === 'assinante' && s.conta && s.conta.dias >= -DIAS_ANTES) return null;
+  if (s.fase === 'parado' && s.conta) return null;
   if (s.fase === 'parado')
     return (
       <p className="convite" role="status">
@@ -62,14 +65,16 @@ export function Convite() {
 
 /** No lugar de uma tela ou parte que é de um plano maior. */
 export function DePlanoMaior({ nome, texto, parte, desde = 'completo' }: { nome: string; texto: string; parte?: boolean; desde?: Pacote }) {
-  const { situacao } = usePlano();
+  const { situacao, essencial } = usePlano();
+  const { papel } = useNuvem();
+  const conta = essencial || (situacao.fase === 'parado' && !!situacao.conta);
   const T = parte ? 'h2' : 'h1';
   const corpo = (
     <section className="card do-completo">
       <T>{nome}</T>
       <p>{texto}</p>
-      {situacao.fase !== 'parado' && <p>{desde === 'completo' ? 'Faz parte do plano Completo.' : `Vem a partir do plano ${NOME_PACOTE[desde]}.`} O que você já tinha aqui continua guardado.</p>}
-      <Link to="/planos" className="btn btn-primary">Ver planos</Link>
+      {situacao.fase !== 'parado' && !essencial && <p>{desde === 'completo' ? 'Faz parte do plano Completo.' : `Vem a partir do plano ${NOME_PACOTE[desde]}.`} O que você já tinha aqui continua guardado.</p>}
+      {conta ? papel === 'dono' ? <Link to="/planos?pagar=mes" className="btn btn-primary">Pagar</Link> : <p>Fale com o dono da loja.</p> : <Link to="/planos" className="btn btn-primary">Ver planos</Link>}
     </section>
   );
   return parte ? corpo : <div className="page narrow">{corpo}</div>;

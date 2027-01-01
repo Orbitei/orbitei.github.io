@@ -37,7 +37,7 @@ describe('plano da loja', () => {
     for (const r of ['/', '/produtos', '/adicionais', '/kits', '/pdf', '/pedidos', '/pagina', '/loja', '/equipe', '/planos']) expect(abre('entrada')).toContain(r);
     expect(abre('plus').filter((r) => !abre('entrada').includes(r)).sort()).toEqual(['/balanca', '/clientes', '/compras', '/contas', '/cozinha', '/etiquetas', '/orcamento', '/vendas'].filter((r) => TELAS.some((t) => t.to === r)));
     expect(telaTrancada('/relatorios?aba=declaracao', 'plus')?.desde).toBe('completo');
-    expect(abre('parado').sort()).toEqual(['/', '/equipe', '/planos']);
+    expect(abre('parado').sort()).toEqual(['/', '/equipe', '/excel', '/planos']);
   });
   it('Cardápio: tudo no link, sem limite de itens, com cupons, e 2 pessoas', () => {
     const arq = { v: 1, gerado: '', loja: { nome: 'L', cup: [1] }, dc: [1], categorias: [{ nome: 'c', itens: Array.from({ length: 200 }, (_, i) => ({ i: String(i), n: 'x' })) }] } as never;

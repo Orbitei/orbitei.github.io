@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { formatBRL } from '../core/money';
 import { pixDaAssinatura } from '../core/assinatura';
-import { mensagemPaguei, NOME_PACOTE, type PacotePago, type PlanosNaTela } from '../core/plano';
+import { mensagemPaguei, mensagemPagueiMes, NOME_PACOTE, type PacotePago, type PlanosNaTela } from '../core/plano';
 import { useFeedback } from '../ui/feedback';
 import { Modal } from '../ui/ui';
 import { QrSvg } from './PixQr';
@@ -14,13 +14,13 @@ export function podePagar(p: PlanosNaTela, plano: PacotePago, vaga?: number): bo
 }
 
 /** Pagar o plano escolhido: Pix com o valor certo ou cartão, na página de quem processa. */
-export function PagarPlano({ p, plano, vaga, loja, lojaId, avisar, fechar }: { p: PlanosNaTela; plano: PacotePago; vaga?: number; loja: string; lojaId: string; avisar: (texto: string) => string; fechar: () => void }) {
+export function PagarPlano({ p, plano, vaga, conta, loja, lojaId, avisar, fechar }: { p: PlanosNaTela; plano: PacotePago; vaga?: number; /** mensalidade em aberto: só o valor desta loja, no Pix */ conta?: { valor: number; vence: string }; loja: string; lojaId: string; avisar: (texto: string) => string; fechar: () => void }) {
   const { toast } = useFeedback();
-  const cartao = p.cartao?.[vaga ? 'primeiros' : plano];
+  const cartao = conta ? undefined : p.cartao?.[vaga ? 'primeiros' : plano];
   const [ano, setAno] = useState(false);
   const [forma, setForma] = useState<'pix' | 'cartao'>(p.pix ? 'pix' : 'cartao');
-  const mes = vaga ?? p[plano];
-  const temAno = !!p.anual && !!p.pix;
+  const mes = conta?.valor ?? vaga ?? p[plano];
+  const temAno = !conta && !!p.anual && !!p.pix;
   const noAno = ano && forma === 'pix';
   const valor = noAno ? mes * p.anual! : mes;
   const pix = useMemo(() => pixDaAssinatura(p.pix, valor, lojaId), [p.pix, valor, lojaId]);
@@ -33,7 +33,7 @@ export function PagarPlano({ p, plano, vaga, loja, lojaId, avisar, fechar }: { p
     }
   }
   return (
-    <Modal open title={`Plano ${NOME_PACOTE[plano]}`} onClose={fechar}>
+    <Modal open title={conta ? 'Pagar a mensalidade' : `Plano ${NOME_PACOTE[plano]}`} onClose={fechar}>
       <div className="pg">
         {p.pix && cartao && (
           <div className="pg-abas" role="group" aria-label="Forma de pagamento">
@@ -47,7 +47,7 @@ export function PagarPlano({ p, plano, vaga, loja, lojaId, avisar, fechar }: { p
             <button type="button" aria-pressed={ano} onClick={() => setAno(true)}>Por ano, {12 - p.anual!} meses grátis</button>
           </div>
         )}
-        <p className="pg-valor"><strong>{reais(valor)}</strong> {noAno ? 'por 12 meses' : 'por mês'}</p>
+        <p className="pg-valor"><strong>{reais(valor)}</strong> {conta ? `vence dia ${conta.vence.slice(8, 10)}/${conta.vence.slice(5, 7)}` : noAno ? 'por 12 meses' : 'por mês'}</p>
         {forma === 'pix' && pix ? (
           <>
             <div className="pg-qr"><QrSvg texto={pix} px={208} rotulo={`QR do Pix de ${reais(valor)}`} /></div>
@@ -63,8 +63,8 @@ export function PagarPlano({ p, plano, vaga, loja, lojaId, avisar, fechar }: { p
           )
         )}
         <div className="pg-depois">
-          <p><strong>Já pagou?</strong> Avise, e a gente confere e libera o plano.</p>
-          <a className="pg-avisar" href={avisar(mensagemPaguei(loja, plano, reais(valor), forma, noAno))} target="_blank" rel="noopener noreferrer">Já paguei</a>
+          <p><strong>Já pagou?</strong> Avise, e a gente confere e {conta ? 'dá baixa' : 'libera o plano'}.</p>
+          <a className="pg-avisar" href={avisar(conta ? mensagemPagueiMes(loja, reais(valor), conta.vence) : mensagemPaguei(loja, plano, reais(valor), forma, noAno))} target="_blank" rel="noopener noreferrer">Já paguei</a>
         </div>
       </div>
     </Modal>

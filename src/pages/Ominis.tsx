@@ -1,5 +1,5 @@
 import { canaisPublicos } from '../core/canais';
-import { ehPacote, situacaoDoPlano } from '../core/plano';
+import { DIAS_ESSENCIAL, DIAS_PAUSA, ehPacote, situacaoDoPlano } from '../core/plano';
 import LojaPronta from '../components/LojaPronta';
 import { linkZapTexto } from '../core/zapLink';
 import { plural } from '../core/plural';
@@ -35,8 +35,7 @@ import {
   variacao,
   vencendo,
   type CatalogoComercial,
-  type FichaCliente,
-} from '../core/comercial';
+  type FichaCliente, encerrarPausa, mensalidadeDaLoja } from '../core/comercial';
 import { FichaEditor, PlanosEditor, SeloPagamento, diaBR, mesBR } from './OminisComercial';
 import { RaioXLoja, SeloSaude } from './OminisRaioX';
 import { AcessoSenhas, Atendimentos, AvisosEditor, MarcaEditor, SegmentoFuncoes } from './OminisExtras';
@@ -186,6 +185,13 @@ export default function Ominis() {
     if (p) void servico?.salvarPlanosNaTela(p).catch(() => undefined);
     if (c.atualizado) void servico?.salvarCanais(canaisPublicos(c.canais)).catch(() => undefined);
   }
+  /** O sistema da loja conta o prazo sozinho a partir do vencimento gravado aqui. */
+  async function avisarVencimento(l: Acesso, f: FichaCliente, c: CatalogoComercial) {
+    const m = mensalidadeDaLoja(f, c);
+    if (!servico || JSON.stringify(m ?? null) === JSON.stringify(l.mensalidade ?? null)) return;
+    await servico.mudarMensalidade(l.id, m);
+    setLojas((t) => t?.map((x) => { if (x.id !== l.id) return x; const { mensalidade: _m, ...r } = x; return m ? { ...r, mensalidade: m } : r; }) ?? t);
+  }
   async function salvarFicha(ficha: FichaCliente, aviso = 'Ficha salva.') {
     if (!servico) return;
     const { emTeste: _t, ...f } = ficha;
@@ -201,6 +207,12 @@ export default function Ominis() {
         await servico.mudarPacote(l.id, pacote);
         setLojas((t) => t?.map((x) => (x.id === l.id ? { ...x, pacote } : x)) ?? t);
       }
+      // pagou: a loja em teste vira assinante na hora
+      if (l && l.plano === 'teste' && ehPacote(pacote) && f.pagamentos.length) {
+        await servico.mudarPlano(l.id, 'ativo');
+        setLojas((t) => comPlano(t ?? [], l.id, 'ativo'));
+      }
+      if (l) await avisarVencimento(l, { ...f, emTeste: l.plano === 'teste' }, cat);
       publicarPlanos(cat, todas);
       toast(aviso);
     } catch {
@@ -222,6 +234,7 @@ export default function Ominis() {
       await servico.salvarCatalogoComercial(limpo);
       setCat(limpo);
       publicarPlanos(limpo, fichas);
+      for (const l of lojas ?? []) if (fichas[l.id]) await avisarVencimento(l, { ...fichas[l.id], emTeste: l.plano === 'teste' }, limpo);
       toast('Planos e pacotes salvos.');
     } catch {
       toast('Não foi possível salvar. Confira a internet e tente de novo.', 'erro');
@@ -297,7 +310,7 @@ export default function Ominis() {
   }
   function pagar(l: Acesso) {
     const antes = fichaDa(l);
-    const f = situacao(antes, hoje, cat).tipo === 'decidir' ? contratar(antes, hoje) : antes;
+    const f = encerrarPausa(situacao(antes, hoje, cat).tipo === 'decidir' ? contratar(antes, hoje) : antes, hoje);
     const mes = mesAPagar(f, hoje, cat);
     void salvarFicha(registrarPagamento(f, mes, valorCobranca(f, cat), hoje), `${l.nome}: pagamento de ${mesBR(mes)} registrado.`);
   }
@@ -745,7 +758,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
   const [aberta, setAberta] = useState('');
   const [parte, setParte] = useState<'raiox' | 'ficha' | 'seg' | 'atend' | 'pronta'>('ficha');
   const conta = useMemo(() => contarPlanos(lojas ?? []), [lojas]);
-  const paradas = (lojas ?? []).filter((l) => l.plano !== 'pausado' && situacaoDoPlano(l).fase === 'parado').length;
+  const paradas = (lojas ?? []).filter((l) => l.plano === 'teste' && situacaoDoPlano(l).fase === 'parado').length;
   const visiveis = useMemo(() => filtrarLojas(lojas ?? [], busca, plano), [lojas, busca, plano]);
   function exportar() {
     const linhas = (lojas ?? []).map((l) => {
@@ -827,7 +840,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                       <small>
                         {segmentoDe(ctx.segmentos[l.id])?.nome ?? 'Ramo não escolhido'} · {SITE + l.id}
                         {aqui ? ' · aberta agora' : ''}
-                        {situacaoDoPlano(l).fase === 'parado' && l.plano !== 'pausado' ? ' · teste acabou' : ''}
+                        {situacaoDoPlano(l).fase === 'parado' && l.plano === 'teste' ? ' · teste acabou' : ''}
                         {suporteLigado(l) ? '' : ' · suporte desligado pela loja'}
                       </small>
                     </span>
@@ -837,7 +850,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     <small className="om-sub">{reais(mensalidade(f, cat))}/mês · dia {f.vencimento}</small>
                   </span>
                   <span role="cell" data-rotulo="Pagamento">
-                    <SeloPagamento s={situacao(f, hoje, cat)} />
+                    <SeloPagamento s={situacao(f, hoje, cat)} auto={f.automatico} />
                   </span>
                   <span role="cell" data-rotulo="Uso do sistema">
                     <SeloSaude ultimo={ctx.uso[l.id]?.ultimo} hoje={hoje} />
@@ -923,7 +936,7 @@ function Pagamentos({ ctx }: { ctx: Ctx }) {
   });
   const diasAtraso = (x: (typeof itens)[number]) => (x.s.tipo === 'atrasado' ? x.s.dias : 0);
   const grupos = [
-    { id: 'atr', titulo: 'Atrasadas', nota: `Lembrete com ${cat.lembreteDias} dias, pausa com ${cat.pausaDias}.`, lista: itens.filter((x) => x.s.tipo === 'atrasado').sort((a, b) => diasAtraso(b) - diasAtraso(a)) },
+    { id: 'atr', titulo: 'Atrasadas', nota: `O sistema avisa sozinho. Com ${DIAS_ESSENCIAL} dias fica no essencial, com ${DIAS_PAUSA} o link pausa.`, lista: itens.filter((x) => x.s.tipo === 'atrasado').sort((a, b) => diasAtraso(b) - diasAtraso(a)) },
     { id: 'logo', titulo: 'Vencem logo', nota: 'Nos próximos 3 dias.', lista: itens.filter((x) => x.s.tipo === 'vence-logo') },
     { id: 'dia', titulo: 'Em dia', nota: 'Já pagaram o mês.', lista: itens.filter((x) => x.s.tipo === 'em-dia') },
     { id: 'decidir', titulo: 'Teste acabou', nota: 'Falta a loja decidir. Não conta como receita nem atraso.', lista: itens.filter((x) => x.s.tipo === 'decidir') },

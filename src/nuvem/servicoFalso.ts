@@ -482,6 +482,13 @@ export async function mudarPacote(loja: string, pacote: 'entrada' | 'plus' | 'co
   d[`acessos/${loja}`] = { ...d[`acessos/${loja}`], pacote };
   localStorage.setItem(DB, JSON.stringify(d));
 }
+export async function mudarMensalidade(loja: string, m: Acesso['mensalidade'] | null): Promise<void> {
+  soOminis();
+  const d = ler();
+  const { mensalidade: _m, ...a } = d[`acessos/${loja}`] as Record<string, unknown>;
+  d[`acessos/${loja}`] = m ? { ...a, mensalidade: m } : a;
+  localStorage.setItem(DB, JSON.stringify(d));
+}
 export async function lerAviso(): Promise<unknown> {
   if (!usuario()) throw negado();
   return JSON.parse(localStorage.getItem('falso.aviso') ?? 'null');

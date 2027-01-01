@@ -641,6 +641,11 @@ export async function mudarPacote(loja: string, pacote: 'entrada' | 'plus' | 'co
   await updateDoc(doc(db, 'acessos', loja), { pacote });
 }
 
+/** Ominis: vencimento e valor da mensalidade, para o sistema da loja avisar sozinho (null = desliga). */
+export async function mudarMensalidade(loja: string, m: Acesso['mensalidade'] | null): Promise<void> {
+  await updateDoc(doc(db, 'acessos', loja), { mensalidade: m ?? deleteField() });
+}
+
 /** Aviso da Ominis para todas as lojas (qualquer pessoa que entrou lê; só a Ominis grava). */
 export async function lerAviso(): Promise<unknown> {
   const s = await getDoc(doc(db, 'avisos', 'geral'));

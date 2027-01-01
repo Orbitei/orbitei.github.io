@@ -74,6 +74,8 @@ interface NuvemCtx {
   tentarDeNovo: () => void;
   /** lê de novo as lojas (e a loja aberta) depois de mudar a equipe */
   recarregarLojas: () => Promise<void>;
+  /** lê de novo o plano e a mensalidade (depois de pagar) */
+  verPlano: () => Promise<void>;
   /** saindo: esperando as últimas alterações chegarem à nuvem */
   saindo: boolean;
   /** papel de quem está usando na loja aberta (fora da nuvem: dono) */
@@ -608,6 +610,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
     })();
   }, [fase, lojaNova, abrir]);
 
+  // pausou ou voltou: o link do cliente acompanha
+  const pacoteNoLink = loja ? situacaoDoPlano(loja).pacote : '';
   // o catálogo do cliente se atualiza sozinho (só nome, categoria e preço)
   useEffect(() => {
     if (fase !== 'conectado' || linkAntigo || lojaEmBranco(state.loja) || !podePublicar(lojaRef.current, emailRef.current)) return;
@@ -655,7 +659,7 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
       vivo = false;
       clearTimeout(t);
     };
-  }, [state.lista, state.loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante, fase, linkAntigo, tentarCatalogo]);
+  }, [state.lista, state.loja, state.config.vendas, state.config.lotes, state.config.orcamentoCfg, state.config.fidelidade, state.config.restaurante, fase, linkAntigo, tentarCatalogo, pacoteNoLink]);
 
   const entrar = useCallback(() => {
     setErro('');
@@ -888,6 +892,35 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
 
   recarregarRef.current = recarregarLojas;
 
+  // plano e mensalidade mudam na Administração: a tela aberta descobre sozinha (ao voltar para ela e a cada meia hora)
+  const planoVisto = useRef(0);
+  const verPlano = useCallback(async () => {
+    const a = lojaRef.current;
+    if (!a || !svc.current || faseRef.current !== 'conectado') return;
+    planoVisto.current = Date.now();
+    const novo = await svc.current.lerAcesso(a.id).catch(() => null);
+    const chave = (x: Acesso) => JSON.stringify([x.plano, x.pacote, x.mensalidade]);
+    if (!novo || lojaRef.current?.id !== a.id) return;
+    // mesmo sem mudança, o dia pode ter virado: a situação é contada de novo
+    if (chave(novo) !== chave(lojaRef.current) || novo.mensalidade) {
+      const { mensalidade: _m, pacote: _p, ...resto } = lojaRef.current;
+      const l: Acesso = { ...resto, plano: novo.plano, ...(novo.pacote ? { pacote: novo.pacote } : {}), ...(novo.mensalidade ? { mensalidade: novo.mensalidade } : {}) };
+      lojaRef.current = l;
+      setLoja(l);
+    }
+  }, []);
+  const comPrazo = !!loja && situacaoDoPlano(loja).fase !== 'livre';
+  useEffect(() => {
+    if (fase !== 'conectado' || !comPrazo) return;
+    const ver = () => document.visibilityState === 'visible' && Date.now() - planoVisto.current > 5 * 60_000 && void verPlano();
+    const t = window.setInterval(() => void verPlano(), 30 * 60_000);
+    document.addEventListener('visibilitychange', ver);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', ver);
+    };
+  }, [fase, comPrazo, verPlano]);
+
   const escolher = (origem: 'nuvem' | 'aparelho') => {
     ir('conectado');
     if (origem === 'aparelho') return enviar();
@@ -902,8 +935,8 @@ export function NuvemProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<NuvemCtx>(
-    () => ({ fase, email, nome, online, enviando: pendentes > 0, erro, servico, loja, lojas, registrarJa, trocarLoja, abrirLoja, mudarLink, entrar, sair: () => void sair(), tentarDeNovo, recarregarLojas, saindo, papel: (loja ? papelDe(loja, email) : 'dono') || 'caixa', catalogo }),
-    [fase, email, nome, online, pendentes, erro, servico, loja, lojas, registrarJa, trocarLoja, abrirLoja, mudarLink, entrar, sair, tentarDeNovo, recarregarLojas, saindo, catalogo],
+    () => ({ fase, email, nome, online, enviando: pendentes > 0, erro, servico, loja, lojas, registrarJa, trocarLoja, abrirLoja, mudarLink, entrar, sair: () => void sair(), tentarDeNovo, recarregarLojas, verPlano, saindo, papel: (loja ? papelDe(loja, email) : 'dono') || 'caixa', catalogo }),
+    [fase, email, nome, online, pendentes, erro, servico, loja, lojas, registrarJa, trocarLoja, abrirLoja, mudarLink, entrar, sair, tentarDeNovo, recarregarLojas, verPlano, saindo, catalogo],
   );
 
   // abrindo uma loja que ainda não é a da tela: cobre o sistema até ela chegar

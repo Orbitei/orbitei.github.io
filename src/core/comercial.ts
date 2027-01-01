@@ -4,7 +4,7 @@
  * Valores em centavos.
  */
 import { CANAIS_PADRAO, canaisDe, canaisPublicos, type Canais } from './canais';
-import { DIAS_TESTE, NOME_PACOTE, PLANOS, PLANOS_NA_TELA, ehPacote, type PlanosNaTela } from './plano';
+import { DIAS_PAUSA, DIAS_TESTE, INICIO_PLANOS, NOME_PACOTE, PLANOS, PLANOS_NA_TELA, ehPacote, type PlanosNaTela } from './plano';
 import { newId } from './normalize';
 import { RECEBE_PADRAO, recebeDe, recebePublico, pixDaAssinatura, type CartaoId, type Recebe } from './assinatura';
 
@@ -69,6 +69,8 @@ export interface FichaCliente {
   ciclo?: 'mensal' | 'anual';
   /** dia do mês em que vence (1 a 28) */
   vencimento: number;
+  /** o sistema da loja avisa, entra no essencial e pausa sozinho pelo vencimento (ligado nas lojas novas) */
+  automatico?: boolean;
   /** começo da assinatura (AAAA-MM-DD); antes disso é teste */
   inicio: string;
   pagamentos: Pagamento[];
@@ -119,7 +121,26 @@ export const CATALOGO_PADRAO: CatalogoComercial = {
 export function fichaNova(loja: string, criado: string, cat: CatalogoComercial): FichaCliente {
   const plano = cat.planos.find((p) => p.ativo && p.id === 'completo') ?? cat.planos.find((p) => p.ativo) ?? cat.planos[0];
   const inicio = somaDias((criado || new Date().toISOString()).slice(0, 10), cat.diasTeste);
-  return { loja, planoId: plano?.id ?? '', extras: [], vencimento: Math.min(28, Number(inicio.slice(8, 10)) || 10), inicio, pagamentos: [], obs: '' };
+  return { loja, planoId: plano?.id ?? '', extras: [], vencimento: Math.min(28, Number(inicio.slice(8, 10)) || 10), inicio, pagamentos: [], obs: '', ...(criado >= INICIO_PLANOS ? { automatico: true } : {}) };
+}
+
+/** O vencimento em aberto mais antigo (ou o próximo) e o valor, para o sistema da loja avisar. null = sem cobrança automática. */
+export function mensalidadeDaLoja(f: FichaCliente, cat: CatalogoComercial): { vence: string; valor: number } | null {
+  const valor = valorCobranca(f, cat);
+  if (!f.automatico || semContrato(f) || f.saida || valor <= 0) return null;
+  const pagos = new Set(f.pagamentos.map((p) => p.mes));
+  let mes = f.inicio.slice(0, 7);
+  for (let i = 0; i < 480; i++, mes = proximoMes(mes)) {
+    const vence = venceEm(mes, f.vencimento);
+    if (vence >= f.inicio && !pagos.has(mes) && !parada(f, vence)) return { vence, valor };
+  }
+  return null;
+}
+/** Pagou depois de o link pausar sozinho: o tempo parado fica de fora da conta, e só o mês usado é cobrado. */
+export function encerrarPausa(f: FichaCliente, hoje: string): FichaCliente {
+  const aberto = f.automatico ? mesesEmAberto(f, hoje)[0] : undefined;
+  const de = aberto ? somaDias(venceEm(aberto, f.vencimento), DIAS_PAUSA) : '';
+  return de && de < hoje ? { ...f, pausas: [...(f.pausas ?? []), { de, ate: hoje }].slice(-24) } : f;
 }
 
 // ----------------------------------------------------------------------- contas
@@ -238,6 +259,8 @@ export function mesesEmAberto(f: FichaCliente, hoje: string): string[] {
     const v = venceEm(mes, f.vencimento);
     // loja que saiu ou ficou parada não acumula dívida desse tempo
     if (v >= f.inicio && !pagos.has(mes) && !parada(f, v)) abertos.push(mes);
+    // no automático o link pausa antes do mês seguinte: só um mês fica em aberto
+    if (f.automatico && abertos.length) break;
   }
   return abertos;
 }
@@ -352,6 +375,7 @@ export function fichaDe(loja: string, raw: unknown): FichaCliente | null {
     ...(typeof raw.valorEspecial === 'number' && raw.valorEspecial >= 0 ? { valorEspecial: cents(raw.valorEspecial) } : {}),
     vencimento: venc,
     ...(raw.fundador === true ? { fundador: true } : {}),
+    ...(raw.automatico === true ? { automatico: true } : {}),
     ...(raw.ciclo === 'anual' ? { ciclo: 'anual' as const } : {}),
     inicio: dataOk(raw.inicio) || '2026-01-01',
     pagamentos,

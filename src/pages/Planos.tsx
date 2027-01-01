@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { formatBRL } from '../core/money';
 import { Tiquete } from '../components/Tiquete';
-import { COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, RECOMENDADO, type Pacote, type PacotePago, type PlanosNaTela } from '../core/plano';
+import { avisoDaConta, COMPARAR, descontoAnual, diasDeTeste, EMAIL_ORBITEI, mensagemEscolha, NOME_PACOTE, PESSOAS, PLANOS, planosNaTela, porDia, RECOMENDADO, type Pacote, type PacotePago, type PlanosNaTela } from '../core/plano';
 import { linkZapTexto } from '../core/zapLink';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { PagarPlano, podePagar } from '../components/PagarPlano';
-import { useDocumentTitle } from '../ui/feedback';
+import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { usePlano } from '../ui/plano';
 import { PageHeader } from '../ui/ui';
 import bloco from '../assets/planos-bloco.webp';
@@ -30,7 +31,9 @@ function Preco({ valor }: { valor: number }) {
 /** O que vem em cada plano, em qual a loja está, e o pedido de troca (a equipe Orbitei confirma). */
 export default function Planos() {
   useDocumentTitle('Planos');
-  const { loja, servico, papel } = useNuvem();
+  const { loja, servico, papel, verPlano } = useNuvem();
+  const { toast } = useFeedback();
+  const [params, setParams] = useSearchParams();
   const { situacao: s } = usePlano();
   const [p, setP] = useState<PlanosNaTela | null>(null);
   useEffect(() => {
@@ -42,7 +45,12 @@ export default function Planos() {
     };
   }, [servico]);
   const nome = loja?.nome ?? 'minha loja';
-  const atual: Pacote | null = s.fase === 'assinante' ? s.pacote : null;
+  // conta em aberto: o plano continua sendo o dela, mesmo com a loja pausada
+  const conta = s.fase === 'assinante' || s.fase === 'parado' ? s.conta : undefined;
+  const aviso = avisoDaConta(s);
+  const atual: Pacote | null = s.fase === 'assinante' ? s.pacote : conta ? loja?.pacote ?? null : null;
+  const pagarMes = params.get('pagar') === 'mes' && papel === 'dono' && !!conta && !!p?.pix;
+  const pagarConta = (abre: boolean) => setParams(abre ? { pagar: 'mes' } : {}, { replace: true });
   const [pagando, setPagando] = useState<{ plano: PacotePago; vaga?: number } | null>(null);
   const mandar = (t: string) =>
     p?.zap ? linkZapTexto(p.zap.length <= 11 ? `55${p.zap}` : p.zap, t) : `mailto:${EMAIL_ORBITEI}?subject=${encodeURIComponent('Plano do Orbitei')}&body=${encodeURIComponent(t)}`;
@@ -52,7 +60,22 @@ export default function Planos() {
     <div className="page">
       <PageHeader titulo="Planos" subtitulo="O preço não sobe quando você vende mais, e não há taxa por pedido. Você cancela quando quiser, sem multa." />
       {s.fase === 'livre' && <p className="pl-livre">Sua loja está com tudo liberado.</p>}
-      {s.fase === 'parado' && (
+      {conta && aviso && papel === 'dono' && (
+        <section className="pl-teste" aria-label="Mensalidade">
+          <strong>{aviso.titulo}</strong>
+          <p>{aviso.texto}</p>
+          <div className="pl-conta">
+            {p?.pix ? (
+              <button type="button" className="pg-bt" onClick={() => pagarConta(true)}>Pagar {reais(conta.valor)}</button>
+            ) : (
+              <a className="pg-bt" href={mandar(`Oi! Quero pagar a mensalidade do Orbitei da loja ${nome}: ${reais(conta.valor)}.`)} target="_blank" rel="noopener noreferrer">Pedir o Pix de {reais(conta.valor)}</a>
+            )}
+            <button type="button" className="link-btn" onClick={() => void verPlano().then(() => toast('Situação atualizada.'))}>Já paguei: ver se liberou</button>
+          </div>
+        </section>
+      )}
+      {p && conta && pagarMes && <PagarPlano p={p} plano={loja?.pacote ?? 'completo'} conta={conta} loja={nome} lojaId={loja?.id ?? ''} avisar={mandar} fechar={() => pagarConta(false)} />}
+      {s.fase === 'parado' && !s.conta && (
         <section className="pl-teste" aria-label="Loja pausada">
           <strong>Sua loja está pausada</strong>
           <p>O link não recebe pedidos. Nada foi apagado: escolha um plano e tudo volta como estava.</p>
