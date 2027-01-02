@@ -43,8 +43,8 @@ export default function TrazerCardapio() {
         separar(await textoDaFoto(file, (p) => setLendo(`Lendo a foto… ${Math.round(p * 100)}%`)));
       } else if (ext === 'pdf') {
         setLendo('Lendo o PDF…');
-        const { textoDoPdf } = await import('../import/pdfTexto');
-        const t = await textoDoPdf(await file.arrayBuffer());
+        const { textoDoCardapioPdf } = await import('../import/pdfTexto');
+        const t = await textoDoCardapioPdf(await file.arrayBuffer());
         if (!t.trim()) {
           return toast('Este PDF não tem texto. Tire um print ou foto do cardápio e envie a imagem.', 'erro');
         }

@@ -4,9 +4,13 @@
  * PDF escaneado (foto) não tem texto: aí a função devolve '' e a tela pede o XML.
  */
 
+import { textoDaPagina } from './cardapioPdf';
+
 interface ItemTexto {
   str: string;
   transform: number[];
+  width?: number;
+  fontName?: string;
 }
 
 /** Junta os pedaços de texto de uma página em linhas, de cima para baixo e da esquerda para a direita. */
@@ -30,7 +34,13 @@ export function montarLinhas(itens: ItemTexto[]): string {
     .join('\n');
 }
 
-export async function textoDoPdf(dados: ArrayBuffer): Promise<string> {
+/** Cardápio em PDF: respeita as colunas e separa título, produto e descrição (import/cardapioPdf). Letra girada é enfeite. */
+export const textoDoCardapioPdf = (dados: ArrayBuffer) =>
+  lerPaginas(dados, (itens) => textoDaPagina(itens.filter((i) => Math.abs(i.transform[1]) < 0.01).map((i) => ({ t: i.str, x: i.transform[4], y: i.transform[5], w: i.width ?? 0, h: Math.hypot(i.transform[2], i.transform[3]), fonte: i.fontName ?? '' }))));
+
+export const textoDoPdf = (dados: ArrayBuffer) => lerPaginas(dados, montarLinhas);
+
+async function lerPaginas(dados: ArrayBuffer, montar: (itens: ItemTexto[]) => string): Promise<string> {
   const pdfjs = await import('pdfjs-dist');
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
@@ -39,7 +49,7 @@ export async function textoDoPdf(dados: ArrayBuffer): Promise<string> {
   for (let i = 1; i <= doc.numPages; i++) {
     const pagina = await doc.getPage(i);
     const c = await pagina.getTextContent();
-    paginas.push(montarLinhas(c.items.flatMap((x) => ('str' in x ? [{ str: x.str, transform: x.transform as number[] }] : []))));
+    paginas.push(montar(c.items.flatMap((x) => ('str' in x ? [{ str: x.str, transform: x.transform as number[], width: x.width, fontName: x.fontName }] : []))));
   }
   await doc.destroy();
   return paginas.join('\n');

@@ -46,7 +46,7 @@ export function lerCardapioTexto(texto: string): ItemLido[] {
     .replace(/\r/g, '')
     .split('\n')
     .map((l) => l.replace(/\t/g, ' ').trim())
-    .filter((l) => l && !/^(p[aá]gina|whats|instagram|@|www\.|https?:)/i.test(l));
+    .filter((l) => l && !/^(p[aá]gina|whats|instagram|@|www\.|https?:)/i.test(l) && !/^(mais (pedido|vendido)s?|novidade( da casa)?|novo|destaque)$/i.test(l));
   const out: ItemLido[] = [];
   let categoria = '';
   const temPreco = (l: string | undefined) => !!l && new RegExp(PRECO.source).test(l);
@@ -71,6 +71,12 @@ export function lerCardapioTexto(texto: string): ItemLido[] {
       if (m) {
         nome = m[1];
         descricao = [m[2], descricao].filter(Boolean).join('. ');
+      }
+      // "a partir de" não é nome: vira aviso na descrição, para ninguém prometer um preço que não é o final
+      const aPartir = /\s+a partir de:?$/i;
+      if (aPartir.test(nome)) {
+        nome = nome.replace(aPartir, '');
+        descricao = ['Preço a partir deste valor', descricao].filter(Boolean).join('. ');
       }
       out.push({ id: newId(), nome: capitular(nome).slice(0, 80), categoria, preco: paraCentavos(precos[0][1]), descricao: descricao.slice(0, 300), usar: true });
       continue;
