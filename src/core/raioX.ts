@@ -90,6 +90,10 @@ export function raioX(vendasDia: Record<string, Record<string, Venda>>, pedidos:
   };
 }
 
+/** A última venda de um dia ('' = nenhuma). Cancelar também é usar o sistema. */
+export const ultimaVendaDe = (d: { dia?: string; v?: Record<string, Venda> } | undefined): string =>
+  Object.values(d?.v ?? {}).reduce((m, x) => { const q = x?.quando ?? d?.dia ?? ''; return q > m ? q : m; }, '');
+
 export type Saude = 'ativa' | 'esfriando' | 'parada' | 'nova';
 export const SAUDE: Record<Saude, { nome: string; tom: 'ok' | 'warn' | 'bad' | 'info' }> = {
   ativa: { nome: 'Usando', tom: 'ok' },

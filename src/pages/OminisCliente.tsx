@@ -11,6 +11,7 @@ import { nomePlano, linkCatalogo } from '../core/ominis';
 import { plural } from '../core/plural';
 import { segmentoDe } from '../core/segmentos';
 import { linkZapTexto } from '../core/zapLink';
+import { lojaLivre } from '../core/plano';
 import { FichaEditor, SeloPagamento, diaBR } from './OminisComercial';
 import { Atendimentos, SegmentoFuncoes } from './OminisExtras';
 import { RaioXLoja } from './OminisRaioX';
@@ -84,7 +85,7 @@ export function PaginaCliente(p: Props) {
           <p>
             {cod && <button type="button" className="omc-cod" onClick={() => void copiar(cod, `Código ${cod} copiado.`)} title="Copiar o código">Código {cod}</button>}
             <span>{segmentoDe(p.segmento)?.nome ?? (aberto ? 'Ramo não escolhido' : 'Loja')}</span>
-            <SeloPagamento s={situacao(ficha, hoje, cat)} auto={ficha.automatico} />
+            <SeloPagamento s={situacao(ficha, hoje, cat)} auto={ficha.automatico} livre={lojaLivre(loja)} />
           </p>
         </div>
         <div className="omc-acoes">

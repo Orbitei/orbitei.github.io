@@ -92,6 +92,9 @@ export function linkPausaEm(a: Parameters<typeof situacaoDoPlano>[0]): number | 
   return a.confianca?.vence === conta.vence ? Math.max(pausa, fimDaConfianca(a.confianca)) : pausa;
 }
 
+/** Loja de antes dos planos que ainda não contratou: tudo liberado, sem cobrança e sem data para pausar. */
+export const lojaLivre = (a: Pick<Acesso, 'plano' | 'criado'>) => a.plano === 'teste' && a.criado < INICIO_PLANOS;
+
 /** Trocar o link cadastra a loja de novo: só nos primeiros 3 dias do teste, antes de ter plano, cobrança e link divulgado. */
 export const podeTrocarLink = (a: Pick<Acesso, 'plano' | 'criado'>, agora = Date.now()) => a.plano === 'teste' && a.criado >= INICIO_PLANOS && agora - Date.parse(a.criado) < 3 * 864e5;
 

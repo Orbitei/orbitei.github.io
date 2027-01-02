@@ -5,6 +5,7 @@
 import type { FichaCliente, Situacao } from './comercial';
 import type { Acesso } from './lojas';
 import { norm } from './normalize';
+import { lojaLivre } from './plano';
 import type { Saude } from './raioX';
 
 // ----------------------------------------------------------------------- código
@@ -184,7 +185,8 @@ export function atencao({ cliente: c, pagamento: p, parada, uso, erros, irmas, a
     const combinou = !!c.ficha.automatico || c.ficha.pagamentos.length > 0;
     if (p.tipo === 'atrasado' && !combinou) r.push({ id: 'atraso', tom: 'info', texto: 'Sem cobrança ligada', parte: 'ficha' });
     else if (p.tipo === 'atrasado') r.push({ id: 'atraso', tom: p.dias >= 5 ? 'bad' : 'warn', texto: `Mensalidade atrasada há ${dias(p.dias)}`, parte: 'ficha' });
-    if (p.tipo === 'decidir') r.push({ id: 'decidir', tom: 'warn', texto: parada ? 'O teste acabou e o link está pausado' : 'O teste acabou e falta escolher o plano', parte: 'ficha' });
+    if (p.tipo === 'decidir' && lojaLivre(c.loja)) r.push({ id: 'livre', tom: 'info', texto: 'Loja liberada, sem cobrança', parte: 'ficha' });
+    else if (p.tipo === 'decidir') r.push({ id: 'decidir', tom: 'warn', texto: parada ? 'O teste acabou e o link está pausado' : 'O teste acabou e falta escolher o plano', parte: 'ficha' });
     if (p.tipo === 'teste' && p.faltam <= 3) r.push({ id: 'teste', tom: 'warn', texto: `O teste acaba em ${dias(p.faltam)}`, parte: 'ficha' });
     if (uso?.saude === 'parada') r.push({ id: 'uso', tom: 'bad', texto: `Sem usar o sistema há ${dias(uso.dias ?? 0)}`, parte: 'resumo' });
     if (uso?.saude === 'esfriando' && (uso.dias ?? 0) >= 7) r.push({ id: 'uso', tom: 'warn', texto: `Sem usar o sistema há ${dias(uso.dias ?? 0)}`, parte: 'resumo' });

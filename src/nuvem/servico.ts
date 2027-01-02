@@ -60,6 +60,7 @@ import { whatsLoja } from '../core/orcamentos';
 import { pedidoDe } from '../core/clientes';
 import { novoAcesso, type Acesso } from '../core/lojas';
 import { codigosQueFaltam, errosDe, juntarErro, type CadastroLoja, type ErroLoja } from '../core/carteira';
+import { ultimaVendaDe } from '../core/raioX';
 import { horaCerta } from './horaCerta';
 import { COLECOES, COLECOES_GESTOR, DEL, INC, UNI, juntarCustos, LOJA_ID, emLotes, type Colecao, type ItemColecao, type Op, type Raiz } from './modelo';
 
@@ -623,14 +624,17 @@ export function sinalDeUso(quando: string): Promise<void> {
 }
 /** Raio-X: quando a loja mexeu no sistema pela última vez ('' se nunca) e quantos produtos tem. */
 export async function usoDaLoja(loja: string): Promise<{ ultimo: string; produtos: number }> {
-  const [h, p, u] = await Promise.all([
+  const [h, p, u, v] = await Promise.all([
     getDocs(query(collection(db, 'lojas', loja, 'historico'), orderBy('quando', 'desc'), limit(1))).catch(() => null),
     getCountFromServer(collection(db, 'lojas', loja, 'produtos')).catch(() => null),
     getDoc(doc(db, 'lojas', loja, 'sinal', 'uso')).catch(() => null),
+    // venda de antes de existir o sinal de uso também conta
+    getDocs(query(collection(db, 'lojas', loja, 'vendasDia'), orderBy('dia', 'desc'), limit(1))).catch(() => null),
   ]);
   const mudou = h?.docs[0] ? String((h.docs[0].data() as { quando?: string }).quando ?? '') : '';
   const usou = u?.exists() ? String((u.data() as { quando?: string }).quando ?? '') : '';
-  return { ultimo: usou > mudou ? usou : mudou, produtos: p?.data().count ?? 0 };
+  const vendeu = ultimaVendaDe(v?.docs[0]?.data() as { dia?: string; v?: Record<string, Venda> } | undefined);
+  return { ultimo: [mudou, usou, vendeu].sort().at(-1)!, produtos: p?.data().count ?? 0 };
 }
 
 /** Contato do dono para a cobrança (WhatsApp ou telefone da Minha loja). */

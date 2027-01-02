@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ultimaVendaDe } from '../src/core/raioX';
 import { atencao, buscarClientes, codigoBR, codigosQueFaltam, documentoBR, documentoCerto, erroEmPortugues, errosDe, juntarErro, precisa, type Cliente, type ErroLoja } from '../src/core/carteira';
 import { CATALOGO_PADRAO as C, fichaDe, fichaNova, situacao } from '../src/core/comercial';
 import type { Acesso } from '../src/core/lojas';
@@ -70,6 +71,11 @@ describe('carteira de clientes', () => {
     const c = cli(loja('a', 'A', { plano: 'teste', criado: '2027-01-02T12:00:00Z' }), { emTeste: true, documento: '1' });
     const d = { cliente: c, pagamento: situacao(c.ficha, '2027-01-20', C), parada: true, erros: [], irmas: [], agora };
     expect(atencao(d).map((x) => x.id)).toEqual(['decidir']);
+    // loja de antes dos planos: nada a decidir com pressa, e nunca pausa
+    const antiga = { ...d, parada: false, cliente: { ...c, loja: { ...c.loja, criado: '2026-12-14T12:00:00Z' } } };
+    expect(atencao(antiga)).toEqual([{ id: 'livre', tom: 'info', texto: 'Loja liberada, sem cobrança', parte: 'ficha' }]);
+    expect(ultimaVendaDe({ dia: '2026-12-25', v: { a: { quando: '2026-12-25T15:00:00Z' }, b: { quando: '2026-12-25T18:00:00Z' } } as never })).toBe('2026-12-25T18:00:00Z');
+    expect(ultimaVendaDe(undefined)).toBe('');
     const ok = { ...d, pagamento: { tipo: 'em-dia' as const, proximo: '2027-02-10' }, parada: false };
     expect(atencao(ok)).toEqual([]);
     expect(atencao({ ...ok, uso: { saude: 'parada' as const, dias: 20, produtos: 3 } })[0]).toMatchObject({ tom: 'bad', texto: 'Sem usar o sistema há 20 dias' });

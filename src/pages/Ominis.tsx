@@ -1,5 +1,5 @@
 import { canaisPublicos } from '../core/canais';
-import { linkPausaEm, DIAS_ESSENCIAL, DIAS_LEVE, DIAS_PAUSA, ehPacote, situacaoDoPlano } from '../core/plano';
+import { linkPausaEm, DIAS_ESSENCIAL, DIAS_LEVE, DIAS_PAUSA, ehPacote, lojaLivre, situacaoDoPlano } from '../core/plano';
 import { atencao, buscarClientes, codigoBR, documentoBR, documentoDe, precisa, telefoneDe, type Atencao, type CadastroLoja, type Cliente, type ErroLoja } from '../core/carteira';
 import { PaginaCliente, ehParte } from './OminisCliente';
 import { linkZapTexto } from '../core/zapLink';
@@ -885,7 +885,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
         Plano: cat.planos.find((p) => p.id === f.planoId)?.nome ?? '',
         'Mensalidade (R$)': (mensalidade(f, cat) / 100).toFixed(2).replace('.', ','),
         'Vence dia': f.vencimento,
-        Pagamento: st.tipo === 'atrasado' ? `Atrasada ${st.dias} dias` : st.tipo === 'em-dia' ? 'Em dia' : st.tipo === 'vence-logo' ? 'Vence logo' : st.tipo === 'decidir' ? 'Teste acabou' : 'Em teste',
+        Pagamento: st.tipo === 'atrasado' ? `Atrasada ${st.dias} dias` : st.tipo === 'em-dia' ? 'Em dia' : st.tipo === 'vence-logo' ? 'Vence logo' : lojaLivre(l) && (st.tipo === 'decidir' || st.tipo === 'teste') ? 'Liberada' : st.tipo === 'decidir' ? 'Teste acabou' : 'Em teste',
         'Visitas no mês': ctx.visitas[l.id] ?? 0,
         'Último uso': ctx.uso[l.id]?.ultimo?.slice(0, 10).split('-').reverse().join('/') ?? '',
         Produtos: ctx.uso[l.id]?.produtos ?? '',
@@ -956,7 +956,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     <small className="om-sub">{reais(mensalidade(f, cat))}/mês · dia {f.vencimento}</small>
                   </span>
                   <span role="cell" data-rotulo="Pagamento">
-                    <SeloPagamento s={situacao(f, hoje, cat)} auto={f.automatico} />
+                    <SeloPagamento s={situacao(f, hoje, cat)} auto={f.automatico} livre={lojaLivre(l)} />
                   </span>
                   <span role="cell" data-rotulo="Uso do sistema">
                     {suporteLigado(l) ? <SeloSaude ultimo={ctx.uso[l.id]?.ultimo} hoje={hoje} /> : <span className="om-sub">acesso não liberado</span>}
@@ -1051,8 +1051,9 @@ function Pagamentos({ ctx }: { ctx: Ctx }) {
     { id: 'atr', titulo: 'Atrasadas', nota: `O sistema avisa sozinho. Com ${DIAS_LEVE} dias fecha as vantagens, com ${DIAS_ESSENCIAL} fica no essencial, com ${DIAS_PAUSA} o link pausa.`, lista: itens.filter((x) => x.s.tipo === 'atrasado').sort((a, b) => diasAtraso(b) - diasAtraso(a)) },
     { id: 'logo', titulo: 'Vencem logo', nota: 'Nos próximos 3 dias.', lista: itens.filter((x) => x.s.tipo === 'vence-logo') },
     { id: 'dia', titulo: 'Em dia', nota: 'Já pagaram o mês.', lista: itens.filter((x) => x.s.tipo === 'em-dia') },
-    { id: 'decidir', titulo: 'Teste acabou', nota: 'Falta a loja decidir. Não conta como receita nem atraso.', lista: itens.filter((x) => x.s.tipo === 'decidir') },
-    { id: 'teste', titulo: 'Em teste', nota: 'Ainda não cobradas.', lista: itens.filter((x) => x.s.tipo === 'teste') },
+    { id: 'decidir', titulo: 'Teste acabou', nota: 'Falta a loja decidir. Não conta como receita nem atraso.', lista: itens.filter((x) => x.s.tipo === 'decidir' && !lojaLivre(x.l)) },
+    { id: 'teste', titulo: 'Em teste', nota: 'Ainda não cobradas.', lista: itens.filter((x) => x.s.tipo === 'teste' && !lojaLivre(x.l)) },
+    { id: 'livre', titulo: 'Liberadas, sem cobrança', nota: 'São de antes dos planos: usam tudo e não pausam. Para cobrar, abra a loja e vá em Plano e cobrança.', lista: itens.filter((x) => (x.s.tipo === 'decidir' || x.s.tipo === 'teste') && lojaLivre(x.l)) },
   ];
   const r = resumoMes(itens.map((x) => x.f), cat, hoje);
   return (
@@ -1079,7 +1080,9 @@ function Pagamentos({ ctx }: { ctx: Ctx }) {
                       <strong>{l.nome}</strong>
                       <small>{reais(mensalidade(f, cat))}/mês · dia {f.vencimento}</small>
                     </span>
-                    {s.tipo === 'teste' ? (
+                    {lojaLivre(l) && (s.tipo === 'teste' || s.tipo === 'decidir') ? (
+                      <NavLink to={`/admin/lojas/${l.id}/ficha`} className="om-link">Abrir</NavLink>
+                    ) : s.tipo === 'teste' ? (
                       <SeloPagamento s={s} />
                     ) : s.tipo === 'em-dia' ? (
                       <small className="om-sub">próximo {diaBR(s.proximo).slice(0, 5)}</small>
