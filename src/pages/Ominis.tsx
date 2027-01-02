@@ -909,10 +909,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
             <Icon name="download" /> <span>Baixar planilha</span>
           </button>
           <a className="om-icone" href={`${import.meta.env.BASE_URL}cardapio/?demo=restaurante`} target="_blank" rel="noopener noreferrer">
-            <Icon name="externo" /> <span>Demo restaurante</span>
-          </a>
-          <a className="om-icone" href={`${import.meta.env.BASE_URL}cardapio/?demo=emporio`} target="_blank" rel="noopener noreferrer">
-            <Icon name="externo" /> <span>Demo loja</span>
+            <Icon name="externo" /> <span>Cardápio de exemplo</span>
           </a>
         </div>
         <div className="om-chips" role="group" aria-label="Filtrar por situação">
