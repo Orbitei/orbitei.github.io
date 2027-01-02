@@ -3832,7 +3832,13 @@
     if (window.parent !== window) window.parent.postMessage({ tipo: 'cardapio-pronto' }, location.origin);
   } else if (DEMO) {
     indisponivel('Abrindo a demonstração…');
-    fetch('demo/' + DEMO + '.json').then(function (r) { return r.json(); }).then(iniciar, function () { indisponivel('Não foi possível abrir a demonstração.'); });
+    fetch('demo/' + DEMO + '.json').then(function (r) { return r.json(); }).then(function (d) {
+      // cada foto vem uma vez só no arquivo ("@nome"), mesmo aparecendo em duas seções
+      var poe = function (x) { if (x && /^@/.test(x.f || '')) x.f = (d.fotos || {})[x.f.slice(1)] || ''; };
+      (d.categorias || []).forEach(function (c) { c.itens.forEach(poe); });
+      (d.gr || []).forEach(poe);
+      iniciar(d);
+    }).catch(function () { indisponivel('Não foi possível abrir a demonstração.'); });
   } else {
     // o catálogo vem só da nuvem, da loja que está no link (nada de arquivo comum a todas as lojas)
     var carregar = function () {
