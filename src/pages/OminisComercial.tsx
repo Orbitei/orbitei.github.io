@@ -37,7 +37,8 @@ export const mesBR = (mes: string) => `${MESES[Number(mes.slice(5, 7)) - 1] ?? '
 export const diaBR = (iso: string) => iso.split('-').reverse().join('/');
 
 /** Selo da situação do pagamento. */
-export function SeloPagamento({ s, auto, livre }: { s: Situacao; /** a loja avisa e bloqueia sozinha */ auto?: boolean; /** de antes dos planos: nada a cobrar nem a pausar */ livre?: boolean }) {
+export function SeloPagamento({ s, auto, livre, pausada }: { s: Situacao; /** a loja avisa e bloqueia sozinha */ auto?: boolean; /** de antes dos planos: nada a cobrar nem a pausar */ livre?: boolean; /** parada pela equipe, sem dever nada */ pausada?: boolean }) {
+  if (pausada) return <Chip tone="info">Pausada, sem cobrança</Chip>;
   if (livre && (s.tipo === 'teste' || s.tipo === 'decidir')) return <Chip tone="info">Liberada, sem cobrança</Chip>;
   if (s.tipo === 'teste') return <Chip tone="info">Teste: {s.faltam === 1 ? 'falta 1 dia' : `faltam ${s.faltam} dias`}</Chip>;
   if (s.tipo === 'decidir') return <Chip tone="warn">Teste acabou: falta decidir</Chip>;

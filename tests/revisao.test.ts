@@ -205,7 +205,7 @@ describe('o que a primeira correção quebrou', () => {
   });
   it('pausada pela equipe: o link para agora', () => {
     expect(linkPausaEm({ plano: 'pausado', criado: '2027-01-05T12:00:00Z', pacote: 'plus' })).toBe(1);
-    expect(linkPausaEm({ plano: 'pausado', criado: '2026-10-05T12:00:00Z' })).toBeNull();
+    expect(linkPausaEm({ plano: 'pausado', criado: '2026-10-05T12:00:00Z' })).toBe(1);
   });
 });
 

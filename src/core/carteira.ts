@@ -175,6 +175,9 @@ const dias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
 /** Erros dos últimos 7 dias. */
 export const errosRecentes = (l: ErroLoja[], agora: number) => l.filter((e) => agora - Date.parse(e.q) < 7 * 864e5);
 
+/** Pausada, sem cobrança ligada e que nunca pagou: não deve nada, então não aparece como atrasada. */
+export const pausadaSemDever = (l: Pick<Acesso, 'plano'>, f: FichaCliente) => l.plano === 'pausado' && !f.automatico && !f.pagamentos.length;
+
 /** Da mais urgente para a menos. `info` é só para saber: não entra em "Precisam de você". */
 export function atencao({ cliente: c, pagamento: p, parada, uso, erros, irmas, agora }: DadosAtencao): Atencao[] {
   const r: Atencao[] = [];

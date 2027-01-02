@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { Button, Chip, Field } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import LojaPronta from '../components/LojaPronta';
-import { codigoBR, documentoBR, documentoCerto, documentoDe, erroEmPortugues, telefoneDe, type Atencao, type Cliente, type ErroLoja, type ParteCliente } from '../core/carteira';
+import { codigoBR, documentoBR, documentoCerto, documentoDe, erroEmPortugues, pausadaSemDever, telefoneDe, type Atencao, type Cliente, type ErroLoja, type ParteCliente } from '../core/carteira';
 import { mensalidade, pontualidade, situacao, type CatalogoComercial, type FichaCliente } from '../core/comercial';
 import { suporteLigado, type Acesso } from '../core/lojas';
 import { formatBRL } from '../core/money';
@@ -85,7 +85,7 @@ export function PaginaCliente(p: Props) {
           <p>
             {cod && <button type="button" className="omc-cod" onClick={() => void copiar(cod, `Código ${cod} copiado.`)} title="Copiar o código">Código {cod}</button>}
             <span>{segmentoDe(p.segmento)?.nome ?? (aberto ? 'Ramo não escolhido' : 'Loja')}</span>
-            <SeloPagamento s={situacao(ficha, hoje, cat)} auto={ficha.automatico} livre={lojaLivre(loja)} />
+            <SeloPagamento s={situacao(ficha, hoje, cat)} auto={ficha.automatico} livre={lojaLivre(loja)} pausada={pausadaSemDever(loja, ficha)} />
           </p>
         </div>
         <div className="omc-acoes">

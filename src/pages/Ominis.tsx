@@ -1,6 +1,6 @@
 import { canaisPublicos } from '../core/canais';
 import { linkPausaEm, DIAS_ESSENCIAL, DIAS_LEVE, DIAS_PAUSA, ehPacote, lojaLivre, situacaoDoPlano } from '../core/plano';
-import { atencao, buscarClientes, codigoBR, documentoBR, documentoDe, precisa, telefoneDe, type Atencao, type CadastroLoja, type Cliente, type ErroLoja } from '../core/carteira';
+import { atencao, buscarClientes, codigoBR, documentoBR, documentoDe, pausadaSemDever, precisa, telefoneDe, type Atencao, type CadastroLoja, type Cliente, type ErroLoja } from '../core/carteira';
 import { PaginaCliente, ehParte } from './OminisCliente';
 import { linkZapTexto } from '../core/zapLink';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -885,7 +885,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
         Plano: cat.planos.find((p) => p.id === f.planoId)?.nome ?? '',
         'Mensalidade (R$)': (mensalidade(f, cat) / 100).toFixed(2).replace('.', ','),
         'Vence dia': f.vencimento,
-        Pagamento: st.tipo === 'atrasado' ? `Atrasada ${st.dias} dias` : st.tipo === 'em-dia' ? 'Em dia' : st.tipo === 'vence-logo' ? 'Vence logo' : lojaLivre(l) && (st.tipo === 'decidir' || st.tipo === 'teste') ? 'Liberada' : st.tipo === 'decidir' ? 'Teste acabou' : 'Em teste',
+        Pagamento: pausadaSemDever(l, f) ? 'Pausada' : st.tipo === 'atrasado' ? `Atrasada ${st.dias} dias` : st.tipo === 'em-dia' ? 'Em dia' : st.tipo === 'vence-logo' ? 'Vence logo' : lojaLivre(l) && (st.tipo === 'decidir' || st.tipo === 'teste') ? 'Liberada' : st.tipo === 'decidir' ? 'Teste acabou' : 'Em teste',
         'Visitas no mês': ctx.visitas[l.id] ?? 0,
         'Último uso': ctx.uso[l.id]?.ultimo?.slice(0, 10).split('-').reverse().join('/') ?? '',
         Produtos: ctx.uso[l.id]?.produtos ?? '',
@@ -956,7 +956,7 @@ function Lojas({ ctx }: { ctx: Ctx }) {
                     <small className="om-sub">{reais(mensalidade(f, cat))}/mês · dia {f.vencimento}</small>
                   </span>
                   <span role="cell" data-rotulo="Pagamento">
-                    <SeloPagamento s={situacao(f, hoje, cat)} auto={f.automatico} livre={lojaLivre(l)} />
+                    <SeloPagamento s={situacao(f, hoje, cat)} auto={f.automatico} livre={lojaLivre(l)} pausada={pausadaSemDever(l, f)} />
                   </span>
                   <span role="cell" data-rotulo="Uso do sistema">
                     {suporteLigado(l) ? <SeloSaude ultimo={ctx.uso[l.id]?.ultimo} hoje={hoje} /> : <span className="om-sub">acesso não liberado</span>}
