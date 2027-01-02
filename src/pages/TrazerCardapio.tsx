@@ -5,6 +5,7 @@ import { useDocumentTitle, useFeedback } from '../ui/feedback';
 import { Button, MoneyInput, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { importarItens, lerCardapioTexto, type ItemLido } from '../core/cardapioTexto';
+import { vitrineDe } from '../core/vitrine';
 import { decodeText } from '../import/text';
 import { usePapel } from '../nuvem/NuvemProvider';
 import { pode } from '../core/permissoes';
@@ -68,6 +69,9 @@ export default function TrazerCardapio() {
     if (!marcados.length) return;
     const r = importarItens(marcados, state.lista.produtos, state.lista.categorias);
     act.importacao(r.produtos, r.categorias, r.registro);
+    // o cardápio fica na ordem em que a loja escreveu, e não por nome
+    const v = vitrineDe(state.loja);
+    act.loja({ vitrine: { ...v, ordem: [...(v.ordem ?? []), ...r.registro.adicionados] } });
     toast(`${marcados.length} produtos entraram no catálogo. Dá para desfazer em Importar arquivo.`, 'ok');
     nav('/produtos');
   }

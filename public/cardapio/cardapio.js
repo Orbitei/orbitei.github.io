@@ -3643,7 +3643,7 @@
   }
   function naoAchou() {
     document.title = 'Loja não encontrada · Orbitei';
-    aviso('Loja não encontrada', 'Confira o link que você recebeu. Ele tem o formato orbitei.com.br/nomedaloja.',
+    aviso('Loja não encontrada', 'Confira o link que você recebeu ou peça de novo para a loja.',
       h('a', { class: 'site-aviso-bt', href: '../inicio/' }, 'Conhecer o Orbitei'));
   }
   function semConexao(denovo) {
